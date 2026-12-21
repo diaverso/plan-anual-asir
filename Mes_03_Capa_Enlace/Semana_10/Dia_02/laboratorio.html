@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 2 — Laboratorio: el reloj de CSMA/CD</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>Laboratorio — El reloj de CSMA/CD</h1>
+        <p>Semana 10 · Día 2 · 64 minutos · Calcular, con un script, lo que Ethernet hace en cada colisión</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Tiempo:</strong> 64 min</div>
+        <div class="info-item"><strong>Herramienta:</strong> terminal</div>
+        <div class="info-item"><strong>Instalar:</strong> nada</div>
+    </div>
+
+    <div class="content">
+
+        <div class="destacado">
+            <strong>Qué vas a hacer</strong>
+            <p>Hoy no hay forma de provocar una colisión en tu equipo: con un conmutador y full-dúplex, no existen.
+            Así que vas a hacer lo siguiente: <strong>escribir un pequeño script que calcula el retroceso
+            exponencial</strong> y comprobar que sale lo mismo que la teoría. Después lo aplicarás a <strong>la
+            velocidad real de tu tarjeta</strong> y verás qué cambiaría si el enlace fuera half-dúplex.</p>
+        </div>
+
+        <div class="aviso">
+            <strong>Antes de empezar</strong>
+            <ul>
+                <li>No hace falta instalar nada. En Windows basta PowerShell, sin ser administrador. En Linux,
+                <code>bash</code> y <code>awk</code>.</li>
+                <li>En un Windows en español, los números salen con <strong>coma decimal y punto de millar</strong>
+                (<code>1.587,2</code>). No es un error: es la configuración regional.</li>
+                <li>Los resultados de las partes 1 y 2 <strong>son iguales para todos</strong>: son matemáticas, no
+                datos de tu equipo. Los de las partes 3 y 4 dependen de tu velocidad.</li>
+            </ul>
+        </div>
+
+        <div class="teoria">
+
+            <h2>Parte 1 — La tabla del retroceso (18 min)</h2>
+
+            <p>Este script recorre las 16 colisiones posibles y calcula, para cada una, el rango de K y la espera
+            máxima a 10 Mbps. Es la tabla de la teoría, pero calculada por ti.</p>
+
+            <div class="so-tabs" data-grupo="tab">
+                <button type="button" class="so-tab activa" data-so="win">Windows</button>
+                <button type="button" class="so-tab" data-so="nix">Linux / macOS</button>
+            </div>
+            <div class="so-panel activo" data-grupo="tab" data-so="win">
+                <div class="comando"><pre><code>$slot = 51.2    # microsegundos: 512 bits a 10 Mbps
+foreach ($n in 1..15) {
+  $k = [math]::Pow(2, [math]::Min($n,10))
+  "{0,2}   0 a {1,-5}   espera maxima {2,10:N1} us" -f $n, ($k-1), (($k-1)*$slot)
+}</code></pre></div>
+            </div>
+            <div class="so-panel" data-grupo="tab" data-so="nix">
+                <div class="comando"><pre><code>awk 'BEGIN { slot=51.2; for (n=1; n&lt;=15; n++) { m=(n&lt;10)?n:10; k=2^m; printf "%2d   0 a %-5d   espera maxima %10.1f us\n", n, k-1, (k-1)*slot } }'</code></pre></div>
+            </div>
+
+            <div class="dato">
+                <strong>Salida real (Windows)</strong>
+<pre><code> 1   0 a 1       espera maxima       51,2 us
+ 2   0 a 3       espera maxima      153,6 us
+ 3   0 a 7       espera maxima      358,4 us
+ 4   0 a 15      espera maxima      768,0 us
+ 5   0 a 31      espera maxima    1.587,2 us
+ 6   0 a 63      espera maxima    3.225,6 us
+ 7   0 a 127     espera maxima    6.502,4 us
+ 8   0 a 255     espera maxima   13.056,0 us
+ 9   0 a 511     espera maxima   26.163,2 us
+10   0 a 1023    espera maxima   52.377,6 us
+11   0 a 1023    espera maxima   52.377,6 us
+...
+15   0 a 1023    espera maxima   52.377,6 us</code></pre>
+                <p>Fíjate en dos cosas: <strong>el rango se duplica en cada fila</strong> hasta la 10, y
+                <strong>a partir de ahí no crece</strong>. Ese es el «truncado» del nombre.</p>
+            </div>
+
+            <h2>Parte 2 — ¿Cuánto cuesta chocar? (18 min)</h2>
+
+            <p>Ahora, la probabilidad de que dos estaciones que acaban de chocar <strong>vuelvan a coincidir</strong>.
+            En vez de aplicar la fórmula, el script <strong>cuenta todas las parejas posibles</strong> de valores
+            (a, b) y mira en cuántas a es igual a b. Es la definición de probabilidad.</p>
+
+            <div class="so-tabs" data-grupo="prob">
+                <button type="button" class="so-tab activa" data-so="win">Windows</button>
+                <button type="button" class="so-tab" data-so="nix">Linux / macOS</button>
+            </div>
+            <div class="so-panel activo" data-grupo="prob" data-so="win">
+                <div class="comando"><pre><code>foreach ($n in 1..6) {
+  $k = [math]::Pow(2, [math]::Min($n,10)); $coinc = 0
+  foreach ($a in 0..($k-1)) { foreach ($b in 0..($k-1)) { if ($a -eq $b) { $coinc++ } } }
+  "{0}   {1}/{2} = {3:P2}" -f $n, $coinc, ($k*$k), ($coinc/($k*$k))
+}</code></pre></div>
+            </div>
+            <div class="so-panel" data-grupo="prob" data-so="nix">
+                <div class="comando"><pre><code>awk 'BEGIN { for (n=1; n&lt;=6; n++) { k=2^n; c=0; for (a=0;a&lt;k;a++) for (b=0;b&lt;k;b++) if (a==b) c++; printf "%d   %d/%d = %.2f %%\n", n, c, k*k, 100*c/(k*k) } }'</code></pre></div>
+            </div>
+
+            <div class="dato">
+                <strong>Salida real (Windows)</strong>
+<pre><code>1   2/4 = 50,00 %
+2   4/16 = 25,00 %
+3   8/64 = 12,50 %
+4   16/256 = 6,25 %
+5   32/1024 = 3,13 %
+6   64/4096 = 1,56 %</code></pre>
+                <p>Coincide con <strong>1/2ⁿ</strong> (el 3,13 es 3,125 redondeado). Con el recuento, no te
+                has fiado de la fórmula: la has comprobado.</p>
+            </div>
+
+            <h2>Parte 3 — El reloj de tu enlace (14 min)</h2>
+
+            <p>La velocidad de tu tarjeta decide cuánto duran todos esos tiempos. Averigua la tuya:</p>
+
+            <div class="so-tabs" data-grupo="vel">
+                <button type="button" class="so-tab activa" data-so="win">Windows</button>
+                <button type="button" class="so-tab" data-so="nix">Linux</button>
+            </div>
+            <div class="so-panel activo" data-grupo="vel" data-so="win">
+                <div class="comando"><pre><code>Get-NetAdapter | Where-Object Status -eq 'Up' | Select-Object Name, LinkSpeed, Speed</code></pre></div>
+            </div>
+            <div class="so-panel" data-grupo="vel" data-so="nix">
+                <div class="comando"><pre><code>cat /sys/class/net/eth0/speed</code></pre></div>
+            </div>
+
+            <p>En Windows, <code>Speed</code> son <strong>bits por segundo</strong> (en la máquina de referencia,
+            <code>1000000000</code>); en Linux, el fichero da <strong>Mbps</strong> (<code>1000</code>). Con ese valor,
+            repite el método del Ejercicio 2: tiempo de bit, ranura de 512 bits y hueco de 96 bits.</p>
+
+            <div class="dato">
+                <strong>Con la máquina de referencia (1 Gbps)</strong>
+<pre><code>Tiempo de bit   = 1 / 1 000 000 000 = 1 ns
+Ranura 512 bits = 512 ns  = 0,512 µs
+Hueco 96 bits   = 96 ns   = 0,096 µs</code></pre>
+            </div>
+
+            <h2>Parte 4 — Y si fuera half-dúplex (14 min)</h2>
+
+            <p>Último paso, de razonamiento: imagina que tu enlace funcionara en half-dúplex, con CSMA/CD, a la
+            velocidad que acabas de medir. Usa los números de la Parte 3 y el método de distancia del Ejercicio 4.</p>
+
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="ejercicios"></div>
+
+        <div class="buttons">
+            <button onclick="corregirTodo()">Corregir todo</button>
+            <button onclick="reiniciar()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+
+        <div class="dato">
+            <strong>Criterios de finalización</strong>
+            <ul>
+                <li>Has ejecutado el script del retroceso y su salida coincide con la tabla de la teoría.</li>
+                <li>Has comprobado por recuento que la probabilidad de repetir choque se divide por dos en cada colisión.</li>
+                <li>Conoces el tiempo de bit, la ranura y el hueco de tu enlace.</li>
+                <li>Sabes qué pasaría con el dominio de colisión de tu enlace si fuera half-dúplex.</li>
+            </ul>
+        </div>
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a> · <a href="ejercicios.html">Ejercicios</a></span>
+        <span><a href="../Dia_03/README.md">Día 3 →</a></span>
+    </div>
+
+</div>
+
+<script>
+const ejerciciosData = {
+    ejercicios: [
+        {
+            titulo: 'PARTE 1: La tabla del retroceso',
+            tiempo: '18 min',
+            enunciado: '<p>Con la salida del primer script delante.</p>',
+            items: [
+                {
+                    tipo: 'validado',
+                    validador: 'salida',
+                    multilinea: true,
+                    filas: 8,
+                    debe: [['1023'], ['51,2', '51.2'], ['52.377,6', '52377,6', '52377.6', '52.377.6']],
+                    placeholder: 'Pega aquí la salida completa del script de la Parte 1',
+                    pregunta: '<strong>a)</strong> Pega la salida del script de la Parte 1.',
+                    explicacion: 'Si ves <code>1023</code>, <code>51,2</code> y el valor máximo <code>52.377,6</code>, el script ha funcionado. Esos tres números son la clave de la tabla.',
+                    pistas: ['Debe tener quince filas, de la colisión 1 a la 15.', 'En Windows debe ser PowerShell, no <code>cmd</code>.']
+                },
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>b)</strong> Según tu salida, ¿cuál es el rango máximo de K tras la colisión 7?',
+                    respuesta: 127,
+                    tolerancia: 0,
+                    unidad: 'K máximo',
+                    explicacion: '2<sup>7</sup> − 1 = <strong>127</strong>. Cada fila duplica el rango hasta la 10.',
+                    pistas: ['Mira la fila 7 de tu salida, columna «0 a …».']
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>c)</strong> Las filas 10 a 15 de la salida son idénticas. ¿Qué lo explica?',
+                    opciones: {
+                        a: 'Un error del script',
+                        b: 'Que a partir de la colisión 10 el exponente se trunca en 10',
+                        c: 'Que la tarjeta no distingue entre colisiones tras la décima',
+                        d: 'Que el medio se libera solo tras 10 colisiones'
+                    },
+                    respuesta: 'b',
+                    explicacion: 'Es el «truncado» del retroceso exponencial binario <strong>truncado</strong>: <code>min(n, 10)</code>. Sin él, la espera seguiría creciendo sin freno.'
+                }
+            ]
+        },
+        {
+            titulo: 'PARTE 2: Contar probabilidades',
+            tiempo: '18 min',
+            enunciado: '<p>Con la salida del segundo script delante.</p>',
+            items: [
+                {
+                    tipo: 'validado',
+                    validador: 'salida',
+                    multilinea: true,
+                    filas: 7,
+                    debe: [['50,00', '50.00', '50 %'], ['25,00', '25.00', '25 %'], ['12,50', '12.50']],
+                    placeholder: 'Pega aquí la salida completa del script de la Parte 2',
+                    pregunta: '<strong>a)</strong> Pega la salida del script de la Parte 2.',
+                    explicacion: 'La secuencia 50 %, 25 %, 12,5 %… es la huella de la regla: <strong>cada colisión divide la probabilidad por dos</strong>.',
+                    pistas: ['Son seis filas, de la colisión 1 a la 6.']
+                },
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>b)</strong> Si se mantuviera el patrón, ¿qué probabilidad (en %) habría de repetir choque tras la colisión 7?',
+                    respuesta: 0.78,
+                    tolerancia: 0.01,
+                    unidad: '%',
+                    explicacion: '1 ÷ 2<sup>7</sup> = 1/128 = <strong>0,78 %</strong>. Tras siete choques seguidos, repetir sería ya muy raro.',
+                    pistas: ['Divide por 2 el valor de la colisión 6 (1,56 %).']
+                },
+                {
+                    tipo: 'desarrollo',
+                    pregunta: '<strong>c)</strong> Explica con tus palabras por qué la red «se adapta sola» a la carga con este sistema, sin que nadie coordine nada.',
+                    modelo: '<p>Cada colisión indica que hay al menos dos estaciones compitiendo, y la respuesta es <strong>ampliar el rango de espera</strong>. Con poca competencia, el primer rango (0 o 1) suele bastar: se resuelve en el primer intento. Con muchas estaciones, los choques se repiten y cada vez los rangos son mayores, con lo que las estaciones se reparten en más ranuras y la probabilidad de coincidir cae a la mitad cada vez.</p><p>Nadie decide nada: cada tarjeta aplica la misma regla local y el reparto emerge. El coste es que, bajo mucha carga, parte del tiempo se pierde esperando.</p>',
+                    rubrica: [
+                        'Digo que cada colisión duplica el rango de espera',
+                        'Explico que la probabilidad de repetir baja a la mitad cada vez',
+                        'Relaciono la adaptación con el número de estaciones en competencia',
+                        'Señalo que no hay coordinación central',
+                        'Menciono que con mucha carga se pierde tiempo esperando'
+                    ]
+                }
+            ]
+        },
+        {
+            titulo: 'PARTE 3: El reloj de tu enlace',
+            tiempo: '14 min',
+            enunciado: '<p>Con la velocidad de tu tarjeta. Para el cálculo usa el método del Ejercicio 2: ' +
+                       '<code>tiempo de bit = 1 ÷ velocidad</code>, y después multiplica por los bits.</p>',
+            items: [
+                {
+                    tipo: 'validado',
+                    validador: 'salida',
+                    multilinea: true,
+                    filas: 4,
+                    debe: [['speed', 'linkspeed'], ['1000000000', '100000000', '10000000000', '2500000000', '1 gbps', '100 mbps', '10 gbps', '2.5 gbps', '2,5 gbps', '1000', '100']],
+                    placeholder: 'Pega aquí la velocidad de tu tarjeta (salida de Get-NetAdapter o cat speed)',
+                    minimo: 4,
+                    pregunta: '<strong>a)</strong> Pega la salida del comando de la Parte 3.',
+                    explicacion: 'En Windows, <code>Speed</code> está en bps; en Linux, el fichero está en Mbps.',
+                    pistas: ['Si usas Linux, basta con el número que devuelve <code>cat</code>.']
+                },
+                {
+                    tipo: 'validado',
+                    validador: 'numero',
+                    pregunta: '<strong>b)</strong> ¿Cuánto dura un bit en <strong>tu</strong> enlace, en nanosegundos?',
+                    explicacion: 'A 1 Gbps son 1 ns; a 100 Mbps, 10 ns; a 10 Mbps, 100 ns; a 2,5 Gbps, 0,4 ns. Es <code>1 000 000 000 ÷ tu velocidad en bps</code>.'
+                },
+                {
+                    tipo: 'validado',
+                    validador: 'numero',
+                    pregunta: '<strong>c)</strong> ¿Cuánto dura una ranura de 512 bits en tu enlace, en nanosegundos?',
+                    explicacion: 'Es 512 veces el valor del apartado anterior: 512 ns a 1 Gbps, 5 120 ns a 100 Mbps, 51 200 ns a 10 Mbps.'
+                }
+            ]
+        },
+        {
+            titulo: 'PARTE 4: Y si fuera half-dúplex',
+            tiempo: '14 min',
+            enunciado: '<p>Con los números de la Parte 3 y el método de la distancia máxima del Ejercicio 4.</p>',
+            items: [
+                {
+                    tipo: 'validado',
+                    validador: 'numero',
+                    pregunta: '<strong>a)</strong> Con la ranura de 512 bits de tu enlace, ¿qué distancia máxima teórica tendría el dominio de colisión, en metros? (<code>d = 200 000 000 × ranura en segundos ÷ 2</code>)',
+                    explicacion: 'A 1 Gbps: 200 000 000 × 0,000000512 ÷ 2 = <strong>51,2 m</strong>. A 100 Mbps, 512 m; a 10 Mbps, 5 120 m. Esa es la razón de que las velocidades altas no pudieran seguir usando CSMA/CD con la ranura clásica.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>b)</strong> Con tu velocidad, ¿sería razonable un dominio de colisión que cubriera todo un edificio de oficinas?',
+                    opciones: {
+                        a: 'Sí, siempre que haya repetidores',
+                        b: 'Sí, porque el límite depende solo del cable',
+                        c: 'Solo a 10 Mbps o menos: a velocidades mayores el dominio sería demasiado pequeño',
+                        d: 'No hay relación entre velocidad y tamaño del dominio'
+                    },
+                    respuesta: 'c',
+                    explicacion: 'A mayor velocidad, menor dominio. Por eso las redes rápidas abandonaron el medio compartido: un conmutador con enlaces punto a punto y full-dúplex no tiene este límite.'
+                },
+                {
+                    tipo: 'desarrollo',
+                    pregunta: '<strong>c)</strong> Tu enlace real es full-dúplex. Explica por qué en él no se aplica ninguno de los cálculos de esta práctica.',
+                    modelo: '<p>Porque en un enlace <strong>punto a punto en full-dúplex</strong> no hay medio compartido: cada sentido tiene su propio par de hilos y solo hay dos extremos. No hay posibilidad de colisión, así que no hay detección de colisiones, ni retroceso, ni límite de ida y vuelta, ni necesidad de que la trama dure 512 bits por esa causa. La tarjeta desactiva el circuito de detección, como dice la presentación Cisco.</p><p>El relleno hasta 64 bytes sigue existiendo, pero solo por compatibilidad con el formato de trama, no por la detección de colisiones.</p>',
+                    rubrica: [
+                        'Digo que no hay medio compartido en un enlace punto a punto',
+                        'Menciono que cada sentido tiene su propio camino',
+                        'Explico que sin colisiones no hay detección ni retroceso',
+                        'Señalo que el límite de ida y vuelta deja de aplicarse',
+                        'Aclaro que el tamaño mínimo se mantiene solo por compatibilidad'
+                    ]
+                }
+            ]
+        }
+    ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

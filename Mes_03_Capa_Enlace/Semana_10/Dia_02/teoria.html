@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 2 — CSMA/CD: el método de acceso de Ethernet</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>CSMA/CD: el método de acceso de Ethernet</h1>
+        <p>Semana 10 · Día 2 · Escuchar, hablar, oír el choque y esperar al azar, con números</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 56 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 70 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 24 min</div>
+        <div class="info-item"><strong>Capa:</strong> 2 · Enlace</div>
+    </div>
+
+    <div class="content">
+
+        <div id="repaso-fallos"></div>
+
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#siglas">Las siglas, una a una</a></li>
+                <li><a href="#algoritmo">El algoritmo, paso a paso</a></li>
+                <li><a href="#espera">Esperar al azar: el retroceso exponencial</a></li>
+                <li><a href="#tiempos">Tiempo de bit, hueco entre tramas y ranura</a></li>
+                <li><a href="#sesentaycuatro">Por qué la trama mínima son 64 bytes</a></li>
+                <li><a href="#tardias">Colisiones buenas y colisiones malas</a></li>
+                <li><a href="#alcance">Cuánto puede medir un dominio de colisión</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
+                <li><a href="#repaso">Repaso con flashcards</a></li>
+            </ol>
+        </div>
+
+        <div class="teoria">
+
+            <div class="aviso">
+                <strong>⚠️ Hoy el libro no ayuda, y hay que decirlo</strong>
+                <p>El libro de la asignatura menciona <strong>CSMA/CD cero veces</strong>. La guía y los apuntes
+                lo nombran de pasada, y la presentación Cisco le dedica una diapositiva. Por eso todo lo que sigue
+                —el algoritmo, el retroceso, los 512 bits— sale de <strong>IEEE 802.3, cláusula 4</strong>
+                (el método de acceso MAC de Ethernet). Cada vez que un dato venga de ahí, lo verás señalado como
+                🟡. Los números se han comprobado con el cálculo, no de memoria.</p>
+            </div>
+
+            <h2 id="siglas">1. Las siglas, una a una</h2>
+
+            <p>La semana pasada viste que la contienda consiste en <strong>escuchar antes de hablar</strong> y
+            reaccionar si hay choque. CSMA/CD es esa idea con nombre propio. Cada letra es un paso:</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Letras</th><th>Inglés</th><th>Español</th><th>Qué hace la tarjeta</th></tr></thead>
+                <tbody>
+                    <tr><td><strong>CS</strong></td><td>Carrier Sense</td><td>Detección de portadora</td><td><strong>Escucha</strong> el medio antes de transmitir: ¿hay alguien hablando?</td></tr>
+                    <tr><td><strong>MA</strong></td><td>Multiple Access</td><td>Acceso múltiple</td><td>Muchos equipos comparten el mismo medio y <strong>cualquiera</strong> puede transmitir cuando lo ve libre</td></tr>
+                    <tr><td><strong>CD</strong></td><td>Collision Detection</td><td>Detección de colisiones</td><td><strong>Sigue escuchando mientras habla</strong> y comprueba que lo que oye es lo que envía</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <div class="destacado">
+                <strong>La diapositiva de Cisco, resumida</strong>
+                <p>«El dispositivo controla los medios para detectar la presencia de una señal de datos. Si no hay
+                señal, el medio está libre y transmite. Si luego se detectan señales que muestran que otro
+                dispositivo estaba transmitiendo al mismo tiempo, todos los dispositivos dejan de enviar y vuelven a
+                intentarlo más tarde.»</p>
+                <p>Y añade la frase que cierra el día de ayer: «con los dispositivos intermediarios actuales no se
+                producen colisiones y los procesos utilizados por CSMA/CD son realmente innecesarios».</p>
+            </div>
+
+            <p>La letra que lo distingue de otros métodos es la <strong>CD</strong>. Escuchar antes de hablar lo hace
+            mucha gente; <strong>seguir escuchando mientras se habla</strong> es lo que permite parar en cuanto algo va
+            mal, sin gastar el tiempo de enviar una trama entera que ya está perdida.</p>
+
+            <h2 id="algoritmo">2. El algoritmo, paso a paso</h2>
+
+            <p>Lo que ayer fue un diagrama de flujo con cuatro cajas aquí tiene ocho pasos. 🟡 Es el procedimiento de
+            transmisión de IEEE 802.3:</p>
+
+<pre><code>  1. ¿Hay trama que enviar?  ─── sí ──▶  2. ESCUCHAR: ¿medio ocupado?
+                                              │ sí ──▶ esperar y volver a mirar
+                                              │ no
+                                              ▼
+                                         3. Esperar el hueco entre tramas (96 bits)
+                                              │
+                                              ▼
+                                         4. TRANSMITIR y ESCUCHAR a la vez
+                                              │
+                          ┌─── ¿colisión? ────┴──── no ──▶ 8. Fin: trama enviada
+                          │ sí
+                          ▼
+                    5. Dejar de enviar la trama y emitir la señal de JAM (32 bits)
+                          │
+                          ▼
+                    6. ¿Es ya la colisión número 16?  ── sí ──▶ ABANDONAR: error al nivel superior
+                          │ no
+                          ▼
+                    7. ESPERAR un tiempo aleatorio (retroceso exponencial) ──▶ volver al paso 2</code></pre>
+
+            <p>Hay dos detalles nuevos respecto a ayer:</p>
+
+            <ul>
+                <li><strong>La señal de JAM.</strong> Cuando una tarjeta detecta la colisión, no calla de golpe: emite
+                durante <strong>32 bits</strong> una señal que asegura que <strong>todas</strong> las demás estaciones
+                se enteran del choque, también las que estaban más lejos y quizá no lo habían notado.</li>
+                <li><strong>El límite de 16 intentos.</strong> Si una misma trama choca 16 veces seguidas, la tarjeta se
+                rinde y avisa de que ha fallado. En una red sana no ocurre, y cuando ocurre es síntoma de saturación.</li>
+            </ul>
+
+            <div class="destacado">
+                <strong>Por qué se envía JAM en vez de callar</strong>
+                <p>Imagina un aula en la que dos personas empiezan a hablar a la vez. Si ambas simplemente se callan
+                en silencio, alguien al fondo, que solo oyó un trozo, puede creer que oyó una frase completa. Un
+                «¡¡¡alto!!!» general deja claro a todos que lo anterior no vale. El JAM es ese grito.</p>
+            </div>
+
+            <div data-checkpoint="0"></div>
+
+            <h2 id="espera">3. Esperar al azar: el retroceso exponencial</h2>
+
+            <p>Ayer viste que tras una colisión hay que esperar un tiempo <strong>distinto para cada equipo</strong>,
+            o volverían a chocar. Ethernet concreta cómo, y la idea es elegante: 🟡 el <strong>retroceso exponencial
+            binario truncado</strong>.</p>
+
+            <div class="destacado">
+                <strong>La regla</strong>
+                <p>Tras la colisión número <strong>n</strong>, cada tarjeta elige un entero <strong>K al azar</strong>
+                entre <strong>0 y 2<sup>m</sup> − 1</strong>, donde <strong>m = el menor de n y 10</strong>. Y espera
+                <strong>K ranuras</strong> antes de reintentar.</p>
+                <p>Una <strong>ranura</strong> (<em>slot time</em>) son <strong>512 tiempos de bit</strong>: a 10 Mbps,
+                51,2 µs. Enseguida verás de dónde sale.</p>
+            </div>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Colisión nº (n)</th><th>K se elige entre…</th><th>Espera máxima a 10 Mbps</th></tr></thead>
+                <tbody>
+                    <tr><td>1</td><td>0 y 1</td><td>51,2 µs</td></tr>
+                    <tr><td>2</td><td>0 y 3</td><td>153,6 µs</td></tr>
+                    <tr><td>3</td><td>0 y 7</td><td>358,4 µs</td></tr>
+                    <tr><td>4</td><td>0 y 15</td><td>768,0 µs</td></tr>
+                    <tr><td>5</td><td>0 y 31</td><td>1,59 ms</td></tr>
+                    <tr><td>6</td><td>0 y 63</td><td>3,23 ms</td></tr>
+                    <tr><td>10</td><td>0 y 1023</td><td>52,4 ms</td></tr>
+                    <tr><td>11 a 15</td><td>0 y 1023 (se «trunca» en 10)</td><td>52,4 ms</td></tr>
+                    <tr><td><strong>16</strong></td><td colspan="2">Se abandona la trama y se informa del error</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h3>Por qué funciona</h3>
+
+            <p>Dos estaciones acaban de chocar. La primera vez eligen entre dos valores (0 y 1): hay un
+            <strong>50 %</strong> de que elijan lo mismo y choquen otra vez. Si chocan, el rango se duplica (0 a 3) y
+            la probabilidad de repetir baja al <strong>25 %</strong>. Con la tercera, al 12,5 %. Cada colisión
+            <strong>divide a la mitad</strong> la probabilidad de volver a coincidir:</p>
+
+<pre><code>  Probabilidad de que dos estaciones coincidan otra vez tras la colisión n  =  1 / 2ⁿ   (hasta n = 10)
+
+     n = 1 →  1/2  = 50 %
+     n = 2 →  1/4  = 25 %
+     n = 3 →  1/8  = 12,5 %
+     n = 4 →  1/16 =  6,25 %</code></pre>
+
+            <p>La red se <strong>adapta sola a la carga</strong>: si hay pocas estaciones, se resuelve a la primera o
+            segunda; si hay muchas, los rangos crecen hasta separarlas. Nadie coordina nada.</p>
+
+            <div class="dato">
+                <strong>Y por qué «truncado»</strong>
+                <p>Sin el límite de 10, la espera crecería sin freno: en la colisión 16 sería de 65 535 ranuras, más de
+                3 segundos a 10 Mbps. Se corta en 1023 ranuras (unos 52 ms) para que una estación desafortunada
+                no se quede eternamente sin turno.</p>
+            </div>
+
+            <div data-checkpoint="1"></div>
+
+            <h2 id="tiempos">4. Tiempo de bit, hueco entre tramas y ranura</h2>
+
+            <p>Todo el método se mide en <strong>tiempos de bit</strong>: lo que tarda en salir un bit al cable. Es el
+            tiempo que hace falta para transformar «512 bits» en microsegundos, y se calcula en un paso.</p>
+
+            <div class="destacado">
+                <strong>Método: de bits a microsegundos</strong>
+                <ol>
+                    <li>Calcula el <strong>tiempo de bit</strong>: <code>tiempo de bit = 1 ÷ velocidad</code>.</li>
+                    <li>Multiplica por el <strong>número de bits</strong> que quieras medir.</li>
+                    <li>Pasa a la unidad pedida. Recuerda: <code>1 s = 1 000 000 µs</code> y <code>1 µs = 1 000 ns</code>.</li>
+                    <li>Comprueba la cordura: <strong>a más velocidad, menos tiempo</strong>. Si te sale al revés, has invertido algo.</li>
+                </ol>
+<pre><code>Ejemplo resuelto: ¿cuánto dura una ranura (512 bits) a 100 Mbps?
+
+1. Tiempo de bit = 1 / 100 000 000 bps = 0,00000001 s = 10 ns
+2. 512 bits × 10 ns = 5 120 ns
+3. 5 120 ns ÷ 1 000 = 5,12 µs
+4. Cordura: a 10 Mbps eran 51,2 µs; con 10 veces más velocidad, 10 veces menos. ✔</code></pre>
+            </div>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Velocidad</th><th>Tiempo de bit</th><th>Ranura (512 bits)</th><th>Hueco entre tramas (96 bits)</th></tr></thead>
+                <tbody>
+                    <tr><td><strong>10 Mbps</strong></td><td>100 ns</td><td>51,2 µs</td><td>9,6 µs</td></tr>
+                    <tr><td><strong>100 Mbps</strong></td><td>10 ns</td><td>5,12 µs</td><td>0,96 µs</td></tr>
+                    <tr><td><strong>1 Gbps</strong></td><td>1 ns</td><td>0,512 µs (*)</td><td>0,096 µs</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <p>(*) En Gigabit en half-dúplex la ranura se amplió a 4 096 bits, por una razón que verás en un momento.</p>
+
+            <h3>El hueco entre tramas</h3>
+
+            <p>Entre el final de una trama y el comienzo de la siguiente la norma exige una pausa de
+            <strong>96 tiempos de bit</strong>: es el <em>interframe gap</em>. Da a todas las estaciones un instante
+            para reconocer que el medio ha quedado libre y al receptor para procesar lo que acaba de llegar. Cuenta
+            como parte del coste de enviar una trama: ocupa el cable pero no lleva datos.</p>
+
+            <div class="dato">
+                <strong>El coste real de una trama en el cable</strong>
+                <p>Una trama de 64 bytes ocupa en realidad <strong>84 bytes</strong> de tiempo de cable:
+                8 bytes de preámbulo y delimitador, los 64 de la trama y 12 bytes (96 bits) de hueco. Y una de 1518
+                bytes ocupa <strong>1538</strong>. Mañana saldrá de ahí el máximo de tramas por segundo de cada velocidad.</p>
+            </div>
+
+            <h2 id="sesentaycuatro">5. Por qué la trama mínima son 64 bytes</h2>
+
+            <p>En la Semana 9 viste que la trama no puede medir menos de 64 bytes y que se rellena si hace falta.
+            Entonces era una regla. Ahora hay motivo, y viene directamente de la letra <strong>CD</strong>.</p>
+
+            <p>Para detectar una colisión, la tarjeta tiene que <strong>seguir transmitiendo cuando le llegue la
+            noticia del choque</strong>. Si ya hubiese terminado, nunca sabría que su trama se perdió y no la
+            repetiría. ¿Cuánto tarda la noticia?</p>
+
+<figure class="figura">
+    <img src="../../../imagenes/m03_s10_d02_ida_vuelta.png"
+         width="1671" height="941" loading="lazy"
+         alt="Línea temporal con dos estaciones, A y B. A empieza a transmitir en t igual a cero y la señal viaja hasta B. B transmite justo antes de recibirla y se produce la colisión. La señal de colisión vuelve hasta A: ese trayecto de ida y vuelta equivale a 512 bits, una ranura, y A debe seguir transmitiendo hasta ese momento, por eso la trama mínima es de 64 bytes.">
+    <figcaption>La trama debe durar al menos lo que tarda la colisión en volver: 512 bits.</figcaption>
+</figure>
+<pre><code>  Los dos extremos más alejados del dominio de colisión: A y B
+
+  t = 0        A empieza a transmitir ───────────────────────────────▶
+  t = T        la señal de A está a punto de llegar a B (T = tiempo de ida)
+               B, que aún no la ha oído, empieza a transmitir → COLISIÓN junto a B
+  t = T + ε    B detecta el choque de inmediato y emite JAM
+  t = 2T       la noticia del choque llega a A  ◀───────────────────────
+
+  A debe seguir transmitiendo hasta t = 2T para enterarse.
+  Es decir: la trama más corta debe durar, como mínimo, el tiempo de ida y vuelta (2T).</code></pre>
+
+            <p>Ese tiempo de ida y vuelta máximo, con un margen, se fijó en <strong>512 tiempos de bit</strong>. Y 512
+            bits son <strong>64 bytes</strong>. A 10 Mbps duran 51,2 µs: justo la ranura.</p>
+
+            <div class="destacado">
+                <strong>Lo que une los números de hoy</strong>
+                <p><strong>64 bytes = 512 bits = una ranura = el tiempo de ida y vuelta máximo permitido.</strong></p>
+                <p>Una trama de menos de 64 bytes podría terminar de salir antes de que llegue el aviso de colisión, y
+                se perdería sin que nadie la repitiera. Por eso el relleno (<em>pad</em>) existe.</p>
+            </div>
+
+            <h3>Y de aquí sale el tamaño de la red</h3>
+
+            <p>Si la ida y vuelta no puede superar la ranura, el cable tiene una <strong>longitud máxima</strong>.
+            Cuanto más corto es el bit, más corta es la ranura y más pequeño el dominio:</p>
+
+            <div class="destacado">
+                <strong>Método: distancia máxima teórica</strong>
+                <ol>
+                    <li>Calcula la <strong>ranura</strong> en segundos: <code>512 × tiempo de bit</code>.</li>
+                    <li>La señal recorre el cable de ida y vuelta en ese tiempo, así que la distancia máxima es
+                    <code>d = v × ranura ÷ 2</code>, con <code>v ≈ 200 000 000 m/s</code> en cobre.</li>
+                    <li>El resultado está en metros si v está en m/s y la ranura en segundos.</li>
+                    <li>Cordura: a más velocidad, <strong>menos distancia</strong>.</li>
+                </ol>
+<pre><code>Ejemplo resuelto: 100 Mbps
+
+1. Ranura = 5,12 µs = 0,00000512 s
+2. d = 200 000 000 × 0,00000512 ÷ 2
+3. d = 1 024 ÷ 2 = 512 m
+4. Cordura: a 10 Mbps salen 5 120 m; a 100 Mbps, diez veces menos. ✔</code></pre>
+            </div>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Velocidad (half-dúplex)</th><th>Cota teórica (solo cable)</th><th>Límite real en la norma</th></tr></thead>
+                <tbody>
+                    <tr><td><strong>10 Mbps</strong></td><td>5 120 m</td><td>≈ 2 500 m entre los dos extremos</td></tr>
+                    <tr><td><strong>100 Mbps</strong></td><td>512 m</td><td>≈ 200 m entre dos estaciones</td></tr>
+                    <tr><td><strong>1 Gbps</strong>, con ranura de 512 bits</td><td>51,2 m</td><td>Inviable: por eso se amplió la ranura a 4 096 bits (≈ 410 m)</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <div class="aviso">
+                <strong>🟡 Cota teórica no es límite real</strong>
+                <p>Los límites reales de la norma son bastante más pequeños que la cota, porque los
+                <strong>repetidores y concentradores añaden retardo</strong> en cada salto, y hay que dejar margen para
+                el preámbulo y el JAM. La cota de cálculo sirve para ver la <strong>tendencia</strong>: cada vez
+                que se multiplica por diez la velocidad, el dominio de colisión se divide por diez.</p>
+            </div>
+
+            <div class="dato">
+                <strong>Gigabit en half-dúplex: parche y abandono</strong>
+                <p>Para que Gigabit pudiera funcionar en half-dúplex sin quedarse en 51 m, la norma amplió la ranura
+                a 4 096 bits añadiendo <strong>extensión de portadora</strong> (relleno al final de las tramas
+                cortas). Era tan ineficaz que en la práctica <strong>nadie lo usó</strong>: desde el principio
+                Gigabit se desplegó con conmutadores y full-dúplex. A 10 Gbps la norma ni siquiera define half-dúplex.
+                El método CSMA/CD murió porque dejó de hacer falta, no porque fallara.</p>
+            </div>
+
+            <div data-checkpoint="2"></div>
+
+            <h2 id="tardias">6. Colisiones buenas y colisiones malas</h2>
+
+            <p>En un medio compartido, las colisiones son <strong>normales</strong>. Pero no todas son iguales. Lo
+            que las distingue es <strong>cuándo</strong> ocurren respecto a esos 512 bits:</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th></th><th>Colisión normal (temprana)</th><th>Colisión tardía</th></tr></thead>
+                <tbody>
+                    <tr><td><strong>Cuándo</strong></td><td>Dentro de los primeros 512 bits</td><td>Pasados los 512 bits (después del byte 64)</td></tr>
+                    <tr><td><strong>La tarjeta que transmite…</strong></td><td>Aún está enviando y se entera: reintenta</td><td>Ya ha enviado 64 bytes: <strong>cree que la trama se entregó</strong></td></tr>
+                    <tr><td><strong>¿Se repite la trama?</strong></td><td>Sí, con retroceso</td><td><strong>No</strong>: la pérdida solo la detectará una capa superior</td></tr>
+                    <tr><td><strong>Qué indica</strong></td><td>Contienda normal</td><td>Una <strong>avería</strong>: cable demasiado largo, demasiados repetidores o desajuste de dúplex</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <div class="destacado">
+                <strong>El síntoma que conviene reconocer</strong>
+                <p>Si en un equipo o puerto aparece el contador de <strong>colisiones tardías</strong> (<em>late
+                collisions</em>) distinto de cero, no es «la red muy cargada». Es casi siempre un
+                <strong>desajuste de dúplex</strong> (el extremo en half detecta choques tardíos que el otro, en full,
+                ni sabe que existen) o un dominio de colisión más grande de lo permitido. Con la colisión
+                normal se vive; con la tardía hay que arreglar algo.</p>
+            </div>
+
+            <p>Los fragmentos que quedan en el cable tras una colisión son tramas rotas de menos de 64 bytes
+            llamadas <strong><em>runts</em></strong>. Un receptor las descarta nada más verlas: sabe que nadie
+            envía tramas tan cortas a propósito.</p>
+
+            <h2 id="alcance">7. Cuánto puede medir un dominio de colisión</h2>
+
+            <p>Aquí confluye todo lo anterior. El dominio de colisión es el conjunto de estaciones que comparten el
+            medio y se pueden estropear unas a otras; todo lo que haya dentro tiene que cumplir el límite de
+            ida y vuelta. Dos herramientas lo ensanchaban o lo cortaban:</p>
+
+            <ul>
+                <li><strong>Repetidores y concentradores</strong> lo <strong>amplían</strong> (regeneran la señal) pero
+                añaden retardo: todo lo que esté tras ellos sigue siendo el <strong>mismo dominio</strong>.</li>
+                <li><strong>Puentes y conmutadores</strong> lo <strong>cortan</strong>: cada puerto es un dominio
+                aparte, y por eso allí el límite de ida y vuelta ya no aplica entre puertos.</li>
+            </ul>
+
+            <details class="ampliacion">
+                <summary>💡 Ampliación: la regla 5-4-3 (solo 10 Mbps con coaxial)</summary>
+                <p>Para que un dominio de 10 Mbps con repetidores no excediera los 51,2 µs de ida y vuelta, la norma dio
+                una regla práctica: <strong>5 segmentos</strong> como máximo en el camino entre dos estaciones,
+                unidos por <strong>4 repetidores</strong>, y solo <strong>3 de los segmentos</strong> con equipos
+                conectados. Los otros dos solo sirven de enlace. Fue un parche de diseño: dejó de importar con los
+                conmutadores.</p>
+            </details>
+
+            <div class="dato">
+                <strong>Cierra el círculo con ayer</strong>
+                <p>El conmutador no es solo «más rápido»: <strong>divide el dominio de colisión</strong> y con ello hace
+                que todo este cálculo de distancias deje de aplicarse entre puertos. Con full-dúplex, además, el
+                método CD se desactiva por completo: como dice Cisco, el circuito de detección se deshabilita.</p>
+            </div>
+
+            <h2 id="resumen">8. Resumen y errores frecuentes</h2>
+
+            <div class="dato">
+                <strong>Lo imprescindible</strong>
+                <ul>
+                    <li><strong>CSMA/CD</strong>: escuchar antes (CS), compartir el medio (MA) y seguir escuchando
+                    mientras se habla (CD).</li>
+                    <li>Si hay colisión: se deja de enviar, se emite <strong>JAM de 32 bits</strong> y se espera.</li>
+                    <li>Retroceso: <strong>K al azar entre 0 y 2<sup>min(n,10)</sup> − 1</strong>, en ranuras de 512 bits.</li>
+                    <li>Tras la colisión <strong>16</strong>, se abandona la trama.</li>
+                    <li>Ranura = 512 bits: <strong>51,2 µs a 10 Mbps</strong>, 5,12 µs a 100 Mbps.</li>
+                    <li>Hueco entre tramas: <strong>96 bits</strong>.</li>
+                    <li>La trama mínima mide 64 bytes (512 bits) para durar lo que la <strong>ida y vuelta</strong> máxima.</li>
+                    <li>A más velocidad, <strong>menos dominio de colisión</strong>.</li>
+                    <li>Una colisión <strong>tardía</strong> (después del byte 64) es una avería, no contienda normal.</li>
+                </ul>
+            </div>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Lo correcto</th></tr></thead>
+                <tbody>
+                    <tr><td>«CSMA/CD evita las colisiones»</td><td>Las <strong>detecta y resuelve</strong>. Evitarlas es CSMA/CA, el de Wi-Fi</td></tr>
+                    <tr><td>«Tras chocar, esperan lo mismo y reintentan»</td><td>Cada uno espera un <strong>K aleatorio</strong>; si no, volverían a chocar siempre</td></tr>
+                    <tr><td>«El retroceso crece sin límite»</td><td>Se <strong>trunca</strong> en 1023 ranuras, y tras 16 intentos se abandona</td></tr>
+                    <tr><td>«Los 64 bytes son por el tamaño de la cabecera»</td><td>Son por la <strong>ida y vuelta</strong>: la trama debe durar para enterarse de la colisión</td></tr>
+                    <tr><td>«Una ranura son 51,2 µs»</td><td>Son 512 <strong>bits</strong>: 51,2 µs solo a 10 Mbps</td></tr>
+                    <tr><td>«Las colisiones tardías son lo normal en una red cargada»</td><td>Indican avería: dúplex mal negociado o dominio demasiado grande</td></tr>
+                    <tr><td>«Gigabit usa CSMA/CD igual que Ethernet»</td><td>La norma lo permite en half-dúplex, pero <strong>nadie lo usó</strong>: siempre full-dúplex</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">9. Repaso con flashcards</h2>
+
+            <div id="flashcards"></div>
+
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio">
+            <h2>Quiz del día</h2>
+            <p>14 preguntas · 24 minutos</p>
+        </div>
+
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="quiz"></div>
+
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a></span>
+        <span><a href="../Dia_01/teoria.html">← Día 1</a> · <a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+
+</div>
+
+<script>
+    const interactivoData = {
+        checkpoints: [
+            {
+                pregunta: 'Una tarjeta está transmitiendo y detecta una colisión. ¿Por qué no se limita a callarse, sino que emite antes la señal de JAM de 32 bits?',
+                modelo: 'Para asegurarse de que todas las demás estaciones se enteran del choque, incluidas las que estaban más lejos y quizá solo habían oído un fragmento. Si cada una se callara en silencio, algún equipo podría creer que había recibido una trama completa cuando en realidad era una mezcla. El JAM deja claro a todos que lo que había en el cable no vale, y que hay que descartarlo y empezar el reintento.'
+            },
+            {
+                pregunta: 'Dos estaciones colisionan por tercera vez seguida. ¿Entre qué valores elige K cada una, cuál es la probabilidad de que vuelvan a coincidir y cuánto espera como máximo a 10 Mbps?',
+                modelo: 'Tras la colisión número 3, K se elige entre 0 y 2³ − 1 = 7, es decir, entre ocho valores. La probabilidad de que las dos elijan el mismo es 1/8 = 12,5 %. La espera máxima es 7 ranuras × 51,2 µs = 358,4 µs. Cada colisión sucesiva duplica el rango y reduce a la mitad la probabilidad de repetir, por eso la red se separa sola.'
+            },
+            {
+                pregunta: 'Si una trama de 40 bytes (sin relleno) saliera de A y la colisión ocurriera en el extremo opuesto del dominio, ¿qué le pasaría a A? ¿Cómo lo evita el estándar?',
+                modelo: 'A terminaría de transmitir los 40 bytes antes de que le llegara la noticia de la colisión, que tarda un tiempo de ida y vuelta. Creería que la trama se entregó, no la repetiría, y la información se perdería sin que nadie lo supiera. El estándar lo evita obligando a que toda trama dure al menos 512 bits (64 bytes), el tiempo de ida y vuelta máximo permitido, mediante el relleno (pad).'
+            }
+        ],
+        flashcards: [
+            { frente: 'CSMA/CD, letra a letra', dorso: '<strong>CS</strong> escucha antes · <strong>MA</strong> medio compartido · <strong>CD</strong> sigue escuchando mientras habla.' },
+            { frente: '¿Qué es la señal de JAM?', dorso: '<strong>32 bits</strong> que emite quien detecta la colisión para que todas las estaciones se enteren.' },
+            { frente: 'Máximo de intentos', dorso: 'Tras la colisión nº <strong>16</strong> se abandona la trama y se avisa del error.' },
+            { frente: 'Regla del retroceso', dorso: 'K al azar entre <strong>0 y 2<sup>min(n,10)</sup> − 1</strong>. Espera K ranuras.' },
+            { frente: '¿Cuánto es una ranura?', dorso: '<strong>512 tiempos de bit</strong>: 51,2 µs a 10 Mbps, 5,12 µs a 100 Mbps.' },
+            { frente: 'Probabilidad de repetir choque (2 estaciones)', dorso: '<strong>1/2ⁿ</strong> tras la colisión n, hasta n = 10.' },
+            { frente: '¿Por qué «truncado»?', dorso: 'El exponente se limita a <strong>10</strong>: la espera máxima son 1023 ranuras, unos 52 ms a 10 Mbps.' },
+            { frente: 'Hueco entre tramas', dorso: '<strong>96 bits</strong>: 9,6 µs a 10 Mbps, 0,96 µs a 100 Mbps.' },
+            { frente: '¿Por qué 64 bytes mínimo?', dorso: 'Para que la trama dure lo que la <strong>ida y vuelta</strong> máxima y el emisor se entere de la colisión.' },
+            { frente: 'Tiempo de bit', dorso: '<strong>1 ÷ velocidad</strong>: 100 ns a 10 Mbps, 10 ns a 100 Mbps, 1 ns a 1 Gbps.' },
+            { frente: 'Qué pasa al subir la velocidad', dorso: 'La ranura mide menos y el <strong>dominio de colisión se encoge</strong> en la misma proporción.' },
+            { frente: 'Colisión tardía', dorso: 'Pasados 512 bits. <strong>No se reintenta</strong>. Indica avería: dúplex mal negociado o dominio demasiado grande.' },
+            { frente: '¿Qué es un runt?', dorso: 'Fragmento de trama de <strong>menos de 64 bytes</strong>, resto de una colisión. Se descarta.' },
+            { frente: '¿Qué hace el conmutador con el dominio de colisión?', dorso: 'Lo <strong>divide</strong>: uno por puerto. Con full-dúplex, la detección de colisiones se desactiva.' }
+        ]
+    };
+
+    const quizData = {
+        titulo: 'Quiz del Día 2 — CSMA/CD',
+        tiempo: '24 minutos',
+        minutos: 24,
+        questions: [
+            {
+                topic: 'Las siglas',
+                repaso: '#siglas',
+                text: '¿Qué aporta la «CD» de CSMA/CD que no tiene un simple «escucha antes de hablar»?',
+                options: {
+                    a: 'Sigue escuchando mientras transmite, para detectar el choque y parar a tiempo',
+                    b: 'Reparte turnos entre las estaciones',
+                    c: 'Evita que dos estaciones transmitan a la vez',
+                    d: 'Cifra la trama para que no pueda mezclarse'
+                },
+                answer: 'a',
+                feedback: 'Escuchar antes es el CS. La detección de colisiones permite abortar en cuanto algo va mal, sin gastar el tiempo de una trama ya perdida. No evita las colisiones: las detecta.'
+            },
+            {
+                topic: 'El algoritmo',
+                repaso: '#algoritmo',
+                text: 'Una tarjeta detecta una colisión mientras transmite. ¿Qué hace justo a continuación?',
+                options: {
+                    a: 'Termina de enviar la trama y espera confirmación',
+                    b: 'Espera un tiempo aleatorio y reintenta sin más',
+                    c: 'Deja de enviar la trama y emite durante 32 bits la señal de JAM',
+                    d: 'Reduce su velocidad a la mitad'
+                },
+                answer: 'c',
+                feedback: 'Primero el JAM, para que todas las estaciones se enteren; después el retroceso aleatorio. Terminar de enviar una trama ya perdida sería tiempo desperdiciado.'
+            },
+            {
+                topic: 'El algoritmo',
+                repaso: '#algoritmo',
+                text: 'Una misma trama ha chocado 16 veces seguidas. ¿Qué hace la tarjeta?',
+                options: {
+                    a: 'Sigue reintentando hasta que consiga transmitir',
+                    b: 'Abandona el intento e informa del error a la capa superior',
+                    c: 'Cambia automáticamente a half-dúplex',
+                    d: 'Duplica el rango de espera por última vez'
+                },
+                answer: 'b',
+                feedback: 'El límite son 16 intentos. Que una trama llegue ahí indica una red saturada o una avería; en una red sana casi nunca ocurre.'
+            },
+            {
+                topic: 'El retroceso',
+                repaso: '#espera',
+                text: 'Dos estaciones chocan por segunda vez. ¿Entre qué valores elige K cada una?',
+                options: {
+                    a: 'Entre 0 y 1',
+                    b: 'Entre 0 y 3',
+                    c: 'Entre 0 y 2',
+                    d: 'Entre 0 y 7'
+                },
+                answer: 'b',
+                feedback: 'Tras la colisión n el rango es 0 a 2<sup>n</sup> − 1. Con n = 2: 0 a 3, cuatro valores. 0 a 1 es la primera colisión y 0 a 7, la tercera.'
+            },
+            {
+                topic: 'El retroceso',
+                repaso: '#espera',
+                text: 'Tras la tercera colisión entre las mismas dos estaciones, ¿qué probabilidad hay de que vuelvan a elegir el mismo K?',
+                options: {
+                    a: '1/8, o 12,5 %',
+                    b: '1/2, o 50 %',
+                    c: '1/4, o 25 %',
+                    d: '1/16, o 6,25 %'
+                },
+                answer: 'a',
+                feedback: 'Con n = 3 hay 8 valores posibles (0 a 7) y coinciden en uno de cada 8. Cada colisión duplica el rango y divide la probabilidad por dos.'
+            },
+            {
+                topic: 'El retroceso',
+                repaso: '#espera',
+                text: 'En la colisión número 12, ¿cuántas ranuras como máximo puede esperar una tarjeta?',
+                options: {
+                    a: '2<sup>12</sup> − 1 = 4 095',
+                    b: '12',
+                    c: '16',
+                    d: '1 023'
+                },
+                answer: 'd',
+                feedback: 'El exponente se trunca en 10, así que el máximo es 2<sup>10</sup> − 1 = 1 023 ranuras: unos 52 ms a 10 Mbps. Sin ese tope, la espera crecería sin control.'
+            },
+            {
+                topic: 'Tiempos',
+                repaso: '#tiempos',
+                text: '¿Cuánto dura una ranura (512 bits) a 100 Mbps?',
+                options: {
+                    a: '51,2 µs',
+                    b: '5,12 µs',
+                    c: '512 ns',
+                    d: '0,512 µs'
+                },
+                answer: 'b',
+                feedback: 'Tiempo de bit = 1/100 Mbps = 10 ns; 512 × 10 ns = 5 120 ns = 5,12 µs. Los 51,2 µs son a 10 Mbps: a diez veces más velocidad, diez veces menos tiempo.'
+            },
+            {
+                topic: 'Tiempos',
+                repaso: '#tiempos',
+                text: '¿Para qué sirve el hueco de 96 bits entre una trama y la siguiente?',
+                options: {
+                    a: 'Para que el medio quede libre y todas las estaciones puedan reconocerlo antes de la siguiente transmisión',
+                    b: 'Para enviar el FCS de la trama anterior',
+                    c: 'Para sincronizar el reloj de los equipos',
+                    d: 'Para transmitir las señales de colisión'
+                },
+                answer: 'a',
+                feedback: 'Es el interframe gap: una pausa obligatoria. Ocupa tiempo de cable aunque no lleve datos, y por eso una trama de 64 bytes cuesta en realidad 84.'
+            },
+            {
+                topic: 'Los 64 bytes',
+                repaso: '#sesentaycuatro',
+                text: '¿Cuál es la razón de que la trama mínima mida 64 bytes?',
+                options: {
+                    a: 'Es el tamaño de la cabecera más el FCS',
+                    b: 'Es el tamaño mínimo de un paquete IP',
+                    c: 'Se eligió para que las tramas encajen en la memoria de los conmutadores',
+                    d: 'Hace falta que la trama dure al menos lo que tarda la señal en ir y volver por el dominio de colisión'
+                },
+                answer: 'd',
+                feedback: 'Si una trama terminara antes de que llegue la noticia de la colisión, el emisor creería que se entregó y no la repetiría. Los 512 bits son ese tiempo de ida y vuelta máximo.'
+            },
+            {
+                topic: 'Los 64 bytes',
+                repaso: '#sesentaycuatro',
+                text: 'Un equipo envía una trama de 30 bytes de datos sin relleno y hay colisión a distancia máxima. ¿Qué ocurre sin el pad?',
+                options: {
+                    a: 'La tarjeta detecta la colisión y reintenta con normalidad',
+                    b: 'El emisor termina de transmitir antes de enterarse del choque y la trama se pierde sin reintento',
+                    c: 'El receptor la corrige con el FCS',
+                    d: 'El conmutador la retiene hasta completar los 64 bytes'
+                },
+                answer: 'b',
+                feedback: 'Es el motivo del relleno: sin él, el emisor da la trama por entregada y la pérdida solo la detectaría una capa superior, mucho más tarde.'
+            },
+            {
+                topic: 'Alcance',
+                repaso: '#sesentaycuatro',
+                text: 'Al pasar de 10 a 100 Mbps manteniendo la misma trama mínima y CSMA/CD, ¿qué ocurre con el tamaño máximo del dominio de colisión?',
+                options: {
+                    a: 'Se multiplica por diez',
+                    b: 'Se mantiene',
+                    c: 'Se divide por dos',
+                    d: 'Se divide por diez'
+                },
+                answer: 'd',
+                feedback: 'La ranura es de 512 bits siempre, pero cada bit dura diez veces menos, así que la ida y vuelta permitida es diez veces más corta. De 5 120 m teóricos a 512 m.'
+            },
+            {
+                topic: 'Colisiones tardías',
+                repaso: '#tardias',
+                text: 'El contador de colisiones tardías de un puerto no deja de crecer. ¿Qué sospechas?',
+                options: {
+                    a: 'Que la red tiene mucho tráfico y es lo normal en contienda',
+                    b: 'Que el cable es de una categoría demasiado alta',
+                    c: 'Que hay un desajuste de dúplex o un dominio de colisión demasiado grande',
+                    d: 'Que el FCS está mal calculado'
+                },
+                answer: 'c',
+                feedback: 'Una colisión normal ocurre en los primeros 512 bits. Una tardía, después, nunca debería existir en una red bien diseñada: la causa típica es un extremo en half y otro en full.'
+            },
+            {
+                topic: 'Alcance',
+                repaso: '#alcance',
+                text: '¿Qué le hace un conmutador al dominio de colisión?',
+                options: {
+                    a: 'Lo amplía, porque regenera la señal',
+                    b: 'No le hace nada: solo es un repetidor más rápido',
+                    c: 'Lo divide: cada puerto es un dominio de colisión aparte',
+                    d: 'Lo elimina solo si hay VLAN'
+                },
+                answer: 'c',
+                feedback: 'Eso es lo que lo distingue de un hub, que amplía el dominio y lo mantiene único. Con un puerto por dominio y full-dúplex, el cálculo de ida y vuelta deja de aplicar.'
+            },
+            {
+                topic: 'Integración',
+                repaso: '#tardias',
+                text: '<strong>Integración (Semana 9).</strong> Ayer viste que una colisión destruye las dos tramas. Hoy, ¿cómo se reparte la responsabilidad de recuperarlas en un enlace con CSMA/CD?',
+                options: {
+                    a: 'Las repite la propia tarjeta emisora, tras el retroceso, hasta 16 veces',
+                    b: 'Las retransmite el receptor, que pide el reenvío',
+                    c: 'Las recupera el conmutador desde su memoria',
+                    d: 'Las repite la capa de red de forma automática'
+                },
+                answer: 'a',
+                feedback: 'Lo hace la tarjeta emisora, que sigue escuchando durante la transmisión y reintenta tras el retroceso, hasta un máximo de 16 intentos.'
+            }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

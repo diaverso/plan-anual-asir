@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 3 — Fast Ethernet y Gigabit Ethernet</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>Fast Ethernet y Gigabit Ethernet</h1>
+        <p>Semana 10 · Día 3 · Cómo se multiplica por diez la velocidad sin cambiar la trama</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 09 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 62 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 20 min</div>
+        <div class="info-item"><strong>Capa:</strong> 1-2 · Física y enlace</div>
+    </div>
+
+    <div class="content">
+
+        <div id="repaso-fallos"></div>
+
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#reto">El reto: ir diez veces más deprisa</a></li>
+                <li><a href="#fast">Fast Ethernet: 100BASE-TX y 100BASE-FX</a></li>
+                <li><a href="#baudios">De bits a baudios: la cuenta que explica el cable</a></li>
+                <li><a href="#gigabit">Gigabit sobre cobre: 1000BASE-T</a></li>
+                <li><a href="#fibra">Gigabit y más en fibra</a></li>
+                <li><a href="#elegir">Qué estándar elegir</a></li>
+                <li><a href="#tramas">Cuántas tramas caben en un enlace</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
+                <li><a href="#repaso">Repaso con flashcards</a></li>
+            </ol>
+        </div>
+
+        <div class="teoria">
+
+            <div class="aviso">
+                <strong>🟡 Sobre las fuentes de hoy</strong>
+                <p>El libro solo da, en su tabla 2.3, los nombres <em>100Base-T</em>, <em>100Base-F</em>,
+                <em>1000Base-T</em>, <em>1000Base-F</em> y <em>10GBase-S</em>, sin explicar cómo funcionan. La
+                presentación Cisco añade que Ethernet admite 10, 100, 1000, 10 000, 40 000 y 100 000 Mbps. La
+                codificación, los pares usados, las distancias por tipo de fibra y los números de enmienda salen de
+                <strong>IEEE 802.3</strong>. Las cuentas se han hecho y verificado, no son de memoria.</p>
+            </div>
+
+            <h2 id="reto">1. El reto: ir diez veces más deprisa</h2>
+
+            <p>Ayer viste que al multiplicar la velocidad por diez, cada bit dura diez veces menos y el dominio de
+            colisión se encoge por diez. Pasar de 10 a 100 Mbps planteaba un problema doble:</p>
+
+            <ul>
+                <li><strong>En el cable</strong>: una señal diez veces más rápida tiene frecuencias diez veces
+                mayores. El mismo cable de cobre, ¿aguantaría?</li>
+                <li><strong>En el protocolo</strong>: la ranura de 512 bits pasa a durar 5,12 µs y el dominio, a
+                unos 200 m. ¿Valía la pena conservar CSMA/CD?</li>
+            </ul>
+
+            <p>La respuesta del IEEE fue conservadora y brillante: <strong>no tocar la trama ni el método de acceso</strong>,
+            y resolver el reto cambiando solo la <strong>capa física</strong>. De ahí que a partir de hoy casi todo lo
+            que cambia sea de capa 1.</p>
+
+            <div class="destacado">
+                <strong>El patrón de toda la familia</strong>
+                <p>Cada salto de velocidad mantiene la <strong>subcapa MAC</strong> (la trama, las direcciones, los
+                64-1518 bytes) y sustituye la <strong>capa física</strong>: otra codificación, otros cables, otras
+                distancias. La mitad de arriba no se entera.</p>
+            </div>
+
+            <h2 id="fast">2. Fast Ethernet: 100BASE-TX y 100BASE-FX</h2>
+
+            <p>La enmienda <strong>802.3u</strong> (1995) definió tres variantes de 100 Mbps. Solo dos sobrevivieron:</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th></th><th>100BASE-TX</th><th>100BASE-FX</th><th>100BASE-T4</th></tr></thead>
+                <tbody>
+                    <tr><td><strong>Medio</strong></td><td>Par trenzado UTP categoría 5</td><td>Fibra multimodo</td><td>Par trenzado categoría 3</td></tr>
+                    <tr><td><strong>Pares / fibras usados</strong></td><td><strong>2 pares</strong> (uno por sentido)</td><td>2 fibras (una por sentido)</td><td>4 pares</td></tr>
+                    <tr><td><strong>Alcance</strong></td><td>100 m</td><td>2 km en full-dúplex</td><td>100 m</td></tr>
+                    <tr><td><strong>Codificación</strong></td><td>4B5B + MLT-3</td><td>4B5B + NRZI</td><td>8B6T</td></tr>
+                    <tr><td><strong>Situación</strong></td><td>El estándar: casi todo</td><td>Enlaces entre edificios</td><td><strong>Obsoleto</strong></td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <div class="dato">
+                <strong>El «TX» y por qué el cable pasó de cat 3 a cat 5</strong>
+                <p>10BASE-T iba bien con categoría 3 (16 MHz). 100BASE-TX necesita señales de unos 31 MHz y exige
+                <strong>categoría 5</strong> (100 MHz), la misma que vimos en la Semana 6. Por eso muchas oficinas
+                tuvieron que recablear al pasar a 100 Mbps. 100BASE-T4 intentó evitarlo usando los 4 pares de un cable
+                de cat 3, y por eso fracasó: nadie quería tener que usar los cuatro pares para 100 Mbps.</p>
+            </div>
+
+            <h3>Los hilos que se usan</h3>
+
+            <p>Tanto 10BASE-T como 100BASE-TX usan solo <strong>dos de los cuatro pares</strong> del cable: el de los
+            pines <strong>1 y 2</strong> para transmitir y el de los <strong>3 y 6</strong> para recibir. Los otros dos
+            pares no llevan datos. Es la razón de que el cruce de transmisión y recepción importe: un PC transmite por
+            1-2 y un conmutador por 3-6, y lo que sale de uno tiene que entrar por el otro. Mañana verás cómo el
+            Auto-MDIX lo arregla solo.</p>
+
+            <div data-checkpoint="0"></div>
+
+            <h2 id="baudios">3. De bits a baudios: la cuenta que explica el cable</h2>
+
+            <p>En la Semana 5 distinguiste <strong>baudios</strong> (cuántas veces por segundo cambia la señal) de
+            <strong>bits por segundo</strong>. Aquí es donde esa diferencia importa de verdad, porque lo que limita
+            al cable son los <strong>baudios</strong>, no los bits.</p>
+
+            <div class="destacado">
+                <strong>Método: de bps a baudios</strong>
+                <ol>
+                    <li>Mira cuántos <strong>bits de línea</strong> se envían por cada bit de datos. En 4B5B, cada
+                    4 bits de datos se codifican con 5 bits de línea: factor <code>5 ÷ 4 = 1,25</code>.</li>
+                    <li>Los baudios (símbolos por segundo) son <code>velocidad de datos × factor</code>, si cada bit
+                    de línea es un símbolo.</li>
+                    <li>Con varios pares, divide primero la velocidad entre el número de pares.</li>
+                    <li>Cordura: sin sobrecarga de codificación sería <code>baudios = bps ÷ bits por símbolo</code>; si te
+                    sale menos de lo que esperabas, comprueba el factor.</li>
+                </ol>
+<pre><code>Ejemplo resuelto: 100BASE-TX
+
+1. Cada 4 bits de datos → 5 bits de línea: factor 1,25
+2. Baudios = 100 000 000 bps × 1,25 = 125 000 000 baudios = 125 Mbaudios
+3. MLT-3 reparte esa señal entre tres niveles de tensión y reduce su frecuencia
+   fundamental a unos 31 MHz, dentro de los 100 MHz de la categoría 5.
+4. Cordura: 125 Mbaudios en un cable de 100 MHz suena a imposible… y no lo es,
+   porque la codificación está diseñada para que la frecuencia útil sea mucho menor. ✔</code></pre>
+            </div>
+
+            <div class="dato">
+                <strong>Por qué hay una «4B5B» en medio</strong>
+                <p>Un cable no transmite bien una larga tirada de ceros: sin transiciones, el receptor pierde el
+                sincronismo (lo viste con NRZ en la Semana 5). 4B5B traduce cada grupo de 4 bits a uno de 5 elegidos
+                de forma que <strong>nunca haya demasiados ceros seguidos</strong>. Es el mismo problema que resolvía
+                Manchester en 10 Mbps, con una solución más económica: añade un 25 % de bits en vez de duplicarlos.</p>
+            </div>
+
+            <h2 id="gigabit">4. Gigabit sobre cobre: 1000BASE-T</h2>
+
+            <p>Pasar a 1 Gbps con la misma categoría de cable parecía imposible: 1 000 Mbps con 4B5B serían 1 250
+            Mbaudios, mucho más de lo que aguanta el cobre. La solución de la enmienda <strong>802.3ab</strong> (1999)
+            fue una combinación de tres trucos:</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Truco</th><th>Qué hace</th></tr></thead>
+                <tbody>
+                    <tr><td><strong>1. Usar los cuatro pares</strong></td><td>El tráfico se reparte entre <strong>4 pares</strong> en vez de 2: cada par lleva solo 250 Mbps</td></tr>
+                    <tr><td><strong>2. Todos los pares, en los dos sentidos a la vez</strong></td><td>Cada par transmite y recibe al mismo tiempo; la tarjeta <strong>resta su propia señal</strong> de lo que oye (cancelación de eco). Por eso hay full-dúplex con solo cuatro pares</td></tr>
+                    <tr><td><strong>3. Cinco niveles de tensión (PAM-5)</strong></td><td>Cada símbolo lleva <strong>2 bits de datos</strong> (más un nivel extra para corrección de errores), así que los baudios caen a la mitad</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <div class="destacado">
+                <strong>La cuenta</strong>
+<pre><code>Ejemplo resuelto: 1000BASE-T
+
+1. Datos totales: 1 000 Mbps repartidos entre 4 pares → 250 Mbps por par
+2. Cada símbolo PAM-5 transporta 2 bits de datos
+3. Baudios por par = 250 Mbps ÷ 2 bits/símbolo = 125 Mbaudios
+4. Cordura: 125 Mbaudios por par, igual que 100BASE-TX, y dentro de lo que
+   aguanta un cable de categoría 5e (100 MHz). ✔</code></pre>
+                <p>Es el mismo ritmo de símbolos que Fast Ethernet. Lo que se multiplicó por diez no son los
+                baudios, sino lo que <strong>cada símbolo y cada par</strong> llevan: 4 pares y 2 bits por símbolo.</p>
+            </div>
+
+<figure class="figura">
+    <img src="../../../imagenes/m03_s10_d03_pares_100_1000.png"
+         width="1672" height="941" loading="lazy"
+         alt="Dos cables de cuatro pares. 100BASE-TX usa solo dos, uno con flecha en cada sentido, a 125 megabaudios. 1000BASE-T usa los cuatro, con flechas dobles, los dos sentidos a la vez, a 125 megabaudios por par: 1000 entre 4 son 250 Mbps por par.">
+    <figcaption>Fast Ethernet usa dos pares, uno por sentido; Gigabit, los cuatro en los dos sentidos a la vez.</figcaption>
+</figure>
+<pre><code>  100BASE-TX                                  1000BASE-T
+
+  PC ═══ par 1-2 ═══▶ conmutador              PC ◀═▶ par 1-2 ◀═▶ conmutador
+  PC ◀═══ par 3-6 ═══ conmutador              PC ◀═▶ par 3-6 ◀═▶ conmutador
+      (2 pares, un sentido cada uno)          PC ◀═▶ par 4-5 ◀═▶ conmutador
+                                              PC ◀═▶ par 7-8 ◀═▶ conmutador
+                                                  (4 pares, los dos sentidos a la vez)</code></pre>
+
+            <div class="aviso">
+                <strong>Consecuencia práctica: el cable importa más</strong>
+                <p>Con 100BASE-TX, los dos pares que no se usan pueden estar mal crimpados o cortados y el enlace va a
+                100 Mbps. Con <strong>1000BASE-T los cuatro pares tienen que estar bien</strong>. Un clásico de
+                administración: un cable con un par defectuoso que negocia a 100 Mbps en vez de 1 Gbps, sin dar ningún
+                error. Es muy probable que sea la causa si tu enlace «debería» ir a 1 Gbps y va a 100.</p>
+            </div>
+
+            <div data-checkpoint="1"></div>
+
+            <h2 id="fibra">5. Gigabit y más en fibra</h2>
+
+            <p>Para distancias mayores de 100 m, o ambientes con ruido eléctrico, la solución es la fibra. En
+            Gigabit hay tres variantes con una nomenclatura que ya sabes leer:</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Estándar</th><th>Medio</th><th>Longitud de onda</th><th>Alcance</th></tr></thead>
+                <tbody>
+                    <tr><td><strong>1000BASE-SX</strong> (Short)</td><td>Fibra multimodo</td><td>850 nm</td><td>220 m (62,5 µm) · 550 m (50 µm)</td></tr>
+                    <tr><td><strong>1000BASE-LX</strong> (Long)</td><td>Multimodo o monomodo</td><td>1 310 nm</td><td>550 m multimodo · 5 km monomodo</td></tr>
+                    <tr><td><strong>1000BASE-CX</strong></td><td>Cable de cobre apantallado (twinax)</td><td>—</td><td>25 m (dentro de un mismo bastidor)</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <p>Y por encima de Gigabit, la misma lógica de nombres:</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Velocidad</th><th>Par trenzado</th><th>Fibra</th><th>Notas</th></tr></thead>
+                <tbody>
+                    <tr><td><strong>2,5 / 5 Gbps</strong></td><td>2.5GBASE-T / 5GBASE-T, 100 m</td><td>—</td><td>Sobre cableado cat 5e (2,5G) o cat 6 (5G) ya instalado</td></tr>
+                    <tr><td><strong>10 Gbps</strong></td><td>10GBASE-T, 100 m con cat 6a</td><td>10GBASE-SR (multimodo) y LR (monomodo, 10 km)</td><td><strong>Solo full-dúplex</strong>: la norma no define half</td></tr>
+                    <tr><td><strong>40 / 100 Gbps</strong></td><td>—</td><td>SR4, SR10, LR4…</td><td>Centros de datos y troncales</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <div class="dato">
+                <strong>Un dato que relaciona todo el curso</strong>
+                <p>A partir de 10 Gbps <strong>CSMA/CD desaparece de la norma</strong>. La detección de colisiones
+                se mantuvo en Fast y Gigabit solo por compatibilidad, y nadie la usó. Lo que empezó como un método
+                de acceso a un cable compartido terminó siendo una tecnología de enlaces punto a punto, y el nombre
+                «Ethernet» se quedó aunque ya nadie comparta nada.</p>
+            </div>
+
+            <h2 id="elegir">6. Qué estándar elegir</h2>
+
+            <p>La decisión de administración es casi siempre la misma, y depende de la <strong>distancia</strong> y
+            del <strong>medio</strong>:</p>
+
+<pre><code>  ¿Distancia ≤ 100 m?
+        │
+   sí ──┴── no
+    │        │
+  cobre    ¿≤ 550 m?  ──── sí ──▶  fibra multimodo (1000BASE-SX)
+ (1000BASE-T)   │
+                no
+                 │
+            fibra monomodo (1000BASE-LX, hasta 5 km; 10GBASE-LR, hasta 10 km)</code></pre>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Situación</th><th>Elección habitual</th></tr></thead>
+                <tbody>
+                    <tr><td>Puesto de trabajo en oficina, a menos de 100 m del armario</td><td>1000BASE-T con cat 5e o cat 6</td></tr>
+                    <tr><td>Enlace entre dos edificios a 300 m</td><td>Fibra multimodo (SX)</td></tr>
+                    <tr><td>Enlace entre sedes a 3 km</td><td>Fibra monomodo (LX)</td></tr>
+                    <tr><td>Zona con motores y mucho ruido eléctrico</td><td>Fibra: es inmune a las interferencias</td></tr>
+                    <tr><td>Servidores en el mismo bastidor, a un metro</td><td>Cobre twinax o fibra óptica corta</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="tramas">7. Cuántas tramas caben en un enlace</h2>
+
+            <p>Una pregunta de dimensionado: si un enlace va a 1 Gbps, ¿cuántas tramas por segundo admite como máximo?
+            Hay que recordar que cada trama ocupa en el cable <strong>más que sus bytes</strong>:
+            8 de preámbulo y 12 de hueco entre tramas (los 96 bits de ayer), es decir, <strong>20 bytes de
+            sobrecarga</strong> fijos.</p>
+
+            <div class="destacado">
+                <strong>Método: tramas por segundo</strong>
+                <ol>
+                    <li>Bytes en el cable = <code>bytes de la trama + 20</code> (preámbulo + hueco).</li>
+                    <li>Bits en el cable = <code>bytes × 8</code>.</li>
+                    <li>Tramas por segundo = <code>velocidad en bps ÷ bits en el cable</code>.</li>
+                    <li>Cordura: la trama pequeña da <strong>más</strong> tramas por segundo que la grande.</li>
+                </ol>
+<pre><code>Ejemplo resuelto: tramas de 1000 bytes a 100 Mbps
+
+1. 1000 + 20 = 1 020 bytes en el cable
+2. 1 020 × 8 = 8 160 bits
+3. 100 000 000 ÷ 8 160 = 12 254 tramas por segundo
+4. Cordura: menos que las 148 810 de la trama mínima. ✔</code></pre>
+            </div>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Velocidad</th><th>Trama de 64 B (84 B en el cable)</th><th>Trama de 1518 B (1538 B en el cable)</th></tr></thead>
+                <tbody>
+                    <tr><td><strong>10 Mbps</strong></td><td>14 881 tramas/s</td><td>813 tramas/s</td></tr>
+                    <tr><td><strong>100 Mbps</strong></td><td>148 810 tramas/s</td><td>8 127 tramas/s</td></tr>
+                    <tr><td><strong>1 Gbps</strong></td><td>1 488 095 tramas/s</td><td>81 274 tramas/s</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <div class="dato">
+                <strong>Un Gigabit no lleva 1 Gbps de datos</strong>
+                <p>Con tramas máximas, solo <strong>1500 de cada 1538</strong> bytes del cable son datos útiles: un
+                <strong>97,5 %</strong>, unos 975 Mbps. Con tramas mínimas, solo 46 de 84 son datos: un
+                <strong>54,8 %</strong>, unos 548 Mbps. Por eso un enlace Gigabit lleno de tramas pequeñas (como
+                el tráfico de voz o de juegos) se satura mucho antes en <strong>paquetes por segundo</strong> que
+                en bits por segundo. Es lo que se mide al dimensionar un conmutador.</p>
+            </div>
+
+            <h2 id="resumen">8. Resumen y errores frecuentes</h2>
+
+            <div class="dato">
+                <strong>Lo imprescindible</strong>
+                <ul>
+                    <li>Cada salto de velocidad conserva la <strong>trama y la MAC</strong> y cambia solo la capa física.</li>
+                    <li><strong>100BASE-TX</strong>: cat 5, <strong>2 pares</strong>, 4B5B + MLT-3, 125 Mbaudios, 100 m.</li>
+                    <li><strong>100BASE-FX</strong>: fibra multimodo, 2 km en full-dúplex.</li>
+                    <li><strong>1000BASE-T</strong>: cat 5e, <strong>4 pares</strong> en los dos sentidos a la vez, PAM-5, 125 Mbaudios por par.</li>
+                    <li><strong>1000BASE-SX/LX</strong>: fibra, 550 m multimodo y 5 km monomodo.</li>
+                    <li>A partir de <strong>10 Gbps</strong>, solo full-dúplex: CSMA/CD ya no existe.</li>
+                    <li>Un enlace <strong>no es un Gbps de datos</strong>: el preámbulo y el hueco cuestan 20 bytes por trama.</li>
+                    <li>Máximo de tramas/s: <strong>14 881 · 148 810 · 1 488 095</strong> (trama mínima).</li>
+                </ul>
+            </div>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Lo correcto</th></tr></thead>
+                <tbody>
+                    <tr><td>«Gigabit necesita una trama nueva»</td><td>Es la misma trama; cambia la capa física</td></tr>
+                    <tr><td>«100BASE-TX usa los cuatro pares»</td><td>Usa <strong>dos</strong>; el 1000BASE-T es el que usa los cuatro</td></tr>
+                    <tr><td>«1000BASE-T envía 1 Gbps por cada par»</td><td>250 Mbps por par; 4 pares suman 1 Gbps</td></tr>
+                    <tr><td>«Si un par de cuatro falla, sigue yendo a Gigabit»</td><td>Negocia a 100 Mbps: Gigabit exige los cuatro pares</td></tr>
+                    <tr><td>«Fibra y cobre tienen el mismo alcance»</td><td>Cobre: 100 m. Fibra multimodo: cientos de m. Monomodo: km</td></tr>
+                    <tr><td>«1 Gbps = 1 Gbps de datos útiles»</td><td>Hasta el 97,5 % con tramas grandes y el 54,8 % con las mínimas</td></tr>
+                    <tr><td>«CSMA/CD sigue funcionando en 10 Gigabit»</td><td>La norma no define half-dúplex: no hay detección de colisiones</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">9. Repaso con flashcards</h2>
+
+            <div id="flashcards"></div>
+
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio">
+            <h2>Quiz del día</h2>
+            <p>14 preguntas · 20 minutos</p>
+        </div>
+
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="quiz"></div>
+
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a></span>
+        <span><a href="../Dia_02/teoria.html">← Día 2</a> · <a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+
+</div>
+
+<script>
+    const interactivoData = {
+        checkpoints: [
+            {
+                pregunta: 'Fast Ethernet mantuvo la trama y CSMA/CD de 10 Mbps y solo cambió la capa física. ¿Qué ventaja práctica tuvo esa decisión?',
+                modelo: 'Que los equipos y las herramientas existentes siguieron valiendo: el mismo formato de trama, las mismas direcciones MAC y el mismo método de acceso. Un conmutador podía unir un segmento de 10 Mbps con uno de 100 sin traducir nada, y los administradores no tuvieron que reaprender. El cambio quedó limitado a tarjetas, hubs, conmutadores y cable, no a todo el software y los protocolos de arriba.'
+            },
+            {
+                pregunta: 'Un técnico dice: «el cable de este puesto va a 100 Mbps y debería ir a 1 Gbps, pero no da ningún error». ¿Qué causa sospechas y cómo la compruebas?',
+                modelo: 'La causa más probable es un cable con uno o más pares defectuosos o mal crimpados. 100BASE-TX solo usa dos pares y por eso funciona, pero 1000BASE-T necesita los cuatro pares en buen estado: si alguno falla, la autonegociación cae a 100 Mbps sin error visible. Se comprueba con un certificador o comprobador de cableado que revise los ocho hilos, y se resuelve recrimpando o cambiando el cable. Otras causas posibles serían una categoría insuficiente o que el puerto del otro extremo no soporte Gigabit.'
+            }
+        ],
+        flashcards: [
+            { frente: '¿Qué conservan todos los saltos de velocidad?', dorso: 'La <strong>trama</strong>, las direcciones MAC y los límites de 64 y 1518 bytes. Solo cambia la capa física.' },
+            { frente: '100BASE-TX', dorso: 'Cat 5, <strong>2 pares</strong>, 4B5B + MLT-3, 100 m. Pines 1-2 transmiten y 3-6 reciben.' },
+            { frente: '100BASE-FX', dorso: 'Fibra multimodo, <strong>2 km</strong> en full-dúplex.' },
+            { frente: '¿Por qué fracasó 100BASE-T4?', dorso: 'Usaba <strong>cuatro pares de cat 3</strong> y nadie quería ese cableado cuando la cat 5 ya era barata.' },
+            { frente: '4B5B: qué hace', dorso: 'Traduce 4 bits de datos a 5 de línea para evitar tiradas de ceros. 100 Mbps → <strong>125 Mbaudios</strong>.' },
+            { frente: '1000BASE-T: los tres trucos', dorso: '<strong>4 pares</strong> a la vez · <strong>los dos sentidos</strong> en cada par · <strong>PAM-5</strong> (2 bits por símbolo).' },
+            { frente: 'Cuenta de 1000BASE-T', dorso: '1 000 Mbps ÷ 4 pares = 250 Mbps · 250 ÷ 2 bits = <strong>125 Mbaudios por par</strong>.' },
+            { frente: 'Cable para 1000BASE-T', dorso: 'Categoría <strong>5e</strong> o superior, con los <strong>4 pares</strong> en buen estado.' },
+            { frente: '1000BASE-SX / LX', dorso: '<strong>SX</strong>: multimodo, hasta 550 m. <strong>LX</strong>: monomodo, hasta 5 km.' },
+            { frente: '10GBASE-T', dorso: 'Par trenzado, 100 m con cat 6a. Solo <strong>full-dúplex</strong>.' },
+            { frente: '¿Existe CSMA/CD a 10 Gbps?', dorso: '<strong>No</strong>. La norma solo define full-dúplex.' },
+            { frente: 'Sobrecarga fija por trama en el cable', dorso: '<strong>20 bytes</strong>: 8 de preámbulo y delimitador + 12 de hueco.' },
+            { frente: 'Máximo de tramas/s con trama mínima', dorso: '<strong>14 881</strong> (10M) · <strong>148 810</strong> (100M) · <strong>1 488 095</strong> (1G).' },
+            { frente: 'Datos útiles en un Gigabit lleno', dorso: '<strong>97,5 %</strong> con tramas de 1518 B y <strong>54,8 %</strong> con las de 64 B.' }
+        ]
+    };
+
+    const quizData = {
+        titulo: 'Quiz del Día 3 — Fast Ethernet y Gigabit',
+        tiempo: '20 minutos',
+        minutos: 20,
+        questions: [
+            {
+                topic: 'El reto',
+                repaso: '#reto',
+                text: 'Al pasar de 10 a 100 Mbps, ¿qué parte de Ethernet cambió y cuál se mantuvo?',
+                options: {
+                    a: 'Cambió la trama y se mantuvo la capa física',
+                    b: 'Cambió todo: trama, direcciones y capa física',
+                    c: 'Cambió la capa física y se mantuvieron la trama y la subcapa MAC',
+                    d: 'Cambió solo el cable; todo lo demás es idéntico'
+                },
+                answer: 'c',
+                feedback: 'Es el patrón de la familia: conservar la trama, las direcciones y el método de acceso, y sustituir la capa física. El cable (cat 5) y la codificación también cambiaron, pero son parte de la capa física.'
+            },
+            {
+                topic: 'Fast Ethernet',
+                repaso: '#fast',
+                text: 'Un enlace 100BASE-TX entre un PC y un conmutador con un cable de cuatro pares. ¿Cuántos pares transportan datos?',
+                options: {
+                    a: 'Dos: uno por sentido',
+                    b: 'Cuatro, repartiéndose la carga',
+                    c: 'Uno, que alterna sentido',
+                    d: 'Tres, con uno de reserva'
+                },
+                answer: 'a',
+                feedback: '100BASE-TX usa solo los pares de los pines 1-2 (transmisión) y 3-6 (recepción). Los otros dos van sin usar. Gigabit sobre cobre sí usa los cuatro.'
+            },
+            {
+                topic: 'Fast Ethernet',
+                repaso: '#fast',
+                text: '¿Por qué 100BASE-TX exigió pasar de cable categoría 3 a categoría 5?',
+                options: {
+                    a: 'Porque necesitaba más pares',
+                    b: 'Porque la categoría 3 no tiene conectores RJ-45',
+                    c: 'Por razones de apantallamiento exclusivamente',
+                    d: 'Porque la señal de 100 Mbps tiene frecuencias de decenas de MHz, que la categoría 3 (16 MHz) no soporta'
+                },
+                answer: 'd',
+                feedback: 'Más velocidad significa más frecuencia en el cable. La categoría 3 llega a 16 MHz; la 5, a 100 MHz. Es lo que se vio en la Semana 6 con las categorías.'
+            },
+            {
+                topic: 'Baudios',
+                repaso: '#baudios',
+                text: 'Con la codificación 4B5B, ¿a cuántos baudios se transmiten 100 Mbps de datos?',
+                options: {
+                    a: '80 Mbaudios',
+                    b: '125 Mbaudios',
+                    c: '100 Mbaudios',
+                    d: '200 Mbaudios'
+                },
+                answer: 'b',
+                feedback: 'Por cada 4 bits de datos se envían 5 de línea: 100 × 5/4 = 125 Mbaudios. 200 sería el caso de Manchester, que duplica.'
+            },
+            {
+                topic: 'Baudios',
+                repaso: '#baudios',
+                text: '¿Para qué sirve la codificación 4B5B?',
+                options: {
+                    a: 'Para cifrar los datos',
+                    b: 'Para garantizar transiciones suficientes y que el receptor mantenga el sincronismo',
+                    c: 'Para comprimir la trama',
+                    d: 'Para corregir errores de transmisión'
+                },
+                answer: 'b',
+                feedback: 'Una larga tirada de ceros no tiene transiciones y el receptor pierde el reloj. 4B5B elige los grupos de 5 bits para que no ocurra, a un coste del 25 % de bits adicionales.'
+            },
+            {
+                topic: 'Gigabit',
+                repaso: '#gigabit',
+                text: '¿Cuántos Mbaudios por par necesita 1000BASE-T?',
+                options: {
+                    a: '250',
+                    b: '500',
+                    c: '125',
+                    d: '1 000'
+                },
+                answer: 'c',
+                feedback: '1 000 Mbps ÷ 4 pares = 250 Mbps por par; con PAM-5 cada símbolo lleva 2 bits: 250 ÷ 2 = 125 Mbaudios. Es el mismo ritmo de símbolos que Fast Ethernet.'
+            },
+            {
+                topic: 'Gigabit',
+                repaso: '#gigabit',
+                text: '¿Cómo logra 1000BASE-T usar el mismo par para transmitir y recibir a la vez?',
+                options: {
+                    a: 'Alternando muy deprisa entre los dos sentidos',
+                    b: 'Restando de lo que oye la propia señal que está enviando (cancelación de eco)',
+                    c: 'Usando frecuencias distintas para cada sentido',
+                    d: 'Con un cable de ocho pares'
+                },
+                answer: 'b',
+                feedback: 'La tarjeta conoce lo que transmite, así que puede restarlo de la mezcla y quedarse con lo que llega del otro extremo. Eso es lo que permite el full-dúplex con solo cuatro pares.'
+            },
+            {
+                topic: 'Gigabit',
+                repaso: '#gigabit',
+                text: 'Un cable entre un PC y un conmutador Gigabit enlaza a 100 Mbps sin errores y sin avisos. El PC y el conmutador soportan Gigabit. ¿Qué sospechas primero?',
+                options: {
+                    a: 'Que el conmutador está sobrecargado',
+                    b: 'Que la tarjeta del PC usa 4B5B',
+                    c: 'Que alguno de los cuatro pares del cable está defectuoso o mal crimpado',
+                    d: 'Que el cable es demasiado corto'
+                },
+                answer: 'c',
+                feedback: 'Fast Ethernet solo necesita dos pares; Gigabit, los cuatro. Si uno falla, la autonegociación baja a 100 Mbps y todo parece funcionar. Se comprueba con un certificador de cableado.'
+            },
+            {
+                topic: 'Fibra',
+                repaso: '#fibra',
+                text: 'Hay que unir dos edificios a 400 m con la menor inversión posible. ¿Qué estándar eliges?',
+                options: {
+                    a: '1000BASE-SX con fibra multimodo 50/125',
+                    b: '1000BASE-T con cat 6',
+                    c: '1000BASE-CX con cable twinax',
+                    d: '1000BASE-LX con monomodo, aunque sobra alcance'
+                },
+                answer: 'a',
+                feedback: 'A 400 m el cobre no llega (100 m) y el twinax solo 25 m. SX con fibra de 50 µm alcanza 550 m y es más barato que LX monomodo.'
+            },
+            {
+                topic: 'Fibra',
+                repaso: '#fibra',
+                text: '¿Qué significa la «S» de 1000BASE-SX y la «L» de 1000BASE-LX?',
+                options: {
+                    a: 'Simple y Largo: tipo de conector',
+                    b: 'Short y Long: longitud de onda corta o larga de la luz usada',
+                    c: 'Single y Layer: número de fibras',
+                    d: 'Seguro y Ligero: nivel de cifrado'
+                },
+                answer: 'b',
+                feedback: 'SX usa 850 nm (onda corta) y LX, 1 310 nm (onda larga). Cuanto más larga la onda, más alcance, sobre todo con fibra monomodo.'
+            },
+            {
+                topic: 'Fibra',
+                repaso: '#fibra',
+                text: '¿Qué ocurre con CSMA/CD en 10 Gigabit Ethernet?',
+                options: {
+                    a: 'No existe: la norma solo define full-dúplex',
+                    b: 'Funciona igual, con ranuras más cortas',
+                    c: 'Se usa solo en el modo de cobre',
+                    d: 'Se sustituye por paso de testigo'
+                },
+                answer: 'a',
+                feedback: 'Desde 10 Gbps ya no se define half-dúplex ni, por tanto, detección de colisiones. Ethernet pasó de ser un método de acceso a un cable compartido a ser solo enlaces punto a punto.'
+            },
+            {
+                topic: 'Tramas por segundo',
+                repaso: '#tramas',
+                text: 'Una trama de 64 bytes ocupa en realidad 84 bytes de cable. ¿De dónde salen los 20 de diferencia?',
+                options: {
+                    a: 'Del FCS y de la dirección de destino',
+                    b: 'Del relleno hasta el tamaño mínimo',
+                    c: 'De las cabeceras de capa 3',
+                    d: 'Del preámbulo (8 bytes) y del hueco entre tramas (12 bytes)'
+                },
+                answer: 'd',
+                feedback: 'El preámbulo con su delimitador son 8 bytes y el hueco entre tramas son 96 bits = 12 bytes. No forman parte de la trama, pero ocupan tiempo de cable.'
+            },
+            {
+                topic: 'Tramas por segundo',
+                repaso: '#tramas',
+                text: 'Un enlace Gigabit está lleno de tramas de 64 bytes. ¿Cuántos datos útiles lleva, aproximadamente?',
+                options: {
+                    a: 'Unos 1 000 Mbps, porque está lleno',
+                    b: 'Unos 975 Mbps',
+                    c: 'Unos 100 Mbps',
+                    d: 'Unos 548 Mbps, porque solo 46 de cada 84 bytes del cable son datos'
+                },
+                answer: 'd',
+                feedback: 'Con tramas mínimas, la sobrecarga fija de preámbulo, cabecera, FCS y hueco se come casi la mitad. Por eso un enlace saturado de paquetes pequeños no «va a 1 Gbps».'
+            },
+            {
+                topic: 'Integración',
+                repaso: '#baudios',
+                text: '<strong>Integración (Mes 2).</strong> Con la categoría 5e de 100 MHz, ¿por qué 1000BASE-T es viable pero 1250 Mbaudios por un solo par no lo sería?',
+                options: {
+                    a: 'Porque 1000BASE-T reparte la carga entre cuatro pares y comprime cada símbolo a 2 bits, bajando a 125 Mbaudios por par',
+                    b: 'Porque el cable de categoría 5e admite cualquier frecuencia',
+                    c: 'Porque Gigabit usa menos bits por trama',
+                    d: 'Porque la fibra se utiliza internamente'
+                },
+                answer: 'a',
+                feedback: 'El límite del cobre son los baudios, no los bits. Repartiendo entre cuatro pares y con PAM-5, cada par trabaja al mismo ritmo de símbolos que Fast Ethernet.'
+            }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

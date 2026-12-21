@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 4 — Laboratorio: velocidad, dúplex y contadores de tu tarjeta</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>Laboratorio — Velocidad, dúplex y contadores de tu tarjeta</h1>
+        <p>Semana 10 · Día 4 · 64 minutos · Auditar un enlace real sin tocar su configuración</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Tiempo:</strong> 64 min</div>
+        <div class="info-item"><strong>Herramienta:</strong> terminal (PowerShell o Linux)</div>
+        <div class="info-item"><strong>Instalar:</strong> nada</div>
+    </div>
+
+    <div class="content">
+
+        <div class="destacado">
+            <strong>Qué vas a hacer</strong>
+            <p>Una <strong>auditoría de un enlace</strong>, como la que harías al heredar una red: qué velocidad y dúplex ha
+            negociado tu tarjeta, qué modos admite, y si sus contadores muestran los síntomas de un desajuste. Después
+            razonarás qué pasaría si se forzara un extremo, y analizarás un segundo informe de
+            <code>show interfaces</code>.</p>
+        </div>
+
+        <div class="aviso">
+            <strong>Antes de empezar</strong>
+            <ul>
+                <li><strong>No cambies la configuración de tu tarjeta.</strong> Forzar velocidad o dúplex en un equipo real
+                puede dejarte sin red hasta que lo revierta. Aquí solo se <em>lee</em>.</li>
+                <li>Los comandos de Windows están <strong>probados</strong> en el equipo de referencia. Los de Linux se han
+                escrito con la misma lógica pero <strong>no se han podido ejecutar</strong> aquí: si fallan, será por sintaxis
+                o por el nombre de la interfaz (<code>eth0</code> en los ejemplos; usa el tuyo con <code>ip link</code>).</li>
+                <li>El nombre del adaptador (<code>Ethernet</code> en los ejemplos) puede ser distinto en tu equipo: míralo
+                con <code>Get-NetAdapter</code>.</li>
+                <li>Los informes <code>show interfaces</code> de la Parte 4 son <strong>ejemplos ilustrativos</strong> con el
+                formato de Cisco IOS, no capturas de equipos reales (no hay Packet Tracer instalado para generarlos).</li>
+                <li>Si tu equipo está por Wi-Fi, no tiene dúplex negociable: conecta un cable o usa los datos de la máquina de
+                referencia que se muestran en cada parte.</li>
+            </ul>
+        </div>
+
+        <div class="teoria">
+
+            <h2>Parte 1 — Qué negoció tu tarjeta (16 min)</h2>
+
+            <p>Primero, el estado actual del enlace: velocidad y si es full-dúplex.</p>
+
+            <div class="so-tabs" data-grupo="est">
+                <button type="button" class="so-tab activa" data-so="win">Windows</button>
+                <button type="button" class="so-tab" data-so="nix">Linux</button>
+            </div>
+            <div class="so-panel activo" data-grupo="est" data-so="win">
+                <div class="comando"><pre><code>Get-NetAdapter | Where-Object Status -eq 'Up' | Select-Object Name, LinkSpeed, FullDuplex</code></pre></div>
+            </div>
+            <div class="so-panel" data-grupo="est" data-so="nix">
+                <div class="comando"><pre><code>sudo ethtool eth0 | grep -E "Speed|Duplex|Auto-negotiation"</code></pre></div>
+            </div>
+
+            <div class="dato">
+                <strong>Salida real (Windows, máquina de referencia)</strong>
+<pre><code>Name       LinkSpeed FullDuplex
+----       --------- ----------
+Ethernet   1 Gbps          True</code></pre>
+                <p>Hay un detalle: la tarjeta es de 2,5 Gbps, pero el enlace es de <strong>1 Gbps</strong> porque el
+                puerto del otro lado no ofrece más. La autonegociación eligió lo mejor que tenían <em>en común</em>.</p>
+            </div>
+
+            <p>Ahora, qué modos <strong>admite</strong> la tarjeta y cuál está configurado (automático o forzado):</p>
+
+            <div class="so-tabs" data-grupo="modos">
+                <button type="button" class="so-tab activa" data-so="win">Windows</button>
+                <button type="button" class="so-tab" data-so="nix">Linux</button>
+            </div>
+            <div class="so-panel activo" data-grupo="modos" data-so="win">
+                <div class="comando"><pre><code>$p = Get-NetAdapterAdvancedProperty -Name Ethernet -RegistryKeyword '*SpeedDuplex'
+$p.DisplayValue
+$p.ValidDisplayValues -join ' | '</code></pre></div>
+            </div>
+            <div class="so-panel" data-grupo="modos" data-so="nix">
+                <div class="comando"><pre><code>sudo ethtool eth0 | sed -n '/Supported link modes/,/Advertised auto/p'</code></pre></div>
+            </div>
+
+            <div class="dato">
+                <strong>Salida real (Windows, máquina de referencia)</strong>
+<pre><code>Negociación automática
+Negociación automática | 10 Mbps Dúplex medio | 10 Mbps Dúplex completo | 100 Mbps Dúplex medio | 100 Mbps Dúplex completo | Dúplex completo a 1,0 Gbps | Dúplex completo a 2,5 Gbps</code></pre>
+                <p>Primera línea: está en <strong>automático</strong>, lo correcto. Segunda: ofrece <strong>seis modos
+                fijos</strong> además del automático. Observa que a 1 y 2,5 Gbps <strong>solo existe el dúplex completo</strong>:
+                el half-dúplex desapareció con Gigabit.</p>
+            </div>
+
+            <h2>Parte 2 — Los contadores (16 min)</h2>
+
+            <p>Los contadores de errores son el termómetro del enlace. En un enlace conmutado sano, todos deberían estar a
+            cero o casi.</p>
+
+            <div class="so-tabs" data-grupo="cnt">
+                <button type="button" class="so-tab activa" data-so="win">Windows</button>
+                <button type="button" class="so-tab" data-so="nix">Linux</button>
+            </div>
+            <div class="so-panel activo" data-grupo="cnt" data-so="win">
+                <div class="comando"><pre><code>Get-NetAdapterStatistics -Name Ethernet | Select-Object ReceivedPacketErrors, OutboundPacketErrors, ReceivedDiscardedPackets, OutboundDiscardedPackets | Format-List
+netstat -e</code></pre></div>
+            </div>
+            <div class="so-panel" data-grupo="cnt" data-so="nix">
+                <div class="comando"><pre><code>ip -s link show eth0
+sudo ethtool -S eth0 | grep -Ei "crc|collision|error|runt|giant"</code></pre></div>
+            </div>
+
+            <div class="dato">
+                <strong>Salida real (Windows, máquina de referencia)</strong>
+<pre><code>ReceivedPacketErrors     : 0
+OutboundPacketErrors     : 0
+ReceivedDiscardedPackets : 0
+OutboundDiscardedPackets : 0</code></pre>
+                <p>Todo a cero: enlace sano. Windows no desglosa en CRC, runts o colisiones tardías como lo hace un
+                conmutador; en Linux, <code>ethtool -S</code> sí da el detalle, según el controlador.</p>
+            </div>
+
+            <h2>Parte 3 — Razonar sin tocar (16 min)</h2>
+
+            <p>Con los datos de la Parte 1, pregúntate qué pasaría si alguien <strong>forzara</strong> uno solo de los dos
+            extremos. <strong>No lo hagas</strong>: razónalo con la tabla de la teoría.</p>
+
+            <div class="dato">
+                <strong>Recordatorio</strong>
+                <p>Un extremo en automático solo puede <strong>detectar la velocidad</strong> del otro cuando este no negocia.
+                Sin lista de capacidades, asume half-dúplex. A 1 Gbps el automático es obligatorio según el estándar, de modo
+                que forzar un extremo de cobre Gigabit lleva a comportamientos que dependen del fabricante.</p>
+            </div>
+
+            <h2>Parte 4 — Analizar un informe ajeno (16 min)</h2>
+
+            <p>Te llega este informe de un puerto con quejas de lentitud (ejemplo ilustrativo):</p>
+
+<pre><code>GigabitEthernet0/12 is up, line protocol is up (connected)
+  Full-duplex, 1000Mb/s, media type is 10/100/1000BaseTX
+     210554 packets input, 24312007 bytes, 0 no buffer
+     0 runts, 0 giants, 0 throttles
+     9632 input errors, 9632 CRC, 0 frame, 0 overrun, 0 ignored
+     188740 packets output, 21120331 bytes, 0 underruns
+     0 output errors, 0 collisions, 0 interface resets
+     0 babbles, 0 late collision, 0 deferred</code></pre>
+
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="ejercicios"></div>
+
+        <div class="buttons">
+            <button onclick="corregirTodo()">Corregir todo</button>
+            <button onclick="reiniciar()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+
+        <div class="dato">
+            <strong>Criterios de finalización</strong>
+            <ul>
+                <li>Sabes qué velocidad y dúplex tiene tu enlace y si tu tarjeta está en automático.</li>
+                <li>Conoces los modos que admite tu tarjeta y por qué no hay half-dúplex en Gigabit.</li>
+                <li>Has leído los contadores de errores y sabes interpretarlos.</li>
+                <li>Distingues, en un informe ajeno, un desajuste de dúplex de un problema de cable.</li>
+            </ul>
+        </div>
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a> · <a href="ejercicios.html">Ejercicios</a></span>
+        <span><a href="../Dia_05/README.md">Día 5 →</a></span>
+    </div>
+
+</div>
+
+<script>
+const ejerciciosData = {
+    ejercicios: [
+        {
+            titulo: 'PARTE 1: Qué negoció tu tarjeta',
+            tiempo: '16 min',
+            enunciado: '<p>Con los dos comandos de la Parte 1. Escribe tus datos reales.</p>',
+            items: [
+                {
+                    tipo: 'validado',
+                    validador: 'numero',
+                    pregunta: '<strong>a)</strong> ¿Qué velocidad tiene tu enlace, en Mbps? (1 Gbps = 1000)',
+                    explicacion: 'Escribe solo el número: 100, 1000, 2500… Si es 100 en un puerto que debería dar 1000, sospecha del cable.'
+                },
+                {
+                    tipo: 'opcion',
+                    libre: true,
+                    pregunta: '<strong>b)</strong> ¿Qué dúplex tiene tu enlace?',
+                    opciones: {
+                        a: 'Full-dúplex',
+                        b: 'Half-dúplex'
+                    },
+                    explicacion: 'Un enlace conmutado actual debe estar en <strong>full</strong>. Si ves half en una conexión directa a un conmutador, hay un desajuste o un concentrador (hub) en medio.'
+                },
+                {
+                    tipo: 'opcion',
+                    libre: true,
+                    pregunta: '<strong>c)</strong> ¿Está tu tarjeta en negociación automática o forzada?',
+                    opciones: {
+                        a: 'Automática',
+                        b: 'Forzada a una velocidad y dúplex concretos'
+                    },
+                    explicacion: 'En un equipo de usuario debe ser automática. Si está forzada, averigua quién lo hizo y por qué: es la primera sospecha ante un desajuste.'
+                },
+                {
+                    tipo: 'validado',
+                    validador: 'entero_positivo',
+                    pregunta: '<strong>d)</strong> ¿Cuántos modos fijos de velocidad y dúplex ofrece tu tarjeta, sin contar «Negociación automática»? (máquina de referencia: 6)',
+                    explicacion: 'Cuenta los elementos de la segunda salida, menos el automático. Una tarjeta Fast Ethernet sencilla tendrá cuatro (10 y 100, half y full).'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>e)</strong> En la máquina de referencia la tarjeta es de 2,5 Gbps y el enlace es de 1 Gbps. ¿Por qué?',
+                    opciones: {
+                        a: 'Porque el cable es demasiado corto',
+                        b: 'Porque el dúplex está en half',
+                        c: 'Porque el otro extremo no ofrece 2,5 Gbps y la autonegociación elige lo mejor que tienen en común',
+                        d: 'Porque el controlador está desactualizado'
+                    },
+                    respuesta: 'c',
+                    explicacion: 'La autonegociación toma la mejor tecnología <strong>común</strong> a los dos extremos. Una tarjeta mejor no sirve de nada contra un puerto más lento.'
+                }
+            ]
+        },
+        {
+            titulo: 'PARTE 2: Los contadores',
+            tiempo: '16 min',
+            enunciado: '<p>Con los contadores de la Parte 2.</p>',
+            items: [
+                {
+                    tipo: 'validado',
+                    validador: 'entero_positivo',
+                    pregunta: '<strong>a)</strong> ¿Cuántos paquetes recibidos con error indica tu tarjeta (<code>ReceivedPacketErrors</code> o <code>RX errors</code>)? Escribe 0 si no hay.',
+                    explicacion: 'Lo normal es 0, o una cifra ínfima frente al total de paquetes. Una cifra alta apunta a cable, ruido o desajuste de dúplex.'
+                },
+                {
+                    tipo: 'validado',
+                    validador: 'entero_positivo',
+                    pregunta: '<strong>b)</strong> ¿Cuántos paquetes enviados con error? Escribe 0 si no hay.',
+                    explicacion: 'Igual que el anterior. En un enlace full-dúplex las colisiones no existen, así que los errores de salida deberían ser 0.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>c)</strong> Un técnico ve 12 errores de entrada en 40 millones de paquetes recibidos tras una semana encendido. ¿Hay motivo de alarma?',
+                    opciones: {
+                        a: 'No: es una proporción ínfima, propia de ruido ocasional',
+                        b: 'Sí: cualquier error indica avería',
+                        c: 'Sí: hay que cambiar la tarjeta',
+                        d: 'No se puede saber sin saber el sistema operativo'
+                    },
+                    respuesta: 'a',
+                    explicacion: '12 ÷ 40 000 000 = 0,00003 %. Importa la <strong>proporción</strong> y la tendencia: un puñado de errores sueltos es normal; miles en poco tiempo, no.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>d)</strong> ¿Por qué la salida de Windows no muestra «colisiones tardías»?',
+                    opciones: {
+                        a: 'Porque no hay cable',
+                        b: 'Porque en un enlace full-dúplex de 1 Gbps no se produce CSMA/CD y la tarjeta no las cuenta',
+                        c: 'Porque Windows las oculta',
+                        d: 'Porque la tarjeta no es Ethernet'
+                    },
+                    respuesta: 'b',
+                    explicacion: 'Sin half-dúplex no hay detección de colisiones: ese contador solo tiene sentido en un enlace compartido. Que exista en un conmutador es útil justo para cazar los desajustes.'
+                }
+            ]
+        },
+        {
+            titulo: 'PARTE 3: Razonar sin tocar',
+            tiempo: '16 min',
+            enunciado: '<p>Sin cambiar nada, ¿qué ocurriría en estos supuestos? Usa la tabla de combinaciones de la teoría.</p>',
+            items: [
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>a)</strong> Alguien fuerza tu tarjeta a «100 Mbps Dúplex completo» y deja el puerto del conmutador en automático. ¿Qué resultado esperas?',
+                    opciones: {
+                        a: 'Enlace a 1 Gbps full',
+                        b: 'No hay enlace',
+                        c: 'Enlace a 100 Mbps, pero el conmutador asume half-dúplex: desajuste',
+                        d: 'El conmutador se pone también en 100 full automáticamente'
+                    },
+                    respuesta: 'c',
+                    explicacion: 'Con un extremo forzado no hay intercambio de capacidades. El automático detecta 100 Mbps por la señal, pero no puede conocer el dúplex y asume half. En la práctica, muchos equipos Gigabit se comportan de forma distinta según el fabricante, y es justo lo que hace imprevisible forzar.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>b)</strong> ¿Qué síntoma verías en el lado del conmutador, el que asumió half-dúplex?',
+                    opciones: {
+                        a: 'Colisiones y colisiones tardías',
+                        b: 'Solo errores de CRC, nunca colisiones',
+                        c: 'Ningún síntoma',
+                        d: 'Que la VLAN cambia'
+                    },
+                    respuesta: 'a',
+                    explicacion: 'El lado half cree estar en un medio compartido: ve «colisiones» cuando el otro transmite a la vez, que es lo normal en full. El lado full, en cambio, ve CRC y runts.'
+                },
+                {
+                    tipo: 'desarrollo',
+                    pregunta: '<strong>c)</strong> Tu jefe te pide «dejar fijos» velocidad y dúplex en todos los puertos de los equipos de usuario «para que no se pierda tiempo negociando». Escribe qué le respondes.',
+                    modelo: '<p>Le explicaría que <strong>negociar tarda del orden de un segundo, una sola vez, al conectar</strong>, y que no se pierde nada de rendimiento; en cambio forzar un extremo tiene riesgo real: si un solo equipo o un solo puerto queda en automático por el otro lado, ese extremo <strong>asume half-dúplex</strong> y aparece un desajuste, con lentitud e intermitencias muy difíciles de localizar.</p><p>Recomendaría dejar <strong>automático en ambos extremos</strong> en los equipos de usuario, y reservar el forzado (en los dos lados, documentado) para casos concretos de equipos que no negocian bien. Además, a 1 Gbps en cobre el automático es obligatorio.</p>',
+                    rubrica: [
+                        'Digo que negociar solo ocurre al conectar y cuesta casi nada',
+                        'Explico el riesgo: un extremo forzado y el otro automático provoca un desajuste',
+                        'Menciono que el automático asume half-dúplex',
+                        'Propongo automático en los dos lados, o forzado en los dos y documentado',
+                        'Cito que Gigabit en cobre exige autonegociación'
+                    ]
+                }
+            ]
+        },
+        {
+            titulo: 'PARTE 4: Analizar un informe ajeno',
+            tiempo: '16 min',
+            enunciado: '<p>Con el informe de la Parte 4 (<code>GigabitEthernet0/12</code>). ' +
+                       '<strong>Método</strong>: <code>parte ÷ total × 100</code>.</p>' +
+                       '<pre><code>Ejemplo resuelto: 500 errores en 25 000 paquetes\n' +
+                       '500 ÷ 25 000 = 0,02 → × 100 = 2 %</code></pre>',
+            items: [
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>a)</strong> ¿Qué porcentaje de los paquetes recibidos tiene error de CRC? (dos decimales)',
+                    respuesta: 4.57,
+                    tolerancia: 0.02,
+                    unidad: '%',
+                    explicacion: '9 632 ÷ 210 554 = 0,04574 → <strong>4,57 %</strong>. Una proporción muy alta para un enlace conmutado.',
+                    pistas: ['CRC entre packets input, por cien.']
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>b)</strong> El puerto está en full-dúplex, a 1000 Mb/s, con CRC pero <strong>sin</strong> colisiones, runts ni colisiones tardías. ¿Qué causa es más probable?',
+                    opciones: {
+                        a: 'Un desajuste de dúplex',
+                        b: 'Señal degradada: cable defectuoso, conector mal crimpado o interferencias',
+                        c: 'Una VLAN mal configurada',
+                        d: 'Falta de memoria en el conmutador'
+                    },
+                    respuesta: 'b',
+                    explicacion: 'Un desajuste de dúplex daría también runts y colisiones (en el lado half). CRC <strong>solos</strong>, en un puerto full limpio, apuntan a la capa física: cable, conector o ruido.'
+                },
+                {
+                    tipo: 'ordenar',
+                    pregunta: '<strong>c)</strong> Ordena tus actuaciones, de la primera a la última.',
+                    elementos: [
+                        'Sustituir el cable por otro bueno y poner a cero los contadores',
+                        'Revisar conectores y trazado del cable (curvas, cerca de corrientes)',
+                        'Leer los contadores con show interfaces',
+                        'Observar si los CRC siguen subiendo tras el cambio'
+                    ],
+                    orden: [
+                        'Leer los contadores con show interfaces',
+                        'Revisar conectores y trazado del cable (curvas, cerca de corrientes)',
+                        'Sustituir el cable por otro bueno y poner a cero los contadores',
+                        'Observar si los CRC siguen subiendo tras el cambio'
+                    ],
+                    explicacion: 'Se parte de la evidencia, se revisa lo barato, se cambia una cosa y se comprueba. Poner los contadores a cero antes de probar permite saber si el cambio ha servido.'
+                }
+            ]
+        }
+    ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

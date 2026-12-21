@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 3 — Ejercicios: Fast Ethernet y Gigabit</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>Ejercicios — Fast Ethernet y Gigabit</h1>
+        <p>Semana 10 · Día 3 · 68 minutos · 5 ejercicios</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Tiempo:</strong> 68 min</div>
+        <div class="info-item"><strong>Ejercicios:</strong> 5</div>
+        <div class="info-item"><strong>Teoría:</strong> <a href="teoria.html">volver</a></div>
+    </div>
+
+    <div class="content">
+
+        <div class="aviso">
+            <strong>Antes de empezar</strong>
+            <p>Hoy hay dos ejercicios de cálculo (2 y 3) con su método dentro, y tres de decisión y comprensión.
+            En los cálculos, el fallo habitual es olvidar <strong>sumar los 20 bytes de preámbulo y hueco</strong>
+            o <strong>pasar de bytes a bits</strong>.</p>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="ejercicios"></div>
+
+        <div class="buttons">
+            <button onclick="corregirTodo()">Corregir todo</button>
+            <button onclick="reiniciar()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a></span>
+        <span><a href="laboratorio.html">Laboratorio →</a></span>
+    </div>
+
+</div>
+
+<script>
+const ejerciciosData = {
+    ejercicios: [
+        {
+            titulo: 'EJERCICIO 1: La tabla de variantes',
+            tiempo: '12 min',
+            enunciado: '<p>Las variantes se recuerdan mejor comparadas. Completa lo que falta.</p>',
+            items: [
+                {
+                    tipo: 'tabla',
+                    pregunta: '<strong>a)</strong> Rellena cada celda con una palabra o un número (alcance en metros).',
+                    esquina: 'Estándar',
+                    cabecera: ['Medio', 'Pares o fibras de datos', 'Alcance (m)'],
+                    filas: [
+                        { etiqueta: '100BASE-TX', celdas: [{ respuestas: ['par trenzado', 'cobre', 'utp'] }, { respuestas: ['2', 'dos'] }, { respuestas: ['100'] }] },
+                        { etiqueta: '1000BASE-T', celdas: [{ respuestas: ['par trenzado', 'cobre', 'utp'] }, { respuestas: ['4', 'cuatro'] }, { respuestas: ['100'] }] },
+                        { etiqueta: '1000BASE-SX (50 µm)', celdas: [{ respuestas: ['fibra', 'fibra multimodo', 'multimodo'] }, { respuestas: ['2', 'dos'] }, { respuestas: ['550'] }] },
+                        { etiqueta: '1000BASE-CX', celdas: [{ respuestas: ['twinax', 'cobre', 'cobre apantallado', 'coaxial'] }, { respuestas: ['2', 'dos'] }, { respuestas: ['25'] }] }
+                    ],
+                    explicacion: 'Las dos fibras de SX son una por sentido. 100BASE-TX usa 2 pares (uno por sentido) y 1000BASE-T usa 4 pares con los dos sentidos a la vez. El twinax de CX solo llega a 25 m: dentro de un bastidor.'
+                },
+                {
+                    tipo: 'relacionar',
+                    pregunta: '<strong>b)</strong> Empareja cada estándar con la característica que lo identifica.',
+                    izquierda: ['100BASE-T4', '100BASE-FX', '10GBASE-T', '1000BASE-LX'],
+                    pares: {
+                        '100BASE-T4': 'Usaba cuatro pares de categoría 3 y quedó obsoleto',
+                        '100BASE-FX': 'Fibra multimodo, 2 km en full-dúplex',
+                        '10GBASE-T': 'Par trenzado, 100 m con categoría 6a, solo full-dúplex',
+                        '1000BASE-LX': 'Fibra con láser de 1 310 nm, hasta 5 km en monomodo'
+                    },
+                    explicacion: 'Si dudas, el nombre ayuda: T4 tiene un 4 de «cuatro pares»; FX y LX son de fibra; la T de 10GBASE-T es de par trenzado.'
+                }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 2: De bps a baudios',
+            tiempo: '14 min',
+            enunciado: '<p><strong>Método</strong></p>' +
+                       '<ol>' +
+                       '<li>Datos por par = <code>velocidad total ÷ número de pares</code>.</li>' +
+                       '<li>Si hay codificación con sobrecarga (4B5B, 8B10B), multiplica por <code>bits de línea ÷ bits de datos</code>.</li>' +
+                       '<li>Si cada símbolo lleva varios bits (PAM), divide por <code>bits por símbolo</code>.</li>' +
+                       '<li>El resultado son <code>baudios por par</code>; compáralos con la frecuencia que aguanta el cable.</li>' +
+                       '</ol>' +
+                       '<pre><code>Ejemplo resuelto: tecnología imaginaria de 400 Mbps, 2 pares, 5B6B, 1 bit por símbolo\n\n' +
+                       '1. 400 Mbps ÷ 2 pares = 200 Mbps por par\n' +
+                       '2. Factor 5B6B = 6/5 = 1,2 → 200 × 1,2 = 240 Mbps de línea por par\n' +
+                       '3. 1 bit por símbolo → 240 Mbaudios por par\n' +
+                       '4. Cordura: con sobrecarga, los baudios son más que los bps ✔</code></pre>',
+            items: [
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>a)</strong> 1000BASE-SX transmite 1 Gbps por <strong>una sola fibra</strong> con codificación 8B10B (8 bits de datos en 10 de línea) y 1 bit por símbolo. ¿A cuántos Mbaudios trabaja?',
+                    respuesta: 1250,
+                    tolerancia: 1,
+                    unidad: 'Mbaudios',
+                    explicacion: '1 000 Mbps × 10/8 = <strong>1 250 Mbaudios</strong>. Es la cifra real de la fibra Gigabit (1,25 Gbaudios): la fibra aguanta frecuencias que el cobre no, por eso no hace falta repartir entre pares.',
+                    pistas: ['Factor 8B10B = 10 ÷ 8 = 1,25.']
+                },
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>b)</strong> En 1000BASE-T, ¿cuántos Mbps de datos lleva cada par?',
+                    respuesta: 250,
+                    tolerancia: 0,
+                    unidad: 'Mbps por par',
+                    explicacion: '1 000 Mbps ÷ 4 pares = <strong>250 Mbps</strong>. Es el primer paso de la cuenta: repartir entre los cuatro pares.',
+                    pistas: ['Velocidad total entre número de pares.']
+                },
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>c)</strong> Una tecnología imaginaria con 4 pares, 400 Mbps en total y 2 bits por símbolo (como PAM-5). ¿A cuántos Mbaudios trabaja cada par?',
+                    respuesta: 50,
+                    tolerancia: 0,
+                    unidad: 'Mbaudios',
+                    explicacion: '400 ÷ 4 = 100 Mbps por par; 100 ÷ 2 bits por símbolo = <strong>50 Mbaudios</strong>. Aquí no hay codificación con sobrecarga: solo el reparto y los bits por símbolo.',
+                    pistas: ['Primero entre pares, luego entre bits por símbolo.']
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>d)</strong> ¿Qué explica que 1000BASE-T funcione en cat 5e a 125 Mbaudios por par, si la fibra Gigabit trabaja a 1 250 Mbaudios?',
+                    opciones: {
+                        a: 'Que el cobre tolera frecuencias muy superiores a las de la fibra',
+                        b: 'Que 1000BASE-T usa una trama más corta',
+                        c: 'Que el cobre limita los baudios, así que se reparte en cuatro pares y se usan símbolos de varios bits; la fibra, que aguanta frecuencias altas, no lo necesita',
+                        d: 'Que la fibra no usa codificación'
+                    },
+                    respuesta: 'c',
+                    explicacion: 'Lo que limita al cobre son los baudios (la frecuencia de la señal). La ingeniería de 1000BASE-T consistió en conseguir 1 Gbps con baudios al nivel de Fast Ethernet. La fibra no tiene ese límite y puede usar un código sencillo y rápido.'
+                }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 3: Cuántas tramas caben',
+            tiempo: '14 min',
+            enunciado: '<p><strong>Método</strong></p>' +
+                       '<ol>' +
+                       '<li>Bytes en el cable = <code>bytes de la trama + 20</code> (8 de preámbulo y 12 de hueco).</li>' +
+                       '<li>Bits en el cable = <code>bytes × 8</code>.</li>' +
+                       '<li>Tramas por segundo = <code>velocidad en bps ÷ bits en el cable</code>.</li>' +
+                       '<li>Eficiencia = <code>datos útiles ÷ bytes en el cable</code>.</li>' +
+                       '<li>Cordura: a trama más pequeña, más tramas por segundo.</li>' +
+                       '</ol>' +
+                       '<pre><code>Ejemplo resuelto: tramas de 200 bytes a 1 Gbps\n\n' +
+                       '1. 200 + 20 = 220 bytes en el cable\n' +
+                       '2. 220 × 8 = 1 760 bits\n' +
+                       '3. 1 000 000 000 ÷ 1 760 = 568 182 tramas por segundo\n' +
+                       '4. Cordura: más de 81 274 (trama grande) y menos de 1 488 095 (mínima) ✔</code></pre>',
+            items: [
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>a)</strong> ¿Cuántas tramas de 512 bytes por segundo caben en un enlace de 100 Mbps?',
+                    respuesta: 23497,
+                    tolerancia: 2,
+                    unidad: 'tramas/s',
+                    explicacion: '512 + 20 = 532 bytes; 532 × 8 = 4 256 bits; 100 000 000 ÷ 4 256 = <strong>23 497</strong>. Si te salió 24 414, olvidaste los 20 bytes del cable.',
+                    pistas: ['No olvides sumar los 20 bytes antes de pasar a bits.']
+                },
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>b)</strong> ¿Cuántas tramas de 1000 bytes por segundo caben a 10 Mbps?',
+                    respuesta: 1225,
+                    tolerancia: 2,
+                    unidad: 'tramas/s',
+                    explicacion: '1 000 + 20 = 1 020 bytes; × 8 = 8 160 bits; 10 000 000 ÷ 8 160 = <strong>1 225,5</strong> → unas 1 225. Es lo mismo que el ejemplo de la teoría, pero con diez veces menos velocidad: diez veces menos tramas.',
+                    pistas: ['Misma cuenta que el ejemplo de la teoría, otra velocidad.']
+                },
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>c)</strong> ¿Qué porcentaje del tiempo de cable son datos útiles en una trama de 1518 bytes con 1500 de datos? (un decimal)',
+                    respuesta: 97.5,
+                    tolerancia: 0.1,
+                    unidad: '%',
+                    explicacion: '1 500 ÷ 1 538 = 0,9753 = <strong>97,5 %</strong>. Los 38 bytes restantes son: 8 de preámbulo, 14 de cabecera, 4 de FCS y 12 de hueco.',
+                    pistas: ['Bytes en el cable: 1518 + 20 = 1538.']
+                },
+                {
+                    tipo: 'desarrollo',
+                    pregunta: '<strong>d)</strong> Un enlace Gigabit de un servidor de voz se satura aunque solo mueve 400 Mbps. Explica cómo es posible.',
+                    modelo: '<p>La voz sobre IP envía <strong>muchísimas tramas muy pequeñas</strong> (unas decenas o pocos cientos de bytes). Con tramas pequeñas, la sobrecarga fija de cada trama (preámbulo, cabecera, FCS y hueco, unos 38 bytes) es una fracción grande de lo que ocupa en el cable, y el límite de tramas por segundo (1,49 millones con 64 bytes) se alcanza antes que el de 1 Gbps. El conmutador o la tarjeta pueden saturarse en <strong>paquetes por segundo</strong> aunque los bits por segundo sean pocos.</p><p>Por eso al dimensionar equipos se mira tanto la tasa de paquetes como la de bits.</p>',
+                    rubrica: [
+                        'Digo que son muchas tramas pequeñas',
+                        'Menciono la sobrecarga fija de cada trama',
+                        'Hablo del límite de tramas por segundo',
+                        'Distingo paquetes por segundo de bits por segundo'
+                    ]
+                }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 4: Elegir el medio',
+            tiempo: '14 min',
+            enunciado: '<p>Casos de administración. Decide con dos datos: la <strong>distancia</strong> y el <strong>entorno</strong>.</p>',
+            items: [
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>a)</strong> Un puesto de trabajo está a 70 m del armario de comunicaciones, en una oficina normal. ¿Qué eliges para 1 Gbps?',
+                    opciones: {
+                        a: '1000BASE-LX con fibra monomodo',
+                        b: '1000BASE-T con cable de cobre categoría 5e o superior',
+                        c: '1000BASE-CX con twinax',
+                        d: '100BASE-FX, que es más fiable'
+                    },
+                    respuesta: 'b',
+                    explicacion: 'A menos de 100 m, el cobre es lo más barato y sencillo. La fibra sería un derroche, y el twinax solo llega a 25 m.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>b)</strong> Dos naves industriales distan 350 m y entre ellas pasa una línea de alta tensión. ¿Qué enlace montas?',
+                    opciones: {
+                        a: 'Cable de cobre cat 6a con repetidores',
+                        b: 'Cable cat 5e apantallado',
+                        c: 'Fibra multimodo 1000BASE-SX',
+                        d: 'Ningún cable: no es viable'
+                    },
+                    respuesta: 'c',
+                    explicacion: 'Excede los 100 m del cobre y hay ruido eléctrico fuerte. La fibra no conduce electricidad ni capta interferencias. Con 350 m, SX con fibra de 50 µm (550 m) es suficiente y más barata que LX.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>c)</strong> Una sede remota está a 4 km. ¿Qué estándar de 1 Gbps puede cubrirlo?',
+                    opciones: {
+                        a: '1000BASE-SX multimodo',
+                        b: '1000BASE-T',
+                        c: '1000BASE-CX',
+                        d: '1000BASE-LX con fibra monomodo'
+                    },
+                    respuesta: 'd',
+                    explicacion: 'Solo LX con monomodo llega a 5 km. SX se queda en 550 m y el cobre, en 100 m.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>d)</strong> Se renueva un conmutador por uno de 1 Gbps, pero todo el cableado es categoría 5 antigua. Los equipos enlazan a 100 Mbps. ¿Qué es lo más razonable comprobar primero?',
+                    opciones: {
+                        a: 'Cambiar todos los equipos',
+                        b: 'Certificar el cableado: puede que algún par esté defectuoso o no cumpla la categoría 5e',
+                        c: 'Forzar los puertos a 1 000 Mbps y esperar que funcione',
+                        d: 'Instalar un segundo conmutador en cascada'
+                    },
+                    respuesta: 'b',
+                    explicacion: 'La categoría 5 original no garantiza todos los parámetros de 1000BASE-T. La certificación dirá si el cable aguanta Gigabit. Forzar la velocidad suele acabar en errores y en un enlace inestable.'
+                }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 5: Integración',
+            tiempo: '14 min',
+            enunciado: '<p>Cruce con el Mes 2 y con lo de ayer.</p>',
+            items: [
+                {
+                    tipo: 'huecos',
+                    pregunta: '<strong>a)</strong> Completa.',
+                    frase: 'Cada salto de velocidad de Ethernet conserva la {{0}} y cambia la capa {{1}}. A partir de {{2}} Gbps la norma solo define {{3}}, así que ya no existe CSMA/CD.',
+                    respuestas: [
+                        ['trama'],
+                        ['fisica', 'física'],
+                        ['10', 'diez'],
+                        ['full-duplex', 'full duplex', 'full-dúplex', 'fullduplex', 'duplex completo']
+                    ],
+                    explicacion: 'Esa es la idea central de la semana: la compatibilidad del formato de trama permitió crecer desde 10 Mbps hasta 100 Gbps, mientras que lo que hacía especial al Ethernet original, el cable compartido, desapareció.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>b)</strong> (Día 2) A 1 Gbps con la ranura clásica de 512 bits, la distancia teórica del dominio de colisión sería de 51,2 m. ¿Cómo lo resolvió el estándar para el half-dúplex?',
+                    opciones: {
+                        a: 'Ampliando la ranura a 4 096 bits mediante extensión de portadora',
+                        b: 'Reduciendo la trama máxima',
+                        c: 'Eliminando el hueco entre tramas',
+                        d: 'Prohibiendo el uso de repetidores'
+                    },
+                    respuesta: 'a',
+                    explicacion: 'La extensión de portadora rellena las tramas cortas para que duren 4 096 bits (≈ 410 m). Era tan ineficiente que en la práctica nadie lo usó: Gigabit se desplegó siempre con conmutadores y full-dúplex.'
+                },
+                {
+                    tipo: 'desarrollo',
+                    pregunta: '<strong>c)</strong> Resume en pocas líneas cómo ha ido cambiando la relación entre velocidad, tamaño del dominio de colisión y método de acceso, de 10 Mbps a 10 Gbps.',
+                    modelo: '<p>A <strong>10 Mbps</strong>, con medio compartido, CSMA/CD funcionaba con dominios de kilómetros. A <strong>100 Mbps</strong> se conservó el método y la trama, pero el dominio se encogió a unos 200 m, lo que empujó hacia los conmutadores. En <strong>Gigabit</strong> la norma permitía half-dúplex con ranura ampliada, pero nadie lo usó: se desplegó con conmutadores y full-dúplex. A <strong>10 Gbps</strong> la norma ya solo define full-dúplex y el CSMA/CD desaparece.</p><p>El hilo conductor: más velocidad encoge el dominio de colisión, y la solución real no fue un método de acceso mejor sino <strong>eliminar el medio compartido</strong>.</p>',
+                    rubrica: [
+                        'Digo que más velocidad encoge el dominio de colisión',
+                        'Menciono que Fast Ethernet conservó CSMA/CD y la trama',
+                        'Cito que Gigabit en half-dúplex apenas se usó',
+                        'Indico que 10 Gbps solo define full-dúplex',
+                        'Concluyo que se eliminó el medio compartido en vez de mejorar el método'
+                    ]
+                }
+            ]
+        }
+    ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

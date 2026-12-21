@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 4 — Ejercicios: dúplex y autonegociación</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>Ejercicios — Dúplex, autonegociación y diagnóstico</h1>
+        <p>Semana 10 · Día 4 · 80 minutos · 6 ejercicios</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Tiempo:</strong> 80 min</div>
+        <div class="info-item"><strong>Ejercicios:</strong> 6</div>
+        <div class="info-item"><strong>Teoría:</strong> <a href="teoria.html">volver</a></div>
+    </div>
+
+    <div class="content">
+
+        <div class="aviso">
+            <strong>Antes de empezar</strong>
+            <p>Hoy es un día de <strong>administración</strong>: leer síntomas y decidir. La pregunta que resuelve casi
+            todo es: <strong>¿qué creen los dos extremos del enlace, y coincide?</strong> Los resultados de
+            <code>show interfaces</code> que ves aquí son <strong>ejemplos ilustrativos</strong> con el formato de Cisco IOS,
+            no capturas de equipos reales.</p>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="ejercicios"></div>
+
+        <div class="buttons">
+            <button onclick="corregirTodo()">Corregir todo</button>
+            <button onclick="reiniciar()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a></span>
+        <span><a href="laboratorio.html">Laboratorio →</a></span>
+    </div>
+
+</div>
+
+<script>
+const ejerciciosData = {
+    ejercicios: [
+        {
+            titulo: 'EJERCICIO 1: ¿Qué pasa en cada enlace?',
+            tiempo: '14 min',
+            enunciado: '<p>Para cada pareja de configuraciones, ¿qué resulta? Escribe <em>bien</em>, ' +
+                       '<em>desajuste</em> (el enlace sube pero con dúplex distintos) o <em>sin enlace</em>.</p>' +
+                       '<p><strong>Recuerda:</strong> un extremo automático solo puede <strong>detectar la velocidad</strong> del otro; ' +
+                       'si no recibe su lista, <strong>asume half-dúplex</strong>.</p>',
+            items: [
+                {
+                    tipo: 'tabla',
+                    pregunta: '<strong>a)</strong> Clasifica cada enlace.',
+                    esquina: 'Extremo A  ↔  Extremo B',
+                    cabecera: ['Resultado'],
+                    filas: [
+                        { etiqueta: 'Automático  ↔  Automático', celdas: [{ respuestas: ['bien', 'ok', 'funciona'] }] },
+                        { etiqueta: 'Forzado 100/full  ↔  Automático', celdas: [{ respuestas: ['desajuste'] }] },
+                        { etiqueta: 'Forzado 100/full  ↔  Forzado 100/full', celdas: [{ respuestas: ['bien', 'ok', 'funciona'] }] },
+                        { etiqueta: 'Forzado 100/full  ↔  Forzado 10/full', celdas: [{ respuestas: ['sin enlace', 'no enlaza', 'sin conexion', 'sin conexión'] }] },
+                        { etiqueta: 'Forzado 100/half  ↔  Automático', celdas: [{ respuestas: ['bien', 'ok', 'funciona'] }] }
+                    ],
+                    explicacion: 'El único «bien» con un forzado es el último, y por casualidad: el automático asume half y el forzado <em>es</em> half. Con velocidades distintas forzadas (100 frente a 10) no hay enlace, porque la señal no se entiende.',
+                    pistas: ['Fíjate en las filas con un solo extremo forzado.']
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>b)</strong> De la fila «Forzado 100/full ↔ Automático», ¿qué extremo queda en half-dúplex?',
+                    opciones: {
+                        a: 'El forzado',
+                        b: 'Ninguno',
+                        c: 'El automático',
+                        d: 'Los dos'
+                    },
+                    respuesta: 'c',
+                    explicacion: 'El automático detecta 100 Mbps por la señal pero no puede deducir el dúplex y se queda en half. El forzado sigue en full: por eso se pisan.'
+                }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 2: Leer un show interfaces',
+            tiempo: '16 min',
+            enunciado: '<p>Este es el estado de un puerto de un conmutador (ejemplo ilustrativo con formato de IOS):</p>' +
+                       '<pre><code>FastEthernet0/7 is up, line protocol is up (connected)\n' +
+                       '  Half-duplex, 100Mb/s, media type is 10/100BaseTX\n' +
+                       '     92140 packets input, 11204992 bytes, 0 no buffer\n' +
+                       '     1118 runts, 0 giants, 0 throttles\n' +
+                       '     8120 input errors, 7002 CRC, 1118 frame, 0 overrun, 0 ignored\n' +
+                       '     80311 packets output, 9477201 bytes, 0 underruns\n' +
+                       '     0 output errors, 12873 collisions, 0 interface resets\n' +
+                       '     0 babbles, 4410 late collision, 633 deferred</code></pre>' +
+                       '<p><strong>Método</strong> para sacar un porcentaje: <code>parte ÷ total × 100</code>.</p>' +
+                       '<pre><code>Ejemplo resuelto: 300 CRC en 20 000 paquetes\n' +
+                       '300 ÷ 20 000 = 0,015 → × 100 = 1,5 %</code></pre>',
+            items: [
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>a)</strong> ¿Qué porcentaje de los paquetes recibidos son errores de entrada? (dos decimales)',
+                    respuesta: 8.81,
+                    tolerancia: 0.02,
+                    unidad: '%',
+                    explicacion: '8 120 ÷ 92 140 = 0,0881 → <strong>8,81 %</strong>. Casi uno de cada once paquetes recibidos llega mal. En un enlace conmutado sano, la cifra debería ser 0 o casi 0.',
+                    pistas: ['Input errors entre packets input, por cien.']
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>b)</strong> El puerto está en half-dúplex y hay 4 410 «late collision». ¿Cómo está probablemente el equipo conectado?',
+                    opciones: {
+                        a: 'En half-dúplex, igual que el puerto',
+                        b: 'Apagado',
+                        c: 'En full-dúplex, con lo que se produce un desajuste',
+                        d: 'En una VLAN distinta'
+                    },
+                    respuesta: 'c',
+                    explicacion: 'Las colisiones tardías (después de 512 bits) no se dan en un enlace conmutado sano. Con el puerto en half, la causa más probable es que el otro extremo esté en full y transmita sin esperar.'
+                },
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>c)</strong> ¿Qué porcentaje de las colisiones son tardías? (un decimal)',
+                    respuesta: 34.3,
+                    tolerancia: 0.1,
+                    unidad: '%',
+                    explicacion: '4 410 ÷ 12 873 = 0,3426 → <strong>34,3 %</strong>. En una red con medio compartido sano, casi todas las colisiones son tempranas; que un tercio sean tardías lo delata como avería.',
+                    pistas: ['Late collision entre collisions.']
+                },
+                {
+                    tipo: 'tabla',
+                    pregunta: '<strong>d)</strong> Comprueba cómo cuadran las cifras. Escribe el número que falta.',
+                    esquina: 'Dato',
+                    cabecera: ['Valor'],
+                    filas: [
+                        { etiqueta: 'CRC + frame (los errores de entrada que suman)', celdas: [{ respuestas: ['8120'] }] },
+                        { etiqueta: 'Runts (las tramas de menos de 64 bytes)', celdas: [{ respuestas: ['1118'] }] },
+                        { etiqueta: 'Errores de salida', celdas: [{ respuestas: ['0'] }] }
+                    ],
+                    explicacion: '7 002 + 1 118 = 8 120: los errores de entrada se desglosan en CRC y de trama. Los 1 118 runts coinciden con los de trama: son fragmentos de colisión. Y los de salida son 0, porque las colisiones se cuentan aparte.'
+                }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 3: Diagnóstico',
+            tiempo: '14 min',
+            enunciado: '<p>Tres informes de usuarios. Para cada uno, ¿qué causa es más probable y qué compruebas?</p>',
+            items: [
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>a)</strong> «Desde que movieron mi puesto, la conexión va a pedales al copiar archivos, pero el correo va bien.» El técnico anterior «dejó el puerto a 100/full a mano». ¿Qué sospechas?',
+                    opciones: {
+                        a: 'Que el DNS está mal',
+                        b: 'Que el puerto está forzado y la tarjeta del PC, en automático: la tarjeta asume half',
+                        c: 'Que el cable es de categoría 3',
+                        d: 'Que la tarjeta del PC no tiene dirección MAC'
+                    },
+                    respuesta: 'b',
+                    explicacion: 'Es el desajuste clásico tras forzar un solo extremo. El correo (poco tráfico) no lo nota; la copia grande, sí. Se arregla dejando el puerto en automático.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>b)</strong> Un enlace de 100 m entre un conmutador y un servidor Gigabit negocia a 100 Mbps y no da ningún error. ¿Qué compruebas primero?',
+                    opciones: {
+                        a: 'La versión del sistema operativo',
+                        b: 'El tamaño de la tabla MAC',
+                        c: 'La dirección IP del servidor',
+                        d: 'El cable: uno de los cuatro pares puede estar defectuoso o la categoría no ser suficiente'
+                    },
+                    respuesta: 'd',
+                    explicacion: 'Gigabit exige los cuatro pares en buen estado. Con un par roto, la negociación cae a 100 Mbps, que solo usa dos, y no hay ningún error visible.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>c)</strong> Dos conmutadores nuevos se conectan con un cable directo y no enlazan. ¿Qué es lo más probable?',
+                    opciones: {
+                        a: 'Que uno de ellos no tenga Auto-MDIX activo y haga falta un cable cruzado',
+                        b: 'Que el cable sea demasiado corto',
+                        c: 'Que haya que usar fibra obligatoriamente',
+                        d: 'Que no se pueda conectar un conmutador con otro'
+                    },
+                    respuesta: 'a',
+                    explicacion: 'En equipos modernos el Auto-MDIX lo resuelve. Si no enlazan, puede que se hayan forzado velocidad y dúplex a mano (lo que en algunos equipos lo desactiva). Se prueba con un cable cruzado o dejando el puerto en automático.'
+                }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 4: Configurar el puerto',
+            tiempo: '12 min',
+            enunciado: '<p>Comandos de Cisco IOS del libro y de la teoría. Hay que forzar 100 Mbps y full-dúplex ' +
+                       'en el puerto <code>fastEthernet 0/1</code>.</p>',
+            items: [
+                {
+                    tipo: 'ordenar',
+                    pregunta: '<strong>a)</strong> Ordena los comandos.',
+                    elementos: [
+                        'duplex full',
+                        'show interfaces fastEthernet 0/1',
+                        'configure terminal',
+                        'speed 100',
+                        'end',
+                        'interface fastEthernet 0/1'
+                    ],
+                    orden: [
+                        'configure terminal',
+                        'interface fastEthernet 0/1',
+                        'speed 100',
+                        'duplex full',
+                        'end',
+                        'show interfaces fastEthernet 0/1'
+                    ],
+                    explicacion: 'Se entra en configuración global, luego en la interfaz, se fijan los parámetros, se sale y se comprueba. El orden de <code>speed</code> y <code>duplex</code> es intercambiable.'
+                },
+                {
+                    tipo: 'huecos',
+                    pregunta: '<strong>b)</strong> Completa.',
+                    frase: 'Para devolver el puerto al modo automático se escribe <code>speed {{0}}</code> y <code>duplex {{1}}</code>. Y para ver un resumen de todos los puertos, <code>show interfaces {{2}}</code>.',
+                    respuestas: [
+                        ['auto'],
+                        ['auto'],
+                        ['status']
+                    ],
+                    explicacion: '<code>show interfaces status</code> da una tabla con el estado, la VLAN, el dúplex y la velocidad de cada puerto: el primer comando que se usa en un diagnóstico.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>c)</strong> Ya has forzado 100/full en el puerto del conmutador. ¿Qué falta para que el enlace funcione bien?',
+                    opciones: {
+                        a: 'Nada: el otro extremo se adapta solo',
+                        b: 'Dejar el otro extremo en automático, que ya lo detectará todo',
+                        c: 'Forzar solo el dúplex del otro extremo',
+                        d: 'Forzar el otro extremo también en 100/full, o devolver este a automático'
+                    },
+                    respuesta: 'd',
+                    explicacion: 'Regla de oro: los dos en automático o los dos forzados igual. El automático solo detectaría la velocidad y asumiría half.'
+                }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 5: Contadores y averías',
+            tiempo: '12 min',
+            enunciado: '<p>Cada contador apunta a un tipo de problema.</p>',
+            items: [
+                {
+                    tipo: 'relacionar',
+                    pregunta: '<strong>a)</strong> Empareja cada contador con lo que cuenta.',
+                    izquierda: ['runts', 'giants', 'CRC', 'late collision'],
+                    pares: {
+                        'runts': 'Tramas de menos de 64 bytes, a menudo fragmentos de colisión',
+                        'giants': 'Tramas de más de 1518 bytes',
+                        'CRC': 'Tramas recibidas con el FCS incorrecto',
+                        'late collision': 'Colisiones detectadas pasados los 512 bits'
+                    },
+                    explicacion: 'Las cuatro son «tramas rotas», pero con orígenes distintos: runts y late collision apuntan al dúplex o al tamaño del dominio; CRC, al ruido o al dúplex; giants, a una configuración equivocada.'
+                },
+                {
+                    tipo: 'tabla',
+                    pregunta: '<strong>b)</strong> ¿En qué lado de un desajuste de dúplex suele aparecer cada síntoma? Escribe <em>half</em> o <em>full</em>.',
+                    esquina: 'Síntoma',
+                    cabecera: ['Lado'],
+                    filas: [
+                        { etiqueta: 'Colisiones tardías', celdas: [{ respuestas: ['half'] }] },
+                        { etiqueta: 'Errores de CRC y runts recibidos', celdas: [{ respuestas: ['full'] }] },
+                        { etiqueta: 'Colisiones en un enlace «conmutado»', celdas: [{ respuestas: ['half'] }] }
+                    ],
+                    explicacion: 'El lado half es el único que <em>sabe</em> detectar colisiones. El lado full solo ve basura: los trozos de tramas que el otro aborta.'
+                }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 6: Integración',
+            tiempo: '12 min',
+            enunciado: '<p>Cruce con la Semana 9, el Día 2 y el Día 3.</p>',
+            items: [
+                {
+                    tipo: 'desarrollo',
+                    pregunta: '<strong>a)</strong> Un servidor Gigabit con una tarjeta de 2,5 Gbps está en un puerto de conmutador de 1 Gbps. Explica con lo de hoy qué velocidad y dúplex esperas, y qué dirías si alguien propusiera «forzar 2,5 Gbps» para ir más rápido.',
+                    modelo: '<p>Espero <strong>1 Gbps full-dúplex</strong>: la autonegociación elige la mejor opción que tengan en común, y el conmutador no ofrece más de 1 Gbps. El dúplex será full porque es la mejor opción disponible en un enlace punto a punto.</p><p>Forzar 2,5 Gbps no serviría de nada, y podría romper el enlace: el conmutador no puede mantener esa velocidad, así que lo más probable es que <strong>no hubiera enlace</strong>. Y forzar solo uno de los dos extremos provoca desajustes. Para ir más rápido hay que cambiar el puerto del conmutador (o el conmutador) por uno de 2,5 Gbps o más.</p>',
+                    rubrica: [
+                        'Digo que se negociará la mejor opción común: 1 Gbps',
+                        'Indico que el dúplex será full',
+                        'Explico que forzar una velocidad que el otro extremo no soporta rompe el enlace',
+                        'Menciono el riesgo de forzar un solo extremo',
+                        'Propongo cambiar el puerto o el conmutador'
+                    ]
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>b)</strong> (Día 2) ¿Qué relación hay entre las colisiones tardías de hoy y los 512 bits del martes?',
+                    opciones: {
+                        a: 'Ninguna: son conceptos distintos',
+                        b: 'Una colisión tardía es la que ocurre pasados los 512 bits, cuando el emisor ya no está en condiciones de repetir la trama',
+                        c: 'Los 512 bits son el tamaño de los contadores',
+                        d: 'Las colisiones tardías solo ocurren en fibra'
+                    },
+                    respuesta: 'b',
+                    explicacion: 'El límite de 512 bits es el que separa una colisión normal (el emisor aún transmite y repite) de una avería: pasado ese punto, el emisor da la trama por enviada aunque se haya perdido.'
+                },
+                {
+                    tipo: 'desarrollo',
+                    pregunta: '<strong>c)</strong> (Día 3) Un enlace Gigabit de cobre muestra 100 Mbps y los contadores del puerto están a cero. Otro enlace Gigabit de cobre muestra 1 Gbps, pero con miles de errores de CRC. ¿Qué diferencia de causa sospechas entre los dos?',
+                    modelo: '<p>El primero, a <strong>100 Mbps sin errores</strong>, apunta a un problema de <strong>negociación o de cable</strong>: la autonegociación ha bajado a la mejor opción común, que es 100 Mbps, porque algo impide Gigabit (un par defectuoso, categoría insuficiente o un extremo limitado). No hay errores porque la velocidad que se ha negociado funciona bien.</p><p>El segundo, a 1 Gbps con muchos CRC, sugiere que <strong>el enlace se ha establecido pero la señal es mala</strong>: cable de mala calidad, interferencias, conectores mal crimpados, o un desajuste de dúplex. Aquí sí hay errores porque se intenta mantener una velocidad que el medio no sostiene bien.</p>',
+                    rubrica: [
+                        'Distingo un enlace que negocia a menos velocidad de uno que lo hace con errores',
+                        'Relaciono el 100 Mbps sin errores con cable o negociación (pares, categoría)',
+                        'Relaciono los CRC con señal degradada, ruido o dúplex',
+                        'Indico qué comprobaría en cada caso'
+                    ]
+                }
+            ]
+        }
+    ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 1 — Laboratorio: Mira lo que viaja por tu cable</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>Laboratorio — Mira lo que viaja por tu cable</h1>
+        <p>Semana 10 · Día 1 · 66 minutos · Tu tarjeta y tramas reales</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Tiempo:</strong> 66 min</div>
+        <div class="info-item"><strong>Herramienta:</strong> terminal + tshark</div>
+        <div class="info-item"><strong>Instalar:</strong> Wireshark</div>
+    </div>
+
+    <div class="content">
+
+        <div class="destacado">
+            <strong>Qué vas a hacer</strong>
+            <p>Mirar tu propia tarjeta de red y <strong>capturar tramas reales</strong> con la herramienta de línea
+            de comandos de Wireshark. Vas a comprobar con tus datos lo que dice la teoría: que casi todo es
+            Ethernet con tipo, que hay un EtherType por protocolo y que las tramas que ves no incluyen el FCS.</p>
+        </div>
+
+        <div class="aviso">
+            <strong>Antes de empezar</strong>
+            <ul>
+                <li>Necesitas <strong>Wireshark</strong> (gratuito, en <code>wireshark.org</code>), que instala también
+                <code>tshark</code> y el controlador de captura <strong>Npcap</strong>. Si no lo tienes, instálalo antes:
+                las partes 2 a 4 lo necesitan. La parte 1 no.</li>
+                <li>En Linux hace falta <code>tshark</code> (<code>sudo apt install tshark</code>) y permisos para capturar.</li>
+                <li>Capturar es <strong>solo leer</strong> lo que pasa por tu tarjeta. Hazlo únicamente en tu red.</li>
+                <li>Los números serán distintos de los del ejemplo. Lo que se corrige es la forma del dato y tu razonamiento.</li>
+            </ul>
+        </div>
+
+
+        <div class="teoria">
+
+            <h2>Parte 1 — Tu tarjeta y su estándar (16 min)</h2>
+
+            <p>Primero, qué velocidad ha negociado tu tarjeta y a qué nombre IEEE corresponde.</p>
+
+            <div class="so-tabs" data-grupo="ad">
+                <button type="button" class="so-tab activa" data-so="win">Windows</button>
+                <button type="button" class="so-tab" data-so="nix">Linux</button>
+            </div>
+            <div class="so-panel activo" data-grupo="ad" data-so="win">
+                <div class="comando"><pre><code>Get-NetAdapter | Where-Object Status -eq 'Up' | Select-Object Name, InterfaceDescription, LinkSpeed, MediaType</code></pre></div>
+            </div>
+            <div class="so-panel" data-grupo="ad" data-so="nix">
+                <div class="comando"><pre><code>ip -br link
+sudo ethtool eth0 | grep -E "Speed|Duplex|Supported link modes"</code></pre></div>
+            </div>
+
+            <div class="dato">
+                <strong>Salida real de la máquina de referencia (Windows)</strong>
+<pre><code>Name     InterfaceDescription                  LinkSpeed MediaType
+----     --------------------                  --------- ---------
+Ethernet Intel(R) Ethernet Controller (3) I225-V 1 Gbps    802.3</code></pre>
+                <p><strong>MediaType 802.3</strong>: el propio sistema la clasifica con el número de la norma de hoy.
+                La tarjeta I225-V soporta hasta 2,5 Gbps; aquí enlaza a 1 Gbps porque el otro extremo o el cable
+                no llegan a más.</p>
+            </div>
+
+            <div class="aviso">
+                <strong>Adaptadores virtuales</strong>
+                <p>Verás también adaptadores como <code>vEthernet</code> (WSL, Hyper-V) o los de VirtualBox. Dicen
+                802.3 y una velocidad, pero <strong>no hay ningún cable</strong>: es una cifra declarada por
+                software. Fíjate solo en el adaptador físico que está <em>Up</em>.</p>
+            </div>
+
+            <h2>Parte 2 — Capturar tramas reales (22 min)</h2>
+
+            <p>Vas a capturar <strong>diez segundos</strong> de tráfico de tu tarjeta y a quedarte con dos datos de
+            cada trama: su longitud y su campo tipo.</p>
+
+            <p><strong>Paso 1.</strong> Averigua el número de tu interfaz.</p>
+
+            <div class="so-tabs" data-grupo="cap1">
+                <button type="button" class="so-tab activa" data-so="win">Windows</button>
+                <button type="button" class="so-tab" data-so="nix">Linux</button>
+            </div>
+            <div class="so-panel activo" data-grupo="cap1" data-so="win">
+                <div class="comando"><pre><code>$t = "C:\Program Files\Wireshark\tshark.exe"
+&amp; $t -D</code></pre></div>
+            </div>
+            <div class="so-panel" data-grupo="cap1" data-so="nix">
+                <div class="comando"><pre><code>tshark -D</code></pre></div>
+            </div>
+
+            <p>Aparece una lista numerada. Busca la de tu <strong>Ethernet</strong> (o Wi-Fi) y apunta su número.</p>
+
+            <p><strong>Paso 2.</strong> Captura diez segundos. Sustituye <code>10</code> por el número de tu interfaz.</p>
+
+            <div class="so-tabs" data-grupo="cap2">
+                <button type="button" class="so-tab activa" data-so="win">Windows</button>
+                <button type="button" class="so-tab" data-so="nix">Linux</button>
+            </div>
+            <div class="so-panel activo" data-grupo="cap2" data-so="win">
+                <div class="comando"><pre><code>$f = &amp; $t -i 10 -a duration:10 -T fields -e frame.len -e eth.type -e eth.len 2&gt;$null
+"Tramas capturadas: " + $f.Count</code></pre></div>
+            </div>
+            <div class="so-panel" data-grupo="cap2" data-so="nix">
+                <div class="comando"><pre><code>sudo tshark -i eth0 -a duration:10 -T fields -e frame.len -e eth.type -e eth.len 2&gt;/dev/null | tee captura.txt | wc -l</code></pre></div>
+            </div>
+
+            <div class="dato">
+                <strong>Salida real</strong>
+<pre><code>Tramas capturadas: 6857</code></pre>
+                <p>Con una red tranquila saldrán cientos; con una descarga en marcha, miles.</p>
+            </div>
+
+            <h2>Parte 3 — ¿Qué viaja por tu cable? (16 min)</h2>
+
+            <p>El campo <code>eth.type</code> dice qué protocolo va dentro de cada trama. Cuéntalos.</p>
+
+            <div class="so-tabs" data-grupo="tipos">
+                <button type="button" class="so-tab activa" data-so="win">Windows</button>
+                <button type="button" class="so-tab" data-so="nix">Linux</button>
+            </div>
+            <div class="so-panel activo" data-grupo="tipos" data-so="win">
+                <div class="comando"><pre><code>$f | ForEach-Object { ($_ -split "`t")[1] } | Group-Object | Sort-Object Count -Descending | Select-Object Count, Name</code></pre></div>
+            </div>
+            <div class="so-panel" data-grupo="tipos" data-so="nix">
+                <div class="comando"><pre><code>cut -f2 captura.txt | sort | uniq -c | sort -rn</code></pre></div>
+            </div>
+
+            <div class="dato">
+                <strong>Salida real (Windows)</strong>
+<pre><code>Count Name
+----- ----
+ 6837 0x0800
+    9 0x86dd
+    5 0x8899
+    3 0x0806
+    3 0x88bf</code></pre>
+                <p><code>0x0800</code> es IPv4 y arrasa; <code>0x86dd</code> es IPv6; <code>0x0806</code> es ARP.
+                Los <code>0x8899</code> y <code>0x88bf</code> son protocolos propios de algún equipo de la red
+                (en este caso, del router): Ethernet no sabe qué lleva dentro, solo lo etiqueta.</p>
+            </div>
+
+            <h2>Parte 4 — ¿Ethernet II o 802.3? (12 min)</h2>
+
+            <p>La teoría decía que un valor mayor o igual que 1536 es un tipo y uno de 1500 o menos, una longitud.
+            En la captura ya tienes los dos campos: <code>eth.type</code> y <code>eth.len</code>. Si una trama es
+            Ethernet II, tiene tipo; si es 802.3 clásica, tiene longitud.</p>
+
+            <div class="so-tabs" data-grupo="len">
+                <button type="button" class="so-tab activa" data-so="win">Windows</button>
+                <button type="button" class="so-tab" data-so="nix">Linux</button>
+            </div>
+            <div class="so-panel activo" data-grupo="len" data-so="win">
+                <div class="comando"><pre><code>"Con campo longitud (802.3): " + @($f | Where-Object { ($_ -split "`t")[2] }).Count</code></pre></div>
+            </div>
+            <div class="so-panel" data-grupo="len" data-so="nix">
+                <div class="comando"><pre><code>awk -F'\t' '$3 != ""' captura.txt | wc -l</code></pre></div>
+            </div>
+
+            <div class="aviso">
+                <strong>Un cero es la respuesta habitual</strong>
+                <p>En la máquina de referencia sale <strong>0</strong>: ninguna trama usa longitud. Aunque la
+                tecnología se llame 802.3, <strong>casi todo el tráfico usa el formato Ethernet II con tipo</strong>.
+                Si te sale alguna, suelen ser tramas de gestión del conmutador, como las del árbol de expansión
+                (que verás en la Semana 11).</p>
+            </div>
+
+        </div>
+
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="ejercicios"></div>
+
+        <div class="buttons">
+            <button onclick="corregirTodo()">Corregir todo</button>
+            <button onclick="reiniciar()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+
+        <div class="dato">
+            <strong>Criterios de finalización</strong>
+            <ul>
+                <li>Conoces la velocidad negociada de tu tarjeta y el nombre IEEE que le corresponde.</li>
+                <li>Has capturado tramas reales y has contado cuántas hay y de qué tipo.</li>
+                <li>Sabes qué es el EtherType y qué protocolo corresponde a 0x0800, 0x0806 y 0x86DD.</li>
+                <li>Puedes explicar por qué el tráfico real casi nunca usa el campo longitud.</li>
+            </ul>
+        </div>
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a> · <a href="ejercicios.html">Ejercicios</a></span>
+        <span><a href="../README.md">Índice de la semana</a></span>
+    </div>
+
+</div>
+
+<script>
+const ejerciciosData = {
+    "ejercicios": [
+        {
+            "titulo": "PARTE 1: Tu tarjeta",
+            "tiempo": "16 min",
+            "enunciado": "<p>Con la salida del comando de la Parte 1 delante.</p>",
+            "items": [
+                {
+                    "tipo": "validado",
+                    "validador": "salida",
+                    "multilinea": true,
+                    "filas": 5,
+                    "debe": [
+                        [
+                            "linkspeed",
+                            "speed"
+                        ],
+                        [
+                            "mbps",
+                            "gbps",
+                            "mb/s",
+                            "gb/s"
+                        ]
+                    ],
+                    "placeholder": "Pega aquí la salida de Get-NetAdapter (o de ethtool)",
+                    "pregunta": "<strong>a)</strong> Pega la salida del comando de la Parte 1.",
+                    "explicacion": "La velocidad que ves la ha <strong>negociado</strong> tu tarjeta con el otro extremo: es la mayor que ambos aceptan.",
+                    "pistas": [
+                        "En Windows hay que usar PowerShell; <code>cmd</code> no tiene este comando.",
+                        "Si hay varias filas, es la del adaptador físico que está activo."
+                    ]
+                },
+                {
+                    "tipo": "validado",
+                    "validador": "texto",
+                    "pregunta": "<strong>b)</strong> Escribe el nombre IEEE que corresponde a tu enlace (por ejemplo, <code>1000BASE-T</code> o <code>100BASE-TX</code>).",
+                    "explicacion": "Con cable de cobre y 1 Gbps es <strong>1000BASE-T</strong>; con 100 Mbps, <strong>100BASE-TX</strong>; con 2,5 Gbps, 2.5GBASE-T. Si usas fibra, SX o LX."
+                },
+                {
+                    "tipo": "opcion",
+                    "libre": true,
+                    "pregunta": "<strong>c)</strong> ¿Tu tarjeta enlaza a menos velocidad de la máxima que soporta?",
+                    "opciones": {
+                        "a": "Sí: enlaza por debajo de su máximo",
+                        "b": "No: enlaza a su máximo",
+                        "c": "No lo sé: no conozco el máximo de mi tarjeta"
+                    },
+                    "explicacion": "Si es «sí», la causa está en el otro extremo, en el cable o en la configuración. Si no lo sabes, busca el modelo de tu tarjeta en el fabricante: es un buen hábito."
+                }
+            ]
+        },
+        {
+            "titulo": "PARTE 2: La captura",
+            "tiempo": "22 min",
+            "enunciado": "<p>Con la captura de diez segundos hecha y guardada en <code>$f</code> (o en <code>captura.txt</code>).</p>",
+            "items": [
+                {
+                    "tipo": "validado",
+                    "validador": "entero_positivo",
+                    "pregunta": "<strong>a)</strong> ¿Cuántas tramas has capturado en diez segundos?",
+                    "explicacion": "Cualquier cantidad mayor que cero vale. Es una buena forma de saber lo «hablador» que es tu equipo: un portátil en reposo ronda cientos; uno descargando, miles."
+                },
+                {
+                    "tipo": "validado",
+                    "validador": "numero",
+                    "pregunta": "<strong>b)</strong> A partir de ese número, ¿cuántas tramas por segundo has visto de media? (divide entre 10)",
+                    "explicacion": "Es una tasa de <strong>tramas por segundo</strong>. Mañana verás el máximo que admite cada velocidad: más de 14 000 a 10 Mbps y casi un millón y medio a 1 Gbps."
+                },
+                {
+                    "tipo": "opcion",
+                    "pregunta": "<strong>c)</strong> ¿Qué has capturado exactamente?",
+                    "opciones": {
+                        "a": "Las tramas que entran y salen de tu tarjeta, no el tráfico de toda la red",
+                        "b": "Todas las tramas de la red local, aunque no vayan a tu equipo",
+                        "c": "Solo las tramas que envía tu equipo",
+                        "d": "Solo el tráfico del navegador"
+                    },
+                    "respuesta": "a",
+                    "explicacion": "Un conmutador solo entrega a tu puerto lo que es para ti, o difusión y multidifusión. Para ver todo el tráfico de otros equipos habría que usar una copia de puerto (SPAN), algo que verás en el Mes 9."
+                }
+            ]
+        },
+        {
+            "titulo": "PARTE 3: El tipo de cada trama",
+            "tiempo": "16 min",
+            "enunciado": "<p>Con el recuento de <code>eth.type</code>.</p>",
+            "items": [
+                {
+                    "tipo": "validado",
+                    "validador": "texto",
+                    "pregunta": "<strong>a)</strong> ¿Cuál es el EtherType más frecuente en tu captura? (cópialo tal cual, por ejemplo <code>0x0800</code>)",
+                    "explicacion": "Lo normal es <code>0x0800</code>: IPv4. Es el protocolo que lleva casi todo el tráfico de internet."
+                },
+                {
+                    "tipo": "opcion",
+                    "pregunta": "<strong>b)</strong> Si tu captura tuviera tramas con <code>0x86dd</code>, ¿qué llevarían dentro?",
+                    "opciones": {
+                        "a": "Paquetes IPv4",
+                        "b": "Mensajes ARP",
+                        "c": "Paquetes IPv6",
+                        "d": "Tramas de otro conmutador"
+                    },
+                    "respuesta": "c",
+                    "explicacion": "0x0800 es IPv4, 0x0806 es ARP y 0x86DD es IPv6. El campo tipo es lo que permite a la capa 2 entregar cada trama al protocolo correcto de la capa 3."
+                },
+                {
+                    "tipo": "desarrollo",
+                    "pregunta": "<strong>c)</strong> En la salida de referencia hay tramas con tipos 0x8899 y 0x88bf, que no corresponden a ningún protocolo de uso general. ¿Por qué Ethernet puede transportarlas sin problema?",
+                    "modelo": "<p>Porque Ethernet <strong>no mira lo que hay dentro de la trama</strong>: solo transporta bytes entre dos direcciones MAC y pone una etiqueta, el campo tipo. Cualquier fabricante puede registrar un valor para su protocolo propio, y los equipos que no lo entienden simplemente descartan la trama. El tipo es una etiqueta, no una lista cerrada de protocolos.</p>",
+                    "rubrica": [
+                        "Digo que Ethernet transporta sin interpretar el contenido",
+                        "Explico que el campo tipo solo etiqueta el protocolo",
+                        "Menciono que los equipos que no lo entienden lo descartan"
+                    ]
+                }
+            ]
+        },
+        {
+            "titulo": "PARTE 4: Ethernet II o 802.3",
+            "tiempo": "12 min",
+            "enunciado": "<p>Con el recuento de tramas con campo longitud.</p>",
+            "items": [
+                {
+                    "tipo": "validado",
+                    "validador": "numero",
+                    "pregunta": "<strong>a)</strong> ¿Cuántas tramas de tu captura tienen campo longitud (<code>eth.len</code>)?",
+                    "explicacion": "Lo más habitual es <strong>0</strong>. Si te sale algo, mira su dirección de destino: suelen ser multidifusiones de gestión del conmutador."
+                },
+                {
+                    "tipo": "opcion",
+                    "pregunta": "<strong>b)</strong> Con la tecnología llamada 802.3, ¿por qué casi todas las tramas llevan tipo y no longitud?",
+                    "opciones": {
+                        "a": "Porque en la práctica se impuso el formato Ethernet II, más simple, y el LLC solo es necesario para protocolos concretos",
+                        "b": "Porque el campo longitud está prohibido por la norma",
+                        "c": "Porque la longitud solo se usa en redes inalámbricas",
+                        "d": "Porque el campo tipo es más largo y más seguro"
+                    },
+                    "respuesta": "a",
+                    "explicacion": "Es una paradoja de la historia: la norma oficial prevé longitud y LLC, pero el formato del consorcio original sigue siendo el que se usa. Ambos conviven porque el valor del campo permite distinguirlos."
+                }
+            ]
+        }
+    ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

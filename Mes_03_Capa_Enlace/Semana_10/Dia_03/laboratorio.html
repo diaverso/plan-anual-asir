@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 3 — Laboratorio: mide los límites de la trama en el cable</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>Laboratorio — Mide los límites de la trama en el cable</h1>
+        <p>Semana 10 · Día 3 · 56 minutos · Capturar tramas de tamaño conocido y comprobar los números de la teoría</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Tiempo:</strong> 56 min</div>
+        <div class="info-item"><strong>Herramienta:</strong> terminal + tshark</div>
+        <div class="info-item"><strong>Instalar:</strong> Wireshark</div>
+    </div>
+
+    <div class="content">
+
+        <div class="destacado">
+            <strong>Qué vas a hacer</strong>
+            <p>Mandar <strong>pings de tamaño exacto</strong> a tu router y capturar las tramas que salen y entran por tu
+            tarjeta. Como sabes qué tamaño tiene lo que envías, puedes comprobar con tus propios ojos los límites de
+            <strong>1518 y 64 bytes</strong> y descubrir por qué en la captura salen <strong>1514 y 60</strong>. Después
+            calcularás cuántas tramas por segundo admite tu enlace.</p>
+        </div>
+
+        <div class="aviso">
+            <strong>Antes de empezar</strong>
+            <ul>
+                <li>Necesitas <strong>Wireshark</strong> (instala <code>tshark</code> y el controlador Npcap), como en el Día 1.</li>
+                <li>Los pings son inofensivos: cinco paquetes a tu propio router.</li>
+                <li>En Windows, usa PowerShell. Los comandos de Windows están <strong>probados</strong> en el equipo de
+                referencia. Los de Linux se han escrito con la misma lógica pero <strong>no se han podido ejecutar</strong>
+                aquí: si algo falla, te indicará un error de sintaxis, no un dato incorrecto.</li>
+                <li>El número de interfaz de <code>tshark</code> (<code>-i 10</code> en los ejemplos) es el de la máquina de
+                referencia: sustitúyelo por el tuyo, el que te dio <code>tshark -D</code> en el Día 1.</li>
+            </ul>
+        </div>
+
+        <div class="teoria">
+
+            <h2>Parte 1 — Qué debería salir (12 min)</h2>
+
+            <p>Antes de medir, la predicción. Un ping envía datos dentro de un paquete ICMP, que va dentro de un
+            paquete IP, que va dentro de una trama:</p>
+
+<pre><code>  tamaño de la trama  =  14 (cabecera Ethernet)  +  20 (IP)  +  8 (ICMP)  +  datos del ping  [+ 4 de FCS]
+
+  Con 1472 bytes de datos:   14 + 20 + 8 + 1472 = 1514  (+ 4 de FCS = 1518, el máximo)
+  Con 18 bytes de datos:     14 + 20 + 8 +   18 =   60  (+ 4 de FCS =   64, el mínimo)</code></pre>
+
+            <div class="dato">
+                <strong>Por qué sale «1514» y no «1518»</strong>
+                <p>El adaptador <strong>quita el FCS</strong> antes de entregar al sistema las tramas que recibe, y en las que
+                envías lo calcula después de que el programa las capture. En los dos casos, lo que muestra la captura es
+                la trama sin sus últimos 4 bytes. Por eso el máximo visible es 1514 y el mínimo, 60.</p>
+            </div>
+
+            <h2>Parte 2 — Capturar tramas de tamaño conocido (18 min)</h2>
+
+            <p>Vas a lanzar el ping de 1472 bytes mientras <code>tshark</code> captura solo ICMP con tu router.</p>
+
+            <div class="so-tabs" data-grupo="cap">
+                <button type="button" class="so-tab activa" data-so="win">Windows</button>
+                <button type="button" class="so-tab" data-so="nix">Linux</button>
+            </div>
+            <div class="so-panel activo" data-grupo="cap" data-so="win">
+                <div class="comando"><pre><code>$t = "C:\Program Files\Wireshark\tshark.exe"
+$gw = (Get-NetRoute -DestinationPrefix 0.0.0.0/0 | Sort-Object RouteMetric | Select-Object -First 1).NextHop
+$cap = Start-Job { param($t,$gw) &amp; $t -i 10 -a duration:8 -f "icmp and host $gw" -T fields -e frame.len 2&gt;$null } -ArgumentList $t,$gw
+Start-Sleep 3
+ping -n 5 -l 1472 $gw | Out-Null
+Receive-Job $cap -Wait | Group-Object | Select-Object Count, Name
+Remove-Job $cap -Force</code></pre></div>
+            </div>
+            <div class="so-panel" data-grupo="cap" data-so="nix">
+                <div class="comando"><pre><code>gw=$(ip route | awk '/default/ {print $3; exit}')
+(sleep 3; ping -c 5 -s 1472 $gw &gt; /dev/null) &amp;
+sudo tshark -i eth0 -a duration:8 -f "icmp and host $gw" -T fields -e frame.len 2&gt;/dev/null | sort | uniq -c</code></pre></div>
+            </div>
+
+            <div class="dato">
+                <strong>Salida real (Windows)</strong>
+<pre><code>Count Name
+----- ----
+   10 1514</code></pre>
+                <p>Diez tramas: <strong>5 peticiones y 5 respuestas</strong>, todas de 1514 bytes. Son las más grandes
+                que permite Ethernet sin FCS.</p>
+            </div>
+
+            <p>Repite con un ping de <strong>1 byte</strong> de datos (en Linux, <code>-s 1</code>). Cambia <code>-l 1472</code>
+            por <code>-l 1</code>.</p>
+
+            <div class="dato">
+                <strong>Salida real (Windows, con <code>-l 1</code>)</strong>
+<pre><code>Count Name
+----- ----
+    5 43
+    5 60</code></pre>
+                <p>Aquí está lo más instructivo del laboratorio. La petición de 1 byte debería medir 14 + 20 + 8 + 1 = 43
+                bytes, y es lo que captura tu equipo. Pero <strong>43 es menos que el mínimo de Ethernet</strong>: la
+                tarjeta añade después el <strong>relleno</strong> hasta los 60 (64 con FCS), tras la captura. La
+                respuesta del router, en cambio, <strong>llega ya rellenada</strong> y se ve con sus 60 bytes. Es el pad de la
+                Semana 9, visto en el cable.</p>
+            </div>
+
+            <h2>Parte 3 — Lo que cuesta cada trama en el cable (14 min)</h2>
+
+            <p>Con la trama de 1514 (1518 con FCS) vas a calcular su coste real en el cable, igual que en los
+            ejercicios.</p>
+
+<pre><code>  Trama con FCS            1518 bytes
+  + preámbulo y delimitador   8 bytes
+  + hueco entre tramas       12 bytes
+  ───────────────────────────────────
+  Ocupación en el cable    1538 bytes  =  12 304 bits</code></pre>
+
+            <h2>Parte 4 — El techo de tu enlace (12 min)</h2>
+
+            <p>Consulta la velocidad de tu tarjeta y calcula cuántas tramas por segundo admite como máximo.</p>
+
+            <div class="so-tabs" data-grupo="vel">
+                <button type="button" class="so-tab activa" data-so="win">Windows</button>
+                <button type="button" class="so-tab" data-so="nix">Linux</button>
+            </div>
+            <div class="so-panel activo" data-grupo="vel" data-so="win">
+                <div class="comando"><pre><code>Get-NetAdapter | Where-Object Status -eq 'Up' | Select-Object Name, LinkSpeed, Speed</code></pre></div>
+            </div>
+            <div class="so-panel" data-grupo="vel" data-so="nix">
+                <div class="comando"><pre><code>cat /sys/class/net/eth0/speed</code></pre></div>
+            </div>
+
+            <div class="dato">
+                <strong>Con la máquina de referencia (1 Gbps)</strong>
+<pre><code>Trama de 1518 B  → 1538 B en el cable = 12 304 bits → 1 000 000 000 ÷ 12 304 = 81 274 tramas/s
+Trama de 64 B    →   84 B en el cable =    672 bits → 1 000 000 000 ÷    672 = 1 488 095 tramas/s</code></pre>
+            </div>
+
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="ejercicios"></div>
+
+        <div class="buttons">
+            <button onclick="corregirTodo()">Corregir todo</button>
+            <button onclick="reiniciar()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+
+        <div class="dato">
+            <strong>Criterios de finalización</strong>
+            <ul>
+                <li>Has capturado tramas de 1514 bytes y entiendes por qué no son de 1518.</li>
+                <li>Has visto una trama de menos de 60 bytes en la captura y sabes explicar de dónde sale el relleno.</li>
+                <li>Sabes calcular el coste de una trama en el cable, con preámbulo y hueco.</li>
+                <li>Conoces el máximo de tramas por segundo de tu enlace.</li>
+            </ul>
+        </div>
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a> · <a href="ejercicios.html">Ejercicios</a></span>
+        <span><a href="../Dia_04/README.md">Día 4 →</a></span>
+    </div>
+
+</div>
+
+<script>
+const ejerciciosData = {
+    ejercicios: [
+        {
+            titulo: 'PARTE 1: Predecir',
+            tiempo: '12 min',
+            enunciado: '<p>Antes de medir, con la fórmula de la Parte 1: <code>14 + 20 + 8 + datos del ping</code>.</p>',
+            items: [
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>a)</strong> Con <code>ping -l 1000</code>, ¿qué longitud de trama esperas ver en la captura (sin FCS)?',
+                    respuesta: 1042,
+                    tolerancia: 0,
+                    unidad: 'bytes',
+                    explicacion: '14 + 20 + 8 + 1000 = <strong>1 042</strong>. Cabecera Ethernet, cabecera IP, cabecera ICMP y datos.',
+                    pistas: ['Suma 42 bytes de cabeceras a los datos.']
+                },
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>b)</strong> ¿Cuántos bytes de datos de ping dan exactamente la trama mínima de 60 bytes en la captura?',
+                    respuesta: 18,
+                    tolerancia: 0,
+                    unidad: 'bytes',
+                    explicacion: '60 − 42 = <strong>18</strong>. Con menos datos, la tarjeta tiene que añadir relleno hasta llegar a 60 (64 con FCS).',
+                    pistas: ['Resta las cabeceras (14 + 20 + 8 = 42).']
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>c)</strong> ¿Por qué un ping de 1473 bytes de datos con la opción de no fragmentar daría error en una red Ethernet normal?',
+                    opciones: {
+                        a: 'Porque la trama resultante superaría los 1518 bytes y no cabe en Ethernet sin fragmentar',
+                        b: 'Porque 1473 es un número impar',
+                        c: 'Porque el router no admite pings de ese tamaño',
+                        d: 'Porque el FCS no se puede calcular'
+                    },
+                    respuesta: 'a',
+                    explicacion: '14 + 20 + 8 + 1473 = 1515 bytes sin FCS, 1519 con él: pasa de 1518. Es el mismo límite que descubriste en la Semana 9 al deducir el MTU de 1500.'
+                }
+            ]
+        },
+        {
+            titulo: 'PARTE 2: Capturar',
+            tiempo: '18 min',
+            enunciado: '<p>Con las dos capturas hechas: la de <code>-l 1472</code> y la de <code>-l 1</code>.</p>',
+            items: [
+                {
+                    tipo: 'validado',
+                    validador: 'salida',
+                    multilinea: true,
+                    filas: 5,
+                    minimo: 10,
+                    debe: [['1514']],
+                    placeholder: 'Pega aquí la salida de la captura con ping de 1472 bytes',
+                    pregunta: '<strong>a)</strong> Pega la salida de la captura con <code>-l 1472</code>.',
+                    explicacion: 'Debe salir una sola línea con <code>1514</code> y un recuento de 10 (cinco peticiones y cinco respuestas). Si te salen más tramas, el filtro no está limitando a tu router.',
+                    pistas: ['Si no sale nada, revisa el número de interfaz de <code>-i</code>.']
+                },
+                {
+                    tipo: 'validado',
+                    validador: 'salida',
+                    multilinea: true,
+                    filas: 5,
+                    minimo: 10,
+                    debe: [['60']],
+                    placeholder: 'Pega aquí la salida de la captura con ping de 1 byte',
+                    pregunta: '<strong>b)</strong> Pega la salida de la captura con <code>-l 1</code>.',
+                    explicacion: 'Esperas dos filas: <code>43</code> (tu petición, antes del relleno) y <code>60</code> (la respuesta, ya rellenada).',
+                    pistas: ['Pueden variar los números si tu tarjeta rellena antes de capturar: en algunos equipos saldrán 60 las diez.']
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>c)</strong> En tu captura con 1 byte de datos hay tramas de 43 bytes. ¿Qué significa?',
+                    opciones: {
+                        a: 'Que se han enviado tramas ilegales que el router descartará',
+                        b: 'Que el ping lleva 43 bytes de datos',
+                        c: 'Que la captura ve la trama antes de que la tarjeta la rellene hasta el mínimo de 64 bytes',
+                        d: 'Que Wireshark ha medido mal'
+                    },
+                    respuesta: 'c',
+                    explicacion: 'El software captura la trama tal como se la entrega al adaptador; el relleno lo añade el hardware después. Por eso en el cable nunca hay una trama de 43 bytes, aunque tú la veas en la captura.'
+                }
+            ]
+        },
+        {
+            titulo: 'PARTE 3: Coste en el cable',
+            tiempo: '14 min',
+            enunciado: '<p>Con el cuadro de la Parte 3 (1518 + 8 + 12 = 1538 bytes en el cable).</p>',
+            items: [
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>a)</strong> ¿Cuántos <strong>bits</strong> ocupa en el cable cada una de tus tramas de 1514 (1518 con FCS)?',
+                    respuesta: 12304,
+                    tolerancia: 0,
+                    unidad: 'bits',
+                    explicacion: '1 538 × 8 = <strong>12 304 bits</strong>. Es el número que hay que dividir entre la velocidad para obtener el tiempo de ocupación.',
+                    pistas: ['1 538 bytes × 8.']
+                },
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>b)</strong> A 1 Gbps, ¿cuánto tarda en ocupar el cable cada una de esas tramas? (en µs, con dos decimales)',
+                    respuesta: 12.30,
+                    tolerancia: 0.02,
+                    unidad: 'µs',
+                    explicacion: '12 304 bits × 1 ns = 12 304 ns = <strong>12,30 µs</strong>. A 100 Mbps serían 123,04 µs, y a 10 Mbps, 1 230,4 µs.',
+                    pistas: ['A 1 Gbps cada bit dura 1 ns.']
+                },
+                {
+                    tipo: 'desarrollo',
+                    pregunta: '<strong>c)</strong> Tus cinco pings de 1472 bytes tardaron menos de 1 ms cada uno según <code>ping</code>, y la trama ocupa 12 µs en el cable. ¿Por qué entonces el ping no marca 0,012 ms?',
+                    modelo: '<p>Porque el tiempo de ida y vuelta no es solo ocupar el cable: incluye el <strong>procesamiento</strong> en el sistema operativo y en la tarjeta de origen, el tiempo en el cable de ida, el <strong>procesamiento del router</strong> (que recibe, comprueba, genera la respuesta y la envía) y el cable de vuelta. Además, el reloj de <code>ping</code> en Windows tiene una resolución de aproximadamente un milisegundo.</p><p>Los 12 µs de serialización son solo una pequeña parte del total. En redes locales el procesamiento en los extremos domina sobre el tiempo de cable.</p>',
+                    rubrica: [
+                        'Digo que el ping incluye el procesamiento de origen y destino',
+                        'Menciono el tiempo de ida y vuelta por el cable',
+                        'Señalo que el router también tarda en responder',
+                        'Indico que el reloj del ping tiene poca resolución'
+                    ]
+                }
+            ]
+        },
+        {
+            titulo: 'PARTE 4: El techo de tu enlace',
+            tiempo: '12 min',
+            enunciado: '<p>Con la velocidad de tu tarjeta. Usa el método del Ejercicio 3: ' +
+                       '<code>tramas por segundo = velocidad ÷ ((bytes de trama + 20) × 8)</code>.</p>',
+            items: [
+                {
+                    tipo: 'validado',
+                    validador: 'numero',
+                    pregunta: '<strong>a)</strong> ¿Cuál es la velocidad de tu enlace, en Mbps? (1 Gbps = 1000)',
+                    explicacion: 'Escribe solo el número. A 1 Gbps son 1000; a 100 Mbps, 100; a 2,5 Gbps, 2500.'
+                },
+                {
+                    tipo: 'validado',
+                    validador: 'numero',
+                    pregunta: '<strong>b)</strong> ¿Cuántas tramas de 1518 bytes por segundo caben, como máximo, en tu enlace?',
+                    explicacion: 'Es <code>velocidad en bps ÷ 12 304</code>. A 1 Gbps: 81 274; a 100 Mbps: 8 127; a 2,5 Gbps: 203 185.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>c)</strong> Si tu enlace llevara el máximo posible de tramas de 64 bytes, ¿cuántos de los bits del cable serían datos útiles?',
+                    opciones: {
+                        a: 'Todos',
+                        b: 'Poco más de la mitad: 46 de cada 84 bytes del cable',
+                        c: 'La cuarta parte',
+                        d: 'Casi todos, un 97,5 %'
+                    },
+                    respuesta: 'b',
+                    explicacion: 'Con tramas mínimas, el preámbulo, la cabecera, el FCS y el hueco suponen 38 de los 84 bytes. El 97,5 % es para tramas de 1518 bytes.'
+                }
+            ]
+        }
+    ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

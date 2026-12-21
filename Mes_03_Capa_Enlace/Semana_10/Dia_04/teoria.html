@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 4 — Dúplex, autonegociación y diagnóstico del enlace</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>Dúplex, autonegociación y diagnóstico del enlace</h1>
+        <p>Semana 10 · Día 4 · Cómo se ponen de acuerdo dos extremos, y cómo se detecta que no lo han hecho</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 35 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 64 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 22 min</div>
+        <div class="info-item"><strong>Capa:</strong> 1-2 · Física y enlace</div>
+    </div>
+
+    <div class="content">
+
+        <div id="repaso-fallos"></div>
+
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#dos">Half y full-dúplex, otra vez</a></li>
+                <li><a href="#auto">La autonegociación</a></li>
+                <li><a href="#fallo">Cuando un extremo no negocia</a></li>
+                <li><a href="#sintomas">Los síntomas: leer los contadores</a></li>
+                <li><a href="#mdix">Cable directo, cruzado y Auto-MDIX</a></li>
+                <li><a href="#config">Configurar velocidad y dúplex en un conmutador</a></li>
+                <li><a href="#metodo">Un método de diagnóstico</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
+                <li><a href="#repaso">Repaso con flashcards</a></li>
+            </ol>
+        </div>
+
+        <div class="teoria">
+
+            <div class="aviso">
+                <strong>🟡 Sobre las fuentes de hoy</strong>
+                <p>El libro aporta lo esencial de administración: que velocidad, control de flujo y dúplex «se
+                negocian», que la negociación automática «puede no llegar a buen término» entre fabricantes, que
+                muchas tramas erróneas sin colisiones apuntan a un error de dúplex, y los comandos
+                <code>duplex</code> y <code>speed</code> de la interfaz. La presentación Cisco aporta la comparación
+                half/full y el Auto-MDIX. El <strong>mecanismo</strong> de la autonegociación, el comportamiento
+                cuando un extremo no negocia y el significado de cada contador salen de <strong>IEEE 802.3
+                (cláusula 28)</strong> y de la documentación de Cisco IOS. Los comandos de Cisco
+                <strong>no se han ejecutado</strong> en este equipo (no hay Packet Tracer ni conmutador); la salida de
+                <code>show interfaces</code> de esta página es un <strong>ejemplo ilustrativo</strong>, escrito con el
+                formato real de IOS, no una captura.</p>
+            </div>
+
+            <h2 id="dos">1. Half y full-dúplex, otra vez</h2>
+
+            <p>Ya los conoces de ayer y de la semana pasada. La presentación Cisco los resume en dos columnas:</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th></th><th>Half-dúplex</th><th>Full-dúplex</th></tr></thead>
+                <tbody>
+                    <tr><td><strong>Cómo funciona</strong></td><td>Se transmite o se recibe, <strong>no a la vez</strong></td><td>Se transmite y se recibe <strong>a la vez</strong></td></tr>
+                    <tr><td><strong>Método de acceso</strong></td><td>CSMA/CD</td><td>Ninguno: la detección de colisiones se <strong>desactiva</strong></td></tr>
+                    <tr><td><strong>Colisiones</strong></td><td>Normales</td><td>Imposibles</td></tr>
+                    <tr><td><strong>Conexión típica</strong></td><td>Hub o medio compartido</td><td>Solo punto a punto, a un puerto de conmutador dedicado</td></tr>
+                    <tr><td><strong>Requisito</strong></td><td>—</td><td>Que <strong>los dos extremos</strong> lo soporten y lo usen</td></tr>
+                    <tr><td><strong>Rendimiento a 100 Mbps</strong></td><td>100 Mbps compartidos en total</td><td>100 Mbps en cada sentido (200 en total)</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <p>La última fila de «Requisito» es la que hoy importa. El full-dúplex solo funciona si <strong>los dos
+            extremos están de acuerdo</strong>. Si uno cree que puede hablar y escuchar a la vez y el otro no,
+            los dos se estorban.</p>
+
+            <h2 id="auto">2. La autonegociación</h2>
+
+            <p>Cuando enchufas un cable, nadie te pregunta qué velocidad ni qué dúplex quieres. Las dos tarjetas lo
+            deciden solas con un mecanismo llamado <strong>autonegociación</strong> (IEEE 802.3, cláusula 28).
+            Según el libro, los parámetros que se negocian en un enlace son <strong>la velocidad de transmisión, el
+            control de flujo y el modo simplex/dúplex</strong>.</p>
+
+            <h3>Cómo funciona</h3>
+
+<pre><code>  1. Al conectar, cada extremo envía ráfagas de pulsos (FLP, «fast link pulses»)
+     que codifican una lista: «yo soporto esto: 1000 full, 100 full, 100 half, 10 full…»
+
+  2. Cada uno lee la lista del otro.
+
+  3. Los dos aplican la MISMA regla: elegir la mejor opción que tengan en común.
+
+  4. Los dos se configuran a la vez con el resultado y el enlace sube.</code></pre>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Prioridad (de mejor a peor)</th><th>Modo</th></tr></thead>
+                <tbody>
+                    <tr><td>1</td><td>Multigigabit (10G, 5G, 2,5G), si ambos lo soportan</td></tr>
+                    <tr><td>2</td><td>1000BASE-T full-dúplex</td></tr>
+                    <tr><td>3</td><td>100BASE-TX full-dúplex</td></tr>
+                    <tr><td>4</td><td>100BASE-TX half-dúplex</td></tr>
+                    <tr><td>5</td><td>10BASE-T full-dúplex</td></tr>
+                    <tr><td>6</td><td>10BASE-T half-dúplex</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <div class="dato">
+                <strong>Por qué sale «1 Gbps» en tu tarjeta de 2,5 Gbps</strong>
+                <p>Es esta regla en acción. Tu tarjeta ofrece 2,5 Gbps, pero si el otro extremo (el conmutador)
+                solo ofrece hasta 1 Gbps, lo mejor que tienen <strong>en común</strong> es 1 Gbps. La negociación
+                nunca elige una velocidad que algún extremo no pueda mantener.</p>
+            </div>
+
+            <div class="destacado">
+                <strong>Una curiosidad de tu tarjeta</strong>
+                <p>En el laboratorio verás las opciones que ofrece una tarjeta real: <em>Negociación automática</em>,
+                10 y 100 Mbps en half y full, y <strong>solo «Dúplex completo» a 1 Gbps y a 2,5 Gbps</strong>. No hay
+                half-dúplex a Gigabit porque, como viste ayer, nadie lo usó nunca y la norma ni lo exige.
+                Además, <strong>1000BASE-T obliga a autonegociar</strong>: aun cuando «fuerces» Gigabit, los dos extremos
+                tienen que ponerse de acuerdo sobre quién manda en la sincronización del enlace.</p>
+            </div>
+
+            <div data-checkpoint="0"></div>
+
+            <h2 id="fallo">3. Cuando un extremo no negocia</h2>
+
+            <p>La autonegociación es magnífica mientras <strong>los dos lados negocien</strong>. El problema aparece
+            cuando alguien configura a mano un extremo (por ejemplo «100 Mbps, full-dúplex» en un servidor) y deja
+            el otro en automático.</p>
+
+            <p>El extremo manual ya no envía su lista: simplemente empieza a transmitir a 100 Mbps. El extremo automático
+            hace lo único que puede, la <strong>detección paralela</strong> 🟡: mide la señal y <strong>deduce la
+            velocidad</strong>. Pero la velocidad se ve en la señal; <strong>el dúplex no se ve</strong>. Sin la lista del
+            otro, no tiene forma de saberlo y, por seguridad, asume <strong>half-dúplex</strong>, que funciona con
+            cualquiera.</p>
+
+<figure class="figura">
+    <img src="../../../imagenes/m03_s10_d04_desajuste_duplex.png"
+         width="1672" height="941" loading="lazy"
+         alt="Un conmutador y un PC unidos por un cable. Con los dos en automático, ambos en full-dúplex y enlace sano. Con un extremo forzado a 100 full y el otro en automático, que asume half, hay desajuste: el enlace sube pero va mal; el lado half muestra colisiones tardías y el lado full, CRC y runts.">
+    <figcaption>Con un extremo forzado, el otro asume half: el enlace sube, pero va mal.</figcaption>
+</figure>
+<pre><code>  Servidor: forzado a 100 / FULL           Conmutador: automático
+  ───────────────────────────────          ──────────────────────────────────
+  No envía lista. Transmite a 100.   ──▶   Detecta 100 Mbps por la señal.
+                                           No puede saber el dúplex → asume HALF.
+
+  Resultado:   100 Mbps en los dos lados, pero
+               el servidor en FULL  ≠  el conmutador en HALF   →  DESAJUSTE DE DÚPLEX</code></pre>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Extremo A</th><th>Extremo B</th><th>Resultado</th></tr></thead>
+                <tbody>
+                    <tr><td>Automático</td><td>Automático</td><td>✅ La mejor opción común, normalmente full-dúplex</td></tr>
+                    <tr><td>Forzado 100 full</td><td>Forzado 100 full</td><td>✅ Los dos de acuerdo, a mano</td></tr>
+                    <tr><td>Forzado 100 full</td><td>Automático</td><td>❌ B detecta 100 Mbps y asume <strong>half</strong>: desajuste</td></tr>
+                    <tr><td>Forzado 100 full</td><td>Forzado 100 half</td><td>❌ Desajuste, por configuración contradictoria</td></tr>
+                    <tr><td>Forzado 100 half</td><td>Automático</td><td>✅ B asume half: acierta por casualidad</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <div class="destacado">
+                <strong>La regla de oro</strong>
+                <p><strong>O los dos extremos en automático, o los dos forzados con exactamente los mismos
+                valores.</strong> Forzar solo uno es la receta del desajuste. Es lo que advertía el ejercicio de la
+                Semana 9, y el libro lo confirma: la negociación automática «puede no llegar a buen término, sobre todo
+                cuando se conectan dispositivos de diferentes fabricantes».</p>
+            </div>
+
+            <h2 id="sintomas">4. Los síntomas: leer los contadores</h2>
+
+            <p>Un desajuste de dúplex es traicionero porque <strong>el enlace no se cae</strong>. Hay conectividad, el
+            ping responde, las páginas cargan. Lo que ocurre es que, cuando hay tráfico, los dos extremos se pisan:</p>
+
+            <ul>
+                <li>El extremo en <strong>half</strong> espera a que el medio esté libre antes de hablar… pero el otro, en
+                full, habla cuando quiere. El half interpreta eso como colisiones y <strong>aborta</strong> sus tramas a medias.
+                Cuenta <strong>colisiones</strong> y, lo característico, <strong>colisiones tardías</strong> (pasados los 512
+                bits que viste el martes).</li>
+                <li>El extremo en <strong>full</strong> recibe esos fragmentos de trama y los ve como basura: tramas cortas
+                (<em>runts</em>) y con el <strong>FCS incorrecto</strong>. Cuenta <strong>errores de CRC</strong> y de trama.</li>
+            </ul>
+
+            <p>El libro lo describe desde el lado del administrador: «<strong>gran cantidad de tramas erróneas</strong>:
+            este caso se produce cuando los programas de análisis detectan muchos mensajes incorrectos sin que se
+            produzcan demasiadas colisiones. Este caso puede ser producido por un error de la configuración dúplex de
+            los puertos».</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Contador (nombre en Cisco IOS)</th><th>Qué cuenta</th><th>Qué sugiere si crece</th></tr></thead>
+                <tbody>
+                    <tr><td><code>input errors</code></td><td>Total de errores al recibir</td><td>Mira el desglose: CRC, runts…</td></tr>
+                    <tr><td><code>CRC</code></td><td>Tramas recibidas con el FCS incorrecto</td><td>Ruido, cable defectuoso o <strong>desajuste de dúplex</strong> (en el lado full)</td></tr>
+                    <tr><td><code>runts</code></td><td>Tramas de menos de 64 bytes</td><td>Fragmentos de colisión: desajuste o medio compartido</td></tr>
+                    <tr><td><code>giants</code></td><td>Tramas de más de 1518 bytes</td><td>Equipo mal configurado o etiquetado de VLAN (se verá en la Semana 11)</td></tr>
+                    <tr><td><code>collisions</code></td><td>Colisiones al transmitir</td><td>Normal en half; <strong>no debería haber</strong> en full</td></tr>
+                    <tr><td><code>late collision</code></td><td>Colisiones pasados los 512 bits</td><td>El síntoma más claro de <strong>desajuste de dúplex</strong> o dominio demasiado grande</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <p>Así se ve en un conmutador Cisco. 🟡 <strong>Ejemplo ilustrativo</strong>, con el formato de IOS, de un puerto
+            que ha quedado en half-dúplex mientras el equipo conectado está en full:</p>
+
+<pre><code>Switch# show interfaces fastEthernet 0/1
+FastEthernet0/1 is up, line protocol is up (connected)
+  Half-duplex, 100Mb/s, media type is 10/100BaseTX
+  ...
+     41322 packets input, 5821304 bytes, 0 no buffer
+     312 runts, 0 giants, 0 throttles
+     2250 input errors, 1938 CRC, 312 frame, 0 overrun, 0 ignored
+     38771 packets output, 4660021 bytes, 0 underruns
+     0 output errors, 1203 collisions, 0 interface resets
+     0 babbles, 604 late collision, 77 deferred</code></pre>
+
+            <div class="dato">
+                <strong>Cómo se lee</strong>
+                <p>El puerto dice <code>Half-duplex</code>: el extremo con el equipo está en full. Hay
+                <code>1203 collisions</code> y <code>604 late collision</code>, y errores de entrada
+                (<code>CRC</code>, <code>runts</code>, <code>frame</code>). Un enlace conmutado sano debería mostrar
+                <strong>cero colisiones y cero errores</strong>. Cualquier cifra importante aquí es una avería.</p>
+            </div>
+
+            <div class="aviso">
+                <strong>No toda cifra distinta de cero es un problema</strong>
+                <p>Unos pocos errores de CRC repartidos en meses de funcionamiento pueden ser ruido ocasional. Lo que
+                delata una avería es que <strong>los contadores crecen</strong> y lo hacen <strong>con el tráfico</strong>. Se
+                pone a cero con <code>clear counters</code>, se espera, y se vuelve a mirar.</p>
+            </div>
+
+            <div data-checkpoint="1"></div>
+
+            <h2 id="mdix">5. Cable directo, cruzado y Auto-MDIX</h2>
+
+            <p>Otro problema clásico de enlace, también en las listas de averías del libro: «comprobar que el enlace es
+            <strong>cruzado o normal</strong> para ese caso concreto». Recuerda de la Semana 8 que un equipo transmite
+            por los pines 1-2 y recibe por los 3-6, y un conmutador al revés. Entre un PC y un conmutador, el cable
+            <strong>directo</strong> basta. Entre <strong>dos equipos iguales</strong> (dos conmutadores, dos PC) hacía
+            falta un cable <strong>cruzado</strong> que intercambiara los pares.</p>
+
+            <p>La presentación Cisco lo resuelve con una línea: <strong>Auto-MDIX</strong> «detecta automáticamente el
+            tipo de conexión requerido y configura la interfaz en consecuencia». El puerto prueba las dos
+            configuraciones y se queda con la que enlaza.</p>
+
+            <div class="dato">
+                <strong>Consecuencias</strong>
+                <ul>
+                    <li>Con Auto-MDIX, <strong>cualquier cable vale</strong>, directo o cruzado, en equipos modernos.</li>
+                    <li>1000BASE-T ya lo trae de serie: usa los cuatro pares en los dos sentidos, así que el cruce es
+                    una cuestión interna de la tarjeta.</li>
+                    <li>Si <strong>forzaste velocidad y dúplex a mano</strong>, en algunos equipos el Auto-MDIX se
+                    desactiva y vuelve a hacer falta el cable correcto. Otro motivo para dejar todo en automático.</li>
+                </ul>
+            </div>
+
+            <h2 id="config">6. Configurar velocidad y dúplex en un conmutador</h2>
+
+            <p>El libro lo explica en su apartado de configuración de puertos: se entra en el modo de configuración de
+            la interfaz con <code>interface</code> y se usan <code>duplex</code> (habitualmente «full») y <code>speed</code>
+            (valores 10, 100 o 1000). 🟡 En Cisco IOS:</p>
+
+<pre><code>Switch# configure terminal
+Switch(config)# interface fastEthernet 0/1
+Switch(config-if)# speed 100              ← fija la velocidad
+Switch(config-if)# duplex full            ← fija el dúplex
+Switch(config-if)# end
+Switch# show interfaces fastEthernet 0/1  ← ver lo que ha quedado
+Switch# show interfaces status            ← resumen de todos los puertos
+
+Para devolver el puerto al modo automático:
+Switch(config-if)# speed auto
+Switch(config-if)# duplex auto</code></pre>
+
+            <div class="aviso">
+                <strong>Lo que conviene recordar al configurarlo</strong>
+                <ul>
+                    <li><strong>Lo normal es no tocar nada.</strong> El libro lo dice: en un conmutador Cisco cada puerto
+                    viene con velocidad y modo automáticos.</li>
+                    <li>Si hay que forzar (por ejemplo, con un equipo antiguo que no negocia bien), <strong>se fuerza en
+                    los dos extremos</strong> con los mismos valores.</li>
+                    <li>Hay que anotarlo: un puerto forzado es una trampa para el siguiente administrador.</li>
+                    <li>En los puertos Gigabit de cobre no se fuerza: la norma exige autonegociar.</li>
+                </ul>
+            </div>
+
+            <h2 id="metodo">7. Un método de diagnóstico</h2>
+
+            <p>El libro, en su apartado de resolución de incidencias, da una lista de comprobaciones en la que aparecen
+            todas las de hoy. Ordenadas como se haría en la práctica, de lo más barato a lo más costoso:</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Paso</th><th>Qué se mira</th><th>Qué descarta</th></tr></thead>
+                <tbody>
+                    <tr><td>1</td><td>¿Hay <strong>enlace</strong> (luz de puerto, <em>line protocol up</em>)?</td><td>Cable roto, puerto apagado</td></tr>
+                    <tr><td>2</td><td>La <strong>longitud</strong> del cable no excede el límite (100 m en cobre)</td><td>Atenuación excesiva</td></tr>
+                    <tr><td>3</td><td>La <strong>velocidad y el dúplex negociados</strong>, en los dos extremos</td><td>Desajuste de dúplex</td></tr>
+                    <tr><td>4</td><td>Los <strong>contadores</strong>: CRC, runts, colisiones tardías; ¿crecen con el tráfico?</td><td>Ruido, cable defectuoso, dúplex</td></tr>
+                    <tr><td>5</td><td>Cable <strong>directo o cruzado</strong> (si no hay Auto-MDIX)</td><td>Pares cambiados</td></tr>
+                    <tr><td>6</td><td>En fibra: tipo (<strong>mono o multimodo</strong>) y que transmisión y recepción estén cruzadas</td><td>Fibra incompatible o invertida</td></tr>
+                    <tr><td>7</td><td>Certificar el cableado</td><td>Un par defectuoso, categoría insuficiente</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="resumen">8. Resumen y errores frecuentes</h2>
+
+            <div class="dato">
+                <strong>Lo imprescindible</strong>
+                <ul>
+                    <li>Full-dúplex solo funciona si <strong>los dos extremos</strong> están de acuerdo.</li>
+                    <li>La <strong>autonegociación</strong> elige la mejor opción común: velocidad, dúplex y control de flujo.</li>
+                    <li>Si un extremo está forzado y el otro en automático, el automático <strong>asume half</strong>: desajuste.</li>
+                    <li>Regla de oro: <strong>los dos en automático, o los dos forzados igual</strong>.</li>
+                    <li>Un desajuste <strong>no tira el enlace</strong>: lo vuelve lento y errático bajo carga.</li>
+                    <li>Síntomas: <strong>colisiones tardías</strong> en el lado half y <strong>CRC / runts</strong> en el lado full.</li>
+                    <li><strong>Auto-MDIX</strong> hace que sirva cualquier cable directo o cruzado.</li>
+                    <li>Comandos: <code>speed</code>, <code>duplex</code>, <code>show interfaces</code>, <code>show interfaces status</code>.</li>
+                </ul>
+            </div>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Lo correcto</th></tr></thead>
+                <tbody>
+                    <tr><td>«Si va lento, forzaré 100/full en mi PC y listo»</td><td>Forzar solo un extremo <strong>provoca</strong> el desajuste. Se fuerzan los dos o ninguno</td></tr>
+                    <tr><td>«El enlace funciona, así que no hay desajuste»</td><td>Funciona con poco tráfico; falla <strong>bajo carga</strong></td></tr>
+                    <tr><td>«Los errores CRC siempre son del cable»</td><td>También pueden ser un desajuste de dúplex, sobre todo en el lado full</td></tr>
+                    <tr><td>«Las colisiones tardías son normales en half-dúplex»</td><td>Las colisiones normales sí; las <strong>tardías</strong> indican avería</td></tr>
+                    <tr><td>«Gigabit se puede forzar a mano»</td><td>1000BASE-T <strong>exige autonegociar</strong></td></tr>
+                    <tr><td>«Necesito cable cruzado entre dos conmutadores»</td><td>Con Auto-MDIX, vale cualquiera</td></tr>
+                    <tr><td>«Un contador distinto de cero es una avería»</td><td>Lo que importa es que <strong>crezca con el tráfico</strong></td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">9. Repaso con flashcards</h2>
+
+            <div id="flashcards"></div>
+
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio">
+            <h2>Quiz del día</h2>
+            <p>14 preguntas · 22 minutos</p>
+        </div>
+
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="quiz"></div>
+
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a></span>
+        <span><a href="../Dia_03/teoria.html">← Día 3</a> · <a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+
+</div>
+
+<script>
+    const interactivoData = {
+        checkpoints: [
+            {
+                pregunta: 'Un servidor está forzado a 1 Gbps / full y se conecta a un puerto de conmutador en automático que solo ofrece hasta 100 Mbps. ¿Qué crees que pasará y por qué?',
+                modelo: 'Es un caso que no encaja: el servidor no negocia y exige 1 Gbps, que el conmutador no soporta, así que lo más probable es que el enlace no suba. En general, si un extremo está forzado a una velocidad que el otro no puede dar, no hay enlace; y si coinciden en la velocidad pero uno está forzado en full y el otro negocia, el que negocia asume half y hay desajuste. Moraleja: la autonegociación elige lo mejor que tienen en común, y forzar un extremo elimina esa comprobación.'
+            },
+            {
+                pregunta: 'Un usuario dice: «mis transferencias grandes van muy lentas, pero el ping y la navegación van bien». ¿Qué sospechas y qué compruebas?',
+                modelo: 'Sospecho un desajuste de dúplex: con poco tráfico (ping, páginas) casi no hay solapamientos y todo parece funcionar, pero con una transferencia grande los dos extremos transmiten a la vez, el que está en half detecta colisiones y aborta tramas, y el otro recibe fragmentos con CRC erróneo, así que hay retransmisiones y poca velocidad. Compruebo el dúplex y la velocidad negociados en el equipo y en el puerto del conmutador, y los contadores de colisiones tardías, runts y CRC, y si crecen con la carga. La solución es dejar los dos extremos en automático, o fijar los dos con los mismos valores.'
+            }
+        ],
+        flashcards: [
+            { frente: '¿Qué negocia la autonegociación?', dorso: '<strong>Velocidad</strong>, <strong>dúplex</strong> y <strong>control de flujo</strong> (según el libro).' },
+            { frente: 'Regla de la autonegociación', dorso: 'Los dos eligen la <strong>mejor opción que tengan en común</strong>.' },
+            { frente: 'Con quién usa full-dúplex una tarjeta', dorso: 'Solo en enlaces <strong>punto a punto</strong>, y si <strong>los dos extremos</strong> lo soportan.' },
+            { frente: 'Un extremo forzado y el otro en automático', dorso: 'El automático detecta la velocidad pero <strong>no el dúplex</strong>: asume <strong>half</strong>. Desajuste.' },
+            { frente: 'Regla de oro de velocidad y dúplex', dorso: '<strong>Los dos en automático</strong>, o <strong>los dos forzados</strong> con los mismos valores.' },
+            { frente: '¿Por qué cuesta tanto detectar un desajuste?', dorso: 'El enlace <strong>no se cae</strong>: va bien con poco tráfico y mal bajo carga.' },
+            { frente: 'Síntoma en el lado half', dorso: '<strong>Colisiones</strong> y sobre todo <strong>colisiones tardías</strong>.' },
+            { frente: 'Síntoma en el lado full', dorso: 'Errores de <strong>CRC</strong>, <strong>runts</strong> y de trama.' },
+            { frente: '¿Qué es un runt?', dorso: 'Trama de <strong>menos de 64 bytes</strong>. Suele ser un fragmento de colisión.' },
+            { frente: '¿Qué es un giant?', dorso: 'Trama de <strong>más de 1518 bytes</strong>.' },
+            { frente: 'Qué hace Auto-MDIX', dorso: 'Detecta si el cable es directo o cruzado y configura el puerto. <strong>Vale cualquier cable.</strong>' },
+            { frente: 'Comandos de Cisco IOS para el puerto', dorso: '<code>interface</code>, <code>speed</code>, <code>duplex</code>, <code>show interfaces</code>, <code>show interfaces status</code>.' },
+            { frente: 'Cómo se devuelve un puerto a automático', dorso: '<code>speed auto</code> y <code>duplex auto</code>.' },
+            { frente: '¿Cuándo es preocupante un contador de errores?', dorso: 'Cuando <strong>crece con el tráfico</strong>. Se prueba con <code>clear counters</code>.' }
+        ]
+    };
+
+    const quizData = {
+        titulo: 'Quiz del Día 4 — Dúplex y autonegociación',
+        tiempo: '22 minutos',
+        minutos: 22,
+        questions: [
+            {
+                topic: 'Half y full',
+                repaso: '#dos',
+                text: '¿Qué condición necesita el full-dúplex para funcionar?',
+                options: {
+                    a: 'Que los dos extremos lo soporten y lo usen',
+                    b: 'Que haya un hub en el enlace',
+                    c: 'Que el medio sea compartido',
+                    d: 'Que la trama sea mayor de 512 bytes'
+                },
+                answer: 'a',
+                feedback: 'Es punto a punto y exige acuerdo de las dos partes. Si solo uno cree estar en full, los dos se estorban.'
+            },
+            {
+                topic: 'Autonegociación',
+                repaso: '#auto',
+                text: '¿Qué parámetros acuerdan los dos extremos con la autonegociación?',
+                options: {
+                    a: 'Dirección MAC y dirección IP',
+                    b: 'Velocidad, dúplex y control de flujo',
+                    c: 'VLAN y nombre del puerto',
+                    d: 'Solo la velocidad'
+                },
+                answer: 'b',
+                feedback: 'El libro lo enumera: velocidad de transmisión, control de flujo y modo simplex/dúplex. La MAC es de fábrica y la IP, de capa 3.'
+            },
+            {
+                topic: 'Autonegociación',
+                repaso: '#auto',
+                text: 'Una tarjeta soporta 100 y 1000 Mbps y el conmutador, 10 y 100 Mbps, ambos en full-dúplex. ¿Qué acuerdan?',
+                options: {
+                    a: '1000 Mbps, la mejor de la tarjeta',
+                    b: '10 Mbps half, la más segura',
+                    c: 'No enlazan porque no coinciden en todo',
+                    d: '100 Mbps full-dúplex, la mejor opción común'
+                },
+                answer: 'd',
+                feedback: 'La negociación elige la mejor opción que ambos soportan: 100 full. La mejor de cada uno por separado (1000 y 100) no sirve si el otro no la tiene.'
+            },
+            {
+                topic: 'Desajuste',
+                repaso: '#fallo',
+                text: 'El servidor está forzado a 100/full y el puerto del conmutador, en automático. ¿Cómo queda el puerto?',
+                options: {
+                    a: 'En 100 Mbps full-dúplex, como el servidor',
+                    b: 'En 1000 Mbps full-dúplex',
+                    c: 'En 100 Mbps half-dúplex: detecta la velocidad pero asume half',
+                    d: 'Sin enlace'
+                },
+                answer: 'c',
+                feedback: 'La velocidad se detecta por la señal; el dúplex no se puede detectar sin la lista del otro extremo, y el valor seguro es half. Resultado: desajuste.'
+            },
+            {
+                topic: 'Desajuste',
+                repaso: '#fallo',
+                text: '¿Cuál de estas combinaciones es la correcta para evitar problemas?',
+                options: {
+                    a: 'Un extremo forzado y el otro en automático',
+                    b: 'Un extremo en full forzado y el otro en half forzado',
+                    c: 'Los dos extremos en automático',
+                    d: 'Un extremo en automático y el otro desconectado'
+                },
+                answer: 'c',
+                feedback: 'O los dos en automático, o los dos forzados con idénticos valores. Mezclar modos es la causa típica del desajuste.'
+            },
+            {
+                topic: 'Desajuste',
+                repaso: '#fallo',
+                text: 'Dos puertos forzados a 100/half y 100/full respectivamente. ¿Qué ocurre?',
+                options: {
+                    a: 'Enlazan y funcionan perfectamente',
+                    b: 'No enlazan, porque no coinciden',
+                    c: 'Enlazan a 10 Mbps',
+                    d: 'Enlazan, pero hay desajuste de dúplex y fallos bajo carga'
+                },
+                answer: 'd',
+                feedback: 'La velocidad coincide, así que el enlace sube; pero los dos dúplex se contradicen. Es el escenario típico del desajuste: conectividad aparente y rendimiento pésimo.'
+            },
+            {
+                topic: 'Síntomas',
+                repaso: '#sintomas',
+                text: 'Un usuario dice que el ping va bien y las páginas cargan, pero las copias de archivos grandes son muy lentas. ¿Qué causa es coherente?',
+                options: {
+                    a: 'Que el DNS no responde',
+                    b: 'Un desajuste de dúplex, que solo se nota con mucho tráfico en los dos sentidos',
+                    c: 'Que la tarjeta no tiene dirección MAC',
+                    d: 'Que el cable está cortado'
+                },
+                answer: 'b',
+                feedback: 'Con poco tráfico apenas hay solapamientos. Con una transferencia grande, los dos extremos hablan a la vez y el lado half aborta tramas. Un cable cortado no daría ni ping.'
+            },
+            {
+                topic: 'Síntomas',
+                repaso: '#sintomas',
+                text: 'En un puerto en half-dúplex aparecen cientos de «late collision». ¿Qué indica con más probabilidad?',
+                options: {
+                    a: 'Que el equipo del otro extremo está en full-dúplex: desajuste',
+                    b: 'Que la red tiene mucho tráfico y es normal',
+                    c: 'Que hay un problema con el DNS',
+                    d: 'Que el puerto está en una VLAN equivocada'
+                },
+                answer: 'a',
+                feedback: 'Las colisiones tardías (pasados 512 bits) no deberían existir en una red bien montada. En un enlace conmutado su causa más habitual es el desajuste de dúplex.'
+            },
+            {
+                topic: 'Síntomas',
+                repaso: '#sintomas',
+                text: 'El lado en full-dúplex de un enlace con desajuste, ¿qué contadores suele mostrar?',
+                options: {
+                    a: 'Errores de CRC y runts',
+                    b: 'Colisiones tardías',
+                    c: 'Giants',
+                    d: 'Ninguno: todo bien'
+                },
+                answer: 'a',
+                feedback: 'El full no detecta colisiones, pero recibe los fragmentos de las tramas que el otro aborta: tramas cortas (runts) con FCS erróneo (CRC).'
+            },
+            {
+                topic: 'Síntomas',
+                repaso: '#sintomas',
+                text: 'Un puerto muestra 14 errores de CRC acumulados en dos meses de funcionamiento y no crecen. ¿Qué conclusión es razonable?',
+                options: {
+                    a: 'Hay una avería grave que exige cambiar el cable ya',
+                    b: 'Probablemente es ruido ocasional: lo que alarma es que los contadores crezcan con el tráfico',
+                    c: 'Hay un desajuste de dúplex',
+                    d: 'El conmutador está defectuoso'
+                },
+                answer: 'b',
+                feedback: 'Un contador distinto de cero no es una avería por sí solo. Se pone a cero con clear counters y se observa si sube. Si no lo hace, no hay problema.'
+            },
+            {
+                topic: 'Auto-MDIX',
+                repaso: '#mdix',
+                text: 'Hay que conectar dos conmutadores modernos con el primer cable que haya a mano. ¿Funcionará?',
+                options: {
+                    a: 'Solo si es cruzado',
+                    b: 'Solo si es directo',
+                    c: 'Sí, casi con seguridad: el Auto-MDIX detecta el tipo de cable y adapta el puerto',
+                    d: 'No: hace falta fibra'
+                },
+                answer: 'c',
+                feedback: 'Con Auto-MDIX el puerto prueba las dos configuraciones y se queda con la que enlaza. Para el caso de los antiguos sin él sí habría que usar un cable cruzado.'
+            },
+            {
+                topic: 'Configuración',
+                repaso: '#config',
+                text: 'Un compañero fuerza «speed 100» y «duplex full» en el puerto de un conmutador, pero el servidor conectado sigue en automático. ¿Qué has de decirle?',
+                options: {
+                    a: 'Que está bien, porque el servidor se adaptará',
+                    b: 'Que solo el comando duplex es peligroso',
+                    c: 'Que debe forzar 1000 Mbps',
+                    d: 'Que ha forzado solo un extremo: el servidor asumirá half. Hay que forzar los dos o dejar ambos en automático'
+                },
+                answer: 'd',
+                feedback: 'Es exactamente el escenario del desajuste. El extremo automático no puede conocer el dúplex del forzado y asume half.'
+            },
+            {
+                topic: 'Diagnóstico',
+                repaso: '#metodo',
+                text: 'Un enlace no sube a pesar de que el cable parece correcto. ¿Cuál es el primer paso más razonable?',
+                options: {
+                    a: 'Sustituir el conmutador',
+                    b: 'Comprobar si hay enlace (luces, estado del puerto) y la longitud del cable',
+                    c: 'Forzar velocidad y dúplex en los dos extremos',
+                    d: 'Reiniciar el servidor'
+                },
+                answer: 'b',
+                feedback: 'Se empieza por lo más barato y básico: ¿hay enlace físico? ¿se supera el límite de 100 m? Después, velocidad y dúplex, y al final certificar el cableado.'
+            },
+            {
+                topic: 'Integración',
+                repaso: '#fallo',
+                text: '<strong>Integración (Días 2 y 3).</strong> Una colisión tardía ocurre pasados los 512 bits. ¿Por qué un desajuste de dúplex las produce, si el cable es corto?',
+                options: {
+                    a: 'Porque el extremo en half oye al otro transmitir en cualquier momento y cree que choca cuando ya ha enviado más de 512 bits, sin relación con la distancia',
+                    b: 'Porque el cable se alarga con el calor',
+                    c: 'Porque el relleno pasa de 64 a 128 bytes',
+                    d: 'Porque el preámbulo crece'
+                },
+                answer: 'a',
+                feedback: 'En una colisión normal, el solapamiento ocurre al principio de la trama por la distancia. Aquí el extremo full habla sin escuchar, así que el choque puede ocurrir en cualquier punto, incluso tarde.'
+            }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

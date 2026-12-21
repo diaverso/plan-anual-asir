@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 2 — Ejercicios: CSMA/CD</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>Ejercicios — CSMA/CD</h1>
+        <p>Semana 10 · Día 2 · 88 minutos · 6 ejercicios</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Tiempo:</strong> 88 min</div>
+        <div class="info-item"><strong>Ejercicios:</strong> 6</div>
+        <div class="info-item"><strong>Teoría:</strong> <a href="teoria.html">volver</a></div>
+    </div>
+
+    <div class="content">
+
+        <div class="aviso">
+            <strong>Antes de empezar</strong>
+            <p>Hoy hay <strong>cálculo</strong>. Los ejercicios 2, 3 y 4 llevan su método dentro, con un ejemplo
+            resuelto con otros números. Léelo antes de contestar. El error más común no está en la división:
+            está en las <strong>unidades</strong> (ns, µs, ms).</p>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="ejercicios"></div>
+
+        <div class="buttons">
+            <button onclick="corregirTodo()">Corregir todo</button>
+            <button onclick="reiniciar()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a></span>
+        <span><a href="laboratorio.html">Laboratorio →</a></span>
+    </div>
+
+</div>
+
+<script>
+const ejerciciosData = {
+    ejercicios: [
+        {
+            titulo: 'EJERCICIO 1: El algoritmo',
+            tiempo: '14 min',
+            enunciado: '<p>Antes de calcular nada, hay que tener el procedimiento en la cabeza: <strong>escuchar, ' +
+                       'transmitir y escuchar, y si hay choque, JAM y esperar</strong>.</p>',
+            items: [
+                {
+                    tipo: 'ordenar',
+                    pregunta: '<strong>a)</strong> Ordena los pasos de una transmisión con CSMA/CD en la que hay una colisión.',
+                    elementos: [
+                        'Emite la señal de JAM durante 32 bits',
+                        'Escucha el medio y lo encuentra libre',
+                        'Elige un K al azar y espera K ranuras',
+                        'Espera el hueco entre tramas de 96 bits',
+                        'Detecta la colisión mientras transmite',
+                        'Empieza a transmitir y sigue escuchando'
+                    ],
+                    orden: [
+                        'Escucha el medio y lo encuentra libre',
+                        'Espera el hueco entre tramas de 96 bits',
+                        'Empieza a transmitir y sigue escuchando',
+                        'Detecta la colisión mientras transmite',
+                        'Emite la señal de JAM durante 32 bits',
+                        'Elige un K al azar y espera K ranuras'
+                    ],
+                    explicacion: 'Primero se escucha, luego el hueco, luego se transmite escuchando. Solo si hay choque viene el JAM y, <strong>después</strong>, el retroceso.'
+                },
+                {
+                    tipo: 'tabla',
+                    pregunta: '<strong>b)</strong> Escribe qué hace cada parte del nombre. Usa una sola palabra: <em>escuchar</em>, <em>compartir</em> o <em>detectar</em>.',
+                    esquina: 'Letras',
+                    cabecera: ['Acción'],
+                    filas: [
+                        { etiqueta: 'CS (Carrier Sense)', celdas: [{ respuestas: ['escuchar', 'escucha'] }] },
+                        { etiqueta: 'MA (Multiple Access)', celdas: [{ respuestas: ['compartir', 'comparte'] }] },
+                        { etiqueta: 'CD (Collision Detection)', celdas: [{ respuestas: ['detectar', 'detecta'] }] }
+                    ],
+                    explicacion: 'CS escucha antes de hablar, MA es que el medio lo comparten muchos y CD es seguir escuchando mientras se habla para notar el choque.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>c)</strong> ¿Cuál de estas afirmaciones sobre CSMA/CD es cierta?',
+                    opciones: {
+                        a: 'Evita que se produzcan colisiones',
+                        b: 'Garantiza un tiempo máximo de espera',
+                        c: 'Usa un testigo que circula entre las estaciones',
+                        d: 'Detecta las colisiones y las resuelve repitiendo la transmisión'
+                    },
+                    respuesta: 'd',
+                    explicacion: 'Las colisiones se producen, y es normal. Lo que hace CSMA/CD es <strong>detectarlas y repetir</strong>. Evitarlas es CSMA/CA; el testigo y el tiempo máximo garantizado son de los métodos por turnos.'
+                }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 2: Del bit al microsegundo',
+            tiempo: '16 min',
+            enunciado: '<p><strong>Método</strong></p>' +
+                       '<ol>' +
+                       '<li>Tiempo de bit: <code>1 ÷ velocidad en bps</code>.</li>' +
+                       '<li>Multiplica por el número de bits.</li>' +
+                       '<li>Convierte a la unidad pedida: <code>1 s = 1 000 000 µs</code>, <code>1 µs = 1 000 ns</code>, <code>1 ms = 1 000 µs</code>.</li>' +
+                       '<li>Cordura: a más velocidad, menos tiempo. Si sale al revés, has invertido algo.</li>' +
+                       '</ol>' +
+                       '<pre><code>Ejemplo resuelto: 1 000 bits a 40 Mbps\n\n' +
+                       '1. Tiempo de bit = 1 / 40 000 000 = 0,000000025 s = 25 ns\n' +
+                       '2. 1 000 × 25 ns = 25 000 ns\n' +
+                       '3. 25 000 ns ÷ 1 000 = 25 µs\n' +
+                       '4. Cordura: a 10 Mbps serían 100 µs; con 4 veces más velocidad, 4 veces menos ✔</code></pre>',
+            items: [
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>a)</strong> ¿Cuánto dura un bit a 1 Gbps?',
+                    respuesta: 1,
+                    tolerancia: 0.01,
+                    unidad: 'ns',
+                    explicacion: '1 ÷ 1 000 000 000 s = 0,000000001 s = <strong>1 ns</strong>. Por eso un cable Gigabit trabaja con tiempos de una milmillonésima de segundo.',
+                    pistas: ['1 Gbps = 1 000 000 000 bps. Una milmillonésima de segundo es 1 ns.']
+                },
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>b)</strong> El hueco entre tramas son 96 bits. ¿Cuánto dura a 100 Mbps?',
+                    respuesta: 0.96,
+                    tolerancia: 0.01,
+                    unidad: 'µs',
+                    explicacion: 'Tiempo de bit = 10 ns; 96 × 10 ns = 960 ns = <strong>0,96 µs</strong>. A 10 Mbps eran 9,6 µs: diez veces más.',
+                    pistas: ['10 ns × 96 = 960 ns. Pasa a µs dividiendo entre 1 000.']
+                },
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>c)</strong> Una trama de 1518 bytes, ¿cuánto tarda en salir al cable a 100 Mbps?',
+                    respuesta: 121.44,
+                    tolerancia: 0.05,
+                    unidad: 'µs',
+                    explicacion: '1518 bytes × 8 = 12 144 bits. Tiempo de bit = 10 ns. 12 144 × 10 ns = 121 440 ns = <strong>121,44 µs</strong>. Aquí el error típico es olvidar pasar de bytes a bits.',
+                    pistas: ['Primero bytes → bits (× 8). Luego × 10 ns.']
+                },
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>d)</strong> Una trama de 64 bytes a 10 Mbps, ¿cuánto tarda en salir?',
+                    respuesta: 51.2,
+                    tolerancia: 0.05,
+                    unidad: 'µs',
+                    explicacion: '64 × 8 = 512 bits; a 100 ns por bit, 51 200 ns = <strong>51,2 µs</strong>. Es <strong>exactamente una ranura</strong>: no es casualidad, la trama mínima se eligió para durar justo eso.',
+                    pistas: ['512 bits × 100 ns.']
+                }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 3: El retroceso exponencial',
+            tiempo: '16 min',
+            enunciado: '<p><strong>Método</strong></p>' +
+                       '<ol>' +
+                       '<li>Tras la colisión n, el exponente es <code>m = el menor de n y 10</code>.</li>' +
+                       '<li>K se elige entre 0 y <code>2^m − 1</code>. Ese es el valor máximo de K.</li>' +
+                       '<li>Espera máxima = <code>K máximo × ranura</code>, con la ranura de 51,2 µs a 10 Mbps y 5,12 µs a 100 Mbps.</li>' +
+                       '<li>Probabilidad de que dos estaciones coincidan = <code>1 ÷ 2^m</code>.</li>' +
+                       '</ol>' +
+                       '<pre><code>Ejemplo resuelto: colisión 8, a 10 Mbps\n\n' +
+                       '1. m = menor de 8 y 10 = 8\n' +
+                       '2. K máximo = 2^8 − 1 = 255\n' +
+                       '3. Espera máxima = 255 × 51,2 µs = 13 056 µs = 13,056 ms\n' +
+                       '4. Probabilidad de coincidir = 1/256 = 0,39 %</code></pre>',
+            items: [
+                {
+                    tipo: 'tabla',
+                    pregunta: '<strong>a)</strong> Valor máximo de K en cada colisión (solo el número).',
+                    esquina: 'Colisión nº',
+                    cabecera: ['K máximo'],
+                    filas: [
+                        { etiqueta: '1', celdas: [{ respuestas: ['1'] }] },
+                        { etiqueta: '3', celdas: [{ respuestas: ['7'] }] },
+                        { etiqueta: '5', celdas: [{ respuestas: ['31'] }] },
+                        { etiqueta: '10', celdas: [{ respuestas: ['1023'] }] },
+                        { etiqueta: '14', celdas: [{ respuestas: ['1023'] }] }
+                    ],
+                    explicacion: 'K máximo = 2<sup>n</sup> − 1 hasta n = 10: 1, 3, 7, 15, 31… 1 023. A partir de la 10 el exponente se trunca y se queda en <strong>1 023</strong>.'
+                },
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>b)</strong> Tras la colisión 6, a 100 Mbps, ¿cuál es la espera máxima?',
+                    respuesta: 322.56,
+                    tolerancia: 0.05,
+                    unidad: 'µs',
+                    explicacion: 'K máximo = 2<sup>6</sup> − 1 = 63. Ranura a 100 Mbps = 5,12 µs. 63 × 5,12 = <strong>322,56 µs</strong>.',
+                    pistas: ['Cuidado: a 100 Mbps la ranura es 5,12 µs, no 51,2.']
+                },
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>c)</strong> Tras la colisión 5, ¿qué probabilidad hay de que dos estaciones vuelvan a elegir el mismo K? (en porcentaje)',
+                    respuesta: 3.125,
+                    tolerancia: 0.01,
+                    unidad: '%',
+                    explicacion: '1 ÷ 2<sup>5</sup> = 1/32 = <strong>3,125 %</strong>. En cinco colisiones la probabilidad de repetir ha pasado de 50 % a poco más del 3 %.',
+                    pistas: ['1 dividido entre 32, multiplicado por 100.']
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>d)</strong> ¿Por qué se duplica el rango tras cada colisión en lugar de mantenerlo fijo?',
+                    opciones: {
+                        a: 'Porque cada choque indica que hay más estaciones compitiendo, y un rango mayor las separa mejor',
+                        b: 'Porque hace falta más tiempo para limpiar el cable',
+                        c: 'Para que las estaciones más lejanas tengan prioridad',
+                        d: 'Porque lo exige el FCS'
+                    },
+                    respuesta: 'a',
+                    explicacion: 'Es adaptativo: con pocas estaciones se resuelve en el primer intento; con muchas, los rangos crecen hasta separarlas. Nadie coordina, y la red se autorregula.'
+                }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 4: 64 bytes y distancias',
+            tiempo: '14 min',
+            enunciado: '<p><strong>Método</strong> (distancia máxima teórica)</p>' +
+                       '<ol>' +
+                       '<li>Ranura en segundos = <code>bits de la ranura × tiempo de bit</code>.</li>' +
+                       '<li><code>d = v × ranura ÷ 2</code>, con <code>v = 200 000 000 m/s</code>.</li>' +
+                       '<li>Resultado en metros si la ranura está en segundos.</li>' +
+                       '<li>Cordura: a más velocidad, menos distancia.</li>' +
+                       '</ol>' +
+                       '<pre><code>Ejemplo resuelto: 10 Mbps\n\n' +
+                       '1. Ranura = 512 × 100 ns = 51 200 ns = 0,0000512 s\n' +
+                       '2. d = 200 000 000 × 0,0000512 ÷ 2\n' +
+                       '3. d = 10 240 ÷ 2 = 5 120 m\n' +
+                       '4. Cordura: a 100 Mbps saldrían 512 m, diez veces menos ✔</code></pre>',
+            items: [
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>a)</strong> Gigabit en half-dúplex usó una ranura de <strong>4 096 bits</strong>. ¿Qué distancia teórica máxima permite?',
+                    respuesta: 409.6,
+                    tolerancia: 0.5,
+                    unidad: 'm',
+                    explicacion: 'Tiempo de bit = 1 ns; ranura = 4 096 ns = 4,096 µs. d = 200 000 000 × 0,000004096 ÷ 2 = <strong>409,6 m</strong>. Con la ranura clásica de 512 bits solo habría salido 51,2 m.',
+                    pistas: ['4 096 ns = 0,000004096 s.']
+                },
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>b)</strong> Un equipo quiere enviar solo 20 bytes de datos. Si el campo de datos debe tener al menos 46 bytes, ¿cuántos bytes de relleno añade la tarjeta?',
+                    respuesta: 26,
+                    tolerancia: 0,
+                    unidad: 'bytes',
+                    explicacion: '46 − 20 = <strong>26 bytes</strong> de relleno. Con los 46 de datos, más 14 de cabecera y 4 de FCS, la trama llega a los 64 bytes que exige la ranura.',
+                    pistas: ['Mínimo de datos menos los datos que hay.']
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>c)</strong> Si se pudiera enviar una trama de 40 bytes sin relleno, ¿qué problema aparecería con CSMA/CD?',
+                    opciones: {
+                        a: 'La trama no cabría en el cable',
+                        b: 'El FCS saldría incorrecto',
+                        c: 'El receptor no sabría dónde empieza',
+                        d: 'El emisor podría terminar antes de enterarse de una colisión lejana y no repetiría la trama'
+                    },
+                    respuesta: 'd',
+                    explicacion: 'Es la razón de ser del relleno: la noticia del choque tarda hasta una ida y vuelta, y el emisor tiene que seguir transmitiendo hasta que llegue.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>d)</strong> Se quiere mantener un dominio de colisión de 2 000 m a 100 Mbps con CSMA/CD. ¿Es posible?',
+                    opciones: {
+                        a: 'Sí: basta con mejor cable',
+                        b: 'No: la cota teórica es de 512 m y el límite real, menor',
+                        c: 'Sí, si se usan repetidores',
+                        d: 'Sí, con tramas de menos de 64 bytes'
+                    },
+                    respuesta: 'b',
+                    explicacion: 'A 100 Mbps la ida y vuelta permitida cubre como mucho 512 m teóricos (unos 200 m en la norma). Los repetidores añaden retardo y no lo arreglan. La salida es dividir el dominio con un conmutador.'
+                }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 5: Diagnóstico de colisiones',
+            tiempo: '14 min',
+            enunciado: '<p>Tres informes de contadores de distintos puertos. Pregunta clave: ' +
+                       '<strong>¿la colisión es temprana (normal) o tardía (avería)?</strong></p>',
+            items: [
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>a)</strong> Un hub antiguo de 8 puertos muestra colisiones tempranas constantes cuando hay tráfico. ¿Qué indica?',
+                    opciones: {
+                        a: 'Una avería del hub',
+                        b: 'Un cable demasiado largo',
+                        c: 'Funcionamiento normal de un medio compartido',
+                        d: 'Un FCS mal calculado'
+                    },
+                    respuesta: 'c',
+                    explicacion: 'En un medio compartido las colisiones tempranas son lo esperable: es el coste de la contienda. Solo preocuparían si fueran tantas que bajara mucho el rendimiento.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>b)</strong> Un puerto de conmutador a 100 Mbps muestra «late collisions» y el equipo conectado va muy lento. ¿Qué compruebas primero?',
+                    opciones: {
+                        a: 'El dúplex negociado en los dos extremos',
+                        b: 'La versión del sistema operativo',
+                        c: 'El tamaño de la tabla MAC',
+                        d: 'El color del cable'
+                    },
+                    respuesta: 'a',
+                    explicacion: 'Las colisiones tardías en un enlace conmutado son el síntoma clásico del desajuste de dúplex: el extremo en half detecta choques que el otro, en full, ni se plantea.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>c)</strong> En una red antigua de 10 Mbps con coaxial y cuatro repetidores, aparecen colisiones tardías al añadir un quinto repetidor. ¿Por qué?',
+                    opciones: {
+                        a: 'El quinto repetidor consume demasiada corriente',
+                        b: 'Cada repetidor añade retardo y se ha superado el tiempo de ida y vuelta permitido',
+                        c: 'El coaxial no admite más de cuatro repetidores por la tensión',
+                        d: 'Las tarjetas dejan de detectar portadora'
+                    },
+                    respuesta: 'b',
+                    explicacion: 'Es justo lo que prevé la regla 5-4-3: pasados los límites, la señal tarda más de 51,2 µs en ir y volver y algunas colisiones se detectan después del byte 64.'
+                },
+                {
+                    tipo: 'ordenar',
+                    pregunta: '<strong>d)</strong> Ordena el diagnóstico de un puerto con colisiones tardías.',
+                    elementos: [
+                        'Forzar el mismo dúplex en ambos extremos, o autonegociación en los dos',
+                        'Ver que el contador de colisiones tardías crece',
+                        'Comprobar el dúplex y la velocidad del equipo y del puerto',
+                        'Comprobar que el contador deja de crecer'
+                    ],
+                    orden: [
+                        'Ver que el contador de colisiones tardías crece',
+                        'Comprobar el dúplex y la velocidad del equipo y del puerto',
+                        'Forzar el mismo dúplex en ambos extremos, o autonegociación en los dos',
+                        'Comprobar que el contador deja de crecer'
+                    ],
+                    explicacion: 'Observar, localizar, corregir y comprobar. Y recuerda: <strong>forzar solo un extremo</strong> suele empeorar el desajuste. Mañana y pasado lo verás con detalle.'
+                }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 6: Integración',
+            tiempo: '14 min',
+            enunciado: '<p>Cruce con el Mes 1, el Mes 2 y la Semana 9.</p>',
+            items: [
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>a)</strong> (Semana 9) Ayer viste que en Wi-Fi no se usa detección de colisiones. Con lo de hoy, ¿cuál es la razón de fondo?',
+                    opciones: {
+                        a: 'Porque el aire no admite tramas de 64 bytes',
+                        b: 'Porque Wi-Fi usa el paso de testigo',
+                        c: 'Porque CSMA/CD necesita escuchar mientras se transmite, y una antena no puede',
+                        d: 'Porque Wi-Fi no tiene direcciones MAC'
+                    },
+                    respuesta: 'c',
+                    explicacion: 'La «CD» exige oír el medio mientras se habla. La señal propia de una antena tapa la ajena. Por eso Wi-Fi intenta <strong>evitar</strong> las colisiones (CSMA/CA), que verás en la Semana 12.'
+                },
+                {
+                    tipo: 'huecos',
+                    pregunta: '<strong>b)</strong> Completa.',
+                    frase: 'La trama mínima de {{0}} bytes equivale a {{1}} bits, que es el tamaño de la {{2}}. A mayor velocidad, el dominio de colisión es más {{3}}.',
+                    respuestas: [
+                        ['64'],
+                        ['512'],
+                        ['ranura', 'ranura de tiempo', 'slot time'],
+                        ['pequeno', 'pequeño', 'corto', 'reducido']
+                    ],
+                    explicacion: 'Es la cadena que une todo el día: 64 bytes = 512 bits = ranura = ida y vuelta máxima. Si cada bit dura menos, la distancia que cubre esa ida y vuelta es menor.'
+                },
+                {
+                    tipo: 'desarrollo',
+                    pregunta: '<strong>c)</strong> Una pyme tiene 30 PC conectados a dos hubs de 16 puertos encadenados a 10 Mbps. Se queja de lentitud. Explica qué ocurre con CSMA/CD y qué cambio propones, usando lo de hoy.',
+                    modelo: '<p>Los dos hubs forman <strong>un único dominio de colisión</strong>: los 30 equipos escuchan, hablan y chocan en el mismo medio, y se reparten 10 Mbps. Con carga alta, las colisiones crecen y los rangos de retroceso se alargan (hasta 1023 ranuras), así que parte del tiempo no se transmite nada. Además, encadenar hubs añade retardo, que acerca el dominio al límite de ida y vuelta.</p><p>El cambio es sustituir los hubs por <strong>conmutadores</strong>: un dominio de colisión por puerto, y con full-dúplex el CSMA/CD ni siquiera se activa. Cada equipo pasa a tener sus 10 Mbps (o más) para él.</p>',
+                    rubrica: [
+                        'Digo que hay un único dominio de colisión para los 30 equipos',
+                        'Menciono que se reparten el ancho de banda y suben las colisiones',
+                        'Relaciono la carga alta con el retroceso exponencial',
+                        'Propongo un conmutador y full-dúplex como solución',
+                        'Indico que así desaparecen las colisiones'
+                    ]
+                }
+            ]
+        }
+    ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

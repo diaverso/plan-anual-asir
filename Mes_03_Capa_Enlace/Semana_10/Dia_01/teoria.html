@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 1 — Ethernet y la familia IEEE 802.3</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>Ethernet y la familia IEEE 802.3</h1>
+        <p>Semana 10 · Día 1 · De un cable compartido a una familia de estándares</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 44 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 66 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 22 min</div>
+        <div class="info-item"><strong>Capa:</strong> 2 · Enlace</div>
+    </div>
+
+    <div class="content">
+
+        <div id="repaso-fallos"></div>
+
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#origen">Ethernet e IEEE 802.3: un invento y un estándar</a></li>
+                <li><a href="#nombres">Cómo se lee un nombre: 10BASE-T</a></li>
+                <li><a href="#diez">La primera generación: 10 Mbps</a></li>
+                <li><a href="#estrella">Del bus a la estrella: por qué ganó el par trenzado</a></li>
+                <li><a href="#velocidades">Una familia que crece: de 10 Mbps a 100 Gbps</a></li>
+                <li><a href="#igual">Lo que nunca cambió</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
+                <li><a href="#repaso">Repaso con flashcards</a></li>
+            </ol>
+        </div>
+
+        <div class="teoria">
+
+
+            <h2 id="origen">1. Ethernet e IEEE 802.3: un invento y un estándar</h2>
+
+            <p>La semana pasada se planteó el problema: varios equipos comparten un medio y hace falta
+            ponerse de acuerdo para hablar, empaquetar y direccionar. Esta semana se estudia <strong>la
+            respuesta que ganó</strong>: Ethernet.</p>
+
+            <div class="destacado">
+                <strong>Lo que dice el libro</strong>
+                <p>«El primer estándar de <strong>Ethernet</strong> fue diseñado en 1976 por Xerox y,
+                posteriormente, revisado por Intel, DEC y Xerox, permitiendo una velocidad de transmisión de
+                10 Mbps. Más adelante se adaptó para ser compatible con el estándar <strong>IEEE 802.3</strong>
+                […] para la comunicación en redes locales.»</p>
+            </div>
+
+            <p>Fíjate en que hay <strong>dos cosas con dos autores distintos</strong>: un producto industrial
+            (Ethernet, de Xerox, Intel y DEC) y una norma abierta (802.3, del IEEE). La norma nació para
+            recoger el producto, y por eso hoy se dice «Ethernet» y se escribe «802.3» como si fueran lo mismo.
+            Casi lo son, pero no del todo.</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th></th><th>Ethernet (DIX)</th><th>IEEE 802.3</th></tr></thead>
+                <tbody>
+                    <tr><td><strong>Quién lo define</strong></td><td>Xerox, Intel y DEC (consorcio)</td><td>IEEE, organismo de normalización</td></tr>
+                    <tr><td><strong>Qué es</strong></td><td>Una tecnología de red local</td><td>Una familia de normas de capa 1 y capa 2</td></tr>
+                    <tr><td><strong>Campo tras las direcciones</strong></td><td><strong>Tipo</strong>: qué protocolo va dentro</td><td><strong>Longitud</strong>: cuántos bytes de datos hay, con LLC detrás</td></tr>
+                    <tr><td><strong>Hoy</strong></td><td>La que se ve casi siempre en la práctica</td><td>El nombre oficial de la tecnología</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <div class="dato">
+                <strong>La trama que ya conoces</strong>
+                <p>Es la que viste en la Semana 9: el campo tras las direcciones decide cuál es cuál. Un valor
+                <strong>igual o mayor que 1536</strong> (0x0600) es un <strong>tipo</strong>; uno <strong>de
+                1500 o menos</strong> es una <strong>longitud</strong>. En redes reales, casi todo el tráfico
+                usa tipo: <code>0x0800</code> es IPv4, <code>0x86DD</code> es IPv6 y <code>0x0806</code> es ARP.
+                En el laboratorio de hoy lo comprobarás con tráfico de tu propio equipo.</p>
+            </div>
+
+            <div class="aviso">
+                <strong>⚠️ Una fecha que no cuadra</strong>
+                <p>El libro dice que IEEE 802.3 «fue elaborado en 1990». No es lo que dice el IEEE: el estándar
+                802.3 original es de <strong>1983</strong> (y la norma ISO equivalente, de 1985). Lo que sí es de
+                1990 es <strong>802.3i</strong>, la enmienda que añadió <strong>10BASE-T</strong>, y es probable
+                que el libro haya mezclado las dos cosas. En el curso se usan las fechas del IEEE.</p>
+            </div>
+
+            <h3>Dónde encaja en el modelo</h3>
+
+            <p>La presentación Cisco lo resume en una línea: Ethernet «opera en la capa de enlace de datos y en
+            la capa física», y se define en <strong>IEEE 802.2</strong> (la subcapa LLC, que viste en la Semana
+            9) y en <strong>IEEE 802.3</strong> (la subcapa MAC y toda la capa física). El libro lo
+            complementa: de la 802.3 a la 802.12 son estándares de LAN distintos y, dice, «resultan incompatibles
+            entre sí».</p>
+
+<pre><code>   Capa 3 · Red
+   ─────────────────────────────────────────────
+   Capa 2 · Enlace    LLC  ← IEEE 802.2     igual para todas las LAN
+                      MAC  ← IEEE 802.3     lo propio de Ethernet
+   ─────────────────────────────────────────────
+   Capa 1 · Física         ← IEEE 802.3     10BASE-T, 100BASE-TX, 1000BASE-SX...</code></pre>
+
+            <div data-checkpoint="0"></div>
+
+            <h2 id="nombres">2. Cómo se lee un nombre: 10BASE-T</h2>
+
+            <p>IEEE bautiza cada variante de capa física con un nombre que se puede <strong>leer</strong>, igual
+            que una matrícula. Aprender a decodificarlos ahorra memorizar docenas de ellos.</p>
+
+<pre><code>   10 BASE - T
+   │   │      │
+   │   │      └─ el medio o la codificación: T = par trenzado, F = fibra, 2 = coaxial fino…
+   │   └──────── tipo de señal: BASE = banda base (todo el cable para una sola señal)
+   └──────────── velocidad en Mbps  (1000 = 1 Gbps; 10G = 10 Gbps)</code></pre>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Nombre</th><th>Se lee…</th><th>Medio</th><th>Alcance por segmento</th></tr></thead>
+                <tbody>
+                    <tr><td><strong>10BASE5</strong></td><td>10 Mbps, banda base, <strong>5</strong> → 500 m</td><td>Coaxial grueso</td><td>500 m</td></tr>
+                    <tr><td><strong>10BASE2</strong></td><td>10 Mbps, banda base, <strong>2</strong> → casi 200 m</td><td>Coaxial fino</td><td>185 m</td></tr>
+                    <tr><td><strong>10BASE-T</strong></td><td>10 Mbps, banda base, <strong>T</strong>wisted pair</td><td>Par trenzado UTP</td><td>100 m</td></tr>
+                    <tr><td><strong>100BASE-TX</strong></td><td>100 Mbps, par trenzado, codificación «X»</td><td>Par trenzado UTP</td><td>100 m</td></tr>
+                    <tr><td><strong>100BASE-FX</strong></td><td>100 Mbps, fibra</td><td>Fibra multimodo</td><td>2 km</td></tr>
+                    <tr><td><strong>1000BASE-SX</strong></td><td>1 Gbps, fibra con láser de onda corta (<strong>S</strong>hort)</td><td>Fibra multimodo</td><td>hasta 550 m</td></tr>
+                    <tr><td><strong>10GBASE-LR</strong></td><td>10 Gbps, fibra con láser de onda larga (<strong>L</strong>ong)</td><td>Fibra monomodo</td><td>10 km</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <div class="aviso">
+                <strong>🟡 Parte de esto no sale del libro</strong>
+                <p>El libro da una tabla (la 2.3) con los nombres <em>10Base-2</em>, <em>10Base-5</em>,
+                <em>10Base-T</em>, <em>100Base-T</em>, <em>1000Base-T</em> y <em>10GBase-S</em>, pero no explica
+                cómo se forman. La regla de lectura y los alcances salen de <strong>IEEE 802.3</strong>. Los
+                alcances de 10BASE5 (500 m), 10BASE2 (185 m) y 10BASE-T (100 m) coinciden con la presentación
+                Cisco de la asignatura.</p>
+            </div>
+
+            <div class="dato">
+                <strong>«BASE» no es un adorno</strong>
+                <p>Significa <strong>banda base</strong>: la señal digital ocupa todo el cable sin modularse a
+                una portadora, como viste en el Mes 2. Hubo una variante de banda ancha (10BROAD36) que
+                repartía el cable en canales, igual que la televisión por cable, y fracasó. Hoy todas las
+                variantes de Ethernet son banda base, así que la palabra BASE se ha vuelto un recordatorio
+                histórico.</p>
+            </div>
+
+            <h2 id="diez">3. La primera generación: 10 Mbps</h2>
+
+            <p>Las tres variantes de 10 Mbps conviven en el libro y en la historia, y cuentan cómo cambió
+            la forma de cablear una red.</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th></th><th>10BASE5</th><th>10BASE2</th><th>10BASE-T</th></tr></thead>
+                <tbody>
+                    <tr><td><strong>Cable</strong></td><td>Coaxial grueso («Thicknet»)</td><td>Coaxial fino («Thinnet»)</td><td>Par trenzado UTP</td></tr>
+                    <tr><td><strong>Conexión del equipo</strong></td><td>Transceptor «vampiro» clavado en el cable</td><td>Conector en T con BNC</td><td>RJ-45 a un concentrador</td></tr>
+                    <tr><td><strong>Topología física</strong></td><td>Bus</td><td>Bus</td><td>Estrella</td></tr>
+                    <tr><td><strong>Alcance</strong></td><td>500 m</td><td>185 m</td><td>100 m</td></tr>
+                    <tr><td><strong>Si falla un tramo…</strong></td><td>Cae el bus entero</td><td>Cae el bus entero</td><td>Cae solo ese equipo</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+<pre><code>  10BASE2 / 10BASE5: un único cable recorre la sala; todos «cuelgan» de él
+
+     ┌─────────┬─────────┬─────────┬─────────┐
+   [T]       PC1       PC2       PC3       PC4       [T]
+  term.                                              term.
+
+  [T] = terminador de 50 Ω en cada extremo, para que la señal no rebote</code></pre>
+
+            <p>En el bus, <strong>el cable es el medio compartido</strong>: lo que pone un equipo lo oyen todos
+            y, si dos hablan a la vez, chocan. Es justo el escenario de la Semana 9. Y tiene una fragilidad
+            conocida: un conector flojo o un terminador que falta <strong>deja sin red a todos</strong>, y encontrar
+            el tramo culpable es un trabajo de detective.</p>
+
+            <h2 id="estrella">4. Del bus a la estrella: por qué ganó el par trenzado</h2>
+
+            <p>En 1990 llegó <strong>10BASE-T</strong> (la enmienda 802.3i) y lo cambió todo. La idea no era
+            técnicamente superior en velocidad —seguía a 10 Mbps—, sino <strong>práctica</strong>:</p>
+
+            <ul>
+                <li>Aprovechaba el <strong>cable telefónico</strong> que ya recorría los edificios.</li>
+                <li>Cada equipo tiene <strong>su propio cable</strong> hasta un punto central: si uno se rompe,
+                solo ese equipo se queda sin red.</li>
+                <li>El punto central es un lugar donde mirar luces, desconectar y diagnosticar.</li>
+            </ul>
+
+            <p>Ese punto central era el <strong>concentrador (hub)</strong>. Y aquí hay una sutileza que conviene
+            fijar bien:</p>
+
+            <div class="destacado">
+                <strong>Físicamente una estrella, lógicamente un bus</strong>
+                <p>Un hub 10BASE-T repite cada trama por <strong>todos</strong> sus puertos. Para los equipos,
+                sigue siendo un único medio compartido: un solo dominio de colisión, con las mismas colisiones
+                que el coaxial. Se cambió la <strong>forma del cableado</strong>, no el comportamiento.</p>
+            </div>
+
+<figure class="figura">
+    <img src="../../../imagenes/m03_s10_d01_bus_hub_switch.png"
+         width="1672" height="941" loading="lazy"
+         alt="Tres esquemas de izquierda a derecha. Bus de coaxial con cuatro ordenadores: un dominio de colisión. Concentrador en estrella: estrella física, bus lógico, un dominio de colisión. Conmutador en estrella: un dominio de colisión por puerto.">
+    <figcaption>Del bus al conmutador: la forma del cableado cambió dos veces, y los dominios de colisión, solo al final.</figcaption>
+</figure>
+<pre><code>  1980: BUS               1990: HUB                  Hoy: CONMUTADOR
+
+  ──┬────┬────┬──         PC1   PC2   PC3             PC1   PC2   PC3
+    │    │    │              \   │   /                  \   │   /
+   PC1  PC2  PC3              [  HUB  ]                 [ SWITCH ]
+
+  Física: bus              Física: estrella            Física: estrella
+  Lógica: bus              Lógica: bus (compartido)    Lógica: punto a punto
+  1 dominio de colisión    1 dominio de colisión       1 dominio POR PUERTO</code></pre>
+
+            <p>El paso siguiente, ya visto en el Mes 1 y la semana pasada, fue cambiar el hub por un
+            <strong>conmutador</strong>: físicamente igual, pero lógicamente cada puerto es un enlace aparte.
+            Ahí es cuando las colisiones desaparecen.</p>
+
+            <div data-checkpoint="1"></div>
+
+            <h2 id="velocidades">5. Una familia que crece: de 10 Mbps a 100 Gbps</h2>
+
+            <p>Ethernet no es una tecnología sino una <strong>familia</strong>: cada vez que hizo falta más
+            velocidad, el IEEE añadió una enmienda a la 802.3 sin cambiar lo esencial. La presentación Cisco lo
+            recoge así: «admite anchos de banda de 10, 100, 1000, 10 000, 40 000 y 100 000 Mbps».</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Año</th><th>Enmienda</th><th>Velocidad</th><th>Nombre habitual</th><th>Variantes típicas</th></tr></thead>
+                <tbody>
+                    <tr><td>1983</td><td>802.3</td><td>10 Mbps</td><td>Ethernet</td><td>10BASE5, 10BASE2</td></tr>
+                    <tr><td>1990</td><td>802.3i</td><td>10 Mbps</td><td>Ethernet sobre par trenzado</td><td>10BASE-T</td></tr>
+                    <tr><td>1995</td><td>802.3u</td><td>100 Mbps</td><td>Fast Ethernet</td><td>100BASE-TX, 100BASE-FX</td></tr>
+                    <tr><td>1998-99</td><td>802.3z / 802.3ab</td><td>1 Gbps</td><td>Gigabit Ethernet</td><td>1000BASE-SX/LX · 1000BASE-T</td></tr>
+                    <tr><td>2002</td><td>802.3ae</td><td>10 Gbps</td><td>10 Gigabit Ethernet</td><td>10GBASE-SR/LR</td></tr>
+                    <tr><td>2006</td><td>802.3an</td><td>10 Gbps</td><td>10GBASE-T</td><td>10GBASE-T (par trenzado)</td></tr>
+                    <tr><td>2010</td><td>802.3ba</td><td>40 y 100 Gbps</td><td>—</td><td>40GBASE-SR4, 100GBASE-SR10…</td></tr>
+                    <tr><td>2016</td><td>802.3bz</td><td>2,5 y 5 Gbps</td><td>Multigigabit</td><td>2.5GBASE-T, 5GBASE-T</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <div class="aviso">
+                <strong>🟡 Esta tabla no sale del libro</strong>
+                <p>El libro llega hasta los 10 Gbps y solo en su tabla 2.3. Los años y los números de enmienda
+                son de <strong>IEEE 802.3</strong>; la lista de velocidades coincide con la de la presentación
+                Cisco. Hoy y mañana no hay que memorizarlos: lo que importa es el <strong>patrón</strong>
+                (una enmienda, una velocidad) y reconocer 802.3i, 802.3u y 802.3ab, que salen otra vez en la
+                Semana 10.</p>
+            </div>
+
+            <div class="destacado">
+                <strong>Mira tu propia tarjeta</strong>
+                <p>El adaptador de la máquina de referencia de este curso es un Intel I225-V, una tarjeta de
+                <strong>2,5 Gbps</strong> (802.3bz). Aun así, el sistema lo muestra enlazado a <strong>1 Gbps</strong>:
+                el otro extremo del cable o el propio cable no llegan a más. Es la prueba de que cada enlace
+                va a <strong>la velocidad de lo más lento que haya en él</strong>.</p>
+            </div>
+
+            <h2 id="igual">6. Lo que nunca cambió</h2>
+
+            <p>Aquí está la razón de fondo de que Ethernet sobreviviera cuarenta años mientras desaparecían
+            sus rivales. De 10 Mbps a 100 Gbps hay una cosa que <strong>no se tocó</strong>:</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Se mantuvo</th><th>Consecuencia práctica</th></tr></thead>
+                <tbody>
+                    <tr><td>El formato de la <strong>trama</strong> y sus campos</td><td>Un conmutador une un equipo de 10 Mbps y uno de 10 Gbps sin traducir nada</td></tr>
+                    <tr><td>Las <strong>direcciones MAC</strong> de 48 bits</td><td>ARP, la tabla del conmutador y todo lo de arriba siguen valiendo</td></tr>
+                    <tr><td>Los límites de <strong>64 y 1518 bytes</strong></td><td>La capa de red sigue contando con los mismos 1500 bytes de datos</td></tr>
+                    <tr><td>El <strong>nombre</strong> y las <strong>herramientas</strong></td><td>Quien sabía administrar 10 Mbps sabe administrar 10 Gbps</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <p>Esa compatibilidad hacia atrás fue su arma. Los competidores —<strong>Token Ring</strong> (4 y 16
+            Mbps), <strong>FDDI</strong> y <strong>100VG-AnyLAN</strong> (IEEE 802.12), que el libro describe en
+            el mismo apartado— eran en algunos aspectos técnicamente buenos, pero cada uno exigía otras tarjetas,
+            otros cables y otro aprendizaje. Ethernet, con cada salto, pedía poco: cambiar de velocidad
+            conservando todo lo demás.</p>
+
+            <div class="dato">
+                <strong>Un patrón que ya viste</strong>
+                <p>La semana pasada ganó la contienda frente al testigo por <strong>coste y sencillez</strong>.
+                Hoy gana Ethernet frente a sus rivales por <strong>compatibilidad</strong>. En redes, suele
+                imponerse lo que es suficientemente bueno y no obliga a tirar lo anterior.</p>
+            </div>
+
+            <h2 id="resumen">7. Resumen y errores frecuentes</h2>
+
+            <div class="dato">
+                <strong>Lo imprescindible</strong>
+                <ul>
+                    <li><strong>Ethernet</strong> (Xerox, Intel, DEC) e <strong>IEEE 802.3</strong> son dos cosas
+                    emparentadas: producto y norma.</li>
+                    <li>802.3 define la <strong>capa física</strong> y la <strong>subcapa MAC</strong>; el LLC es
+                    de la 802.2.</li>
+                    <li>El nombre <strong>10BASE-T</strong> se lee: velocidad, banda base y medio.</li>
+                    <li>10BASE5 y 10BASE2 son <strong>bus coaxial</strong> (500 m y 185 m); 10BASE-T es
+                    <strong>estrella</strong> (100 m).</li>
+                    <li>Un hub es una estrella física pero un <strong>bus lógico</strong>: un único dominio de colisión.</li>
+                    <li>Cada velocidad llegó con una <strong>enmienda</strong>: 802.3u (100 Mbps), 802.3z/ab (1 Gbps)…</li>
+                    <li>La <strong>trama no cambió</strong>, y eso es lo que le dio la victoria.</li>
+                </ul>
+            </div>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Lo correcto</th></tr></thead>
+                <tbody>
+                    <tr><td>«Ethernet y 802.3 son exactamente lo mismo»</td><td>Están emparentados, pero la trama difiere en el campo tipo/longitud</td></tr>
+                    <tr><td>«Un hub 10BASE-T es una red en estrella, así que no hay colisiones»</td><td>Es estrella <strong>física</strong> y bus <strong>lógico</strong>: un dominio de colisión</td></tr>
+                    <tr><td>«En 10BASE2 la T es de “trenzado”»</td><td>La T es de 10BASE-<strong>T</strong>; en 10BASE2 el 2 son los ~200 m de alcance</td></tr>
+                    <tr><td>«Más velocidad exige un formato de trama nuevo»</td><td>No: la trama es la misma de 10 Mbps a 100 Gbps</td></tr>
+                    <tr><td>«Mi tarjeta es de 2,5 Gbps, así que voy a 2,5 Gbps»</td><td>Se va a la velocidad del extremo y del cable más lentos</td></tr>
+                    <tr><td>«802.3 es de 1990»</td><td>Es de 1983; 1990 es la enmienda 802.3i, que trajo 10BASE-T</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">8. Repaso con flashcards</h2>
+
+            <div id="flashcards"></div>
+
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio">
+            <h2>Quiz del día</h2>
+            <p>14 preguntas · 22 minutos</p>
+        </div>
+
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="quiz"></div>
+
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a></span>
+        <span><a href="../../Semana_09/Dia_05/teoria.html">← Semana 9</a> · <a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+
+</div>
+
+<script>
+    const interactivoData = {
+    "checkpoints": [
+        {
+            "pregunta": "El libro dice que Ethernet y IEEE 802.3 son «compatibles», no «iguales». Explica con tus palabras qué es cada uno y por qué existen los dos.",
+            "modelo": "Ethernet fue un producto industrial desarrollado por Xerox y revisado con Intel y DEC: una tecnología concreta de red local a 10 Mbps. IEEE 802.3 es la norma abierta que el IEEE escribió para recogerla y ampliarla, y que define la capa física y la subcapa MAC de toda la familia. Existen los dos porque primero llegó el producto y después se normalizó para que cualquier fabricante pudiera hacer equipos compatibles. En la práctica se usa «Ethernet» como nombre comercial y «802.3» como nombre oficial."
+        },
+        {
+            "pregunta": "Un hub 10BASE-T de 8 puertos tiene cableado en estrella. ¿Qué topología física y qué topología lógica tiene? ¿Cuántos dominios de colisión forma?",
+            "modelo": "Físicamente es una estrella: cada equipo tiene su cable hasta el hub. Lógicamente es un bus, porque el hub repite cada trama por todos los puertos, de modo que todos los equipos comparten el mismo medio. Forma un único dominio de colisión, con los 8 equipos compitiendo, igual que en un coaxial. Por eso pasar de bus a hub arregló la fragilidad del cableado (un cable roto ya no tumba la red) pero no el problema de las colisiones, que solo desapareció con el conmutador."
+        }
+    ],
+    "flashcards": [
+        {
+            "frente": "¿Qué es IEEE 802.3?",
+            "dorso": "La norma de la <strong>capa física y la subcapa MAC</strong> de Ethernet. El LLC es de la 802.2."
+        },
+        {
+            "frente": "Cómo se lee 10BASE-T",
+            "dorso": "<strong>10</strong> Mbps · <strong>BASE</strong> banda base · <strong>T</strong> par trenzado."
+        },
+        {
+            "frente": "10BASE5 y 10BASE2: alcance",
+            "dorso": "<strong>500 m</strong> y <strong>185 m</strong>. Ambas son bus de coaxial."
+        },
+        {
+            "frente": "10BASE-T: qué trajo de nuevo",
+            "dorso": "Cableado en <strong>estrella</strong> con par trenzado y concentrador. Alcance <strong>100 m</strong>. (802.3i, 1990)"
+        },
+        {
+            "frente": "Hub: topología física y lógica",
+            "dorso": "Física: <strong>estrella</strong>. Lógica: <strong>bus</strong>. Un único dominio de colisión."
+        },
+        {
+            "frente": "Qué cambia con un conmutador",
+            "dorso": "Pasa de un dominio de colisión a <strong>uno por puerto</strong>. Es punto a punto."
+        },
+        {
+            "frente": "Enmienda de Fast Ethernet",
+            "dorso": "<strong>802.3u</strong> (1995): 100 Mbps."
+        },
+        {
+            "frente": "Enmienda de Gigabit sobre par trenzado",
+            "dorso": "<strong>802.3ab</strong> (1999): 1000BASE-T. La de fibra es 802.3z."
+        },
+        {
+            "frente": "Qué no cambió de 10 Mbps a 100 Gbps",
+            "dorso": "El <strong>formato de la trama</strong>, la dirección MAC y los límites de 64 y 1518 bytes."
+        },
+        {
+            "frente": "¿Por qué ganó Ethernet?",
+            "dorso": "Por <strong>compatibilidad hacia atrás</strong> y coste: cada salto de velocidad conservaba todo lo demás."
+        },
+        {
+            "frente": "Valor del campo tipo/longitud",
+            "dorso": "<strong>≥ 1536</strong> (0x0600): tipo. <strong>≤ 1500</strong>: longitud."
+        },
+        {
+            "frente": "EtherType 0x0800, 0x86DD y 0x0806",
+            "dorso": "<strong>IPv4</strong>, <strong>IPv6</strong> y <strong>ARP</strong>."
+        },
+        {
+            "frente": "Competidores que perdieron",
+            "dorso": "<strong>Token Ring</strong>, <strong>FDDI</strong> y <strong>100VG-AnyLAN</strong> (802.12)."
+        },
+        {
+            "frente": "¿A qué velocidad va un enlace?",
+            "dorso": "A la del <strong>componente más lento</strong>: tarjeta, cable o puerto del otro extremo."
+        }
+    ]
+};
+
+    const quizData = {
+    "titulo": "Quiz del Día 1 — Ethernet y la familia 802.3",
+    "tiempo": "22 minutos",
+    "minutos": 22,
+    "questions": [
+        {
+            "topic": "Ethernet y 802.3",
+            "repaso": "#origen",
+            "text": "Una empresa te dice que su red «es Ethernet» y otra que «es 802.3». ¿Qué relación hay entre los dos nombres?",
+            "options": {
+                "a": "Son tecnologías incompatibles que compiten entre sí",
+                "b": "802.3 es la versión inalámbrica de Ethernet",
+                "c": "Ethernet es la tecnología original de Xerox, Intel y DEC; 802.3 es la norma del IEEE que la recoge y la amplía",
+                "d": "Ethernet es la capa física y 802.3 la de red"
+            },
+            "answer": "c",
+            "feedback": "Primero llegó el producto y después la norma abierta. Hoy se usan casi como sinónimos, aunque el campo tipo/longitud de la trama distingue las dos formas."
+        },
+        {
+            "topic": "Ethernet y 802.3",
+            "repaso": "#origen",
+            "text": "Capturas una trama y el campo tras las direcciones vale 0x0800. ¿Qué indica?",
+            "options": {
+                "a": "Que es una longitud de 2048 bytes",
+                "b": "Que es un tipo: dentro va un paquete IPv4",
+                "c": "Que la trama es de la norma 802.3 con LLC",
+                "d": "Que la trama es un paquete ARP"
+            },
+            "answer": "b",
+            "feedback": "Un valor igual o mayor que 1536 es un <strong>tipo</strong>. 0x0800 es IPv4, 0x86DD es IPv6 y 0x0806 es ARP. 2048 bytes no cabrían ni en la trama."
+        },
+        {
+            "topic": "Ethernet y 802.3",
+            "repaso": "#origen",
+            "text": "¿Qué parte del modelo cubre IEEE 802.3?",
+            "options": {
+                "a": "La capa física y la subcapa MAC de la capa de enlace",
+                "b": "Solo la capa física",
+                "c": "La capa de enlace entera, con LLC incluido",
+                "d": "Las capas de enlace y de red"
+            },
+            "answer": "a",
+            "feedback": "El LLC es de la 802.2 y es común a varias LAN. La 802.3 es lo propio de Ethernet: la MAC y la capa 1."
+        },
+        {
+            "topic": "Nomenclatura",
+            "repaso": "#nombres",
+            "text": "¿Qué te dice el nombre 100BASE-FX?",
+            "options": {
+                "a": "100 metros, banda base, fibra óptica",
+                "b": "100 Mbps, banda ancha, coaxial",
+                "c": "100 Mbps, par trenzado con codificación X",
+                "d": "100 Mbps, banda base, fibra óptica"
+            },
+            "answer": "d",
+            "feedback": "El primer número es la velocidad en Mbps. BASE es banda base y la F es de fibra. La versión de par trenzado es 100BASE-TX."
+        },
+        {
+            "topic": "Nomenclatura",
+            "repaso": "#nombres",
+            "text": "¿Por qué 10BASE2 alcanza 185 m si el nombre sugiere 200?",
+            "options": {
+                "a": "El 2 es un redondeo de los 185 m reales; no es la distancia exacta",
+                "b": "Porque el cable pierde 15 m en los conectores",
+                "c": "Porque la norma permite 200 m y el resto es margen de seguridad",
+                "d": "Porque se mide solo hasta el primer repetidor"
+            },
+            "answer": "a",
+            "feedback": "El número final de 10BASE5 y 10BASE2 es una aproximación de la centena de metros del segmento: 5 → 500 m, 2 → «casi 200». Los alcances reales son 500 y 185 m."
+        },
+        {
+            "topic": "Primera generación",
+            "repaso": "#diez",
+            "text": "En una red 10BASE2 con diez equipos, alguien suelta el conector de uno de ellos. ¿Qué ocurre?",
+            "options": {
+                "a": "Solo ese equipo pierde la conexión",
+                "b": "Se corta el bus y los diez equipos se quedan sin red",
+                "c": "La red sigue, pero más lenta",
+                "d": "Los equipos más cercanos al corte se aíslan y los demás siguen"
+            },
+            "answer": "b",
+            "feedback": "En un bus coaxial el cable es el medio compartido: un conector abierto rompe el circuito y deja de funcionar el terminador. Es la fragilidad que 10BASE-T resolvió."
+        },
+        {
+            "topic": "Primera generación",
+            "repaso": "#diez",
+            "text": "¿Para qué sirven los terminadores de 50 Ω en los extremos de un bus coaxial?",
+            "options": {
+                "a": "Para alimentar a las tarjetas de red",
+                "b": "Para amplificar la señal en los tramos largos",
+                "c": "Para identificar cada extremo del bus",
+                "d": "Para que la señal no rebote al llegar al final del cable y se mezcle con la siguiente"
+            },
+            "answer": "d",
+            "feedback": "Sin terminador, la señal se refleja al final y vuelve como eco. Es otra fuente de interferencia que solo existe en medios compartidos de coaxial."
+        },
+        {
+            "topic": "Del bus a la estrella",
+            "repaso": "#estrella",
+            "text": "¿Qué ventaja práctica trajo 10BASE-T frente al coaxial?",
+            "options": {
+                "a": "Cada equipo tiene su propio cable, así que una avería afecta solo a ese equipo y se puede aprovechar el cable telefónico",
+                "b": "Multiplicó por diez la velocidad",
+                "c": "Eliminó las colisiones",
+                "d": "Permitió alcances de varios kilómetros"
+            },
+            "answer": "a",
+            "feedback": "10BASE-T seguía a 10 Mbps y seguía con colisiones. Su mejora fue práctica: cableado en estrella, cable ya instalado y diagnóstico centralizado."
+        },
+        {
+            "topic": "Del bus a la estrella",
+            "repaso": "#estrella",
+            "text": "Ocho PC conectados a un hub 10BASE-T. ¿Cómo se describe esa red?",
+            "options": {
+                "a": "Estrella física y estrella lógica, con ocho dominios de colisión",
+                "b": "Bus físico y estrella lógica",
+                "c": "Estrella física, bus lógico y un único dominio de colisión",
+                "d": "Anillo lógico, con turnos"
+            },
+            "answer": "c",
+            "feedback": "El hub repite cada trama por todos los puertos: para los equipos es un único medio compartido. Es el motivo de que el conmutador fuera un salto cualitativo."
+        },
+        {
+            "topic": "Evolución",
+            "repaso": "#velocidades",
+            "text": "¿Qué enmienda del IEEE trajo Fast Ethernet?",
+            "options": {
+                "a": "802.3i",
+                "b": "802.3u",
+                "c": "802.3ae",
+                "d": "802.3bz"
+            },
+            "answer": "b",
+            "feedback": "802.3i es 10BASE-T, 802.3u es 100 Mbps, 802.3z/ab es Gigabit y 802.3ae es 10 Gbps. No hay que memorizar años, pero sí asociar enmienda y velocidad."
+        },
+        {
+            "topic": "Evolución",
+            "repaso": "#velocidades",
+            "text": "Un portátil con tarjeta de 2,5 Gbps se conecta con un cable a un conmutador de 1 Gbps. ¿A qué velocidad enlazan?",
+            "options": {
+                "a": "2,5 Gbps, la de la tarjeta, porque el conmutador se adapta",
+                "b": "2 Gbps, la media de los dos",
+                "c": "1 Gbps, la mayor que soportan ambos extremos",
+                "d": "A 100 Mbps, por seguridad hasta comprobar el cable"
+            },
+            "answer": "c",
+            "feedback": "Cada enlace se negocia a la mayor velocidad que <strong>todos</strong> los componentes aceptan. Mañana verás cómo se negocia exactamente."
+        },
+        {
+            "topic": "Lo que no cambió",
+            "repaso": "#igual",
+            "text": "¿Por qué puede un mismo conmutador conectar a la vez un equipo de 10 Mbps y otro de 10 Gbps?",
+            "options": {
+                "a": "Porque el conmutador convierte entre formatos de trama",
+                "b": "Porque los dos equipos negocian una velocidad intermedia",
+                "c": "Porque 10 Gbps incluye internamente un modo a 10 Mbps",
+                "d": "Porque la trama Ethernet y las direcciones MAC son las mismas en todas las velocidades"
+            },
+            "answer": "d",
+            "feedback": "Es el valor de la compatibilidad hacia atrás: el formato no cambió, así que el conmutador solo tiene que almacenar y reenviar. Eso fue la clave del éxito de Ethernet."
+        },
+        {
+            "topic": "Lo que no cambió",
+            "repaso": "#igual",
+            "text": "Token Ring y FDDI funcionaban bien. ¿Qué factor pesó más en que ganara Ethernet?",
+            "options": {
+                "a": "Que cada mejora de Ethernet conservaba tarjetas, cables y formación, y era más barata",
+                "b": "Que era la más rápida en todos los casos",
+                "c": "Que era la única normalizada por el IEEE",
+                "d": "Que era la única que usaba par trenzado"
+            },
+            "answer": "a",
+            "feedback": "Token Ring y FDDI también estaban normalizados y también usaban cobre o fibra. Ganó la compatibilidad y el coste, el mismo patrón que la contienda frente al testigo."
+        },
+        {
+            "topic": "Integración",
+            "repaso": "#estrella",
+            "text": "<strong>Integración (Mes 2).</strong> 10BASE-T codifica los bits con Manchester. ¿Qué consecuencia tiene eso sobre el ancho de banda que necesita el cable?",
+            "options": {
+                "a": "Ninguna: la codificación solo afecta a la sincronización",
+                "b": "Hay una transición por bit, así que la señal cambia más deprisa y necesita más ancho de banda que con NRZ a la misma velocidad",
+                "c": "Necesita menos ancho de banda, porque la señal es más regular",
+                "d": "Obliga a usar siempre fibra"
+            },
+            "answer": "b",
+            "feedback": "Lo viste en la Semana 5: Manchester pone una transición en cada bit, con lo que sube la frecuencia de la señal. Es el precio de la sincronización incorporada."
+        }
+    ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>
