@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 3 — Laboratorio: simular STP</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>Laboratorio — Simular el árbol de expansión</h1>
+        <p>Semana 11 · Día 3 · 52 minutos · un simulador de STP y una captura de BPDU</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Tiempo:</strong> 52 min</div>
+        <div class="info-item"><strong>Partes:</strong> 4</div>
+        <div class="info-item"><strong>Herramienta:</strong> Python 3 + tshark</div>
+    </div>
+
+    <div class="content">
+
+        <div class="destacado">
+            <strong>Qué vas a hacer</strong>
+            <p>Ejecutar un <strong>simulador de la elección de STP</strong>: le das los conmutadores (prioridad y MAC) y los
+            enlaces (velocidad), y te dice quién es la raíz, qué puerto es raíz, cuáles son designados y cuál se bloquea.
+            Después lo retocas para ver cómo cambia el árbol, y por último intentas ver BPDU reales en tu red.</p>
+        </div>
+
+        <div class="aviso">
+            <strong>Antes de empezar</strong>
+            <ul>
+                <li>Necesitas <strong>Python 3</strong> (<code>python --version</code>; se descarga de python.org). El script es
+                igual en Windows y Linux, así que no hay pestañas.</li>
+                <li>El simulador está <strong>ejecutado y comprobado</strong> en el equipo de referencia; sus salidas coinciden con las de la teoría.</li>
+                <li>En la <strong>Parte 4</strong> intentas capturar BPDU reales. En una red doméstica <strong>lo normal es no ver ninguno</strong>:
+                los conmutadores y routers domésticos casi nunca ejecutan STP. En el equipo de referencia, 40 s de captura dieron 0 BPDU. No es un error.</li>
+                <li>Los BPDU son <strong>la única parte que depende de tu red</strong>; las otras tres se resuelven con el simulador.</li>
+            </ul>
+        </div>
+
+        <div class="teoria">
+
+            <h2>Parte 1 — Ejecuta el simulador sobre el triángulo (13 min)</h2>
+
+            <p>Guarda este código como <code>stp.py</code> y ejecútalo con <code>python stp.py</code>. Reproduce el ejemplo
+            de la sección 7 de la teoría.</p>
+
+            <div class="comando"><pre><code># Simulador de la eleccion de STP (802.1D): raiz, puertos raiz, designados y bloqueados.
+COSTE = {10: 100, 100: 19, 1000: 4, 10000: 2}
+
+# switch: (prioridad, mac)
+switches = {
+    "A": (32768, "00:1A:2B:00:00:0A"),
+    "B": (32768, "00:1A:2B:00:00:0B"),
+    "C": (32768, "00:1A:2B:00:00:0C"),
+}
+# enlaces: (extremo1, extremo2, velocidad en Mbps)
+enlaces = [("A", "B", 100), ("A", "C", 1000), ("B", "C", 1000)]
+
+def bid(s):
+    return (switches[s][0], switches[s][1])
+
+raiz = min(switches, key=bid)
+print("Raiz:", raiz, "BID", switches[raiz])
+
+# coste minimo de cada switch hasta la raiz (Dijkstra sencillo) y puerto raiz
+dist = {s: float("inf") for s in switches}
+dist[raiz] = 0
+via = {}
+pendientes = set(switches)
+while pendientes:
+    u = min(pendientes, key=lambda s: dist[s])
+    pendientes.discard(u)
+    for a, b, v in enlaces:
+        if u in (a, b):
+            w = b if u == a else a
+            c = dist[u] + COSTE[v]
+            # desempate: menor BID del vecino
+            if c &lt; dist[w] or (c == dist[w] and w in via and bid(u) &lt; bid(via[w])):
+                dist[w] = c
+                via[w] = u
+
+print("\nCoste a la raiz y puerto raiz:")
+for s in sorted(switches):
+    if s == raiz:
+        print(f"  {s}: es la raiz (coste 0)")
+    else:
+        print(f"  {s}: coste {dist[s]}, puerto raiz hacia {via[s]}")
+
+print("\nRol de cada puerto:")
+for a, b, v in enlaces:
+    # designado: extremo con menor coste a la raiz; empate: menor BID
+    des = min((a, b), key=lambda s: (dist[s], bid(s)))
+    otro = b if des == a else a
+    rol_otro = "raiz" if via.get(otro) == des else "BLOQUEADO"
+    print(f"  enlace {a}-{b} ({v} Mbps): puerto de {des} DESIGNADO; puerto de {otro} {rol_otro}")
+</code></pre></div>
+
+            <p>Salida esperada (si la tuya difiere, revisa que has copiado el script entero):</p>
+
+            <div class="comando"><pre><code>Raiz: A BID (32768, '00:1A:2B:00:00:0A')
+
+Coste a la raiz y puerto raiz:
+  A: es la raiz (coste 0)
+  B: coste 8, puerto raiz hacia C
+  C: coste 4, puerto raiz hacia A
+
+Rol de cada puerto:
+  enlace A-B (100 Mbps): puerto de A DESIGNADO; puerto de B BLOQUEADO
+  enlace A-C (1000 Mbps): puerto de A DESIGNADO; puerto de C raiz
+  enlace B-C (1000 Mbps): puerto de C DESIGNADO; puerto de B raiz</code></pre></div>
+
+            <h2>Parte 2 — Cambia la raíz y rompe un enlace (13 min)</h2>
+
+            <p>Dos experimentos, cada uno con una sola modificación del script:</p>
+            <ol>
+                <li><strong>Forzar la raíz:</strong> en <code>switches</code>, cambia la prioridad de B a <code>4096</code>
+                (<code>"B": (4096, "00:1A:2B:00:00:0B")</code>) y ejecuta.</li>
+                <li><strong>Enlace caído:</strong> restaura el script y borra el enlace B–C de la lista <code>enlaces</code>
+                (queda <code>[("A", "B", 100), ("A", "C", 1000)]</code>) y ejecuta.</li>
+            </ol>
+
+            <h2>Parte 3 — Un anillo de cuatro (13 min)</h2>
+
+            <p>Sustituye los datos por un anillo de cuatro conmutadores y prueba qué ocurre con un empate de costes:</p>
+
+            <div class="comando"><pre><code>switches = {
+    "A": (32768, "00:1A:2B:00:00:0A"),
+    "B": (32768, "00:1A:2B:00:00:0B"),
+    "C": (32768, "00:1A:2B:00:00:0C"),
+    "D": (4096,  "00:1A:2B:00:00:0D"),
+}
+enlaces = [("A", "B", 1000), ("B", "C", 1000), ("C", "D", 1000), ("D", "A", 1000)]</code></pre></div>
+
+            <h2>Parte 4 — Buscar BPDU reales (13 min)</h2>
+
+            <p>Los BPDU van a la dirección multicast <code>01:80:C2:00:00:00</code>. Este filtro de captura solo deja pasar esas tramas:</p>
+
+            <div class="so-tabs" data-grupo="bpdu">
+                <button type="button" class="so-tab activa" data-so="win">Windows</button>
+                <button type="button" class="so-tab" data-so="nix">Linux</button>
+            </div>
+            <div class="so-panel activo" data-grupo="bpdu" data-so="win">
+                <div class="comando"><pre><code>&amp; "C:\Program Files\Wireshark\tshark.exe" -i 10 -a duration:30 -f "ether dst 01:80:c2:00:00:00" -T fields -e frame.time_relative -e eth.src</code></pre></div>
+            </div>
+            <div class="so-panel" data-grupo="bpdu" data-so="nix">
+                <div class="comando"><pre><code>sudo tshark -i eth0 -a duration:30 -f "ether dst 01:80:c2:00:00:00" -T fields -e frame.time_relative -e eth.src</code></pre></div>
+            </div>
+
+            <p>Cambia <code>-i 10</code> (o <code>eth0</code>) por tu interfaz (<code>tshark -D</code>). Si hay un conmutador con STP en tu
+            red, verás una línea cada unos 2 segundos con la MAC de quien lo envía; si no, no saldrá nada.</p>
+
+        </div>
+
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="ejercicios"></div>
+
+        <div class="buttons">
+            <button onclick="corregirTodo()">Corregir todo</button>
+            <button onclick="reiniciar()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+
+        <div class="dato">
+            <strong>Criterios de finalización</strong>
+            <ul>
+                <li>Has ejecutado el simulador y reconoces el triángulo de la teoría en su salida.</li>
+                <li>Has visto cómo cambia el árbol al bajar una prioridad y al caer un enlace.</li>
+                <li>Sabes aplicar el desempate de STP en un anillo.</li>
+                <li>Has intentado capturar BPDU y sabes explicar por qué puede salir 0.</li>
+            </ul>
+        </div>
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a> · <a href="ejercicios.html">Ejercicios</a></span>
+        <span><a href="../Dia_04/README.md">Día 4 →</a></span>
+    </div>
+
+</div>
+
+<script>
+const ejerciciosData = {
+    ejercicios: [
+        {
+            titulo: 'PARTE 1: Triángulo',
+            tiempo: '13 min',
+            enunciado: '<p>Con la salida de la Parte 1.</p>',
+            items: [
+                {
+                    tipo: 'validado',
+                    validador: 'texto',
+                    pregunta: '<strong>a)</strong> ¿Qué conmutador es la raíz? (una letra)',
+                    explicacion: 'Es A: misma prioridad que B y C, pero MAC más baja (…0A).'
+                },
+                {
+                    tipo: 'validado',
+                    validador: 'numero',
+                    pregunta: '<strong>b)</strong> Coste del puerto raíz de B (el número que imprime el script).',
+                    explicacion: 'Sale 8: B llega a A por C (4 + 4) en vez de por el cable directo de 100 Mbps (19).'
+                },
+                {
+                    tipo: 'validado',
+                    validador: 'texto',
+                    pregunta: '<strong>c)</strong> ¿En qué conmutador está el puerto BLOQUEADO? (una letra)',
+                    explicacion: 'En B: es su puerto hacia A, el cable lento, que queda en reserva.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>d)</strong> El cable A–B existe y funciona. ¿Por qué queda bloqueado?',
+                    opciones: {
+                        a: 'Porque es el más lento: B llega mejor a la raíz por C, y mantener los dos activos formaría un bucle',
+                        b: 'Porque A no sabe que está conectado a B',
+                        c: 'Porque STP elimina siempre el primer cable que ve',
+                        d: 'Porque los puertos de 100 Mbps no pueden ser designados'
+                    },
+                    respuesta: 'a',
+                    explicacion: 'Con los tres enlaces activos habría un bucle. STP deja activos los de menor coste y bloquea uno de los lentos.'
+                }
+            ]
+        },
+        {
+            titulo: 'PARTE 2: Cambiar la raíz y romper un enlace',
+            tiempo: '13 min',
+            enunciado: '<p>Con las dos modificaciones de la Parte 2.</p>',
+            items: [
+                {
+                    tipo: 'validado',
+                    validador: 'texto',
+                    pregunta: '<strong>a)</strong> Con la prioridad de B a 4096, ¿quién es la raíz? (una letra)',
+                    explicacion: 'B: la prioridad se compara antes que la MAC, y 4096 es menor que 32768.'
+                },
+                {
+                    tipo: 'validado',
+                    validador: 'texto',
+                    pregunta: '<strong>b)</strong> En ese mismo caso, ¿qué conmutador tiene ahora el puerto bloqueado? (una letra)',
+                    explicacion: 'A: su puerto hacia B (el cable de 100 Mbps). A llega a la raíz por C con coste 8.'
+                },
+                {
+                    tipo: 'validado',
+                    validador: 'texto',
+                    pregunta: '<strong>c)</strong> Con el enlace B–C borrado (y las prioridades originales), ¿por qué enlace llega B a la raíz? Escribe con quién se une, una letra.',
+                    explicacion: 'Con A: B solo queda unido a A, con coste 19. Al caer el enlace, el camino de reserva entra en servicio.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>d)</strong> En el caso del enlace caído, ¿cuántos puertos quedan bloqueados?',
+                    opciones: {
+                        a: 'Uno',
+                        b: 'Dos',
+                        c: 'Ninguno: sin bucle no hace falta bloquear nada',
+                        d: 'Tres'
+                    },
+                    respuesta: 'c',
+                    explicacion: 'Con solo dos enlaces los tres conmutadores forman una cadena, sin ciclo. STP no bloquea nada, porque no hay bucle que romper.'
+                }
+            ]
+        },
+        {
+            titulo: 'PARTE 3: Anillo de cuatro',
+            tiempo: '13 min',
+            enunciado: '<p>Con los datos del anillo de la Parte 3.</p>',
+            items: [
+                {
+                    tipo: 'validado',
+                    validador: 'texto',
+                    pregunta: '<strong>a)</strong> ¿Quién es la raíz? (una letra)',
+                    explicacion: 'D: prioridad 4096, la más baja.'
+                },
+                {
+                    tipo: 'validado',
+                    validador: 'numero',
+                    pregunta: '<strong>b)</strong> ¿Qué coste a la raíz imprime el script para B?',
+                    explicacion: 'Sale 8: dos enlaces de 1 Gbps (4 + 4), da igual por qué lado se vaya.'
+                },
+                {
+                    tipo: 'validado',
+                    validador: 'texto',
+                    pregunta: '<strong>c)</strong> ¿En qué conmutador queda el puerto bloqueado? (una letra)',
+                    explicacion: 'En B, en su puerto hacia C. B es el más lejano de la raíz.'
+                },
+                {
+                    tipo: 'desarrollo',
+                    pregunta: '<strong>d)</strong> B está a coste 8 tanto por A como por C: un empate. ¿Por qué el script elige A como puerto raíz, y cuál es la regla de desempate de STP?',
+                    modelo: '<p>Cuando dos caminos empatan en coste, STP elige el que pasa por el <strong>vecino de BID más bajo</strong>. A tiene MAC …0A y C tiene …0C, con la misma prioridad, así que A tiene el BID más bajo y B usa su puerto hacia A como puerto raíz.</p><p>Si aún empatasen (dos cables al mismo vecino), el siguiente desempate sería el identificador del puerto.</p>',
+                    rubrica: [
+                        'Indico que, ante un empate de coste, gana el vecino de BID más bajo',
+                        'Comparo los BID de A y C (misma prioridad, MAC más baja en A)',
+                        'Menciono el último desempate: el identificador de puerto'
+                    ]
+                }
+            ]
+        },
+        {
+            titulo: 'PARTE 4: BPDU reales',
+            tiempo: '13 min',
+            enunciado: '<p>Ejecuta la captura de la Parte 4 durante 30 segundos.</p>',
+            items: [
+                {
+                    tipo: 'validado',
+                    validador: 'numero',
+                    pregunta: '<strong>a)</strong> ¿Cuántas líneas (BPDU) ha mostrado la captura? Puede ser 0.',
+                    explicacion: 'En una red doméstica lo normal es 0. En una red con conmutadores gestionables y STP activo verías unas 15 en 30 segundos por cada conmutador (una cada 2 s).'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>b)</strong> Si no has visto ninguno, ¿qué es lo más probable?',
+                    opciones: {
+                        a: 'Que tu red tiene un bucle',
+                        b: 'Que en tu red no hay conmutadores que ejecuten STP',
+                        c: 'Que tshark no sabe capturar multicast',
+                        d: 'Que los BPDU solo se envían de noche'
+                    },
+                    respuesta: 'b',
+                    explicacion: 'Los conmutadores y routers domésticos casi nunca ejecutan STP, y el enlace con el router no lo necesita. Sin STP no hay BPDU.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>c)</strong> En una red empresarial con STP, ¿cada cuánto verías llegar un BPDU de un mismo conmutador?',
+                    opciones: {
+                        a: 'Cada 2 segundos',
+                        b: 'Cada 15 segundos',
+                        c: 'Cada 20 segundos',
+                        d: 'Solo cuando cambia la topología'
+                    },
+                    respuesta: 'a',
+                    explicacion: 'El temporizador hello es de 2 s: el puente raíz envía un BPDU cada 2 s y los demás lo retransmiten.'
+                },
+                {
+                    tipo: 'desarrollo',
+                    pregunta: '<strong>d)</strong> Resume en tres líneas lo que has aprendido hoy: por qué existe STP, cómo elige y qué se bloquea.',
+                    modelo: '<p>Existe STP porque la redundancia física crea bucles en capa 2, y la trama no tiene TTL: sin protección aparece una tormenta de difusión, duplicados y una tabla CAM inestable.</p><p>Elige una <strong>raíz</strong> (BID más bajo: prioridad y luego MAC), cada conmutador escoge su <strong>puerto raíz</strong> (menor suma de costes) y cada enlace su <strong>puerto designado</strong> (el más cercano a la raíz).</p><p>Lo que no es ni raíz ni designado se <strong>bloquea</strong>; queda en reserva y se activa si falla un enlace.</p>',
+                    rubrica: [
+                        'Explico por qué existe STP: los bucles y la ausencia de TTL',
+                        'Describo la elección: raíz por BID, puerto raíz por coste, designados',
+                        'Digo que lo restante se bloquea y sirve de reserva'
+                    ]
+                }
+            ]
+        }
+    ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

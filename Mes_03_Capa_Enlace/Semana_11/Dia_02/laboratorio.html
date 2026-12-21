@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 2 — Laboratorio: medir el almacenar y reenviar</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>Laboratorio — Medir el almacenar y reenviar</h1>
+        <p>Semana 11 · Día 2 · 56 minutos · RTT con microsegundos y la pendiente por byte</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Tiempo:</strong> 56 min</div>
+        <div class="info-item"><strong>Partes:</strong> 4</div>
+        <div class="info-item"><strong>Herramienta:</strong> terminal + tshark</div>
+    </div>
+
+    <div class="content">
+
+        <div class="destacado">
+            <strong>Qué vas a hacer</strong>
+            <p>Medir cuánto tarda en ir y volver un <code>ping</code> pequeño y uno grande contra tu router, con
+            precisión de <strong>microsegundos</strong>, y comprobar cuánto de la diferencia se debe a que cada
+            conmutador del camino almacena la trama entera antes de reenviarla.</p>
+        </div>
+
+        <div class="aviso">
+            <strong>Antes de empezar</strong>
+            <ul>
+                <li>Necesitas <strong>Wireshark</strong> (<code>tshark</code> y Npcap). El <code>ping</code> de Windows solo
+                da milisegundos enteros, así que el tiempo se mide con las marcas de tiempo de la captura.</li>
+                <li>Hazlo <strong>por cable</strong>, con la red sin cargas pesadas (nada descargando).</li>
+                <li>Los resultados <strong>varían</strong> de una ejecución a otra: es normal. Repite si hace falta.</li>
+                <li>Los comandos de Windows están <strong>probados</strong> en el equipo de referencia. Los de Linux se han
+                escrito con la misma lógica pero <strong>no se han podido ejecutar</strong> aquí.</li>
+                <li>El número de interfaz (<code>-i 10</code>) es el de la máquina de referencia: usa el tuyo (<code>tshark -D</code>).</li>
+            </ul>
+        </div>
+
+        <div class="teoria">
+
+            <h2>Parte 1 — Medir el tiempo de ida y vuelta (14 min)</h2>
+
+            <p>El programa captura los ICMP entre tu equipo y el router, empareja cada petición con su respuesta por el
+            número de secuencia y calcula la diferencia de tiempos en µs.</p>
+
+            <div class="so-tabs" data-grupo="rtt">
+                <button type="button" class="so-tab activa" data-so="win">Windows</button>
+                <button type="button" class="so-tab" data-so="nix">Linux</button>
+            </div>
+            <div class="so-panel activo" data-grupo="rtt" data-so="win">
+                <div class="comando"><pre><code>$t = "C:\Program Files\Wireshark\tshark.exe"
+$gw = (Get-NetRoute -DestinationPrefix 0.0.0.0/0 | Sort-Object RouteMetric | Select-Object -First 1).NextHop
+function Medir($tam) {
+  $job = Start-Job { param($t,$gw) &amp; $t -i 10 -a duration:7 -f "icmp and host $gw" -T fields -e frame.time_epoch -e icmp.type -e icmp.seq 2&gt;$null } -ArgumentList $t,$gw
+  Start-Sleep 3; ping -n 10 -l $tam $gw | Out-Null
+  $r = Receive-Job $job -Wait; Remove-Job $job -Force
+  $req=@{}; $rtt=@()
+  foreach ($l in $r) { $p = $l -split "`t"; if ($p.Count -lt 3) { continue }
+    if ($p[1] -eq '8') { $req[$p[2]] = [double]$p[0] }
+    elseif ($p[1] -eq '0' -and $req.ContainsKey($p[2])) { $rtt += ([double]$p[0] - $req[$p[2]]) * 1e6 } }
+  "{0} B de datos: {1} pares, RTT medio {2:N0} us, min {3:N0}, max {4:N0}" -f $tam, $rtt.Count, ($rtt | Measure-Object -Average).Average, ($rtt | Measure-Object -Minimum).Minimum, ($rtt | Measure-Object -Maximum).Maximum
+}
+Medir 18
+Medir 1472</code></pre></div>
+            </div>
+            <div class="so-panel" data-grupo="rtt" data-so="nix">
+                <div class="comando"><pre><code>gw=$(ip route | awk '/default/ {print $3; exit}')
+ping -c 20 -i 0.2 -s 18 $gw | tail -2
+ping -c 20 -i 0.2 -s 1472 $gw | tail -2</code></pre></div>
+                <p>En Linux, <code>ping</code> da el tiempo en <strong>milisegundos con decimales</strong> (por ejemplo
+                <code>0,362</code> ms son 362 µs): multiplica por 1 000.</p>
+            </div>
+
+            <div class="dato">
+                <strong>Salida real (Windows, máquina de referencia, enlace de 1 Gbps)</strong>
+<pre><code>18 B de datos: 5 pares, RTT medio 362 us, min 296, max 458
+1472 B de datos: 5 pares, RTT medio 468 us, min 397, max 547</code></pre>
+                <p>Salen «5 pares» y no 10 porque el programa solo empareja los que llegan dentro de la ventana de
+                captura. Con 5 basta. Tus cifras serán distintas.</p>
+            </div>
+
+            <h2>Parte 2 — Lo que debería costar el cable (14 min)</h2>
+
+            <p>Un ping de 18 bytes de datos produce una trama de <strong>60 bytes</strong> (la mínima sin FCS) y uno de
+            1472, una de <strong>1514</strong>. La diferencia entre las dos es:</p>
+
+<pre><code>  1514 − 60 = 1454 bytes de más
+  1454 × 8  = 11 632 bits de más
+  A 1 Gbps:  11 632 ÷ 1 000 000 000 = 11,632 µs de más POR CADA VEZ que la trama se recibe entera</code></pre>
+
+            <p>Y se recibe entera varias veces: el equipo la envía, el conmutador la almacena y la reenvía, y lo mismo con
+            la respuesta. Con <strong>un conmutador entre tu equipo y el router</strong> son <strong>4</strong> recepciones
+            completas (petición ida, petición salida del conmutador, respuesta ida, respuesta salida).</p>
+
+            <h2>Parte 3 — La pendiente (14 min)</h2>
+
+            <p>La diferencia entre las dos medias, dividida entre los 1454 bytes de más, es el <strong>coste por byte</strong>
+            del camino de ida y vuelta, en ns:</p>
+
+<pre><code>  pendiente (ns/byte) = (RTT grande − RTT pequeño) en ns ÷ 1454
+
+  Con los datos de referencia:  (468 − 362) = 106 µs = 106 000 ns
+                                106 000 ÷ 1454 ≈ 73 ns/byte</code></pre>
+
+            <p>Si el cable fuera lo único que cuenta, la pendiente a 1 Gbps con cuatro recepciones sería
+            4 × 8 ns = <strong>32 ns/byte</strong>. Compara.</p>
+
+            <h2>Parte 4 — Qué dice esto del almacenar y reenviar (14 min)</h2>
+
+            <p>Responde a las preguntas de abajo con tus cifras.</p>
+
+        </div>
+
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="ejercicios"></div>
+
+        <div class="buttons">
+            <button onclick="corregirTodo()">Corregir todo</button>
+            <button onclick="reiniciar()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+
+        <div class="dato">
+            <strong>Criterios de finalización</strong>
+            <ul>
+                <li>Has medido el RTT de una trama pequeña y de una grande, con precisión de µs.</li>
+                <li>Sabes calcular cuánto del retardo corresponde a recibir la trama entera.</li>
+                <li>Sabes decir cuándo el almacenar y reenviar importa y cuándo no.</li>
+            </ul>
+        </div>
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a> · <a href="ejercicios.html">Ejercicios</a></span>
+        <span><a href="../Dia_03/README.md">Día 3 →</a></span>
+    </div>
+
+</div>
+
+<script>
+const ejerciciosData = {
+    ejercicios: [
+        {
+            titulo: 'PARTE 1: Medir',
+            tiempo: '14 min',
+            enunciado: '<p>Con la salida de la Parte 1. En Linux, pasa los ms a µs (× 1 000).</p>',
+            items: [
+                {
+                    tipo: 'validado',
+                    validador: 'numero',
+                    pregunta: '<strong>a)</strong> RTT medio del ping de 18 bytes de datos, en µs.',
+                    explicacion: 'Suele estar entre 200 y 1 500 µs en una red local por cable. Si te sale mucho más, la red está cargada o el router, ocupado.'
+                },
+                {
+                    tipo: 'validado',
+                    validador: 'numero',
+                    pregunta: '<strong>b)</strong> RTT medio del ping de 1472 bytes de datos, en µs.',
+                    explicacion: 'Debería ser algo mayor que el anterior. Si es menor, repite la medición: el ruido de una sola muestra puede esconder una diferencia pequeña.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>c)</strong> ¿Por qué el <code>ping</code> de Windows no sirve para esta medida?',
+                    opciones: {
+                        a: 'Porque no usa ICMP',
+                        b: 'Porque su resolución es de 1 ms y el RTT está por debajo',
+                        c: 'Porque da el tiempo en segundos',
+                        d: 'Porque solo funciona con tramas de 64 bytes'
+                    },
+                    respuesta: 'b',
+                    explicacion: 'Windows muestra <code>&lt;1ms</code> para todo lo que tarda menos. Las marcas de tiempo de la captura sí llegan a microsegundos.'
+                }
+            ]
+        },
+        {
+            titulo: 'PARTE 2: Lo que cuesta el cable',
+            tiempo: '14 min',
+            enunciado: '<p>Con la cuenta de la Parte 2. <strong>Método:</strong> bytes de más × 8 = bits de más; bits ÷ velocidad = tiempo; × número de recepciones.</p>' +
+                       '<pre><code>Ejemplo: 500 bytes de más, a 100 Mbps, 2 recepciones\n500 × 8 = 4 000 bits ; 4 000 ÷ 100 000 000 = 40 µs ; × 2 = 80 µs</code></pre>',
+            items: [
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>a)</strong> ¿Cuántos µs de más cuesta recibir la trama de 1514 frente a la de 60 <strong>una sola vez</strong> a 1 Gbps? (tres decimales)',
+                    respuesta: 11.632,
+                    tolerancia: 0.01,
+                    unidad: 'µs',
+                    explicacion: '1454 × 8 = 11 632 bits; ÷ 1 000 000 000 = <strong>11,632 µs</strong>.'
+                },
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>b)</strong> Con un conmutador de almacenar y reenviar entre tu equipo y el router, y recepciones completas de la petición y de la respuesta, ¿cuántos µs de más en total? (4 recepciones)',
+                    respuesta: 46.528,
+                    tolerancia: 0.05,
+                    unidad: 'µs',
+                    explicacion: '4 × 11,632 = <strong>46,528 µs</strong>.'
+                },
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>c)</strong> ¿Y si el enlace fuera de 100 Mbps, con las mismas 4 recepciones? (en µs, dos decimales)',
+                    respuesta: 465.28,
+                    tolerancia: 0.5,
+                    unidad: 'µs',
+                    explicacion: 'Cada recepción: 11 632 ÷ 100 000 000 = 116,32 µs; × 4 = <strong>465,28 µs</strong>. Diez veces más que a 1 Gbps: ahí sí se nota.'
+                }
+            ]
+        },
+        {
+            titulo: 'PARTE 3: La pendiente',
+            tiempo: '14 min',
+            enunciado: '<p>Con tus dos RTT medios de la Parte 1.</p>' +
+                       '<p><strong>Método:</strong> (RTT grande − RTT pequeño) en µs × 1 000 = ns; ÷ 1454 = ns por byte.</p>',
+            items: [
+                {
+                    tipo: 'validado',
+                    validador: 'numero',
+                    pregunta: '<strong>a)</strong> Tu pendiente, en ns por byte de más (redondea a entero).',
+                    explicacion: 'Con los datos de referencia salió 73. Un valor negativo o cercano a cero indica ruido: repite la medición con más pings.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>b)</strong> La pendiente teórica del cable a 1 Gbps con 4 recepciones es de 32 ns/byte. Si la tuya es mayor, ¿qué explica el resto?',
+                    opciones: {
+                        a: 'Que el conmutador de corte es más lento',
+                        b: 'Que el cable es de mala calidad',
+                        c: 'El procesamiento: copiar la trama en memoria, interrupciones y el tiempo del propio router y del sistema operativo, que también crece con el tamaño',
+                        d: 'Que la velocidad de la luz depende del tamaño'
+                    },
+                    respuesta: 'c',
+                    explicacion: 'El cable explica una parte medible, pero no todo. Cada copia de una trama en memoria también cuesta tiempo proporcional a su tamaño.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>c)</strong> ¿Por qué conviene medir con muchos pings y quedarse con la media?',
+                    opciones: {
+                        a: 'Porque cada medida individual tiene ruido, y la media de más medidas lo reduce',
+                        b: 'Porque más pings hacen la red más rápida',
+                        c: 'Porque el router recuerda las respuestas',
+                        d: 'Porque la tabla CAM se vacía'
+                    },
+                    respuesta: 'a',
+                    explicacion: 'El mínimo y el máximo de la Parte 1 muestran la dispersión: unos 100-150 µs. La media de diez medidas es mucho más estable que una sola.'
+                }
+            ]
+        },
+        {
+            titulo: 'PARTE 4: Conclusión',
+            tiempo: '14 min',
+            enunciado: '<p>Con tus propias cifras y las de la Parte 2.</p>',
+            items: [
+                {
+                    tipo: 'desarrollo',
+                    pregunta: '<strong>a)</strong> Con tus medidas, ¿qué porcentaje del RTT del ping de 1472 bytes se debe, como máximo, a que cada conmutador espere a recibir la trama entera (46,5 µs en el caso de 1 Gbps)? Escribe la cuenta y di si es relevante en una red local por cable.',
+                    modelo: '<p>Con los datos de referencia: 46,5 ÷ 468 ≈ 0,099, es decir, <strong>un 10 %</strong> del RTT, y eso suponiendo que <em>todo</em> el coste de esa parte se debiera al almacenar y reenviar. Con tus cifras sale otro porcentaje, pero del mismo orden.</p><p>En una red local por cable a 1 Gbps <strong>no es relevante</strong>: son decenas de microsegundos sobre un RTT de menos de un milisegundo, y nadie lo nota al navegar. Lo que se nota es mucho más: el procesamiento de los equipos y, sobre todo, la congestión. A 100 Mbps la cifra sería diez veces mayor (465 µs) y ahí sí empezaría a pesar.</p>',
+                    rubrica: [
+                        'Hago la cuenta: 46,5 dividido entre mi RTT, por cien',
+                        'Obtengo un porcentaje de unidades o de pocas decenas',
+                        'Concluyo que a 1 Gbps no es relevante',
+                        'Indico que a 100 Mbps, diez veces mayor, sí pesaría'
+                    ]
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>b)</strong> Un conmutador de corte fast-forward en lugar de almacenar y reenviar, en tu medida, ¿qué cambiaría?',
+                    opciones: {
+                        a: 'Casi nada: ahorraría unas decenas de µs sobre cientos',
+                        b: 'Todo: el RTT se reduciría a la mitad',
+                        c: 'Nada, porque el corte no funciona con ping',
+                        d: 'El RTT se multiplicaría por diez'
+                    },
+                    respuesta: 'a',
+                    explicacion: 'Se ahorraría, como mucho, esos 46 µs. La mayor parte del RTT no está en el cable.'
+                }
+            ]
+        }
+    ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

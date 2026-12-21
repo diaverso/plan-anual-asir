@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 1 — El conmutador por dentro: aprender, reenviar y la tabla CAM</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>El conmutador por dentro: aprender, reenviar y la tabla CAM</h1>
+        <p>Semana 11 · Día 1 · Cómo un aparato sin configurar acaba sabiendo dónde está cada equipo</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 13 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 62 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 20 min</div>
+        <div class="info-item"><strong>Capa:</strong> 2 · Enlace</div>
+    </div>
+
+    <div class="content">
+
+        <div id="repaso-fallos"></div>
+
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#que">Qué es un conmutador y qué añade al puente</a></li>
+                <li><a href="#acciones">Las cuatro acciones</a></li>
+                <li><a href="#ejemplo">Un ejemplo trama a trama</a></li>
+                <li><a href="#cam">La tabla CAM por dentro</a></li>
+                <li><a href="#inundar">Cuándo inunda de verdad</a></li>
+                <li><a href="#overflow">Cuando la tabla se llena</a></li>
+                <li><a href="#dominios">Dominios de colisión y de difusión</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
+                <li><a href="#repaso">Repaso con flashcards</a></li>
+            </ol>
+        </div>
+
+        <div class="teoria">
+
+            <div class="aviso">
+                <strong>🟡 Sobre las fuentes de hoy</strong>
+                <p>El libro explica el conmutador en el apartado 4.3.1 (qué es, segmentación, inundación inicial,
+                dominios de colisión) y en el 8.3 (cómo construye su tabla, con el ejemplo de la tabla de
+                correspondencias y la orden <code>mac-address-table static</code>). La presentación Cisco ITN
+                (capítulo 5) añade el paso a paso del aprendizaje. Todo eso ya lo viste en el Mes 1, Semana 4: hoy se
+                <strong>profundiza</strong>. Lo que no está en el libro y sale de la documentación de Cisco y de
+                IEEE 802.1D se marca con 🟡: el tiempo de envejecimiento de 300 s, los campos de la tabla y el
+                desbordamiento de la tabla (ataque de <em>CAM overflow</em>).</p>
+            </div>
+
+            <h2 id="que">1. Qué es un conmutador y qué añade al puente</h2>
+
+<figure class="figura">
+    <img src="../../../imagenes/m03_s11_d01_aprender_decidir.png"
+         width="1602" height="981" loading="lazy"
+         alt="Un equipo A y un equipo B conectados a un conmutador de cuatro puertos. La trama de A a B entra por el puerto 1. Primero el conmutador aprende: mira el origen y apunta A en el puerto 1, como muestra una tabla MAC-puerto. Después decide: mira el destino y, si conoce a B, reenvía por su puerto; si no, inunda por los demás.">
+    <figcaption>Se aprende del origen; se decide por el destino.</figcaption>
+</figure>
+
+            <p>En el Mes 1 viste la evolución: repetidor, concentrador, puente, conmutador. Todos se parecen por fuera,
+            pero lo que importa es <strong>qué miran</strong>:</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Dispositivo</th><th>Mira…</th><th>Resultado</th></tr></thead>
+                <tbody>
+                    <tr><td><strong>Concentrador (hub)</strong></td><td>Nada: copia la señal</td><td>Un solo dominio de colisión</td></tr>
+                    <tr><td><strong>Puente</strong></td><td>La MAC de destino</td><td>Segmenta, pero tiene pocos puertos y lo hace por <em>software</em></td></tr>
+                    <tr><td><strong>Conmutador (switch)</strong></td><td>La MAC de destino</td><td>Lo mismo que el puente, con <strong>muchos puertos</strong> y <strong>por hardware</strong>, casi sin retardo</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <p>El libro lo resume así: el conmutador «sólo permite conectar LAN que utilizan los mismos protocolos» y su
+            función principal es <strong>segmentar una red para aumentar su rendimiento</strong>. Entre el puente y el
+            conmutador no cambia la <em>idea</em>, sino la <em>escala</em>: el libro dice que el puente «introduce
+            retardos» y que el conmutador procesa las tramas «de una forma muy rápida».</p>
+
+            <div class="dato">
+                <strong>Una idea que se repite toda la semana</strong>
+                <p>Un conmutador <strong>no necesita configuración</strong> para funcionar. Lo conectas, y empieza a
+                aprender. La configuración que verás el jueves sirve para <em>gestionarlo</em>, <em>protegerlo</em> y
+                <em>ajustarlo</em>, no para que reenvíe.</p>
+            </div>
+
+            <h2 id="acciones">2. Las cuatro acciones</h2>
+
+            <p>Cada trama que entra por un puerto provoca dos cosas independientes: <strong>aprender</strong> y
+            <strong>decidir</strong>.</p>
+
+<figure class="figura">
+    <img src="../../../imagenes/m03_s11_d01_cuatro_acciones.png"
+         width="1602" height="981" loading="lazy"
+         alt="Diagrama de flujo. Llega una trama por el puerto P; se aprende la MAC de origen. Si el destino es difusión o desconocido, se inunda por todos los puertos menos P. Si no, y el destino está en el mismo puerto P, se filtra; si está en otro, se reenvía solo por el puerto del destino.">
+    <figcaption>Las cuatro acciones: aprender siempre, y luego inundar, filtrar o reenviar.</figcaption>
+</figure>
+<pre><code>  Llega una trama por el puerto P, con MAC origen O y MAC destino D
+
+  1) APRENDER  →  apunta  «O está en el puerto P»          (mirando el ORIGEN)
+  2) DECIDIR   →  busca D en la tabla                       (mirando el DESTINO)
+
+        ¿D es la difusión (FF:FF:FF:FF:FF:FF)?       → INUNDAR
+        ¿D no está en la tabla?                      → INUNDAR
+        ¿D está en la tabla, en el mismo puerto P?   → FILTRAR  (descartar)
+        ¿D está en la tabla, en otro puerto Q?       → REENVIAR solo por Q</code></pre>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Acción</th><th>Qué hace</th><th>Cuándo</th></tr></thead>
+                <tbody>
+                    <tr><td><strong>Aprender</strong></td><td>Anota origen + puerto de entrada</td><td>Con <strong>toda</strong> trama recibida</td></tr>
+                    <tr><td><strong>Reenviar</strong></td><td>La saca <strong>solo</strong> por el puerto del destino</td><td>Destino conocido, en otro puerto</td></tr>
+                    <tr><td><strong>Filtrar</strong></td><td>La descarta</td><td>Destino conocido, en el <strong>mismo</strong> puerto de entrada</td></tr>
+                    <tr><td><strong>Inundar</strong></td><td>La saca por <strong>todos los puertos menos por el que entró</strong></td><td>Difusión o destino desconocido</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <div class="destacado">
+                <strong>Por qué se filtra</strong>
+                <p>Si la trama entra por el puerto 3 y el destino está también en el puerto 3, el destino <em>ya la ha
+                oído</em>: algo (un hub, otro conmutador) los junta en ese puerto. Reenviarla otra vez sería ruido. Es
+                la acción que menos se recuerda, y la que justifica que un puerto pueda tener <strong>varias</strong>
+                direcciones MAC.</p>
+            </div>
+
+            <div data-checkpoint="0"></div>
+
+            <h2 id="ejemplo">3. Un ejemplo trama a trama</h2>
+
+            <p>Cuatro puertos y cuatro equipos: A en el 1, B en el 2 y C y D en el 3, unidos por un concentrador. La
+            tabla empieza <strong>vacía</strong>. Este es el resultado de ejecutar la secuencia en un simulador
+            sencillo (lo programarás en el laboratorio):</p>
+
+<pre><code>  Trama     Entra   Aprende        Decide       Por dónde sale
+  A → todos   1     A en 1         INUNDA       2, 3, 4          (difusión)
+  B → A       2     B en 2         REENVÍA      1                (A ya se conoce)
+  A → B       1     (A ya estaba)  REENVÍA      2
+  C → B       3     C en 3         REENVÍA      2
+  D → A       3     D en 3         REENVÍA      1
+  C → D       3     (C ya estaba)  FILTRA       —                (D está en el mismo puerto)
+
+  Tabla final:   A → 1    B → 2    C → 3    D → 3</code></pre>
+
+            <p>Observa dos cosas. Primero, <strong>solo la primera trama inunda</strong>: en cuanto el destino ha hablado
+            una vez, ya se le conoce. Segundo, el conmutador <strong>nunca pregunta</strong>: aprende escuchando.
+            Quien pregunta es ARP, que genera justo la difusión que arranca el proceso (Semana 9, Día 4).</p>
+
+            <h2 id="cam">4. La tabla CAM por dentro</h2>
+
+            <p>A la tabla se la llama <strong>tabla CAM</strong> (<em>Content Addressable Memory</em>, memoria direccionable
+            por contenido) o <strong>tabla de direcciones MAC</strong>. 🟡 La CAM es un tipo de memoria que se consulta
+            «al revés»: le das la MAC y te devuelve el puerto en un solo paso, sin recorrer fila a fila. Por eso el
+            conmutador puede decidir en el tiempo de leer la dirección.</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Campo</th><th>Qué es</th><th>Ejemplo</th></tr></thead>
+                <tbody>
+                    <tr><td><strong>MAC</strong></td><td>Dirección de un equipo</td><td><code>50eb.f626.b42f</code></td></tr>
+                    <tr><td><strong>Puerto</strong></td><td>Por dónde se llega a él</td><td><code>Fa0/3</code></td></tr>
+                    <tr><td><strong>VLAN</strong> 🟡</td><td>En qué red virtual se aprendió (Semana 34)</td><td><code>1</code></td></tr>
+                    <tr><td><strong>Tipo</strong></td><td><strong>Dinámica</strong> (aprendida) o <strong>estática</strong> (a mano)</td><td><code>DYNAMIC</code></td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <p>Cuatro propiedades que explican casi todos los problemas reales:</p>
+
+            <ul>
+                <li><strong>Un puerto, muchas MAC.</strong> Lo normal en un puerto que va hacia <em>otro conmutador</em>:
+                ahí detrás hay decenas de equipos, y todos aparecen en ese puerto. El libro lo dice: «los equipos 4 y 5
+                están conectados en el mismo puerto», y lo mismo si el dispositivo fuera otro conmutador.</li>
+                <li><strong>Una MAC, un puerto.</strong> Si una MAC aparece por otro puerto, el conmutador
+                <strong>sobrescribe</strong> la entrada: así se enteran los conmutadores de que un portátil se ha movido.</li>
+                <li><strong>Envejecimiento.</strong> 🟡 Cada entrada dinámica caduca si no se vuelve a oír a ese equipo; en
+                Cisco, <strong>300 segundos</strong> por defecto. Cada vez que el equipo habla, el reloj se reinicia.
+                Así la tabla no se llena con equipos que ya no están.</li>
+                <li><strong>Estáticas.</strong> El libro describe <code>mac-address-table static</code>: se anota a mano
+                «cuando sabemos que los ordenadores se van a mantener conectados en los mismos puertos». No caducan
+                y evitan que alguien se las <em>arrebate</em>.</li>
+            </ul>
+
+            <div class="dato">
+                <strong>No confundir las dos tablas</strong>
+                <p>La tabla <strong>ARP</strong> de tu PC relaciona <em>IP → MAC</em> y la tiene el <em>equipo</em>. La
+                tabla <strong>CAM</strong> del conmutador relaciona <em>MAC → puerto</em> y la tiene el
+                <em>conmutador</em>. El conmutador, en capa 2, ni siquiera sabe qué es una IP.</p>
+            </div>
+
+            <h2 id="inundar">5. Cuándo inunda de verdad</h2>
+
+            <p>La inundación no es solo «al principio». Ocurre siempre que el destino <strong>no se puede localizar en
+            la tabla</strong>:</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Caso</th><th>Por qué inunda</th></tr></thead>
+                <tbody>
+                    <tr><td><strong>Difusión</strong> (<code>FF:FF:FF:FF:FF:FF</code>)</td><td>Es lo que significa: «para todos». Nunca está en la tabla</td></tr>
+                    <tr><td><strong>Unicast desconocido</strong></td><td>El destino nunca ha hablado, o su entrada <strong>caducó</strong></td></tr>
+                    <tr><td><strong>Multicast</strong> 🟡</td><td>Sin ayuda de IGMP (semana 35) se trata como difusión</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <p>El segundo caso tiene truco: si A le habla a B, pero B <strong>nunca contesta</strong> (o tarda más de 300 s
+            en hacerlo), el conmutador no tiene su entrada y las tramas de A se inundan por <em>todas partes</em>.
+            Pasa con cámaras IP o impresoras que solo reciben.</p>
+
+            <div class="destacado">
+                <strong>Lo que comprobarás hoy en el laboratorio</strong>
+                <p>En el laboratorio de hoy capturarás tráfico en tu propio equipo y verás que, en un conmutador
+                funcionando, <strong>casi nada de lo que llega a tu tarjeta es ajeno</strong>: solo lo tuyo, la difusión y
+                el multicast. Esa es la prueba de que el conmutador filtra.</p>
+            </div>
+
+            <div data-checkpoint="1"></div>
+
+            <h2 id="overflow">6. Cuando la tabla se llena</h2>
+
+            <p>La CAM tiene un <strong>tamaño finito</strong> 🟡: varía mucho por modelo, de unos pocos miles de entradas
+            en un conmutador de oficina a cientos de miles en uno de centro de datos. ¿Qué pasa si se llena y llega una
+            MAC nueva?</p>
+
+            <p>El conmutador no puede aprenderla. Y para un destino que no está en la tabla, la acción es
+            <strong>inundar</strong>. Es decir: <strong>vuelve a comportarse como un concentrador</strong>, y todos los
+            puertos reciben todo el tráfico de ese tipo.</p>
+
+            <div class="aviso">
+                <strong>⚠️ El ataque de desbordamiento de la CAM</strong>
+                <p>🟡 Herramientas como <code>macof</code> inundan el conmutador con tramas de <strong>direcciones MAC de
+                origen inventadas</strong>, miles por segundo. El conmutador las aprende todas hasta llenar la tabla. A
+                partir de ahí, el tráfico legítimo se inunda y un atacante conectado a cualquier puerto puede
+                <em>escuchar</em> conversaciones ajenas. Es un ataque de capa 2 clásico.</p>
+                <p><strong>Cómo se defiende:</strong> limitando cuántas MAC puede aprender cada puerto
+                (<em>port security</em>), algo que el libro menciona en el apartado 8.3.4 y que verás el jueves y en el
+                Mes 11. Hoy basta con entender <em>por qué</em> funciona.</p>
+            </div>
+
+            <h2 id="dominios">7. Dominios de colisión y de difusión</h2>
+
+<figure class="figura">
+    <img src="../../../imagenes/m03_s11_d01_dominios.png"
+         width="1344" height="756" loading="lazy"
+         alt="Un conmutador de cuatro puertos: tres con un PC y el cuarto con un concentrador y dos PC. Cada puerto está rodeado por una elipse azul discontinua, un dominio de colisión por puerto. Una elipse roja envuelve todo: un único dominio de difusión.">
+    <figcaption>Cuatro dominios de colisión, un solo dominio de difusión.</figcaption>
+</figure>
+
+            <p>La cuestión que el libro usa para justificar el conmutador es la de los <strong>dominios de colisión</strong>:
+            cada puerto del conmutador es un medio compartido distinto, y por eso «todos los equipos no comparten el
+            mismo medio, de la misma forma que todos los clientes que llegan a un banco no comparten la misma cola si
+            hay más de una ventanilla».</p>
+
+            <p>Pero un conmutador <strong>no</strong> separa la difusión: la inunda. Por eso:</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Dispositivo</th><th>Dominios de colisión</th><th>Dominios de difusión</th></tr></thead>
+                <tbody>
+                    <tr><td><strong>Hub</strong></td><td>1</td><td>1</td></tr>
+                    <tr><td><strong>Conmutador (de 24 puertos)</strong></td><td><strong>24</strong> (uno por puerto)</td><td><strong>1</strong></td></tr>
+                    <tr><td><strong>Router</strong></td><td>uno por interfaz</td><td><strong>uno por interfaz</strong></td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <p>Y en un enlace full-dúplex punto a punto (Semana 10), el dominio de colisión ni siquiera existe de verdad:
+            no puede haber colisión. Lo que sí sigue creciendo con el número de equipos es la <strong>difusión</strong>, y
+            para dividirla hacen falta <strong>VLAN</strong> o routers (Semanas 34 y 25).</p>
+
+            <h2 id="resumen">8. Resumen y errores frecuentes</h2>
+
+            <div class="dato">
+                <strong>Lo imprescindible</strong>
+                <ul>
+                    <li>El conmutador <strong>aprende del origen</strong> y <strong>decide por el destino</strong>.</li>
+                    <li>Cuatro acciones: <strong>aprender, reenviar, filtrar e inundar</strong>.</li>
+                    <li>Inunda con <strong>difusión</strong> y con <strong>unicast desconocido</strong> (por no haber hablado o por caducidad).</li>
+                    <li>Filtra cuando origen y destino están <strong>en el mismo puerto</strong>.</li>
+                    <li>La tabla CAM relaciona <strong>MAC → puerto</strong>; un puerto puede tener muchas MAC.</li>
+                    <li>Las entradas dinámicas <strong>caducan</strong> (300 s en Cisco); las estáticas no.</li>
+                    <li>Con la tabla llena, el conmutador <strong>se comporta como un hub</strong>.</li>
+                    <li>Un conmutador separa los dominios de <strong>colisión</strong>, no los de <strong>difusión</strong>.</li>
+                </ul>
+            </div>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error</th><th>Lo correcto</th></tr></thead>
+                <tbody>
+                    <tr><td>«El conmutador aprende mirando el destino»</td><td>Aprende del <strong>origen</strong>. El destino sirve para decidir</td></tr>
+                    <tr><td>«Sólo inunda al arrancar»</td><td>Inunda con difusión y cada vez que <strong>no conoce</strong> al destino</td></tr>
+                    <tr><td>«La CAM guarda IP»</td><td>Guarda <strong>MAC y puerto</strong> (y VLAN)</td></tr>
+                    <tr><td>«Un puerto = un equipo»</td><td>Un puerto puede tener <strong>muchas MAC</strong></td></tr>
+                    <tr><td>«El conmutador separa la difusión»</td><td>La <strong>inunda</strong>: un solo dominio de difusión</td></tr>
+                    <tr><td>«Un puerto con la tabla llena se bloquea»</td><td>Pasa a <strong>inundar</strong>: se comporta como hub</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">9. Repaso con flashcards</h2>
+
+            <div id="flashcards"></div>
+
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio">
+            <h2>Quiz del día</h2>
+            <p>14 preguntas · 20 minutos</p>
+        </div>
+
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="quiz"></div>
+
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a></span>
+        <span><a href="../../Semana_10/Dia_05/teoria.html">← Semana 10</a> · <a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+
+</div>
+
+<script>
+    const interactivoData = {
+        checkpoints: [
+            {
+                pregunta: 'Un conmutador acaba de arrancar, con la tabla vacía. El PC1 (puerto 1) envía una trama al PC2 (puerto 2) por primera vez. ¿Qué hace el conmutador y qué sabe después?',
+                modelo: 'Aprende que la MAC del PC1 está en el puerto 1, mirando el origen. Como la MAC del PC2 no está en la tabla, no sabe dónde está y inunda: saca la trama por todos los puertos menos el 1. Después sabe dónde está PC1, pero todavía no PC2: lo aprenderá cuando PC2 conteste y su trama entre por el puerto 2.'
+            },
+            {
+                pregunta: 'Un servidor de impresión recibe trabajos de muchos PC pero casi nunca envía nada. Un técnico ve que el tráfico dirigido a él llega a todos los puertos del conmutador, que funciona bien. ¿Por qué ocurre y cómo se evita?',
+                modelo: 'El conmutador solo aprende una MAC cuando ese equipo envía una trama. Si el servidor casi nunca transmite, su entrada caduca (a los 300 s) y, sin entrada, el tráfico que le llega es un unicast desconocido y se inunda. Se evita con una entrada estática para ese servidor, o con algo que le haga emitir de vez en cuando, como un ping periódico.'
+            }
+        ],
+        flashcards: [
+            { frente: '¿Qué mira un conmutador para aprender?', dorso: 'La dirección MAC de <strong>origen</strong> y el puerto por el que entra.' },
+            { frente: '¿Y para decidir?', dorso: 'La dirección MAC de <strong>destino</strong>, que busca en la tabla.' },
+            { frente: 'Las cuatro acciones', dorso: '<strong>Aprender</strong>, <strong>reenviar</strong>, <strong>filtrar</strong> e <strong>inundar</strong>.' },
+            { frente: '¿Cuándo filtra?', dorso: 'Cuando origen y destino están en el <strong>mismo puerto</strong> de entrada.' },
+            { frente: '¿Cuándo inunda?', dorso: 'Con <strong>difusión</strong> y con destino <strong>desconocido</strong>.' },
+            { frente: '¿Qué guarda la tabla CAM?', dorso: '<strong>MAC → puerto</strong> (más VLAN y tipo). No guarda IP.' },
+            { frente: 'Envejecimiento', dorso: 'Las dinámicas caducan si no se oye al equipo: <strong>300 s</strong> en Cisco por defecto.' },
+            { frente: 'Entrada estática', dorso: 'Anotada a mano. <strong>No caduca</strong> y no se puede arrebatar.' },
+            { frente: '¿Por qué un puerto puede tener muchas MAC?', dorso: 'Porque detrás hay un <strong>hub u otro conmutador</strong>.' },
+            { frente: 'Tabla CAM frente a tabla ARP', dorso: 'CAM: MAC → puerto, en el conmutador. ARP: IP → MAC, en el equipo.' },
+            { frente: 'CAM overflow', dorso: 'Llenar la tabla con MAC falsas: el conmutador <strong>inunda</strong> todo y se comporta como un hub.' },
+            { frente: 'Dominios de un conmutador', dorso: 'Colisión: <strong>uno por puerto</strong>. Difusión: <strong>uno solo</strong>.' }
+        ]
+    };
+
+    const quizData = {
+        titulo: 'Quiz del Día 1 — El conmutador por dentro',
+        tiempo: '20 minutos',
+        minutos: 20,
+        questions: [
+            {
+                topic: 'Las acciones',
+                repaso: '#acciones',
+                text: 'Un conmutador recibe una trama por el puerto 4. ¿Qué dirección mira para aprender dónde está el emisor?',
+                options: {
+                    a: 'La de destino',
+                    b: 'La IP de origen',
+                    c: 'La de origen',
+                    d: 'Ninguna: se lo comunica el emisor'
+                },
+                answer: 'c',
+                feedback: 'El origen dice <em>quién</em> es el que habla y el puerto de entrada dice <em>dónde</em>. La IP no la mira: trabaja en capa 2.'
+            },
+            {
+                topic: 'Las acciones',
+                repaso: '#acciones',
+                text: 'Un conmutador de 16 puertos, con 12 ocupados, recibe por el puerto 2 una trama de difusión. ¿Por cuántos puertos la saca?',
+                options: {
+                    a: '11',
+                    b: '16',
+                    c: '12',
+                    d: '1'
+                },
+                answer: 'a',
+                feedback: 'Inunda por todos los ocupados <strong>menos el de entrada</strong>: 12 − 1 = 11. Los puertos sin nada conectado no cuentan.'
+            },
+            {
+                topic: 'Las acciones',
+                repaso: '#acciones',
+                text: 'La trama entra por el puerto 3 y el destino figura en la tabla también en el puerto 3. ¿Qué hace?',
+                options: {
+                    a: 'La reenvía por el puerto 3',
+                    b: 'La inunda',
+                    c: 'La filtra: la descarta',
+                    d: 'La devuelve al emisor'
+                },
+                answer: 'c',
+                feedback: 'Si origen y destino están en el mismo puerto, el destino ya la ha oído. Reenviarla sería tráfico inútil.'
+            },
+            {
+                topic: 'Ejemplo',
+                repaso: '#ejemplo',
+                text: 'Tabla vacía. A (puerto 1) envía a B (puerto 2) y B contesta. ¿Cuántas tramas se inundan?',
+                options: {
+                    a: 'Las dos',
+                    b: 'Solo la primera: A → B',
+                    c: 'Ninguna',
+                    d: 'Solo la respuesta de B'
+                },
+                answer: 'b',
+                feedback: 'En la primera no conoce a B y la inunda. Al contestar B, ya conoce a A (la aprendió en la primera trama) y la reenvía solo por el puerto 1.'
+            },
+            {
+                topic: 'La tabla CAM',
+                repaso: '#cam',
+                text: '¿Qué relaciona la tabla CAM de un conmutador?',
+                options: {
+                    a: 'IP con MAC',
+                    b: 'Puerto con velocidad',
+                    c: 'Nombre de equipo con IP',
+                    d: 'MAC con puerto'
+                },
+                answer: 'd',
+                feedback: 'La que relaciona IP con MAC es la tabla ARP, y vive en los equipos.'
+            },
+            {
+                topic: 'La tabla CAM',
+                repaso: '#cam',
+                text: 'En la tabla de un conmutador, el puerto 24 figura con 37 direcciones MAC distintas. ¿Qué es lo más probable?',
+                options: {
+                    a: 'Un fallo de la tabla',
+                    b: 'Que ese puerto va a otro conmutador, con los equipos detrás',
+                    c: 'Un ataque seguro',
+                    d: 'Que en ese puerto hay 37 tarjetas de red en un PC'
+                },
+                answer: 'b',
+                feedback: 'Los equipos de detrás de otro conmutador (o de un hub) aparecen todos en el puerto que lleva hacia él.'
+            },
+            {
+                topic: 'La tabla CAM',
+                repaso: '#cam',
+                text: 'Un portátil se mueve del puerto 5 al puerto 9 y empieza a transmitir. ¿Qué hace el conmutador con su entrada?',
+                options: {
+                    a: 'La actualiza al puerto 9: una MAC solo está en un puerto',
+                    b: 'La mantiene en el puerto 5 hasta que caduque',
+                    c: 'Bloquea el puerto 9',
+                    d: 'Guarda las dos'
+                },
+                answer: 'a',
+                feedback: 'Así se mantiene sola la tabla cuando los equipos se mueven. Por la misma razón, alguien que copie la MAC de otro puede desviar su tráfico.'
+            },
+            {
+                topic: 'La tabla CAM',
+                repaso: '#cam',
+                text: 'Una impresora no ha enviado nada en 10 minutos. ¿Qué pasa con las tramas que le llegan al conmutador para ella?',
+                options: {
+                    a: 'Se inundan, porque su entrada caducó a los 300 s',
+                    b: 'Se descartan',
+                    c: 'Se guardan hasta que hable',
+                    d: 'Se reenvían por el último puerto'
+                },
+                answer: 'a',
+                feedback: 'Sin entrada no hay forma de saber dónde está, y la acción por defecto es inundar. Cuando la impresora conteste, se aprenderá de nuevo.'
+            },
+            {
+                topic: 'Cuándo inunda',
+                repaso: '#inundar',
+                text: '¿Cuál de estas tramas se inunda SIEMPRE, con la tabla completa?',
+                options: {
+                    a: 'La de un unicast a un equipo conocido',
+                    b: 'La de un unicast al mismo puerto',
+                    c: 'La de difusión',
+                    d: 'Ninguna'
+                },
+                answer: 'c',
+                feedback: 'FF:FF:FF:FF:FF:FF nunca está en la tabla, porque no puede ser origen de ninguna trama. Su significado es «para todos».'
+            },
+            {
+                topic: 'Cuándo inunda',
+                repaso: '#inundar',
+                text: 'En tu equipo capturas tráfico durante un rato y no ves ninguna trama unicast ajena, solo las tuyas, la difusión y el multicast. ¿Qué indica?',
+                options: {
+                    a: 'Que el conmutador está filtrando: solo te manda lo que te corresponde',
+                    b: 'Que la captura está mal hecha',
+                    c: 'Que no hay nadie más en la red',
+                    d: 'Que tu equipo ignora las tramas ajenas'
+                },
+                answer: 'a',
+                feedback: 'En un hub verías todo lo de los demás. La ausencia de unicast ajeno es la huella de un conmutador con la tabla al día.'
+            },
+            {
+                topic: 'CAM overflow',
+                repaso: '#overflow',
+                text: 'Un atacante envía miles de tramas con MAC de origen inventadas hasta llenar la tabla. ¿Qué consigue?',
+                options: {
+                    a: 'Apagar el conmutador',
+                    b: 'Que el conmutador reenvíe todo por un solo puerto',
+                    c: 'Cambiar su dirección IP',
+                    d: 'Que, sin sitio para aprender, el conmutador inunde y el atacante pueda escuchar tráfico ajeno'
+                },
+                answer: 'd',
+                feedback: 'El conmutador sigue funcionando, pero como un concentrador. Por eso es un ataque de confidencialidad, no de disponibilidad.'
+            },
+            {
+                topic: 'CAM overflow',
+                repaso: '#overflow',
+                text: '¿Qué defensa limita este ataque?',
+                options: {
+                    a: 'Cambiar el cable',
+                    b: 'Limitar cuántas direcciones MAC puede aprender cada puerto',
+                    c: 'Apagar la difusión',
+                    d: 'Aumentar la velocidad del puerto'
+                },
+                answer: 'b',
+                feedback: 'Es la seguridad de puertos. El atacante no podrá meter miles de MAC por un solo puerto.'
+            },
+            {
+                topic: 'Dominios',
+                repaso: '#dominios',
+                text: 'Un conmutador de 24 puertos con todos los puertos ocupados por equipos finales, ¿cuántos dominios de colisión y de difusión tiene?',
+                options: {
+                    a: '1 de colisión y 1 de difusión',
+                    b: '24 de colisión y 24 de difusión',
+                    c: '1 de colisión y 24 de difusión',
+                    d: '24 de colisión y 1 de difusión'
+                },
+                answer: 'd',
+                feedback: 'Cada puerto es un dominio de colisión distinto, pero la difusión se inunda por todos: sigue siendo uno solo.'
+            },
+            {
+                topic: 'Dominios',
+                repaso: '#dominios',
+                text: 'Una red con 300 equipos conectados a conmutadores sufre demasiado tráfico de difusión. ¿Qué es lo que NO resuelve poner más conmutadores?',
+                options: {
+                    a: 'La saturación de un puerto individual',
+                    b: 'El dominio de difusión: sigue siendo uno solo',
+                    c: 'El aprendizaje de las MAC',
+                    d: 'El filtrado de tramas'
+                },
+                answer: 'b',
+                feedback: 'La difusión se separa con VLAN o con routers, no con más conmutadores.'
+            }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

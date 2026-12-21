@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 3 — Cuando la red tiene un bucle: tormentas de difusión y el árbol de expansión (STP)</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>Cuando la red tiene un bucle: tormentas de difusión y el árbol de expansión</h1>
+        <p>Semana 11 · Día 3 · Por qué la redundancia rompe una red conmutada y cómo la arregla STP</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 14 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 64 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 22 min</div>
+        <div class="info-item"><strong>Capa:</strong> 2 · Enlace</div>
+    </div>
+
+    <div class="content">
+
+        <div id="repaso-fallos"></div>
+
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#redundancia">Por qué se quiere un segundo camino</a></li>
+                <li><a href="#bucle">Lo que ocurre con un bucle</a></li>
+                <li><a href="#idea">La idea de STP: un árbol sin ciclos</a></li>
+                <li><a href="#eleccion">Paso 1: elegir el puente raíz</a></li>
+                <li><a href="#costes">Paso 2: coste de camino y puerto raíz</a></li>
+                <li><a href="#designados">Paso 3: puertos designados y bloqueados</a></li>
+                <li><a href="#ejemplo">Ejemplo completo con tres conmutadores</a></li>
+                <li><a href="#estados">Estados, temporizadores y convergencia</a></li>
+                <li><a href="#rstp">RSTP y lo que viene después</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
+                <li><a href="#repaso">Repaso con flashcards</a></li>
+            </ol>
+        </div>
+
+        <div class="teoria">
+
+            <div class="aviso">
+                <strong>🟡 Sobre las fuentes de hoy</strong>
+                <p>El libro (apartado 8.3) plantea el problema de los caminos redundantes y resume STP y RSTP
+                (IEEE 802.1D y 802.1w) en cuatro pasos: puente raíz, puerto raíz, puertos designados y desactivación del
+                resto. Los <strong>valores numéricos</strong> —prioridad 32768, costes 19 y 4, temporizadores de 2, 15 y
+                20 segundos, direcciones de los BPDU— salen de la norma IEEE 802.1D y de la documentación de Cisco, y se
+                marcan con 🟡. Hoy se estudia el funcionamiento; el detalle de RSTP, PVST+ y la protección de STP se verá
+                en la Semana 33.</p>
+            </div>
+
+            <h2 id="redundancia">1. Por qué se quiere un segundo camino</h2>
+
+            <p>Si una red depende de un único cable entre dos conmutadores, ese cable es un <strong>punto único de
+            fallo</strong>: se corta y media oficina se queda sin red. La solución es obvia: <strong>un segundo
+            camino</strong>. Con dos caminos, si uno falla, el otro sigue.</p>
+
+            <p>Y aquí aparece el problema de hoy: en una red conmutada, <strong>dos caminos entre los mismos dos
+            puntos forman un bucle</strong>. Lo que en un router es una ventaja (elegir entre rutas), en la capa 2 es
+            un desastre, por una razón de fondo que vimos ayer:</p>
+
+            <div class="destacado">
+                <strong>La trama Ethernet no tiene contador de saltos.</strong> El paquete IP lleva un TTL que lo
+                destruye al cabo de unos saltos; la trama no lleva nada parecido. Si una trama entra en un bucle,
+                <strong>da vueltas para siempre</strong>.
+            </div>
+
+            <div data-checkpoint="0"></div>
+
+            <h2 id="bucle">2. Lo que ocurre con un bucle</h2>
+
+            <p>Tres conmutadores unidos en triángulo, sin ninguna protección. Un equipo conectado al primero envía una
+            <strong>difusión</strong> (por ejemplo, una petición ARP). Recuerda la regla de ayer: el conmutador inunda las
+            difusiones por todos los puertos menos por el de entrada.</p>
+
+<figure class="figura">
+    <img src="../../../imagenes/m03_s11_d03_bucle_tormenta.png"
+         width="1344" height="756" loading="lazy"
+         alt="Tres conmutadores A, B y C unidos en triángulo. Un PC conectado a A envía una difusión que A copia hacia B y C, estos la copian entre sí y de vuelta a A, y así sin fin: una tormenta de difusión. La trama no tiene TTL y da vueltas para siempre.">
+    <figcaption>Un bucle de capa 2: las difusiones se copian y no caducan.</figcaption>
+</figure>
+<pre><code>             A
+            / \
+           /   \          1. A inunda la difusión hacia B y hacia C.
+          B-----C         2. B la recibe de A: la inunda hacia C.
+                          3. C la recibe de A: la inunda hacia B.
+                          4. B recibe la copia de C, y C la de B: cada uno
+                             la inunda de nuevo... hacia A y hacia el otro.
+                          5. Y vuelta a empezar. Para siempre.</code></pre>
+
+            <p>Resultado: tres fenómenos a la vez.</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Problema</th><th>Qué ocurre</th><th>Consecuencia</th></tr></thead>
+                <tbody>
+                    <tr><td><strong>Tormenta de difusión</strong> (<em>broadcast storm</em>)</td><td>Las difusiones se copian y circulan sin fin; cada vuelta genera más copias</td><td>Los enlaces se saturan en segundos; la red deja de responder</td></tr>
+                    <tr><td><strong>Tramas duplicadas</strong></td><td>El destino recibe la misma trama por dos caminos</td><td>Protocolos que no toleran duplicados fallan</td></tr>
+                    <tr><td><strong>Tabla CAM inestable</strong></td><td>La misma MAC de origen llega por puertos distintos, y el conmutador la «cambia de sitio» continuamente</td><td>Tramas enviadas al puerto equivocado; la tabla no se estabiliza</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <div class="dato">
+                <strong>Por qué se satura tan deprisa</strong>
+                <p>Cada vuelta del bucle <strong>duplica</strong> las copias en circulación, porque cada conmutador
+                inunda una trama por dos puertos. Y además se suman las difusiones <em>nuevas</em> que los equipos
+                siguen enviando. A 1 Gbps, un enlace se llena en una fracción de segundo; los conmutadores gastan toda
+                su CPU en procesar copias inútiles, y hasta el acceso administrativo al aparato se vuelve imposible.</p>
+            </div>
+
+            <p><strong>Importante:</strong> la tormenta no necesita un ataque. Basta con que alguien conecte por error
+            <em>dos puertos de la misma regleta de pared</em>, o un cable entre dos tomas del mismo conmutador. Es una
+            de las averías más habituales en redes de oficina mal documentadas.</p>
+
+            <h2 id="idea">3. La idea de STP: un árbol sin ciclos</h2>
+
+            <p>No se puede quitar la redundancia (se perdería la tolerancia a fallos) ni dejar el bucle (se cae la
+            red). La solución del <strong>protocolo de árbol de expansión</strong> (<em>Spanning Tree Protocol</em>,
+            STP, IEEE 802.1D) es de una elegancia sencilla:</p>
+
+            <div class="destacado">
+                <strong>Dejar físicamente todos los cables, pero bloquear lógicamente los puertos justos para que, en
+                cada momento, solo exista un camino entre cualquier par de puntos.</strong> Si un enlace activo se
+                cae, se <em>desbloquea</em> un puerto y el camino de reserva entra en servicio.
+            </div>
+
+            <p>Lo que queda activo es un <strong>árbol</strong>: una estructura que conecta a todos los conmutadores
+            <strong>sin ningún ciclo</strong>. El libro lo resume en cuatro pasos, que son los apartados 4 a 6 de hoy:</p>
+
+            <ol>
+                <li>Los conmutadores <strong>eligen un puente raíz</strong>: el de identificador más bajo.</li>
+                <li>Cada conmutador no raíz elige su <strong>puerto raíz</strong>: el de menor coste hacia la raíz.</li>
+                <li>En cada enlace se elige un <strong>puerto designado</strong>: el que está más cerca de la raíz.</li>
+                <li>Los puertos que no son ni raíz ni designados <strong>se bloquean</strong>.</li>
+            </ol>
+
+            <p>Para ponerse de acuerdo, los conmutadores se envían unas tramas especiales llamadas <strong>BPDU</strong>
+            (<em>Bridge Protocol Data Unit</em>) 🟡, dirigidas a la dirección multicast
+            <code>01:80:C2:00:00:00</code>, cada <strong>2 segundos</strong>. Los BPDU circulan incluso por los puertos
+            bloqueados: un puerto bloqueado <strong>escucha</strong>, pero no reenvía datos.</p>
+
+            <h2 id="eleccion">4. Paso 1: elegir el puente raíz</h2>
+
+            <p>Cada conmutador tiene un <strong>identificador de puente</strong> (<em>Bridge ID</em>, BID) 🟡, formado
+            por dos partes:</p>
+
+<pre><code>  BID  =  prioridad (por defecto 32768)  +  dirección MAC del conmutador
+
+  Ejemplo:   32768 : 00:1A:2B:00:00:0A</code></pre>
+
+            <p>El que tiene el <strong>BID más bajo</strong> es el puente raíz. Se compara primero la prioridad y, si
+            empatan, la MAC.</p>
+
+            <div class="dato">
+                <strong>Consecuencia práctica</strong>
+                <p>Con la prioridad por defecto, todos empatan y gana el que tenga la <strong>MAC más baja</strong>, que
+                suele ser el <strong>más antiguo</strong>. Es muy fácil acabar con un conmutador viejo de la esquina de la
+                oficina como raíz, y todo el tráfico dando rodeos para pasar por él. Por eso un administrador
+                <strong>baja la prioridad</strong> del conmutador que quiere como raíz (el central). Las prioridades van
+                en múltiplos de 4096 🟡: 4096, 8192... hasta 61440.</p>
+            </div>
+
+            <p><strong>Cómo se elige:</strong> al arrancar, cada conmutador se cree la raíz y lo anuncia en sus BPDU.
+            Al recibir un BPDU con un BID <em>menor</em> que el que conoce, deja de anunciarse como raíz y reenvía el
+            anuncio del mejor. En unos segundos todos coinciden.</p>
+
+            <h2 id="costes">5. Paso 2: coste de camino y puerto raíz</h2>
+
+            <p>Una vez elegida la raíz, cada conmutador no raíz mira por cuál de sus puertos llega a ella con
+            <strong>menor coste acumulado</strong>. El coste depende de la velocidad de cada enlace: cuanto más
+            lento, más caro 🟡.</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Velocidad del enlace</th><th>Coste (802.1D)</th></tr></thead>
+                <tbody>
+                    <tr><td>10 Mbps</td><td>100</td></tr>
+                    <tr><td>100 Mbps</td><td>19</td></tr>
+                    <tr><td>1 Gbps</td><td>4</td></tr>
+                    <tr><td>10 Gbps</td><td>2</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <p><strong>Método</strong> para calcular el coste de un camino hasta la raíz:</p>
+            <ol>
+                <li>Enumera los caminos posibles desde tu puerto hasta la raíz.</li>
+                <li>En cada camino, <strong>suma el coste de cada enlace que cruzas</strong> (según su velocidad).</li>
+                <li>Elige el camino de <strong>suma menor</strong>: ese puerto de salida es tu puerto raíz.</li>
+                <li>Si dos caminos empatan: gana el que pasa por el vecino de <strong>BID más bajo</strong>; y, si
+                aún empatan, el de menor identificador de puerto.</li>
+            </ol>
+
+<pre><code>  Ejemplo: un conmutador X con dos caminos a la raíz
+     Camino 1: un enlace de 100 Mbps                          → 19
+     Camino 2: un enlace de 1 Gbps + otro enlace de 1 Gbps    → 4 + 4 = 8
+     Gana el camino 2 (8 &lt; 19): ese es el puerto raíz, aunque cruce más enlaces.</code></pre>
+
+            <p><strong>Comprobación:</strong> el coste total del puerto raíz tiene que ser <strong>menor o igual</strong>
+            que el de cualquier otro camino. Y <strong>no se cuenta el enlace de salida de la raíz</strong>: el coste de
+            la raíz hacia sí misma es 0.</p>
+
+            <div data-checkpoint="1"></div>
+
+            <h2 id="designados">6. Paso 3: puertos designados y bloqueados</h2>
+
+            <p>Cada <strong>enlace</strong> (no cada conmutador) necesita exactamente un puerto que reenvíe el tráfico
+            hacia la raíz: el <strong>puerto designado</strong>. Se elige el del extremo que <strong>tenga menor
+            coste hasta la raíz</strong>; si empatan, el del conmutador de BID más bajo.</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Rol</th><th>Dónde está</th><th>Estado</th></tr></thead>
+                <tbody>
+                    <tr><td><strong>Puerto raíz</strong></td><td>En cada conmutador no raíz: el mejor camino hacia la raíz</td><td>Reenvía</td></tr>
+                    <tr><td><strong>Puerto designado</strong></td><td>En cada enlace: el extremo más cercano a la raíz</td><td>Reenvía</td></tr>
+                    <tr><td><strong>Puerto no designado</strong></td><td>Los que sobran</td><td><strong>Bloqueado</strong></td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <div class="dato">
+                <strong>Tres reglas de oro para no perderse</strong>
+                <ul>
+                    <li><strong>Todos los puertos del puente raíz son designados</strong>: ninguno se bloquea.</li>
+                    <li>Cada conmutador no raíz tiene <strong>exactamente un</strong> puerto raíz.</li>
+                    <li>Cada enlace tiene <strong>exactamente un</strong> puerto designado; el extremo contrario es raíz o bloqueado.</li>
+                </ul>
+            </div>
+
+            <h2 id="ejemplo">7. Ejemplo completo con tres conmutadores</h2>
+
+            <p>Tres conmutadores con la prioridad por defecto (32768). Sus MAC acaban en 0A (A), 0B (B) y 0C (C). Los
+            enlaces son: A–B a 100 Mbps, A–C a 1 Gbps y B–C a 1 Gbps.</p>
+
+<figure class="figura">
+    <img src="../../../imagenes/m03_s11_d03_triangulo_stp.png"
+         width="1344" height="756" loading="lazy"
+         alt="Triángulo de conmutadores con prioridad 32768. A es la raíz y sus dos puertos son designados. El enlace A-B de 100 Mbps tiene coste 19 y los otros dos, de 1 Gbps, coste 4. B tiene su puerto raíz hacia C; C tiene el suyo hacia A; el puerto de B hacia A está bloqueado.">
+    <figcaption>El resultado de STP en el triángulo: el cable lento queda bloqueado.</figcaption>
+</figure>
+<pre><code>                 A  (32768 : …0A)
+               /   \
+     100 Mbps /     \ 1 Gbps
+        (19) /       \ (4)
+            B ------- C
+         (32768 : …0B)  (32768 : …0C)
+              1 Gbps (4)</code></pre>
+
+            <ol>
+                <li><strong>Raíz.</strong> Empatan en prioridad; la MAC más baja es la de A (…0A). <strong>A es la
+                raíz</strong>, y sus dos puertos son designados.</li>
+                <li><strong>Puerto raíz de C.</strong> Camino directo a A: 4. Camino por B: 4 + 19 = 23. Gana el directo: el
+                puerto de C hacia A es su puerto raíz, con coste 4.</li>
+                <li><strong>Puerto raíz de B.</strong> Camino directo a A: 19. Camino por C: 4 (B–C) + 4 (C–A) = 8. Gana
+                el camino por C (8 &lt; 19): <strong>el puerto de B hacia C es su puerto raíz</strong>, con coste 8.</li>
+                <li><strong>Enlace B–C.</strong> El extremo de C tiene coste 4 hasta la raíz; el de B, coste 8. Gana C:
+                su puerto es <strong>designado</strong>.</li>
+                <li><strong>Enlace A–B.</strong> A es designado (es la raíz). El puerto de B hacia A ya no es ni raíz ni
+                designado: <strong>queda bloqueado</strong>.</li>
+            </ol>
+
+<pre><code>  Resultado
+     A –– C   reenvía (designado en A, raíz en C)
+     C –– B   reenvía (designado en C, raíz en B)
+     A –– B   el puerto de B está BLOQUEADO  → el bucle se rompe
+
+  Tráfico de B hacia A:  B → C → A   (coste 8, no los 19 del cable directo)</code></pre>
+
+            <div class="destacado">
+                <strong>Lo contraintuitivo.</strong> El cable directo entre A y B <em>existe</em> pero está en reserva,
+                porque es lento (100 Mbps). STP no elige «el camino con menos saltos», sino «el de menor coste», y el
+                coste premia la velocidad. Si el enlace B–C se cae, el puerto bloqueado de B <strong>se activa</strong> y
+                el tráfico pasa por el cable directo (más lento, pero la red sigue).
+            </div>
+
+            <h2 id="estados">8. Estados, temporizadores y convergencia</h2>
+
+<figure class="figura">
+    <img src="../../../imagenes/m03_s11_d03_estados_stp.png"
+         width="1344" height="756" loading="lazy"
+         alt="Línea de tiempo con cuatro estados de un puerto STP: bloqueo (hasta 20 s), escucha (15 s), aprendizaje (15 s) y reenvío. Solo el último reenvía datos; aprendizaje ya aprende MAC. El peor caso suma 20 + 15 + 15 = 50 s.">
+    <figcaption>Los estados de STP y el peor caso de convergencia.</figcaption>
+</figure>
+
+            <p>Un puerto no pasa de bloqueado a reenviar de golpe, porque podría crear un bucle temporal. STP lo hace
+            por etapas 🟡:</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Estado</th><th>Reenvía datos</th><th>Aprende MAC</th><th>Escucha BPDU</th><th>Duración</th></tr></thead>
+                <tbody>
+                    <tr><td><strong>Bloqueo</strong> (<em>blocking</em>)</td><td>No</td><td>No</td><td>Sí</td><td>hasta 20 s (edad máxima)</td></tr>
+                    <tr><td><strong>Escucha</strong> (<em>listening</em>)</td><td>No</td><td>No</td><td>Sí</td><td>15 s</td></tr>
+                    <tr><td><strong>Aprendizaje</strong> (<em>learning</em>)</td><td>No</td><td>Sí</td><td>Sí</td><td>15 s</td></tr>
+                    <tr><td><strong>Reenvío</strong> (<em>forwarding</em>)</td><td>Sí</td><td>Sí</td><td>Sí</td><td>—</td></tr>
+                    <tr><td><strong>Desactivado</strong> (<em>disabled</em>)</td><td>No</td><td>No</td><td>No</td><td>Administrativo</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <p><strong>Temporizadores</strong> (valores por defecto 🟡):</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Temporizador</th><th>Valor</th><th>Para qué sirve</th></tr></thead>
+                <tbody>
+                    <tr><td>Hello</td><td>2 s</td><td>Cada cuánto se envía un BPDU</td></tr>
+                    <tr><td>Retardo de reenvío (<em>forward delay</em>)</td><td>15 s</td><td>Tiempo en escucha y en aprendizaje</td></tr>
+                    <tr><td>Edad máxima (<em>max age</em>)</td><td>20 s</td><td>Cuánto se espera sin recibir BPDU antes de dar al vecino por caído</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+<pre><code>  Peor caso tras un fallo:   20 s (max age) + 15 s (escucha) + 15 s (aprendizaje) = 50 s</code></pre>
+
+            <p>Esos <strong>50 segundos</strong> sin red son el defecto principal del STP clásico, y la razón de que
+            exista su sucesor.</p>
+
+            <h2 id="rstp">9. RSTP y lo que viene después</h2>
+
+            <p>El libro menciona <strong>RSTP</strong> (<em>Rapid STP</em>, IEEE 802.1w): mantiene la misma idea
+            —raíz, puertos raíz, designados y bloqueados— pero <strong>negocia</strong> el paso a reenvío entre vecinos
+            en lugar de esperar temporizadores, y converge en <strong>unos segundos</strong> o menos. 🟡 Sus roles se
+            llaman <em>root</em>, <em>designated</em>, <em>alternate</em> y <em>backup</em>.</p>
+
+            <div class="dato">
+                <strong>Qué hace falta saber hoy y qué no</strong>
+                <p>Hoy basta con saber <strong>calcular</strong> quién es la raíz y qué puertos se bloquean, y conocer los
+                estados y temporizadores del STP clásico. PVST+, <em>PortFast</em>, <em>BPDU Guard</em> y la
+                configuración en un Cisco se ven más adelante (PortFast, en el Día 4 en versión sencilla).</p>
+            </div>
+
+            <h2 id="resumen">10. Resumen y errores frecuentes</h2>
+
+            <div class="dato">
+                <strong>Lo imprescindible</strong>
+                <ul>
+                    <li>Un bucle en capa 2 provoca <strong>tormenta de difusión</strong>, <strong>tramas duplicadas</strong> y <strong>tabla CAM inestable</strong>: la trama no tiene TTL.</li>
+                    <li>STP deja todos los cables y <strong>bloquea los puertos justos</strong> para formar un árbol sin ciclos.</li>
+                    <li><strong>BID = prioridad (32768) + MAC</strong>; el más bajo es la raíz.</li>
+                    <li>Costes: <strong>100 Mbps = 19</strong>, <strong>1 Gbps = 4</strong>, 10 Gbps = 2, 10 Mbps = 100.</li>
+                    <li>Puerto raíz = menor <strong>suma de costes</strong> hacia la raíz. Designado = el más cercano a la raíz en cada enlace. El resto, bloqueado.</li>
+                    <li>Estados: bloqueo → escucha (15 s) → aprendizaje (15 s) → reenvío. Peor caso: <strong>50 s</strong>.</li>
+                    <li>RSTP (802.1w) converge en segundos.</li>
+                </ul>
+            </div>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error</th><th>Lo correcto</th></tr></thead>
+                <tbody>
+                    <tr><td>«STP elige el camino con menos saltos»</td><td>Elige el de <strong>menor coste</strong>, que depende de la velocidad</td></tr>
+                    <tr><td>«El puerto bloqueado está estropeado»</td><td>Está en <strong>reserva</strong>: escucha BPDU y se activa si falla otro enlace</td></tr>
+                    <tr><td>«La raíz se elige por ser el más potente»</td><td>Se elige por el <strong>BID más bajo</strong>; hay que configurarlo a mano</td></tr>
+                    <tr><td>«La raíz bloquea algún puerto»</td><td>Todos los puertos de la raíz son <strong>designados</strong></td></tr>
+                    <tr><td>«Un puerto bloqueado no puede enviar nada»</td><td>No reenvía <strong>datos</strong>, pero sí recibe BPDU</td></tr>
+                    <tr><td>«Hay un puerto raíz en la raíz»</td><td>La raíz <strong>no tiene</strong> puerto raíz</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">11. Repaso con flashcards</h2>
+
+            <div id="flashcards"></div>
+
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio">
+            <h2>Quiz del día</h2>
+            <p>14 preguntas · 22 minutos</p>
+        </div>
+
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="quiz"></div>
+
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a></span>
+        <span><a href="../Dia_02/teoria.html">← Día 2</a> · <a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+
+</div>
+
+<script>
+    const interactivoData = {
+        checkpoints: [
+            {
+                pregunta: 'Alguien conecta por error un cable entre dos tomas de pared que van al mismo conmutador. Al cabo de unos segundos toda la red de la planta deja de responder, aunque nadie ha lanzado ningún ataque. Explica qué ha pasado y por qué una trama no se destruye sola.',
+                modelo: 'El cable ha creado un bucle: el conmutador recibe una difusión por un puerto y la inunda por todos los demás, incluido el otro extremo del cable, por donde vuelve a entrar y se inunda otra vez. Cada vuelta genera más copias, hasta saturar los enlaces y la CPU: es una tormenta de difusión. La trama no se destruye sola porque la cabecera Ethernet no lleva contador de saltos; el TTL es de IP, y el conmutador no mira la capa 3.'
+            },
+            {
+                pregunta: 'El conmutador X tiene tres caminos hasta la raíz: uno de 100 Mbps; otro de dos enlaces de 1 Gbps; y otro de un enlace de 1 Gbps más uno de 100 Mbps. Calcula el coste de cada uno y di cuál será su puerto raíz.',
+                modelo: 'Coste de 100 Mbps = 19 y de 1 Gbps = 4. Camino 1: 19. Camino 2: 4 + 4 = 8. Camino 3: 4 + 19 = 23. El menor es el camino 2 (8), así que el puerto raíz es el que sale hacia esos dos enlaces de 1 Gbps, aunque cruce más enlaces que el primero. El coste premia la velocidad, no el número de saltos.'
+            }
+        ],
+        flashcards: [
+            { frente: '¿Por qué un bucle de capa 2 no se corta solo?', dorso: 'La trama Ethernet <strong>no tiene TTL</strong>: da vueltas indefinidamente.' },
+            { frente: 'Tormenta de difusión', dorso: 'Las difusiones se copian en el bucle hasta <strong>saturar la red</strong> y la CPU.' },
+            { frente: 'Tres efectos de un bucle', dorso: 'Tormenta de difusión, <strong>tramas duplicadas</strong> y <strong>tabla CAM inestable</strong>.' },
+            { frente: 'STP', dorso: 'Spanning Tree Protocol (802.1D): bloquea puertos para dejar un <strong>árbol sin ciclos</strong>.' },
+            { frente: 'BPDU', dorso: 'Trama con la que los conmutadores intercambian información de STP. Cada <strong>2 s</strong>.' },
+            { frente: 'BID', dorso: 'Prioridad (32768 por defecto) + <strong>MAC</strong>. El más bajo es la raíz.' },
+            { frente: 'Puente raíz', dorso: 'El conmutador de <strong>BID más bajo</strong>. Todos sus puertos son designados.' },
+            { frente: 'Coste de 100 Mbps y de 1 Gbps', dorso: '<strong>19</strong> y <strong>4</strong>. (10 Mbps = 100; 10 Gbps = 2.)' },
+            { frente: 'Puerto raíz', dorso: 'El de <strong>menor suma de costes</strong> hacia la raíz. Uno por conmutador no raíz.' },
+            { frente: 'Puerto designado', dorso: 'En cada enlace, el extremo <strong>más cercano a la raíz</strong>.' },
+            { frente: 'Puerto bloqueado', dorso: 'Ni raíz ni designado. No reenvía datos, pero <strong>escucha BPDU</strong>.' },
+            { frente: 'Estados de STP', dorso: 'Bloqueo → escucha (15 s) → aprendizaje (15 s) → reenvío.' },
+            { frente: 'Convergencia del STP clásico', dorso: 'Hasta <strong>50 s</strong>: 20 + 15 + 15.' },
+            { frente: 'RSTP', dorso: 'IEEE 802.1w: misma idea, pero <strong>converge en segundos</strong>.' }
+        ]
+    };
+
+    const quizData = {
+        titulo: 'Quiz del Día 3 — Bucles, tormentas de difusión y STP',
+        tiempo: '22 minutos',
+        minutos: 22,
+        questions: [
+            {
+                topic: 'El bucle',
+                repaso: '#bucle',
+                text: 'Una difusión entra en un bucle de capa 2 y circula sin parar, mientras que un paquete IP en un bucle de routers acaba desapareciendo. ¿Qué lo explica?',
+                options: {
+                    a: 'Los routers tienen más memoria que los conmutadores',
+                    b: 'Los conmutadores no reenvían tramas de difusión más de una vez',
+                    c: 'La trama Ethernet no lleva contador de saltos, y el paquete IP lleva un TTL',
+                    d: 'El paquete IP viaja siempre por un único camino'
+                },
+                answer: 'c',
+                feedback: 'El TTL es un campo de la cabecera IP, que decrementa cada router hasta destruir el paquete. La cabecera Ethernet no tiene nada equivalente, así que una trama en un bucle no caduca.'
+            },
+            {
+                topic: 'El bucle',
+                repaso: '#bucle',
+                text: 'Un administrador nota que, de repente, los enlaces de un edificio están al 100 % de uso, los conmutadores tienen la CPU saturada y nadie puede entrar a configurarlos. No hay ningún ataque en curso. ¿Qué es lo más probable?',
+                options: {
+                    a: 'Un bucle de capa 2 ha provocado una tormenta de difusión',
+                    b: 'Se ha llenado la tabla de rutas',
+                    c: 'Se ha agotado el rango de direcciones DHCP',
+                    d: 'Un cable ha bajado de 1 Gbps a 100 Mbps'
+                },
+                answer: 'a',
+                feedback: 'Enlaces al máximo y CPU saturada a la vez son el síntoma típico de una tormenta de difusión. La causa más habitual es un cable conectado por error que cierra un bucle.'
+            },
+            {
+                topic: 'El bucle',
+                repaso: '#bucle',
+                text: 'En una red con un bucle, un conmutador ve la misma MAC de origen entrando alternativamente por dos puertos distintos. ¿Qué le ocurre a su tabla CAM?',
+                options: {
+                    a: 'Guarda las dos entradas a la vez',
+                    b: 'Borra la entrada y no vuelve a aprender esa MAC',
+                    c: 'Se llena y el conmutador se bloquea',
+                    d: 'Se vuelve inestable: la MAC cambia de puerto continuamente'
+                },
+                answer: 'd',
+                feedback: 'Una MAC solo puede estar en un puerto: cada trama que llega por otro puerto la mueve. Con tramas circulando por el bucle, la entrada salta de uno a otro y las tramas se envían al puerto equivocado.'
+            },
+            {
+                topic: 'La idea de STP',
+                repaso: '#idea',
+                text: 'Una empresa quiere tolerar el fallo de un cable entre dos conmutadores, pero sin sufrir tormentas de difusión. ¿Qué solución plantea STP?',
+                options: {
+                    a: 'Quitar el cable redundante para evitar el bucle',
+                    b: 'Dejar los cables instalados y bloquear lógicamente los puertos necesarios para formar un árbol',
+                    c: 'Sustituir los conmutadores por concentradores',
+                    d: 'Subir el temporizador hello para que los BPDU no circulen'
+                },
+                answer: 'b',
+                feedback: 'STP conserva la redundancia física pero deja activo un solo camino entre cada par de puntos. Si el activo falla, desbloquea uno de reserva. Quitar el cable perdería la tolerancia a fallos.'
+            },
+            {
+                topic: 'La idea de STP',
+                repaso: '#idea',
+                text: 'Un puerto en estado de bloqueo en STP, ¿qué hace exactamente?',
+                options: {
+                    a: 'Está apagado y no procesa nada',
+                    b: 'No reenvía datos de usuario, pero sigue recibiendo BPDU',
+                    c: 'Reenvía datos pero no aprende MAC',
+                    d: 'Reenvía solo las difusiones'
+                },
+                answer: 'b',
+                feedback: 'Bloqueado no es desactivado. El puerto sigue escuchando BPDU: así sabe cuándo falla el camino activo y puede pasar a reenvío.'
+            },
+            {
+                topic: 'La raíz',
+                repaso: '#eleccion',
+                text: 'Tres conmutadores con prioridad 32768. Sus MAC son 00:1A:00:00:00:30, 00:1A:00:00:00:10 y 00:1A:00:00:00:20. ¿Cuál será la raíz?',
+                options: {
+                    a: 'El de MAC …:30',
+                    b: 'El de MAC …:20',
+                    c: 'El de MAC …:10',
+                    d: 'Se elige al azar'
+                },
+                answer: 'c',
+                feedback: 'Empatan en prioridad, así que desempata la MAC: gana la más baja. Es …:10.'
+            },
+            {
+                topic: 'La raíz',
+                repaso: '#eleccion',
+                text: 'Un administrador quiere que el conmutador central sea siempre la raíz, aunque tenga la MAC más alta de toda la red. ¿Qué hace?',
+                options: {
+                    a: 'Cambia la MAC del conmutador',
+                    b: 'Baja su prioridad por debajo de 32768, por ejemplo a 4096',
+                    c: 'Sube su prioridad a 61440',
+                    d: 'Apaga el resto de conmutadores durante la elección'
+                },
+                answer: 'b',
+                feedback: 'El BID se compara primero por prioridad. Con una prioridad menor, gana aunque su MAC sea la más alta. Subirla haría justo lo contrario.'
+            },
+            {
+                topic: 'Costes',
+                repaso: '#costes',
+                text: 'Un conmutador puede llegar a la raíz por un enlace de 100 Mbps, o por dos enlaces de 1 Gbps en serie. ¿Qué puerto será el puerto raíz?',
+                options: {
+                    a: 'El del enlace de 100 Mbps, porque cruza un solo enlace',
+                    b: 'Ninguno: STP necesita que los dos costes sean iguales',
+                    c: 'El de los enlaces de 1 Gbps, porque 4 + 4 = 8 es menor que 19',
+                    d: 'El de los de 1 Gbps, porque tiene más enlaces'
+                },
+                answer: 'c',
+                feedback: 'STP suma costes, no cuenta saltos: 19 frente a 4 + 4 = 8. Gana la suma menor, aunque pase por más enlaces.'
+            },
+            {
+                topic: 'Costes',
+                repaso: '#costes',
+                text: 'Un camino hasta la raíz cruza un enlace de 10 Gbps, uno de 1 Gbps y uno de 100 Mbps. ¿Cuál es su coste total?',
+                options: {
+                    a: '25',
+                    b: '100',
+                    c: '31',
+                    d: '19'
+                },
+                answer: 'a',
+                feedback: '2 + 4 + 19 = 25. Se suman los costes de todos los enlaces que se cruzan.'
+            },
+            {
+                topic: 'Designados',
+                repaso: '#designados',
+                text: 'En el puente raíz, ¿cuál es el rol de sus puertos?',
+                options: {
+                    a: 'Uno es puerto raíz y el resto, designados',
+                    b: 'Todos son designados',
+                    c: 'Todos son puertos raíz',
+                    d: 'Los más lentos se bloquean'
+                },
+                answer: 'b',
+                feedback: 'La raíz no tiene puerto raíz (ya es la raíz) y está a coste cero de sí misma, así que gana siempre en cada enlace: todos sus puertos son designados y reenvían.'
+            },
+            {
+                topic: 'Designados',
+                repaso: '#ejemplo',
+                text: 'Triángulo con A raíz. A–B es de 100 Mbps; A–C y B–C son de 1 Gbps. ¿Qué puerto se bloquea?',
+                options: {
+                    a: 'El de B hacia A',
+                    b: 'El de A hacia B',
+                    c: 'El de C hacia A',
+                    d: 'El de C hacia B'
+                },
+                answer: 'a',
+                feedback: 'B llega a A por C con coste 4 + 4 = 8, frente a los 19 del cable directo. El puerto de B hacia C es su puerto raíz y el de B hacia A, ni raíz ni designado, queda bloqueado (en el enlace A–B, el designado es el de A).'
+            },
+            {
+                topic: 'Estados',
+                repaso: '#estados',
+                text: 'Un puerto STP pasa de bloqueo a reenvío tras una caída. ¿Cuánto tarda como máximo en el STP clásico, con los temporizadores por defecto?',
+                options: {
+                    a: '2 segundos',
+                    b: '15 segundos',
+                    c: '5 minutos',
+                    d: '50 segundos'
+                },
+                answer: 'd',
+                feedback: '20 s de edad máxima, 15 de escucha y 15 de aprendizaje: 50 s. Es el defecto que corrige RSTP.'
+            },
+            {
+                topic: 'Estados',
+                repaso: '#estados',
+                text: 'En el estado de aprendizaje de un puerto STP, ¿qué ocurre?',
+                options: {
+                    a: 'Reenvía datos pero aún no aprende MAC',
+                    b: 'No hace nada: ni aprende ni escucha',
+                    c: 'Reenvía datos y aprende MAC a la vez',
+                    d: 'Aprende direcciones MAC pero todavía no reenvía datos'
+                },
+                answer: 'd',
+                feedback: 'En aprendizaje se rellena la tabla CAM para que, al pasar a reenvío, no haya que inundar todo. Los datos aún no se reenvían, para no crear un bucle temporal.'
+            },
+            {
+                topic: 'RSTP',
+                repaso: '#rstp',
+                text: 'Una empresa se queja de que, cuando se cae un enlace, la red tarda casi un minuto en recuperarse. ¿Qué cambio resuelve el problema sin rehacer la topología?',
+                options: {
+                    a: 'Pasar a RSTP (802.1w), que converge en segundos',
+                    b: 'Subir la prioridad de todos los conmutadores',
+                    c: 'Desactivar STP',
+                    d: 'Añadir un enlace redundante más'
+                },
+                answer: 'a',
+                feedback: 'RSTP mantiene la idea de STP pero negocia el paso a reenvío entre vecinos en vez de esperar temporizadores. Desactivar STP traería de vuelta los bucles.'
+            }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

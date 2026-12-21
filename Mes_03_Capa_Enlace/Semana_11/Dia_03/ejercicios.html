@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 3 — Ejercicios: bucles y STP</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>Ejercicios — Bucles y árbol de expansión</h1>
+        <p>Semana 11 · Día 3 · 70 minutos · 6 ejercicios</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Tiempo:</strong> 70 min</div>
+        <div class="info-item"><strong>Ejercicios:</strong> 6</div>
+        <div class="info-item"><strong>Teoría:</strong> <a href="teoria.html">volver</a></div>
+    </div>
+
+    <div class="content">
+
+        <div class="aviso">
+            <strong>Antes de empezar</strong>
+            <p>Hoy se <strong>calcula con STP</strong>: quién es la raíz, qué puerto es el raíz y cuál se bloquea. Dibuja
+            siempre la topología en un papel y anota el coste de cada enlace antes de responder.</p>
+            <p><strong>Costes por velocidad:</strong> 10 Mbps = 100 · 100 Mbps = 19 · 1 Gbps = 4 · 10 Gbps = 2.
+            <strong>BID</strong> = prioridad + MAC; gana el <strong>más bajo</strong> (primero la prioridad, luego la MAC).</p>
+        </div>
+
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="ejercicios"></div>
+
+        <div class="buttons">
+            <button onclick="corregirTodo()">Corregir todo</button>
+            <button onclick="reiniciar()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a></span>
+        <span><a href="laboratorio.html">Laboratorio →</a></span>
+    </div>
+
+</div>
+
+<script>
+const ejerciciosData = {
+    ejercicios: [
+        {
+            titulo: 'EJERCICIO 1: Por qué un bucle es un problema',
+            tiempo: '12 min',
+            enunciado: '<p>Conceptos de la sección 1 y 2 de la teoría.</p>',
+            items: [
+                {
+                    tipo: 'relacionar',
+                    pregunta: '<strong>a)</strong> Empareja cada síntoma con el efecto del bucle que lo describe.',
+                    izquierda: ['Los enlaces se llenan de copias de difusiones', 'El destino recibe la misma trama dos veces', 'Una MAC salta de un puerto a otro en la tabla'],
+                    pares: {
+                        'Los enlaces se llenan de copias de difusiones': 'Tormenta de difusión',
+                        'El destino recibe la misma trama dos veces': 'Tramas duplicadas',
+                        'Una MAC salta de un puerto a otro en la tabla': 'Tabla CAM inestable'
+                    },
+                    explicacion: 'Los tres efectos aparecen a la vez: las difusiones se copian sin fin (tormenta), una trama llega por dos caminos (duplicados) y la misma MAC de origen entra por puertos distintos (tabla inestable).'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>b)</strong> ¿Por qué una trama atrapada en un bucle de capa 2 no desaparece sola?',
+                    opciones: {
+                        a: 'Porque los conmutadores no descartan tramas nunca',
+                        b: 'Porque la cabecera Ethernet no lleva contador de saltos (TTL)',
+                        c: 'Porque el bucle borra la tabla CAM',
+                        d: 'Porque las difusiones no tienen FCS'
+                    },
+                    respuesta: 'b',
+                    explicacion: 'El TTL es un campo de IP; Ethernet no tiene nada equivalente, y el conmutador no mira la capa 3.'
+                },
+                {
+                    tipo: 'huecos',
+                    pregunta: '<strong>c)</strong> Completa.',
+                    frase: 'STP deja todos los {{0}} instalados, pero {{1}} lógicamente los puertos necesarios para formar un {{2}} sin ciclos.',
+                    respuestas: [
+                        ['cables', 'enlaces'],
+                        ['bloquea', 'bloquear', 'bloquean'],
+                        ['arbol', 'árbol']
+                    ],
+                    explicacion: 'La redundancia física se conserva, pero solo un camino entre cada par de puntos queda activo. Si falla, se desbloquea uno de reserva.'
+                }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 2: Coste de un camino hasta la raíz',
+            tiempo: '14 min',
+            enunciado: '<p><strong>Método</strong> para el coste de un camino:</p>' +
+                       '<ol><li>Mira la velocidad de <strong>cada enlace</strong> del camino.</li>' +
+                       '<li>Pon su coste: 10 Mbps = 100, 100 Mbps = 19, 1 Gbps = 4, 10 Gbps = 2.</li>' +
+                       '<li><strong>Suma</strong> los costes de todos los enlaces que cruzas.</li></ol>' +
+                       '<pre><code>Ejemplo: un enlace de 1 Gbps y otro de 10 Mbps\n4 + 100 = 104</code></pre>' +
+                       '<p><strong>Comprobación:</strong> un enlace lento sube mucho el coste; un camino con más enlaces rápidos puede costar menos que uno corto y lento.</p>',
+            items: [
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>a)</strong> Un camino cruza un enlace de 1 Gbps, otro de 1 Gbps y otro de 100 Mbps. ¿Coste total?',
+                    respuesta: 27,
+                    tolerancia: 0,
+                    explicacion: '4 + 4 + 19 = <strong>27</strong>.'
+                },
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>b)</strong> Un camino cruza dos enlaces de 10 Gbps. ¿Coste total?',
+                    respuesta: 4,
+                    tolerancia: 0,
+                    explicacion: '2 + 2 = <strong>4</strong>. Dos enlaces de 10 Gbps cuestan lo mismo que uno solo de 1 Gbps.'
+                },
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>c)</strong> Un camino cruza un enlace de 100 Mbps y otro de 10 Mbps. ¿Coste total?',
+                    respuesta: 119,
+                    tolerancia: 0,
+                    explicacion: '19 + 100 = <strong>119</strong>.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>d)</strong> Un conmutador puede llegar a la raíz por tres caminos: (1) un enlace de 100 Mbps; (2) dos enlaces de 1 Gbps; (3) tres enlaces de 10 Gbps. ¿Cuál usará su puerto raíz?',
+                    opciones: {
+                        a: 'El (1): es el más corto',
+                        b: 'El (2): cuesta 8',
+                        c: 'El (3): cuesta 6',
+                        d: 'Cualquiera: los tres son equivalentes'
+                    },
+                    respuesta: 'c',
+                    explicacion: '(1) = 19; (2) = 4 + 4 = 8; (3) = 2 + 2 + 2 = 6. El menor coste es el (3), aunque cruce más enlaces.'
+                }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 3: Elegir el puente raíz',
+            tiempo: '14 min',
+            enunciado: '<p><strong>Método</strong> para elegir la raíz:</p>' +
+                       '<ol><li>Compara las <strong>prioridades</strong>: gana la más baja.</li>' +
+                       '<li>Si empatan, compara las <strong>MAC</strong> (en hexadecimal, de izquierda a derecha): gana la más baja.</li></ol>' +
+                       '<pre><code>Ejemplo: X (32768, …:0B) e Y (32768, …:07) y Z (36864, …:01)\nZ pierde por prioridad (36864 &gt; 32768).\nX e Y empatan en prioridad; …:07 &lt; …:0B → gana Y.</code></pre>' +
+                       '<p><strong>Comprobación:</strong> la prioridad manda siempre sobre la MAC. Orden hexadecimal: 0 &lt; 1 &lt; ... &lt; 9 &lt; A &lt; ... &lt; F.</p>' +
+                       '<table><thead><tr><th>Conmutador</th><th>Prioridad</th><th>MAC (final)</th></tr></thead><tbody>' +
+                       '<tr><td>S1</td><td>32768</td><td>…:5A</td></tr><tr><td>S2</td><td>32768</td><td>…:3C</td></tr>' +
+                       '<tr><td>S3</td><td>28672</td><td>…:FF</td></tr><tr><td>S4</td><td>32768</td><td>…:01</td></tr></tbody></table>',
+            items: [
+                {
+                    tipo: 'texto',
+                    pregunta: '<strong>a)</strong> ¿Cuál es el puente raíz? (S1, S2, S3 o S4)',
+                    respuestas: ['S3', 's3'],
+                    explicacion: 'S3 tiene la prioridad más baja (28672 &lt; 32768). Ni siquiera se miran las MAC: la prioridad manda.'
+                },
+                {
+                    tipo: 'texto',
+                    pregunta: '<strong>b)</strong> S3 se apaga. ¿Cuál es la nueva raíz?',
+                    respuestas: ['S4', 's4'],
+                    explicacion: 'Quedan S1, S2 y S4, todos con 32768. Desempata la MAC más baja: …:01 (S4) &lt; …:3C &lt; …:5A.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>c)</strong> Un administrador quiere que S1 sea siempre la raíz, aunque tenga la MAC más alta. ¿Qué prioridad le pone?',
+                    opciones: {
+                        a: '4096',
+                        b: '32768',
+                        c: '61440',
+                        d: 'No se puede: la MAC manda'
+                    },
+                    respuesta: 'a',
+                    explicacion: 'Una prioridad baja (4096) gana a todas las demás. La prioridad se compara antes que la MAC, así que sí se puede forzar la raíz.'
+                }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 4: Roles de puerto en un triángulo',
+            tiempo: '14 min',
+            enunciado: '<p>Tres conmutadores: <strong>P</strong> (prioridad 4096, MAC …:0F), <strong>Q</strong> (32768, …:01) y <strong>R</strong> (32768, …:02).</p>' +
+                       '<pre><code>   P–Q: 1 Gbps\n   P–R: 100 Mbps\n   Q–R: 100 Mbps</code></pre>' +
+                       '<p><strong>Método:</strong></p>' +
+                       '<ol><li>Elige la raíz (prioridad, luego MAC).</li>' +
+                       '<li>Para cada conmutador no raíz, calcula el coste de cada camino a la raíz y elige el menor: su puerto raíz.</li>' +
+                       '<li>En cada enlace, el designado es el extremo con menor coste a la raíz.</li>' +
+                       '<li>El puerto que no es raíz ni designado se bloquea.</li></ol>' +
+                       '<p><strong>Comprobación:</strong> exactamente un puerto bloqueado en un triángulo, y ninguno en la raíz.</p>',
+            items: [
+                {
+                    tipo: 'texto',
+                    pregunta: '<strong>a)</strong> ¿Quién es la raíz?',
+                    respuestas: ['P', 'p'],
+                    explicacion: 'P tiene prioridad 4096, la más baja. La MAC no se mira.'
+                },
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>b)</strong> ¿Cuál es el coste del puerto raíz de Q?',
+                    respuesta: 4,
+                    tolerancia: 0,
+                    explicacion: 'Q llega a P directo por 1 Gbps: <strong>4</strong>. Por R sería 19 + 19 = 38.'
+                },
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>c)</strong> ¿Cuál es el coste del puerto raíz de R?',
+                    respuesta: 19,
+                    tolerancia: 0,
+                    explicacion: 'Directo a P por 100 Mbps: 19. Por Q sería 19 + 4 = 23, peor. El puerto raíz de R es el que va a P, con coste <strong>19</strong>.'
+                },
+                {
+                    tipo: 'tabla',
+                    pregunta: '<strong>d)</strong> Escribe el rol de cada puerto: <em>designado</em>, <em>raíz</em> o <em>bloqueado</em>.',
+                    esquina: 'Puerto',
+                    cabecera: ['Rol'],
+                    filas: [
+                        { etiqueta: 'P hacia Q', celdas: [{ respuestas: ['designado'] }] },
+                        { etiqueta: 'P hacia R', celdas: [{ respuestas: ['designado'] }] },
+                        { etiqueta: 'Q hacia P', celdas: [{ respuestas: ['raiz', 'raíz'] }] },
+                        { etiqueta: 'Q hacia R', celdas: [{ respuestas: ['designado'] }] },
+                        { etiqueta: 'R hacia P', celdas: [{ respuestas: ['raiz', 'raíz'] }] },
+                        { etiqueta: 'R hacia Q', celdas: [{ respuestas: ['bloqueado'] }] }
+                    ],
+                    explicacion: 'Todos los puertos de la raíz P son designados. Q y R tienen su puerto raíz hacia P. En Q–R, Q está a coste 4 de la raíz y R a 19: gana Q (designado) y el extremo de R queda <strong>bloqueado</strong>.'
+                }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 5: Estados y tiempos',
+            tiempo: '12 min',
+            enunciado: '<p>Valores por defecto: hello 2 s, retardo de reenvío 15 s, edad máxima 20 s.</p>' +
+                       '<p><strong>Método</strong> para el peor caso de convergencia: suma edad máxima + tiempo en escucha + tiempo en aprendizaje.</p>' +
+                       '<pre><code>Ejemplo: edad máxima 10 s, retardo 8 s (números inventados)\n10 + 8 + 8 = 26 s</code></pre>',
+            items: [
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>a)</strong> Con los valores por defecto, ¿cuántos segundos tarda como máximo en recuperarse STP tras un fallo?',
+                    respuesta: 50,
+                    tolerancia: 0,
+                    unidad: 's',
+                    explicacion: '20 (edad máxima) + 15 (escucha) + 15 (aprendizaje) = <strong>50 s</strong>.'
+                },
+                {
+                    tipo: 'ordenar',
+                    pregunta: '<strong>b)</strong> Ordena los estados por los que pasa un puerto que se activa.',
+                    elementos: ['Reenvío', 'Bloqueo', 'Aprendizaje', 'Escucha'],
+                    orden: ['Bloqueo', 'Escucha', 'Aprendizaje', 'Reenvío'],
+                    explicacion: 'Bloqueo → escucha → aprendizaje → reenvío. Solo en el último se reenvían datos; en aprendizaje ya se rellena la tabla de MAC.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>c)</strong> ¿Qué estado aprende direcciones MAC pero todavía no reenvía datos?',
+                    opciones: {
+                        a: 'Bloqueo',
+                        b: 'Escucha',
+                        c: 'Reenvío',
+                        d: 'Aprendizaje'
+                    },
+                    respuesta: 'd',
+                    explicacion: 'En aprendizaje se construye la tabla CAM para que, al pasar a reenvío, la red no tenga que inundar todo.'
+                }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 6: Diagnóstico',
+            tiempo: '4 min',
+            enunciado: '<p>Aplicación de todo lo del día.</p>',
+            items: [
+                {
+                    tipo: 'desarrollo',
+                    pregunta: '<strong>a)</strong> En una oficina, un conmutador antiguo de la esquina ha resultado ser la raíz y todo el tráfico rodea la oficina para pasar por él. Explica por qué ha pasado y cómo se corrige.',
+                    modelo: '<p>Ha pasado porque todos los conmutadores tienen la <strong>prioridad por defecto (32768)</strong> y, al empatar, gana la <strong>MAC más baja</strong>, que suele ser la del aparato más antiguo.</p><p>Se corrige <strong>bajando la prioridad</strong> del conmutador central (por ejemplo, a 4096): la prioridad se compara antes que la MAC, así que será la raíz y el árbol se reconstruirá a su alrededor.</p>',
+                    rubrica: [
+                        'Indico que todos tienen la misma prioridad por defecto',
+                        'Explico que desempata la MAC más baja',
+                        'Propongo bajar la prioridad del conmutador central'
+                    ]
+                }
+            ]
+        }
+    ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

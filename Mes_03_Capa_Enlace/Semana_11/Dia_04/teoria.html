@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 4 — Configurar un conmutador Cisco: modos, contraseñas, gestión, seguridad de puerto y PortFast</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>Configurar un conmutador Cisco</h1>
+        <p>Semana 11 · Día 4 · Modos, contraseñas, dirección de gestión, tabla de MAC, seguridad de puerto y PortFast</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 49 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 66 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 22 min</div>
+        <div class="info-item"><strong>Capa:</strong> 2 · Enlace</div>
+    </div>
+
+    <div class="content">
+
+        <div id="repaso-fallos"></div>
+
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#modos">Los modos de la línea de comandos</a></li>
+                <li><a href="#basica">Configuración básica y contraseñas</a></li>
+                <li><a href="#gestion">Dirección de gestión</a></li>
+                <li><a href="#guardar">Ver el estado y guardar</a></li>
+                <li><a href="#puertos">Configurar un puerto</a></li>
+                <li><a href="#seguridad">Seguridad de puerto</a></li>
+                <li><a href="#portfast">PortFast</a></li>
+                <li><a href="#libro">Los comandos del libro y los actuales</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
+                <li><a href="#repaso">Repaso con flashcards</a></li>
+            </ol>
+        </div>
+
+        <div class="teoria">
+
+            <div class="aviso">
+                <strong>🟡 Sobre las fuentes de hoy</strong>
+                <p>El libro (apartado 8.3) recorre los modos de un conmutador Cisco, el ejemplo de configuración inicial
+                (<code>hostname</code>, contraseñas de consola y de <code>vty</code>), la copia a un servidor TFTP y la
+                consulta de la tabla de MAC. Pero <strong>varios comandos del libro son de la sintaxis antigua</strong>
+                (CatOS): <code>set spantree portfast enable</code> o <code>port security action shutdown</code> ya no
+                existen en los Cisco actuales. Las formas de hoy (<code>spanning-tree portfast</code>,
+                <code>switchport port-security ...</code>) salen de la documentación de Cisco IOS y se marcan con 🟡. La
+                sección 8 las compara una a una.</p>
+                <p>Las salidas que se muestran son <strong>ilustrativas</strong>: no se han podido generar en un aparato
+                real porque Packet Tracer no está instalado en el equipo de desarrollo.</p>
+            </div>
+
+            <h2 id="modos">1. Los modos de la línea de comandos</h2>
+
+            <p>Un conmutador Cisco se configura por línea de comandos (<abbr title="Command Line Interface">CLI</abbr>)
+            con <strong>modos</strong>. Cada modo permite unos comandos y se reconoce por el <strong>indicador</strong> (el
+            <em>prompt</em>):</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Modo</th><th>Indicador</th><th>Para qué sirve</th><th>Cómo se entra</th></tr></thead>
+                <tbody>
+                    <tr><td>Usuario</td><td><code>Switch&gt;</code></td><td>Consultas mínimas</td><td>Al conectar</td></tr>
+                    <tr><td>Privilegiado</td><td><code>Switch#</code></td><td>Ver todo, guardar, reiniciar</td><td><code>enable</code></td></tr>
+                    <tr><td>Configuración global</td><td><code>Switch(config)#</code></td><td>Cambios que afectan a todo el aparato</td><td><code>configure terminal</code></td></tr>
+                    <tr><td>Interfaz</td><td><code>Switch(config-if)#</code></td><td>Configurar un puerto</td><td><code>interface fastEthernet 0/1</code></td></tr>
+                    <tr><td>Línea</td><td><code>Switch(config-line)#</code></td><td>Consola y acceso remoto</td><td><code>line console 0</code> o <code>line vty 0 15</code></td></tr>
+                </tbody>
+            </table>
+            </div>
+
+<pre><code>Switch&gt; enable
+Switch# configure terminal
+Switch(config)# interface fastEthernet 0/1
+Switch(config-if)# exit
+Switch(config)# end
+Switch#</code></pre>
+
+            <ul>
+                <li><code>exit</code> sube <strong>un</strong> nivel; <code>end</code> (o <kbd>Ctrl</kbd>+<kbd>Z</kbd>) vuelve al privilegiado desde cualquier modo.</li>
+                <li><code>?</code> muestra los comandos disponibles <em>en ese modo</em>; <kbd>Tab</kbd> completa la palabra.</li>
+                <li>Se pueden <strong>abreviar</strong> los comandos mientras no sean ambiguos: <code>conf t</code> es <code>configure terminal</code>.</li>
+            </ul>
+
+            <div class="destacado">
+                <strong>Antes de teclear un comando, mira el indicador.</strong> El error más común del principiante es
+                escribir un comando de interfaz en modo global («Invalid input detected») o al revés. Casi siempre es el
+                modo, no el comando.
+            </div>
+
+            <div data-checkpoint="0"></div>
+
+            <h2 id="basica">2. Configuración básica y contraseñas</h2>
+
+            <p>Lo primero que se hace con un conmutador nuevo (ejemplo 8.3 del libro, ampliado):</p>
+
+<pre><code>Switch&gt; enable
+Switch# configure terminal
+Switch(config)# hostname S1
+S1(config)# enable secret Clave_Priv_2025
+S1(config)# line console 0
+S1(config-line)# password Clave_Cons_2025
+S1(config-line)# login
+S1(config-line)# exit
+S1(config)# line vty 0 15
+S1(config-line)# password Clave_Remota_2025
+S1(config-line)# login
+S1(config-line)# end
+S1# copy running-config startup-config</code></pre>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Comando</th><th>Qué hace</th></tr></thead>
+                <tbody>
+                    <tr><td><code>hostname S1</code></td><td>Pone nombre al aparato; aparece en el indicador</td></tr>
+                    <tr><td><code>enable secret ...</code></td><td>Contraseña para entrar al modo privilegiado, <strong>guardada cifrada</strong> 🟡</td></tr>
+                    <tr><td><code>line console 0</code> + <code>password</code> + <code>login</code></td><td>Contraseña para el <strong>cable de consola</strong></td></tr>
+                    <tr><td><code>line vty 0 15</code> + <code>password</code> + <code>login</code></td><td>Contraseña para el acceso <strong>remoto</strong> (Telnet/SSH). El libro usa <code>0 4</code>; los conmutadores actuales admiten <code>0 15</code> 🟡</td></tr>
+                    <tr><td><code>service password-encryption</code></td><td>Ofusca las contraseñas de línea en la configuración 🟡</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <div class="dato">
+                <strong>Cuidado con <code>login</code></strong>
+                <p>Sin <code>login</code> en la línea, la contraseña <strong>no se pide</strong>. Es un olvido típico: se
+                escribe <code>password</code>, se cree que ya está protegido y el acceso queda abierto.</p>
+            </div>
+
+            <h2 id="gestion">3. Dirección de gestión</h2>
+
+            <p>Un conmutador de capa 2 <strong>no necesita IP para conmutar tramas</strong>: reenvía mirando MAC. Pero
+            sí necesita una IP si quieres <strong>administrarlo desde la red</strong> (SSH, Telnet, SNMP). Esa IP no va en
+            un puerto físico, sino en una <strong>interfaz virtual</strong> de la VLAN de gestión: la <strong>SVI</strong>
+            🟡 (<em>Switch Virtual Interface</em>). Con la configuración de fábrica, esa VLAN es la <strong>VLAN 1</strong>.</p>
+
+<pre><code>S1(config)# interface vlan 1
+S1(config-if)# ip address 192.168.1.2 255.255.255.0
+S1(config-if)# no shutdown
+S1(config-if)# exit
+S1(config)# ip default-gateway 192.168.1.1</code></pre>
+
+            <ul>
+                <li><code>no shutdown</code> es imprescindible: la interfaz virtual arranca <strong>apagada</strong>.</li>
+                <li><code>ip default-gateway</code> indica la puerta de enlace para que el conmutador conteste a gestores
+                <strong>de otras redes</strong>. No afecta al tráfico que conmuta. (El libro lo sitúa en el modo VLAN; en un IOS actual va en configuración global 🟡.)</li>
+                <li>Esa IP sirve <strong>solo</strong> para gestionar. No convierte al conmutador en un router.</li>
+            </ul>
+
+            <h2 id="guardar">4. Ver el estado y guardar</h2>
+
+            <p>La configuración vive en dos sitios: la <strong>running-config</strong> (la activa, en la RAM; se pierde
+            al reiniciar) y la <strong>startup-config</strong> (la guardada, en la NVRAM; se carga al arrancar).</p>
+
+            <div class="destacado">
+                <strong>Cambiar la running-config no guarda nada.</strong> Si reinicias sin hacer
+                <code>copy running-config startup-config</code>, pierdes todo lo que hayas hecho. Es el olvido más caro de la administración de redes.
+            </div>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Comando</th><th>Qué muestra o hace</th></tr></thead>
+                <tbody>
+                    <tr><td><code>show running-config</code></td><td>La configuración activa</td></tr>
+                    <tr><td><code>show mac address-table</code></td><td>La <strong>tabla CAM</strong> del Día 1: MAC, VLAN, tipo, puerto 🟡</td></tr>
+                    <tr><td><code>show interfaces status</code></td><td>Resumen de puertos: conectado, velocidad, dúplex, VLAN</td></tr>
+                    <tr><td><code>show spanning-tree</code></td><td>Raíz, costes y rol de cada puerto (el Día 3 en vivo)</td></tr>
+                    <tr><td><code>show ip interface brief</code></td><td>Estado e IP de las interfaces</td></tr>
+                    <tr><td><code>copy running-config startup-config</code></td><td><strong>Guarda</strong> la configuración</td></tr>
+                    <tr><td><code>copy running-config tftp</code></td><td>Copia de seguridad a un servidor TFTP (libro, 8.3)</td></tr>
+                    <tr><td><code>clear mac address-table dynamic</code></td><td>Vacía las entradas aprendidas 🟡</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+<pre><code>S1# show mac address-table
+          Mac Address Table
+-------------------------------------------
+Vlan    Mac Address       Type        Ports
+----    -----------       --------    -----
+   1    0001.4a6b.1111    DYNAMIC     Fa0/1
+   1    0002.5c7d.2222    DYNAMIC     Fa0/2
+   1    0003.6e8f.3333    STATIC      Fa0/5
+Total Mac Addresses for this criterion: 3</code></pre>
+
+            <p><em>(Salida ilustrativa.)</em> Reconoces la tabla del Día 1: <code>DYNAMIC</code> son las aprendidas (caducan
+            a los 300 s) y <code>STATIC</code> las puestas a mano.</p>
+
+            <h2 id="puertos">5. Configurar un puerto</h2>
+
+<pre><code>S1(config)# interface fastEthernet 0/1
+S1(config-if)# description PC-Contabilidad
+S1(config-if)# speed 100
+S1(config-if)# duplex full
+S1(config-if)# no shutdown</code></pre>
+
+            <ul>
+                <li><code>description</code>: documenta a qué está conectado el puerto. Cuesta diez segundos y ahorra horas.</li>
+                <li><code>speed</code> y <code>duplex</code>: fijarlos a mano desactiva la autonegociación de la Semana 10. Si
+                se fija en un extremo y el otro queda en automático, aparece el <strong>desajuste de dúplex</strong>.
+                Regla: o los dos extremos en automático, o los dos fijos y <strong>con los mismos valores</strong>.</li>
+                <li><code>shutdown</code> / <code>no shutdown</code>: apaga o enciende el puerto. Un puerto sin uso se deja
+                apagado por seguridad.</li>
+                <li><code>interface range fastEthernet 0/1 - 24</code> configura varios a la vez.</li>
+            </ul>
+
+            <h2 id="seguridad">6. Seguridad de puerto</h2>
+
+            <p>Si cualquiera puede enchufar un portátil en la toma de pared, el conmutador le da acceso a la red. La
+            <strong>seguridad de puerto</strong> (<em>port security</em>) limita <strong>qué MAC</strong> pueden usar un
+            puerto 🟡. Recuerda el Día 1: es una defensa también contra el desbordamiento de la CAM.</p>
+
+<pre><code>S1(config)# interface fastEthernet 0/1
+S1(config-if)# switchport mode access
+S1(config-if)# switchport port-security
+S1(config-if)# switchport port-security maximum 2
+S1(config-if)# switchport port-security mac-address sticky
+S1(config-if)# switchport port-security violation shutdown</code></pre>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Comando</th><th>Efecto</th></tr></thead>
+                <tbody>
+                    <tr><td><code>switchport mode access</code></td><td>El puerto es de equipo final (requisito para activar la seguridad)</td></tr>
+                    <tr><td><code>switchport port-security</code></td><td>Activa la función</td></tr>
+                    <tr><td><code>... maximum 2</code></td><td>Como mucho <strong>2 MAC</strong> distintas en el puerto (por defecto, 1)</td></tr>
+                    <tr><td><code>... mac-address sticky</code></td><td>Aprende las MAC conectadas y las <strong>guarda en la configuración</strong></td></tr>
+                    <tr><td><code>... violation</code></td><td>Qué hacer si entra una MAC no permitida</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Violación</th><th>Qué hace el puerto</th><th>¿Avisa?</th></tr></thead>
+                <tbody>
+                    <tr><td><strong>shutdown</strong> (por defecto)</td><td>Se <strong>apaga</strong> (estado <em>err-disabled</em>)</td><td>Sí, y hay que reactivarlo a mano</td></tr>
+                    <tr><td><strong>restrict</strong></td><td>Descarta las tramas ilegales; el resto sigue</td><td>Sí (registro)</td></tr>
+                    <tr><td><strong>protect</strong></td><td>Descarta las tramas ilegales; el resto sigue</td><td>No</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <p><strong>Reactivar un puerto apagado por seguridad:</strong> primero retirar el equipo ilegal y luego
+            <code>shutdown</code> seguido de <code>no shutdown</code> en la interfaz.</p>
+
+            <div data-checkpoint="1"></div>
+
+            <h2 id="portfast">7. PortFast</h2>
+
+            <p>Del Día 3 sabes que un puerto STP pasa por <strong>escucha y aprendizaje</strong> (15 s + 15 s) antes de
+            reenviar. Para un puerto que va a un <strong>PC</strong>, eso son 30 segundos sin red al encenderlo, para
+            proteger de un bucle que <strong>no puede existir</strong>: un PC no es un conmutador.</p>
+
+<pre><code>S1(config)# interface fastEthernet 0/1
+S1(config-if)# spanning-tree portfast</code></pre>
+
+            <p><strong>PortFast</strong> hace que el puerto pase <strong>directamente a reenvío</strong>, saltándose escucha
+            y aprendizaje. Reglas:</p>
+            <ul>
+                <li>Solo en puertos de <strong>equipo final</strong> (PC, impresora, servidor). Nunca hacia otro conmutador: crearía justo el bucle que STP evita.</li>
+                <li>Se suele acompañar de <strong>BPDU Guard</strong> 🟡 (<code>spanning-tree bpduguard enable</code>), que apaga el puerto si por él llega un BPDU, es decir, si alguien enchufa un conmutador donde no debía.</li>
+            </ul>
+
+            <h2 id="libro">8. Los comandos del libro y los actuales</h2>
+
+            <p>El libro describe comandos de la línea antigua de Cisco (CatOS). En un conmutador actual se escriben
+            distinto. Si encuentras el de la izquierda en un apunte, usa el de la derecha 🟡:</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>En el libro</th><th>En un Cisco IOS actual</th></tr></thead>
+                <tbody>
+                    <tr><td><code>set spantree portfast enable</code></td><td><code>spanning-tree portfast</code> (en la interfaz)</td></tr>
+                    <tr><td><code>port security action shutdown</code> / <code>trap</code></td><td><code>switchport port-security violation shutdown</code> / <code>restrict</code></td></tr>
+                    <tr><td><code>mac-address-table static ...</code></td><td><code>mac address-table static &lt;MAC&gt; vlan 1 interface fa0/5</code></td></tr>
+                    <tr><td><code>show mac-address-table</code></td><td><code>show mac address-table</code></td></tr>
+                    <tr><td><code>line vty 0 4</code></td><td><code>line vty 0 15</code></td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="resumen">9. Resumen y errores frecuentes</h2>
+
+            <div class="dato">
+                <strong>Lo imprescindible</strong>
+                <ul>
+                    <li>Modos: usuario <code>&gt;</code>, privilegiado <code>#</code>, global <code>(config)#</code>, interfaz y línea. Mira siempre el indicador.</li>
+                    <li><code>enable secret</code> (privilegiado), <code>line console 0</code> y <code>line vty</code> con <code>password</code> <strong>y</strong> <code>login</code>.</li>
+                    <li>IP de gestión en la <strong>SVI</strong> (<code>interface vlan 1</code>), con <code>no shutdown</code>.</li>
+                    <li><strong>running-config</strong> (RAM) se pierde; <code>copy running-config startup-config</code> la guarda.</li>
+                    <li><code>show mac address-table</code>, <code>show interfaces status</code>, <code>show spanning-tree</code>.</li>
+                    <li>Seguridad de puerto: modo acceso + <code>port-security</code> + máximo + <code>sticky</code> + violación (shutdown por defecto).</li>
+                    <li><code>spanning-tree portfast</code>: solo en puertos de equipos finales.</li>
+                </ul>
+            </div>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error</th><th>Lo correcto</th></tr></thead>
+                <tbody>
+                    <tr><td>«Con <code>password</code> ya está protegido»</td><td>Falta <code>login</code>; sin él no se pide</td></tr>
+                    <tr><td>«Ya he configurado, está guardado»</td><td>Hay que <code>copy running-config startup-config</code></td></tr>
+                    <tr><td>«La IP del conmutador va en un puerto»</td><td>Va en la <strong>SVI</strong> (<code>interface vlan 1</code>)</td></tr>
+                    <tr><td>«Con IP de gestión el conmutador encamina»</td><td>Sigue siendo de capa 2; esa IP solo sirve para gestionarlo</td></tr>
+                    <tr><td>«Pongo PortFast en todos los puertos»</td><td>Solo en equipos finales; hacia otro conmutador crea bucles</td></tr>
+                    <tr><td>«Port security funciona en cualquier puerto»</td><td>Hace falta <code>switchport mode access</code></td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">10. Repaso con flashcards</h2>
+
+            <div id="flashcards"></div>
+
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio">
+            <h2>Quiz del día</h2>
+            <p>14 preguntas · 22 minutos</p>
+        </div>
+
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="quiz"></div>
+
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a></span>
+        <span><a href="../Dia_03/teoria.html">← Día 3</a> · <a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+
+</div>
+
+<script>
+    const interactivoData = {
+        checkpoints: [
+            {
+                pregunta: 'Estás en el indicador S1(config-if)# y escribes show running-config. El conmutador contesta «Invalid input detected». ¿Qué ha pasado y cómo lo resuelves sin salir de la sesión?',
+                modelo: 'El comando show es del modo privilegiado, y estás en el modo de interfaz, que no lo admite. Se resuelve volviendo al privilegiado con end (o Ctrl+Z) y repitiendo el comando; en muchos IOS actuales también se puede escribir do show running-config sin salir del modo. La regla general: ante un «Invalid input», mira primero el indicador.'
+            },
+            {
+                pregunta: 'Un administrador activa la seguridad de puerto en Fa0/1 con maximum 1 y violación shutdown. Un compañero conecta un portátil distinto al del puesto. ¿Qué le pasa al puerto y qué tiene que hacer el administrador para recuperarlo?',
+                modelo: 'El puerto detecta una segunda MAC por encima del máximo y, con violación shutdown, pasa a estado err-disabled: se apaga y no deja pasar nada, ni siquiera el equipo legítimo. Para recuperarlo hay que retirar el portátil ilegal y reactivar la interfaz con shutdown seguido de no shutdown. Si no se retira el equipo, la violación vuelve a ocurrir.'
+            }
+        ],
+        flashcards: [
+            { frente: 'Modo usuario', dorso: 'Indicador <code>&gt;</code>. Consultas mínimas. Se sube con <code>enable</code>.' },
+            { frente: 'Modo privilegiado', dorso: 'Indicador <code>#</code>. Ver todo y guardar. Se entra con <code>enable</code>.' },
+            { frente: 'Modo de configuración global', dorso: '<code>(config)#</code>. Se entra con <code>configure terminal</code>.' },
+            { frente: '<code>exit</code> frente a <code>end</code>', dorso: '<code>exit</code> sube un nivel; <code>end</code> vuelve directamente al privilegiado.' },
+            { frente: '<code>enable secret</code>', dorso: 'Contraseña del modo privilegiado, guardada <strong>cifrada</strong>.' },
+            { frente: 'Contraseña de consola', dorso: '<code>line console 0</code> + <code>password</code> + <strong><code>login</code></strong>.' },
+            { frente: 'Acceso remoto', dorso: '<code>line vty 0 15</code> + <code>password</code> + <code>login</code>.' },
+            { frente: 'SVI', dorso: 'Interfaz virtual de VLAN (<code>interface vlan 1</code>) donde va la <strong>IP de gestión</strong>.' },
+            { frente: 'running-config frente a startup-config', dorso: 'Activa en <strong>RAM</strong> frente a guardada en <strong>NVRAM</strong>. Se guarda con <code>copy run start</code>.' },
+            { frente: 'Ver la tabla CAM', dorso: '<code>show mac address-table</code>' },
+            { frente: 'Ver los roles de STP', dorso: '<code>show spanning-tree</code>' },
+            { frente: 'Port security: violación por defecto', dorso: '<strong>shutdown</strong>: el puerto pasa a <em>err-disabled</em>.' },
+            { frente: 'Mac sticky', dorso: 'Aprende las MAC y las <strong>guarda en la configuración</strong>.' },
+            { frente: 'PortFast', dorso: 'El puerto pasa <strong>directo a reenvío</strong>. Solo en equipos finales.' }
+        ]
+    };
+
+    const quizData = {
+        titulo: 'Quiz del Día 4 — Configurar un conmutador Cisco',
+        tiempo: '22 minutos',
+        minutos: 22,
+        questions: [
+            {
+                topic: 'Modos',
+                repaso: '#modos',
+                text: 'El indicador de un conmutador es S1(config-if)#. ¿Dónde está el administrador?',
+                options: {
+                    a: 'En el modo de configuración de una interfaz',
+                    b: 'En el modo usuario',
+                    c: 'En el modo privilegiado',
+                    d: 'En el modo de configuración de línea'
+                },
+                answer: 'a',
+                feedback: '«config-if» indica configuración de interfaz. El de línea sería config-line; el privilegiado, solo #; el de usuario, >.'
+            },
+            {
+                topic: 'Modos',
+                repaso: '#modos',
+                text: 'Un administrador está en el modo de interfaz y quiere volver de golpe al modo privilegiado. ¿Qué escribe?',
+                options: {
+                    a: 'exit',
+                    b: 'end',
+                    c: 'enable',
+                    d: 'configure terminal'
+                },
+                answer: 'b',
+                feedback: 'end (o Ctrl+Z) vuelve al privilegiado desde cualquier modo de configuración. exit solo sube un nivel, a la configuración global.'
+            },
+            {
+                topic: 'Contraseñas',
+                repaso: '#basica',
+                text: 'Un administrador escribe line console 0 y password Cons2025, pero el conmutador no pide contraseña al conectar por consola. ¿Qué falta?',
+                options: {
+                    a: 'El comando enable secret',
+                    b: 'Reiniciar el aparato',
+                    c: 'Activar la interfaz VLAN 1',
+                    d: 'El comando login en la línea'
+                },
+                answer: 'd',
+                feedback: 'Sin login, la línea no solicita la contraseña. Es un olvido muy frecuente: la contraseña existe pero no se exige.'
+            },
+            {
+                topic: 'Contraseñas',
+                repaso: '#basica',
+                text: '¿Qué contraseña protege el paso del modo usuario al privilegiado y se guarda cifrada?',
+                options: {
+                    a: 'La de line vty',
+                    b: 'La de line console',
+                    c: 'La que se pone con enable secret',
+                    d: 'La del SSH'
+                },
+                answer: 'c',
+                feedback: 'enable secret protege el modo privilegiado y se guarda cifrada. Las de consola y vty protegen el acceso a cada línea.'
+            },
+            {
+                topic: 'Gestión',
+                repaso: '#gestion',
+                text: 'Un administrador quiere conectarse por SSH al conmutador desde otro edificio. ¿Dónde debe poner la dirección IP?',
+                options: {
+                    a: 'En el puerto Fa0/1',
+                    b: 'En la tabla CAM',
+                    c: 'En la interfaz virtual de gestión (por defecto, interface vlan 1)',
+                    d: 'En el modo usuario'
+                },
+                answer: 'c',
+                feedback: 'La IP de gestión va en la SVI. Los puertos de un conmutador de capa 2 no llevan IP, y la tabla CAM guarda MAC, no IP.'
+            },
+            {
+                topic: 'Gestión',
+                repaso: '#gestion',
+                text: 'Se ha puesto ip address en interface vlan 1, pero el ping al conmutador no responde y el estado de la interfaz es administratively down. ¿Qué falta?',
+                options: {
+                    a: 'Cambiar la dirección MAC',
+                    b: 'Añadir un cable adicional',
+                    c: 'Cambiar el nombre del aparato',
+                    d: 'Escribir no shutdown en la interfaz'
+                },
+                answer: 'd',
+                feedback: 'La interfaz virtual arranca apagada. «Administratively down» significa justo eso: hace falta no shutdown.'
+            },
+            {
+                topic: 'Guardar',
+                repaso: '#guardar',
+                text: 'Un técnico configura un conmutador durante una hora, y al día siguiente, tras un corte eléctrico, vuelve a estar como de fábrica. ¿Qué olvidó?',
+                options: {
+                    a: 'Escribir enable secret',
+                    b: 'Ejecutar copy running-config startup-config',
+                    c: 'Poner nombre al aparato',
+                    d: 'Activar port security'
+                },
+                answer: 'b',
+                feedback: 'Los cambios están en la running-config, en RAM, y se pierden al apagar. Hay que copiarla a la startup-config (NVRAM).'
+            },
+            {
+                topic: 'Guardar',
+                repaso: '#guardar',
+                text: '¿Qué comando muestra qué MAC ha aprendido el conmutador y en qué puerto?',
+                options: {
+                    a: 'show mac address-table',
+                    b: 'show spanning-tree',
+                    c: 'show ip interface brief',
+                    d: 'show version'
+                },
+                answer: 'a',
+                feedback: 'show mac address-table muestra la tabla CAM: MAC, VLAN, tipo y puerto. Los otros muestran STP, estado de interfaces y datos del aparato.'
+            },
+            {
+                topic: 'Puertos',
+                repaso: '#puertos',
+                text: 'Un administrador fija speed 100 y duplex full en un puerto, pero el PC conectado sigue en autonegociación. ¿Qué riesgo corre?',
+                options: {
+                    a: 'Un desajuste de dúplex, con errores y lentitud',
+                    b: 'Ninguno: la autonegociación lo arregla siempre',
+                    c: 'Que el puerto se bloquee por STP',
+                    d: 'Que el PC cambie de MAC'
+                },
+                answer: 'a',
+                feedback: 'Un extremo fijo y el otro en automático es la causa clásica del desajuste de dúplex. O los dos en automático, o los dos fijos con los mismos valores.'
+            },
+            {
+                topic: 'Seguridad',
+                repaso: '#seguridad',
+                text: 'Un puerto con port security, maximum 1 y violación shutdown recibe una segunda MAC. ¿Qué ocurre?',
+                options: {
+                    a: 'Se descarta solo la trama ilegal y el resto sigue',
+                    b: 'El puerto pasa a err-disabled y deja de reenviar',
+                    c: 'Se borra la primera MAC y se aprende la nueva',
+                    d: 'No pasa nada: el máximo es solo orientativo'
+                },
+                answer: 'b',
+                feedback: 'Con violation shutdown (por defecto) el puerto se apaga. Descartar solo las tramas ilegales es el comportamiento de restrict y protect.'
+            },
+            {
+                topic: 'Seguridad',
+                repaso: '#seguridad',
+                text: 'Una empresa quiere que cada puesto solo acepte el PC que tiene ahora, sin tener que apuntar las MAC a mano. ¿Qué opción de port security usa?',
+                options: {
+                    a: 'violation protect',
+                    b: 'switchport mode trunk',
+                    c: 'mac-address sticky',
+                    d: 'maximum 100'
+                },
+                answer: 'c',
+                feedback: 'Sticky aprende las MAC conectadas y las guarda en la configuración, sin apuntarlas a mano. Hay que guardar la configuración para que sobrevivan al reinicio.'
+            },
+            {
+                topic: 'PortFast',
+                repaso: '#portfast',
+                text: '¿Para qué sirve PortFast?',
+                options: {
+                    a: 'Para aumentar la velocidad del enlace a 1 Gbps',
+                    b: 'Para cifrar las tramas del puerto',
+                    c: 'Para elegir la raíz de STP',
+                    d: 'Para que un puerto de equipo final pase directo a reenvío, sin esperar los 30 s de escucha y aprendizaje'
+                },
+                answer: 'd',
+                feedback: 'PortFast salta escucha y aprendizaje. No cambia la velocidad ni cifra nada, y no interviene en la elección de la raíz.'
+            },
+            {
+                topic: 'PortFast',
+                repaso: '#portfast',
+                text: 'Un administrador pone PortFast en un puerto que va a otro conmutador, que a su vez está conectado por un segundo cable. ¿Qué riesgo corre?',
+                options: {
+                    a: 'Ninguno: PortFast detecta los bucles',
+                    b: 'Que se cree un bucle temporal antes de que STP bloquee un puerto',
+                    c: 'Que el enlace baje a 10 Mbps',
+                    d: 'Que la tabla CAM se llene'
+                },
+                answer: 'b',
+                feedback: 'PortFast reenvía de inmediato, sin esperar a que STP decida. Entre conmutadores eso permite un bucle antes del bloqueo. Por eso es solo para equipos finales.'
+            },
+            {
+                topic: 'Libro y actual',
+                repaso: '#libro',
+                text: 'Un apunte antiguo dice set spantree portfast enable. En un Cisco IOS actual, ¿qué escribes en la interfaz?',
+                options: {
+                    a: 'spanning-tree portfast',
+                    b: 'set portfast on',
+                    c: 'switchport portfast',
+                    d: 'portfast enable'
+                },
+                answer: 'a',
+                feedback: 'La forma actual es spanning-tree portfast, en el modo de interfaz. El comando set spantree es de la sintaxis antigua (CatOS).'
+            }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

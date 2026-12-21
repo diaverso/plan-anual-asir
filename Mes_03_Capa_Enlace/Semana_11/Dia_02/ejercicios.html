@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 2 — Ejercicios: métodos de reenvío</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>Ejercicios — Métodos de reenvío y memoria</h1>
+        <p>Semana 11 · Día 2 · 68 minutos · 6 ejercicios</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Tiempo:</strong> 68 min</div>
+        <div class="info-item"><strong>Ejercicios:</strong> 6</div>
+        <div class="info-item"><strong>Teoría:</strong> <a href="teoria.html">volver</a></div>
+    </div>
+
+    <div class="content">
+
+        <div class="aviso">
+            <strong>Antes de empezar</strong>
+            <p>Casi todos los ejercicios de hoy son <strong>cuentas de tiempo</strong>. El error de siempre no es la
+            división: es olvidar pasar de <strong>bytes a bits</strong> o equivocarse de unidad (µs, ms, s). Antes de
+            responder, escribe la cuenta entera en un papel.</p>
+            <p><strong>Equivalencias:</strong> 1 byte = 8 bits · 1 Mbps = 1 000 000 bps · 1 Gbps = 1 000 000 000 bps ·
+            1 s = 1 000 ms = 1 000 000 µs.</p>
+        </div>
+
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="ejercicios"></div>
+
+        <div class="buttons">
+            <button onclick="corregirTodo()">Corregir todo</button>
+            <button onclick="reiniciar()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a></span>
+        <span><a href="laboratorio.html">Laboratorio →</a></span>
+    </div>
+
+</div>
+
+<script>
+const ejerciciosData = {
+    ejercicios: [
+        {
+            titulo: 'EJERCICIO 1: Cuánto tarda en llegar',
+            tiempo: '14 min',
+            enunciado: '<p><strong>Método</strong> para el tiempo de recibir una trama:</p>' +
+                       '<ol><li>Bytes × 8 = bits.</li><li>Bits ÷ velocidad en bps = segundos.</li><li>Convierte a µs (× 1 000 000).</li></ol>' +
+                       '<pre><code>Ejemplo: 200 bytes a 20 Mbps (números inventados)\n200 × 8 = 1 600 bits\n1 600 ÷ 20 000 000 = 0,00008 s = 80 µs</code></pre>' +
+                       '<p><strong>Comprobación:</strong> a más velocidad, menos tiempo; a más bytes, más tiempo.</p>',
+            items: [
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>a)</strong> Una trama de 1518 bytes a <strong>10 Mbps</strong>. ¿Cuánto tarda en recibirse? (en µs)',
+                    respuesta: 1214.4,
+                    tolerancia: 0.5,
+                    unidad: 'µs',
+                    explicacion: '1518 × 8 = 12 144 bits; 12 144 ÷ 10 000 000 = 0,0012144 s = <strong>1 214,4 µs</strong>.',
+                    pistas: ['12 144 bits entre 10 millones de bits por segundo.']
+                },
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>b)</strong> Una trama de 64 bytes a <strong>1 Gbps</strong>. (en µs)',
+                    respuesta: 0.512,
+                    tolerancia: 0.002,
+                    unidad: 'µs',
+                    explicacion: '64 × 8 = 512 bits; 512 ÷ 1 000 000 000 = 0,000000512 s = <strong>0,512 µs</strong>.'
+                },
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>c)</strong> Solo los 6 bytes de la dirección de destino a <strong>100 Mbps</strong>. (en µs)',
+                    respuesta: 0.48,
+                    tolerancia: 0.005,
+                    unidad: 'µs',
+                    explicacion: '6 × 8 = 48 bits; 48 ÷ 100 000 000 = 0,00000048 s = <strong>0,48 µs</strong>. Es lo que espera un conmutador de corte fast-forward.'
+                },
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>d)</strong> Una trama de 512 bytes a <strong>100 Mbps</strong>. (en µs)',
+                    respuesta: 40.96,
+                    tolerancia: 0.05,
+                    unidad: 'µs',
+                    explicacion: '512 × 8 = 4 096 bits; 4 096 ÷ 100 000 000 = 0,00004096 s = <strong>40,96 µs</strong>.'
+                }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 2: Los tres métodos',
+            tiempo: '14 min',
+            enunciado: '<p>Una trama de <strong>1518 bytes</strong> entra en un conmutador por un puerto de <strong>100 Mbps</strong>. Para cada método, ¿cuánto espera antes de empezar a reenviar? (en µs; usa lo que ya sabes del Ejercicio 1)</p>' +
+                       '<p>Recuerda: almacenar y reenviar espera la trama <em>entera</em>; fragment-free, 64 bytes; fast-forward, 6 bytes.</p>',
+            items: [
+                {
+                    tipo: 'tabla',
+                    pregunta: '<strong>a)</strong> Completa los retardos.',
+                    esquina: 'Método',
+                    cabecera: ['Retardo (µs)'],
+                    filas: [
+                        { etiqueta: 'Almacenar y reenviar', celdas: [{ respuestas: ['121,44', '121.44'] }] },
+                        { etiqueta: 'Corte · fragment-free', celdas: [{ respuestas: ['5,12', '5.12'] }] },
+                        { etiqueta: 'Corte · fast-forward', celdas: [{ respuestas: ['0,48', '0.48'] }] }
+                    ],
+                    explicacion: '12 144 bits, 512 bits y 48 bits, dividido entre 100 Mbps. Fíjate: fragment-free espera lo mismo que lo que dura la ranura de 10 Mbps dividida entre 10.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>b)</strong> ¿Cuántas veces más espera el almacenar y reenviar que el fast-forward en este caso?',
+                    opciones: {
+                        a: 'Unas 25 veces',
+                        b: 'Unas 250 veces',
+                        c: 'Casi 2,5 veces',
+                        d: 'Lo mismo'
+                    },
+                    respuesta: 'b',
+                    explicacion: '121,44 ÷ 0,48 ≈ 253. La relación es 1518 ÷ 6 = 253: tamaño de la trama frente a los 6 bytes del destino.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>c)</strong> Ahora la trama es de 64 bytes (la mínima). ¿Qué método tiene el mismo retardo que almacenar y reenviar?',
+                    opciones: {
+                        a: 'Fast-forward',
+                        b: 'Ninguno',
+                        c: 'Los dos de corte',
+                        d: 'Fragment-free, porque espera 64 bytes y la trama es de 64 bytes'
+                    },
+                    respuesta: 'd',
+                    explicacion: 'Con una trama de 64 bytes, esperar 64 es esperarla entera. Fast-forward seguiría esperando solo 6.'
+                }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 3: Una cadena de conmutadores',
+            tiempo: '12 min',
+            enunciado: '<p>El retardo de esperar la trama <strong>se suma</strong> en cada conmutador por el que pasa.</p>' +
+                       '<p><strong>Método:</strong> retardo total = nº de conmutadores × tiempo de esperar en uno.</p>' +
+                       '<pre><code>Ejemplo: 3 conmutadores, 25 µs cada uno\n3 × 25 = 75 µs</code></pre>',
+            items: [
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>a)</strong> Cinco conmutadores de almacenar y reenviar en cadena, tramas de 1518 bytes a <strong>1 Gbps</strong>. ¿Retardo total solo por esperar la trama? (en µs, dos decimales)',
+                    respuesta: 60.72,
+                    tolerancia: 0.05,
+                    unidad: 'µs',
+                    explicacion: '1 518 × 8 = 12 144 bits; a 1 Gbps son 12,144 µs por conmutador. 5 × 12,144 = <strong>60,72 µs</strong>.',
+                    pistas: ['Primero el tiempo en uno; luego, por cinco.']
+                },
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>b)</strong> Los mismos cinco, pero fast-forward. (en µs, tres decimales)',
+                    respuesta: 0.24,
+                    tolerancia: 0.002,
+                    unidad: 'µs',
+                    explicacion: '6 bytes = 48 bits; a 1 Gbps son 0,048 µs por conmutador. 5 × 0,048 = <strong>0,240 µs</strong>.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>c)</strong> Con estos números, ¿vale la pena complicarse con el corte?',
+                    opciones: {
+                        a: 'No: la diferencia, unos 60 µs, es irrelevante para la mayoría de aplicaciones de oficina, y se pierde la comprobación del FCS',
+                        b: 'Sí, siempre',
+                        c: 'No, porque el corte no funciona a 1 Gbps',
+                        d: 'Sí, porque almacena el FCS'
+                    },
+                    respuesta: 'a',
+                    explicacion: 'Un milisegundo son mil µs: 60 µs no se notan al navegar o al copiar archivos. Importan en aplicaciones muy sensibles a la latencia, como la negociación financiera.'
+                }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 4: Cuándo se llena el búfer',
+            tiempo: '12 min',
+            enunciado: '<p><strong>Método:</strong></p>' +
+                       '<ol><li>Pasa el tamaño del búfer a bits (bytes × 8).</li><li>Resta la velocidad de salida a la de entrada: es lo que <em>sobra</em> por segundo.</li><li>Divide: bits ÷ bits por segundo sobrantes.</li><li>Convierte a ms (× 1 000).</li></ol>' +
+                       '<pre><code>Ejemplo: búfer de 500 000 bytes, entran 2 Gbps, salen 1 Gbps\n500 000 × 8 = 4 000 000 bits\n2 Gbps − 1 Gbps = 1 Gbps sobrante\n4 000 000 ÷ 1 000 000 000 = 0,004 s = 4 ms</code></pre>' +
+                       '<p><strong>Comprobación:</strong> cuanto más exceso, antes se llena.</p>',
+            items: [
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>a)</strong> Un búfer de 2 000 000 bytes. Entran 4 Gbps y salen 1 Gbps. ¿Cuántos <strong>ms</strong> tarda en llenarse? (dos decimales)',
+                    respuesta: 5.33,
+                    tolerancia: 0.02,
+                    unidad: 'ms',
+                    explicacion: '2 000 000 × 8 = 16 000 000 bits; sobran 3 Gbps; 16 000 000 ÷ 3 000 000 000 = 0,005333 s = <strong>5,33 ms</strong>.',
+                    pistas: ['Sobran 4 − 1 = 3 Gbps.']
+                },
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>b)</strong> El mismo búfer, pero ahora entran solo 1,5 Gbps y salen 1 Gbps. (en ms)',
+                    respuesta: 32,
+                    tolerancia: 0.1,
+                    unidad: 'ms',
+                    explicacion: 'Sobran 0,5 Gbps = 500 000 000 bps; 16 000 000 ÷ 500 000 000 = 0,032 s = <strong>32 ms</strong>. Menos exceso, más tiempo.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>c)</strong> Cuando el búfer se llena, ¿qué le ocurre a las tramas siguientes?',
+                    opciones: {
+                        a: 'Se guardan en el disco',
+                        b: 'Se reenvían por otro puerto',
+                        c: 'Se aprenden en la tabla CAM',
+                        d: 'Se descartan, y las capas superiores (por ejemplo TCP) tendrán que repetirlas'
+                    },
+                    respuesta: 'd',
+                    explicacion: 'Ethernet no avisa de que ha perdido una trama. Por eso una red saturada «pierde paquetes» sin ningún error visible.'
+                }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 5: Capacidad de conmutación',
+            tiempo: '10 min',
+            enunciado: '<p><strong>Método:</strong> capacidad sin bloqueo = (suma de velocidades de todos los puertos) × 2, porque son full-dúplex.</p>' +
+                       '<pre><code>Ejemplo: 8 puertos de 1 Gbps\n8 × 1 = 8 Gbps ; × 2 = 16 Gbps</code></pre>',
+            items: [
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>a)</strong> Un conmutador con 24 puertos de 1 Gbps y 4 de 10 Gbps. ¿Capacidad necesaria para no bloquear? (en Gbps)',
+                    respuesta: 128,
+                    tolerancia: 0,
+                    unidad: 'Gbps',
+                    explicacion: '24 × 1 = 24; 4 × 10 = 40; suma 64 Gbps; × 2 = <strong>128 Gbps</strong>.',
+                    pistas: ['Suma primero todos los puertos y duplica al final.']
+                },
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>b)</strong> La hoja de datos dice que su capacidad es de 56 Gbps. ¿Cuántas veces más tráfico puede llegar a los puertos del que el aparato puede mover? (la ratio de sobresuscripción, dos decimales)',
+                    respuesta: 2.29,
+                    tolerancia: 0.02,
+                    unidad: ':1',
+                    explicacion: '128 ÷ 56 = 2,2857 → <strong>2,29</strong>. Se dice que tiene una sobresuscripción de 2,29 a 1.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>c)</strong> ¿Es grave que un conmutador de oficina tenga una sobresuscripción de 2 a 1?',
+                    opciones: {
+                        a: 'Sí: no funcionará nunca',
+                        b: 'Solo si todos los puertos están a su máxima velocidad a la vez, algo que casi nunca ocurre',
+                        c: 'No, porque una sobresuscripción no existe',
+                        d: 'Sí, porque pierde la tabla CAM'
+                    },
+                    respuesta: 'b',
+                    explicacion: 'Es habitual en la capa de acceso, donde cada equipo usa una fracción de su puerto. Se vigila más en la de distribución y en los centros de datos.'
+                }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 6: Elegir',
+            tiempo: '6 min',
+            enunciado: '<p>Aplicación de todo lo del día.</p>',
+            items: [
+                {
+                    tipo: 'desarrollo',
+                    pregunta: '<strong>a)</strong> Una empresa tiene una oficina con 80 puestos y, aparte, una sala de servidores donde cada microsegundo cuenta. ¿Qué método de reenvío recomendarías en cada una y por qué?',
+                    modelo: '<p>En la <strong>oficina</strong>, almacenar y reenviar: a 1 Gbps añade unos 12 µs por conmutador, algo que nadie nota al navegar o copiar archivos, y a cambio <strong>descarta las tramas con errores</strong> y permite cambiar de velocidad entre puertos.</p><p>En la <strong>sala de servidores</strong> podría justificarse la conmutación por corte (fast-forward), que añade menos de 0,1 µs por conmutador, siempre que acepten dos limitaciones: no comprueba el FCS (las tramas erróneas las descarta el destino) y no puede cambiar de velocidad entre puertos. Si la aplicación no es tan sensible, almacenar y reenviar sigue siendo suficiente.</p>',
+                    rubrica: [
+                        'Recomiendo almacenar y reenviar para la oficina',
+                        'Justifico con la comprobación de errores o la cifra pequeña del retardo',
+                        'Propongo el corte para la sala de servidores',
+                        'Menciono sus limitaciones: no comprueba el FCS ni cambia de velocidad'
+                    ]
+                }
+            ]
+        }
+    ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

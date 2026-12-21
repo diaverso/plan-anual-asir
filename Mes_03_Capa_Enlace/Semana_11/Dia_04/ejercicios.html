@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 4 — Ejercicios: configurar un conmutador</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>Ejercicios — Configurar un conmutador Cisco</h1>
+        <p>Semana 11 · Día 4 · 84 minutos · 6 ejercicios</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Tiempo:</strong> 84 min</div>
+        <div class="info-item"><strong>Ejercicios:</strong> 6</div>
+        <div class="info-item"><strong>Teoría:</strong> <a href="teoria.html">volver</a></div>
+    </div>
+
+    <div class="content">
+
+        <div class="aviso">
+            <strong>Antes de empezar</strong>
+            <p>Hoy se <strong>lee y se escribe configuración</strong>. Fíjate siempre en el indicador (<code>&gt;</code>,
+            <code>#</code>, <code>(config)#</code>...) y en que cada comando va en <strong>su modo</strong>. Las respuestas de texto
+            no distinguen mayúsculas ni espacios de más, pero sí las palabras del comando.</p>
+        </div>
+
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="ejercicios"></div>
+
+        <div class="buttons">
+            <button onclick="corregirTodo()">Corregir todo</button>
+            <button onclick="reiniciar()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a></span>
+        <span><a href="laboratorio.html">Laboratorio →</a></span>
+    </div>
+
+</div>
+
+<script>
+const ejerciciosData = {
+    ejercicios: [
+        {
+            titulo: 'EJERCICIO 1: Dónde estoy',
+            tiempo: '12 min',
+            enunciado: '<p>Cada indicador te dice en qué modo estás.</p>',
+            items: [
+                {
+                    tipo: 'tabla',
+                    pregunta: '<strong>a)</strong> Escribe el modo de cada indicador: <em>usuario</em>, <em>privilegiado</em>, <em>global</em>, <em>interfaz</em> o <em>linea</em>.',
+                    esquina: 'Indicador',
+                    cabecera: ['Modo'],
+                    filas: [
+                        { etiqueta: 'S1>', celdas: [{ respuestas: ['usuario'] }] },
+                        { etiqueta: 'S1#', celdas: [{ respuestas: ['privilegiado'] }] },
+                        { etiqueta: 'S1(config)#', celdas: [{ respuestas: ['global', 'configuracion global', 'configuración global'] }] },
+                        { etiqueta: 'S1(config-if)#', celdas: [{ respuestas: ['interfaz'] }] },
+                        { etiqueta: 'S1(config-line)#', celdas: [{ respuestas: ['linea', 'línea'] }] }
+                    ],
+                    explicacion: '&gt; usuario; # privilegiado; (config) global; (config-if) interfaz; (config-line) consola o vty.'
+                },
+                {
+                    tipo: 'relacionar',
+                    pregunta: '<strong>b)</strong> Empareja cada comando con el modo desde el que se escribe.',
+                    izquierda: ['enable', 'configure terminal', 'interface fastEthernet 0/1', 'password Cons2025'],
+                    pares: {
+                        'enable': 'Usuario',
+                        'configure terminal': 'Privilegiado',
+                        'interface fastEthernet 0/1': 'Global',
+                        'password Cons2025': 'Línea'
+                    },
+                    explicacion: 'enable se escribe desde el modo usuario; configure terminal, desde el privilegiado; interface, desde la configuración global; password, dentro de una línea.'
+                },
+                {
+                    tipo: 'texto',
+                    pregunta: '<strong>c)</strong> Estás en S1(config-if)# y quieres volver al modo privilegiado de un solo paso. ¿Qué escribes?',
+                    respuestas: ['end'],
+                    explicacion: '<code>end</code> (o Ctrl+Z) vuelve al privilegiado desde cualquier modo de configuración.'
+                }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 2: Encontrar el error',
+            tiempo: '12 min',
+            enunciado: '<p>Lee cada configuración y decide qué le falta.</p>',
+            items: [
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>a)</strong> <pre><code>S1(config)# line vty 0 15\nS1(config-line)# password Remota2025\nS1(config-line)# end</code></pre> El acceso remoto sigue sin pedir contraseña. ¿Por qué?',
+                    opciones: {
+                        a: 'Falta <code>login</code> en la línea',
+                        b: 'Falta <code>enable secret</code>',
+                        c: 'La contraseña es demasiado larga',
+                        d: 'Falta <code>no shutdown</code>'
+                    },
+                    respuesta: 'a',
+                    explicacion: 'Sin <code>login</code> la línea no pide contraseña.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>b)</strong> <pre><code>S1(config)# interface vlan 1\nS1(config-if)# ip address 192.168.1.2 255.255.255.0\nS1(config-if)# end</code></pre> Desde otro PC no se llega al conmutador. ¿Qué falta?',
+                    opciones: {
+                        a: 'Una segunda dirección IP',
+                        b: 'Configurar la IP en cada puerto',
+                        c: 'Apagar STP',
+                        d: '<code>no shutdown</code> en la interfaz'
+                    },
+                    respuesta: 'd',
+                    explicacion: 'La interfaz virtual arranca apagada: sin <code>no shutdown</code> no pasa nada.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>c)</strong> Un técnico escribe <code>switchport port-security</code> y recibe «Command rejected: the interface is a dynamic port». ¿Qué comando previo falta?',
+                    opciones: {
+                        a: '<code>spanning-tree portfast</code>',
+                        b: '<code>switchport mode access</code>',
+                        c: '<code>speed auto</code>',
+                        d: '<code>description PC</code>'
+                    },
+                    respuesta: 'b',
+                    explicacion: 'La seguridad de puerto exige un puerto de acceso fijo: <code>switchport mode access</code>.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>d)</strong> Tras apagar y encender el conmutador desaparece toda la configuración del día. ¿Cuál es la causa más probable?',
+                    opciones: {
+                        a: 'Que no se ejecutó <code>copy running-config startup-config</code>',
+                        b: 'Que el hostname era demasiado largo',
+                        c: 'Que se usó <code>enable secret</code>',
+                        d: 'Que se activó PortFast'
+                    },
+                    respuesta: 'a',
+                    explicacion: 'La running-config está en RAM y se pierde al apagar. Hay que guardarla en la NVRAM.'
+                }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 3: Completar la configuración',
+            tiempo: '14 min',
+            enunciado: '<p>Completa los comandos que faltan. Escribe solo la palabra que se pide.</p>',
+            items: [
+                {
+                    tipo: 'huecos',
+                    pregunta: '<strong>a)</strong> Configuración básica.',
+                    frase: 'Para poner el nombre S2: {{0}} S2. Para la contraseña cifrada del privilegiado: enable {{1}} Clave123. Para entrar a la consola: line {{2}} 0, seguido de password y de {{3}}.',
+                    respuestas: [
+                        ['hostname'],
+                        ['secret'],
+                        ['console', 'con'],
+                        ['login']
+                    ],
+                    explicacion: '<code>hostname</code> pone el nombre; <code>enable secret</code> protege el privilegiado; <code>line console 0</code> entra a la consola; <code>login</code> activa la petición de contraseña.'
+                },
+                {
+                    tipo: 'huecos',
+                    pregunta: '<strong>b)</strong> Dirección de gestión.',
+                    frase: 'La IP de gestión va en la interfaz virtual: interface {{0}} 1. Después se escribe ip {{1}} 192.168.1.3 255.255.255.0 y se activa con no {{2}}.',
+                    respuestas: [
+                        ['vlan'],
+                        ['address'],
+                        ['shutdown']
+                    ],
+                    explicacion: '<code>interface vlan 1</code>, <code>ip address ...</code> y <code>no shutdown</code>.'
+                },
+                {
+                    tipo: 'texto',
+                    pregunta: '<strong>c)</strong> ¿Qué comando guarda la configuración activa para que sobreviva al reinicio? (escríbelo completo)',
+                    respuestas: ['copy running-config startup-config', 'copy run start', 'write memory', 'wr'],
+                    explicacion: '<code>copy running-config startup-config</code>, también abreviado como <code>copy run start</code>; <code>write memory</code> hace lo mismo.'
+                },
+                {
+                    tipo: 'texto',
+                    pregunta: '<strong>d)</strong> ¿Qué comando muestra la tabla de direcciones MAC aprendidas?',
+                    respuestas: ['show mac address-table', 'show mac-address-table', 'sh mac address-table'],
+                    explicacion: '<code>show mac address-table</code> (en algunas versiones antiguas, <code>show mac-address-table</code>).'
+                }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 4: Seguridad de puerto',
+            tiempo: '16 min',
+            enunciado: '<p><strong>Método</strong> para decidir cuántas MAC permitir en un puerto:</p>' +
+                       '<ol><li>Cuenta <strong>cuántos equipos distintos</strong> pueden aparecer legítimamente detrás del puerto.</li>' +
+                       '<li>Suma los que se conectan en cascada (un teléfono IP con un PC enchufado cuenta como 2).</li>' +
+                       '<li>Ese número es el <code>maximum</code>.</li></ol>' +
+                       '<pre><code>Ejemplo: una impresora sola → maximum 1\nUn teléfono IP con un portátil detrás → maximum 2</code></pre>' +
+                       '<p><strong>Comprobación:</strong> un máximo de 1 es el valor por defecto.</p>',
+            items: [
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>a)</strong> Un puesto tiene un PC conectado directamente. ¿Qué valor de <code>maximum</code> pones?',
+                    respuesta: 1,
+                    tolerancia: 0,
+                    explicacion: 'Un solo equipo: <strong>1</strong>.'
+                },
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>b)</strong> Un puesto tiene un teléfono IP, y el PC va enchufado al teléfono. ¿Qué <code>maximum</code>?',
+                    respuesta: 2,
+                    tolerancia: 0,
+                    explicacion: 'El teléfono y el PC aparecen con MAC distintas por el mismo puerto: <strong>2</strong>.'
+                },
+                {
+                    tipo: 'tabla',
+                    pregunta: '<strong>c)</strong> Para cada modo de violación indica si el puerto se <em>apaga</em> o <em>sigue</em> funcionando para las MAC legítimas.',
+                    esquina: 'Violación',
+                    cabecera: ['Resultado'],
+                    filas: [
+                        { etiqueta: 'shutdown', celdas: [{ respuestas: ['apaga', 'se apaga'] }] },
+                        { etiqueta: 'restrict', celdas: [{ respuestas: ['sigue', 'sigue funcionando'] }] },
+                        { etiqueta: 'protect', celdas: [{ respuestas: ['sigue', 'sigue funcionando'] }] }
+                    ],
+                    explicacion: '<code>shutdown</code> pasa el puerto a err-disabled. <code>restrict</code> y <code>protect</code> solo descartan las tramas de la MAC ilegal; restrict además avisa.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>d)</strong> ¿Qué ventaja tiene <code>mac-address sticky</code> frente a escribir las MAC a mano?',
+                    opciones: {
+                        a: 'Cifra las tramas',
+                        b: 'Evita que el puerto se apague',
+                        c: 'Aprende solas las MAC conectadas y las guarda en la configuración',
+                        d: 'Hace innecesario guardar la configuración'
+                    },
+                    respuesta: 'c',
+                    explicacion: 'Sticky aprende las MAC del puerto y las añade a la running-config. Hay que guardar con <code>copy running-config startup-config</code> para que sobrevivan.'
+                }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 5: Del libro al IOS actual',
+            tiempo: '14 min',
+            enunciado: '<p>El libro usa sintaxis antigua. Traduce a lo que escribirías hoy.</p>',
+            items: [
+                {
+                    tipo: 'tabla',
+                    pregunta: '<strong>a)</strong> Escribe el comando actual (en la interfaz) equivalente a cada uno del libro.',
+                    esquina: 'Libro',
+                    cabecera: ['Comando actual'],
+                    filas: [
+                        { etiqueta: 'set spantree portfast enable', celdas: [{ respuestas: ['spanning-tree portfast'] }] },
+                        { etiqueta: 'port security action shutdown', celdas: [{ respuestas: ['switchport port-security violation shutdown'] }] }
+                    ],
+                    explicacion: 'PortFast: <code>spanning-tree portfast</code>. Acción de violación: <code>switchport port-security violation shutdown</code>.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>b)</strong> El libro usa <code>line vty 0 4</code>. ¿Qué cambia en un conmutador actual?',
+                    opciones: {
+                        a: 'Nada: sigue siendo 0 4',
+                        b: 'Se escribe <code>line vty 0 15</code>, con 16 sesiones',
+                        c: 'Se usa <code>line console 4</code>',
+                        d: 'Ya no se pueden proteger las líneas remotas'
+                    },
+                    respuesta: 'b',
+                    explicacion: 'Los conmutadores actuales admiten 16 líneas vty (0 a 15). Hay que protegerlas todas.'
+                },
+                {
+                    tipo: 'desarrollo',
+                    pregunta: '<strong>c)</strong> ¿Por qué es peligroso copiar comandos de un libro o un apunte antiguo sin comprobar la versión?',
+                    modelo: '<p>Porque la sintaxis de Cisco ha cambiado: lo que en un apunte antiguo (CatOS) era <code>set spantree portfast enable</code> hoy es <code>spanning-tree portfast</code>. Un comando antiguo puede dar «Invalid input» sin más, pero también puede <strong>hacer algo distinto</strong> a lo que esperas.</p><p>La forma de protegerse: comprobar la versión del aparato (<code>show version</code>), probar en un entorno de pruebas (Packet Tracer) y usar <code>?</code> para ver lo que acepta el modo actual.</p>',
+                    rubrica: [
+                        'Indico que la sintaxis cambia entre versiones',
+                        'Pongo un ejemplo (portfast o port-security)',
+                        'Propongo comprobar con ? o probar en entorno de pruebas'
+                    ]
+                }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 6: Plan de configuración',
+            tiempo: '16 min',
+            enunciado: '<p>Aplicación de todo lo del día.</p>' +
+                       '<details class="ampliacion"><summary>💡 Ampliación opcional: dibujar el plano con FossFLOW</summary>' +
+                       '<p>Puedes dibujar la topología con FossFLOW en <a href="https://fossflow.apps.icarosoft.com/">fossflow.apps.icarosoft.com</a> (código en <a href="https://github.com/victortassinari/FossFLOW">GitHub</a>). Es <strong>opcional</strong>: el papel basta. Avisos: no guarda solo, usa <em>Export File</em> o perderás el trabajo; <strong>no uses «Server Storage»</strong>, que sube el diagrama al servidor de un tercero. FossFLOW <em>dibuja</em>; Packet Tracer <em>simula</em>.</p></details>',
+            items: [
+                {
+                    tipo: 'desarrollo',
+                    pregunta: '<strong>a)</strong> Un conmutador nuevo va a una oficina de 20 puestos con PC y 3 puertos libres. Escribe el plan: qué configurarías antes de ponerlo en producción (acceso, gestión, seguridad y qué más) y en qué orden.',
+                    modelo: '<ol><li><strong>Acceso:</strong> <code>hostname</code>, <code>enable secret</code>, contraseña y <code>login</code> en consola y vty.</li><li><strong>Gestión:</strong> IP en <code>interface vlan 1</code> con <code>no shutdown</code> y <code>ip default-gateway</code>.</li><li><strong>Puertos:</strong> <code>description</code> en cada uno; <code>shutdown</code> en los tres libres.</li><li><strong>Seguridad:</strong> <code>switchport mode access</code> + <code>port-security</code> con <code>maximum</code> y <code>sticky</code> en los puertos de PC.</li><li><strong>Rendimiento:</strong> <code>spanning-tree portfast</code> (y BPDU Guard) en los puertos de PC.</li><li><strong>Guardar:</strong> <code>copy running-config startup-config</code>, y copia de respaldo.</li></ol>',
+                    rubrica: [
+                        'Incluyo contraseñas (enable secret, consola, vty con login)',
+                        'Incluyo IP de gestión en la SVI con no shutdown',
+                        'Apago los puertos libres',
+                        'Aplico port security y PortFast solo a puertos de equipos finales',
+                        'Guardo la configuración al final'
+                    ]
+                }
+            ]
+        }
+    ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

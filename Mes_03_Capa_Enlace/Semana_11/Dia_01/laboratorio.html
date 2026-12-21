@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 1 — Laboratorio: tu conmutador, medido</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>Laboratorio — Tu conmutador, medido</h1>
+        <p>Semana 11 · Día 1 · 56 minutos · Comprobar el filtrado y simular la tabla CAM</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Tiempo:</strong> 56 min</div>
+        <div class="info-item"><strong>Partes:</strong> 4</div>
+        <div class="info-item"><strong>Herramienta:</strong> terminal + tshark</div>
+    </div>
+
+    <div class="content">
+
+        <div class="destacado">
+            <strong>Qué vas a hacer</strong>
+            <p>Comprobar <strong>en tu propia red</strong> que tu conmutador filtra, simular uno para ver cómo decide
+            trama a trama, y distinguir su tabla CAM de la tabla ARP de tu equipo.</p>
+        </div>
+
+        <div class="aviso">
+            <strong>Antes de empezar</strong>
+            <ul>
+                <li>Necesitas <strong>Wireshark</strong> (instala <code>tshark</code> y Npcap), como en la Semana 10.</li>
+                <li>La captura debe hacerse <strong>por cable</strong>. En Wi-Fi no vale: el punto de acceso hace otro papel (Semana 12).</li>
+                <li>Si tu red doméstica es un solo router, ese router incluye un conmutador: sirve igual.</li>
+                <li>Los comandos de Windows están <strong>probados</strong> en el equipo de referencia. Los de Linux se han
+                escrito con la misma lógica pero <strong>no se han podido ejecutar</strong> aquí.</li>
+                <li>El número de interfaz de <code>tshark</code> (<code>-i 10</code>) es el de la máquina de referencia:
+                usa el tuyo, el de <code>tshark -D</code>.</li>
+            </ul>
+        </div>
+
+        <div class="teoria">
+
+            <h2>Parte 1 — ¿Qué te llega que no es para ti? (14 min)</h2>
+
+            <p>En un concentrador, tu tarjeta vería <strong>todas</strong> las tramas. En un conmutador solo debería ver:
+            las tuyas, la difusión, el multicast y, de vez en cuando, algún unicast ajeno inundado. Vas a contarlo. La
+            captura usa modo promiscuo (<code>tshark</code> lo activa por defecto), así que tu tarjeta no filtra nada por
+            su cuenta.</p>
+
+            <div class="so-tabs" data-grupo="cap">
+                <button type="button" class="so-tab activa" data-so="win">Windows</button>
+                <button type="button" class="so-tab" data-so="nix">Linux</button>
+            </div>
+            <div class="so-panel activo" data-grupo="cap" data-so="win">
+                <div class="comando"><pre><code>$t = "C:\Program Files\Wireshark\tshark.exe"
+$mia = (Get-NetAdapter -Name Ethernet).MacAddress.ToLower().Replace('-',':')
+$r = &amp; $t -i 10 -a duration:20 -T fields -e eth.src -e eth.dst -e eth.dst.ig 2&gt;$null
+$c = [ordered]@{entrantes=0; para_mi=0; difusion=0; multicast=0; unicast_ajeno=0}
+foreach ($l in $r) {
+  $p = $l -split "`t"
+  if ($p[0].ToLower() -eq $mia) { continue }
+  $d = $p[1].ToLower(); $c.entrantes++
+  if ($d -eq $mia) { $c.para_mi++ }
+  elseif ($d -eq 'ff:ff:ff:ff:ff:ff') { $c.difusion++ }
+  elseif ($p[2] -match 'True|1') { $c.multicast++ }
+  else { $c.unicast_ajeno++ }
+}
+$c.GetEnumerator() | ForEach-Object { "$($_.Key) $($_.Value)" }</code></pre></div>
+            </div>
+            <div class="so-panel" data-grupo="cap" data-so="nix">
+                <div class="comando"><pre><code>mia=$(cat /sys/class/net/eth0/address)
+sudo tshark -i eth0 -a duration:20 -T fields -e eth.src -e eth.dst -e eth.dst.ig 2&gt;/dev/null |
+awk -v mia="$mia" -F'\t' '$1!=mia {e++; if($2==mia) m++; else if($2=="ff:ff:ff:ff:ff:ff") d++; else if($3==1||$3=="True") u++; else a++}
+END {print "entrantes",e+0; print "para_mi",m+0; print "difusion",d+0; print "multicast",u+0; print "unicast_ajeno",a+0}'</code></pre></div>
+            </div>
+
+            <div class="dato">
+                <strong>Salida real (Windows, máquina de referencia, 20 s)</strong>
+<pre><code>entrantes 824
+para_mi 782
+difusion 20
+multicast 22
+unicast_ajeno 0</code></pre>
+                <p>De 824 tramas recibidas, <strong>ninguna era un unicast ajeno</strong>: el conmutador solo mandó lo
+                que correspondía. Tus cifras serán distintas, pero la última debería parecerse a 0. Mientras ejecutas, abre
+                una página web o haz un <code>ping</code> para que haya tráfico.</p>
+            </div>
+
+            <h2>Parte 2 — Simular un conmutador (14 min)</h2>
+
+            <p>Este programa de diez líneas es un conmutador de cuatro puertos. A y B están en los puertos 1 y 2; C y D
+            comparten el puerto 3, como si hubiera un concentrador. La tabla empieza vacía.</p>
+
+            <div class="so-tabs" data-grupo="sim">
+                <button type="button" class="so-tab activa" data-so="win">PowerShell</button>
+                <button type="button" class="so-tab" data-so="nix">Python</button>
+            </div>
+            <div class="so-panel activo" data-grupo="sim" data-so="win">
+                <div class="comando"><pre><code>$tabla = @{}
+$puertos = 1..4
+function Trama($origen, $destino, $entra) {
+    $tabla[$origen] = $entra
+    if ($destino -eq 'FF') { $sale = $puertos | Where-Object { $_ -ne $entra }; $acc = 'INUNDA' }
+    elseif ($tabla.ContainsKey($destino)) {
+        if ($tabla[$destino] -eq $entra) { $sale = @(); $acc = 'FILTRA' }
+        else { $sale = @($tabla[$destino]); $acc = 'REENVIA' }
+    } else { $sale = $puertos | Where-Object { $_ -ne $entra }; $acc = 'INUNDA' }
+    "{0}&gt;{1} entra {2}: {3} por [{4}]" -f $origen, $destino, $entra, $acc, ($sale -join ',')
+}
+Trama 'A' 'FF' 1
+Trama 'B' 'A'  2
+Trama 'A' 'B'  1
+Trama 'C' 'B'  3
+Trama 'D' 'A'  3
+Trama 'C' 'D'  3
+'--- tabla'
+$tabla.GetEnumerator() | Sort-Object Name | ForEach-Object { "{0} -&gt; puerto {1}" -f $_.Name, $_.Value }</code></pre></div>
+            </div>
+            <div class="so-panel" data-grupo="sim" data-so="nix">
+                <div class="comando"><pre><code>tabla = {}
+puertos = [1, 2, 3, 4]
+
+def trama(origen, destino, entra):
+    tabla[origen] = entra
+    if destino == 'FF' or destino not in tabla:
+        sale, acc = [p for p in puertos if p != entra], 'INUNDA'
+    elif tabla[destino] == entra:
+        sale, acc = [], 'FILTRA'
+    else:
+        sale, acc = [tabla[destino]], 'REENVIA'
+    print(f"{origen}&gt;{destino} entra {entra}: {acc} por {sale}")
+
+trama('A', 'FF', 1)
+trama('B', 'A', 2)
+trama('A', 'B', 1)
+trama('C', 'B', 3)
+trama('D', 'A', 3)
+trama('C', 'D', 3)
+print('--- tabla')
+for k in sorted(tabla): print(f"{k} -&gt; puerto {tabla[k]}")</code></pre></div>
+            </div>
+
+            <div class="dato">
+                <strong>Salida real (PowerShell, probada)</strong>
+<pre><code>A&gt;FF entra 1: INUNDA por [2,3,4]
+B&gt;A entra 2: REENVIA por [1]
+A&gt;B entra 1: REENVIA por [2]
+C&gt;B entra 3: REENVIA por [2]
+D&gt;A entra 3: REENVIA por [1]
+C&gt;D entra 3: FILTRA por []
+--- tabla
+A -&gt; puerto 1
+B -&gt; puerto 2
+C -&gt; puerto 3
+D -&gt; puerto 3</code></pre>
+                <p>La versión de Python da el mismo resultado, con las listas escritas con espacios (<code>[2, 3, 4]</code>).</p>
+            </div>
+
+            <h2>Parte 3 — CAM frente a ARP (14 min)</h2>
+
+            <p>Tu equipo <strong>no</strong> tiene tabla CAM, pero sí una tabla ARP: la que lleva la IP del router a su
+            MAC. Mira la de tu puerta de enlace.</p>
+
+            <div class="so-tabs" data-grupo="arp">
+                <button type="button" class="so-tab activa" data-so="win">Windows</button>
+                <button type="button" class="so-tab" data-so="nix">Linux</button>
+            </div>
+            <div class="so-panel activo" data-grupo="arp" data-so="win">
+                <div class="comando"><pre><code>$gw = (Get-NetRoute -DestinationPrefix 0.0.0.0/0 | Sort-Object RouteMetric | Select-Object -First 1).NextHop
+ping -n 1 $gw | Out-Null
+Get-NetNeighbor -IPAddress $gw | Select-Object IPAddress, LinkLayerAddress, State</code></pre></div>
+            </div>
+            <div class="so-panel" data-grupo="arp" data-so="nix">
+                <div class="comando"><pre><code>gw=$(ip route | awk '/default/ {print $3; exit}')
+ping -c 1 $gw &gt; /dev/null
+ip neigh show $gw</code></pre></div>
+            </div>
+
+            <div class="dato">
+                <strong>Salida real (Windows)</strong>
+<pre><code>IPAddress    LinkLayerAddress  State
+---------    ----------------  -----
+192.168.1.1  E4-AB-89-B8-6F-38 Reachable</code></pre>
+            </div>
+
+            <h2>Parte 4 — Interpretar lo que has medido (14 min)</h2>
+
+            <p>Con los resultados de las partes 1 y 3 contesta a las preguntas de abajo.</p>
+
+        </div>
+
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="ejercicios"></div>
+
+        <div class="buttons">
+            <button onclick="corregirTodo()">Corregir todo</button>
+            <button onclick="reiniciar()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+
+        <div class="dato">
+            <strong>Criterios de finalización</strong>
+            <ul>
+                <li>Has medido cuántas tramas ajenas te llegan y sabes explicar por qué casi ninguna.</li>
+                <li>Has ejecutado el simulador y sabes predecir qué hará con una trama nueva.</li>
+                <li>Distingues la tabla CAM del conmutador de la tabla ARP de tu equipo.</li>
+            </ul>
+        </div>
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a> · <a href="ejercicios.html">Ejercicios</a></span>
+        <span><a href="../Dia_02/README.md">Día 2 →</a></span>
+    </div>
+
+</div>
+
+<script>
+const ejerciciosData = {
+    ejercicios: [
+        {
+            titulo: 'PARTE 1: Qué te llega',
+            tiempo: '14 min',
+            enunciado: '<p>Copia las cinco cifras de tu captura de 20 segundos.</p>',
+            items: [
+                {
+                    tipo: 'validado',
+                    validador: 'entero_positivo',
+                    pregunta: '<strong>a)</strong> <code>entrantes</code>: tramas recibidas que no eran tuyas de salida.',
+                    explicacion: 'Debe ser un número mayor que cero: si es cero, no había tráfico en esos 20 s. Repite la captura mientras navegas o haces <code>ping</code>.'
+                },
+                {
+                    tipo: 'validado',
+                    validador: 'numero',
+                    pregunta: '<strong>b)</strong> <code>para_mi</code>: tramas unicast dirigidas a tu MAC.',
+                    explicacion: 'Suele ser la mayor parte: es tu tráfico real.'
+                },
+                {
+                    tipo: 'validado',
+                    validador: 'numero',
+                    pregunta: '<strong>c)</strong> <code>difusion</code> más <code>multicast</code>: suma de las dos cifras.',
+                    explicacion: 'Es lo que el conmutador <em>tiene que</em> inundar. Suele ser pequeño frente al tráfico propio.'
+                },
+                {
+                    tipo: 'validado',
+                    validador: 'numero',
+                    pregunta: '<strong>d)</strong> <code>unicast_ajeno</code>: unicast dirigido a otra MAC.',
+                    explicacion: 'Debería ser 0 o muy bajo: es el tráfico ajeno que el conmutador te ha inundado por no conocer al destino.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>e)</strong> Si <code>unicast_ajeno</code> es 0 o casi 0, ¿qué demuestra?',
+                    opciones: {
+                        a: 'Que tu tarjeta descarta las tramas ajenas',
+                        b: 'Que nadie más usa la red',
+                        c: 'Que el conmutador conoce a los destinos y solo te envía lo que te corresponde',
+                        d: 'Que la captura falló'
+                    },
+                    respuesta: 'c',
+                    explicacion: 'La captura está en modo promiscuo, así que tu tarjeta no filtra. Si no llega tráfico ajeno, lo ha filtrado el conmutador.'
+                }
+            ]
+        },
+        {
+            titulo: 'PARTE 2: Simular un conmutador',
+            tiempo: '14 min',
+            enunciado: '<p>Ejecuta el simulador de la Parte 2.</p>',
+            items: [
+                {
+                    tipo: 'validado',
+                    validador: 'salida',
+                    multilinea: true,
+                    filas: 9,
+                    minimo: 120,
+                    debe: [['INUNDA'], ['REENVIA'], ['FILTRA'], ['puerto 3']],
+                    placeholder: 'Pega aquí la salida completa del simulador',
+                    pregunta: '<strong>a)</strong> Pega la salida del programa.',
+                    explicacion: 'Debe contener las tres acciones (INUNDA, REENVIA y FILTRA) y la tabla final con C y D en el puerto 3.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>b)</strong> La última trama (C → D) se filtra. ¿Por qué?',
+                    opciones: {
+                        a: 'Porque D no existe',
+                        b: 'Porque C y D están en el mismo puerto y D ya la ha oído',
+                        c: 'Porque la tabla estaba llena',
+                        d: 'Porque es una difusión'
+                    },
+                    respuesta: 'b',
+                    explicacion: 'Los dos aparecen en el puerto 3: es la situación de un concentrador detrás de un puerto del conmutador.'
+                },
+                {
+                    tipo: 'desarrollo',
+                    pregunta: '<strong>c)</strong> Si cambias la última línea del programa por <code>Trama \'E\' \'A\' 4</code>, ¿qué saldría y por qué? Escribe tu predicción antes de ejecutarlo.',
+                    modelo: '<p>Saldría <code>E&gt;A entra 4: REENVIA por [1]</code>. El conmutador aprende que E está en el puerto 4 (el origen) y, como A ya figura en el puerto 1 de una trama anterior, reenvía solo por ese puerto, sin inundar. Además, la tabla final tendría una entrada más: E → puerto 4.</p>',
+                    rubrica: [
+                        'Digo que se aprende E en el puerto 4',
+                        'Digo que A ya estaba en la tabla, en el puerto 1',
+                        'Concluyo que la trama se reenvía solo por el puerto 1',
+                        'Indico que no hay inundación'
+                    ]
+                }
+            ]
+        },
+        {
+            titulo: 'PARTE 3: CAM frente a ARP',
+            tiempo: '14 min',
+            enunciado: '<p>Usa la salida de la Parte 3.</p>',
+            items: [
+                {
+                    tipo: 'validado',
+                    validador: 'mac',
+                    pregunta: '<strong>a)</strong> ¿Cuál es la MAC de tu puerta de enlace?',
+                    explicacion: 'Es la que muestra <code>LinkLayerAddress</code> o <code>ip neigh</code>. Windows la escribe con guiones y Linux con dos puntos: ambas valen.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>b)</strong> Esa MAC acaba de aparecer en una tabla de tu equipo. ¿Cuál es y qué relaciona?',
+                    opciones: {
+                        a: 'La tabla CAM: MAC con puerto',
+                        b: 'La tabla de rutas: red con puerta de enlace',
+                        c: 'La tabla ARP: IP con MAC',
+                        d: 'La tabla DNS: nombre con IP'
+                    },
+                    respuesta: 'c',
+                    explicacion: 'ARP relaciona la IP del router con su MAC. La CAM vive en el conmutador y relaciona MAC con puerto.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>c)</strong> El conmutador de tu red guarda esa misma MAC en su tabla CAM. ¿Qué otro dato le acompaña?',
+                    opciones: {
+                        a: 'El puerto por el que se alcanza al router',
+                        b: 'La IP del router',
+                        c: 'El nombre del router',
+                        d: 'La clave Wi-Fi'
+                    },
+                    respuesta: 'a',
+                    explicacion: 'La CAM dice «esa MAC se alcanza por tal puerto». No conoce IP ni nombres, porque trabaja en capa 2.'
+                }
+            ]
+        },
+        {
+            titulo: 'PARTE 4: Interpretar',
+            tiempo: '14 min',
+            enunciado: '<p>Con tus resultados de la Parte 1.</p>',
+            items: [
+                {
+                    tipo: 'desarrollo',
+                    pregunta: '<strong>a)</strong> En tu captura apareció <code>unicast_ajeno</code> con un valor distinto de cero. Escribe qué causas posibles tiene, sin que haya ningún ataque.',
+                    modelo: '<p>Un unicast ajeno llega a tu tarjeta cuando el conmutador inunda una trama porque <strong>no conoce</strong> al destino. Causas inocentes: (1) el destino acaba de conectarse y todavía no ha hablado; (2) su entrada en la tabla ha <strong>caducado</strong> (300 s sin hablar); (3) la tabla se ha vaciado, por ejemplo tras reiniciar el conmutador; (4) el destino es un equipo que solo recibe y casi nunca transmite. Lo importante es que sean pocas y puntuales: miles seguidas apuntarían a otro problema, como una tabla desbordada.</p>',
+                    rubrica: [
+                        'Digo que el conmutador inunda cuando no conoce al destino',
+                        'Menciono la caducidad de las entradas o el reinicio',
+                        'Menciono un equipo recién conectado o que casi no transmite',
+                        'Indico que la cantidad es lo que distingue lo normal de lo sospechoso'
+                    ]
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>b)</strong> Si la captura de la Parte 1 se hiciera sobre un concentrador en vez de un conmutador, ¿qué cifra cambiaría más?',
+                    opciones: {
+                        a: '<code>para_mi</code>',
+                        b: '<code>unicast_ajeno</code>, que subiría mucho',
+                        c: '<code>difusion</code>',
+                        d: '<code>multicast</code>'
+                    },
+                    respuesta: 'b',
+                    explicacion: 'El concentrador copia todo por todos los puertos: verías el unicast de todos los demás. Es la diferencia más clara entre ambos aparatos.'
+                }
+            ]
+        }
+    ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

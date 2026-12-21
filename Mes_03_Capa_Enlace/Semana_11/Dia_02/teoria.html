@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 2 — Cuánto tarda en decidir: métodos de reenvío, memoria y tipos de conmutador</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>Cuánto tarda en decidir: métodos de reenvío, memoria y tipos de conmutador</h1>
+        <p>Semana 11 · Día 2 · Almacenar y reenviar frente a corte, el búfer y qué conmutador comprar</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 09 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 60 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 20 min</div>
+        <div class="info-item"><strong>Capa:</strong> 2 · Enlace</div>
+    </div>
+
+    <div class="content">
+
+        <div id="repaso-fallos"></div>
+
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#tiempo">El tiempo de una trama en el cable</a></li>
+                <li><a href="#saf">Almacenar y reenviar</a></li>
+                <li><a href="#corte">Conmutación por corte</a></li>
+                <li><a href="#comparar">Comparar los tres métodos</a></li>
+                <li><a href="#buffer">La memoria intermedia</a></li>
+                <li><a href="#capacidad">Cuánto aguanta: capacidad de conmutación</a></li>
+                <li><a href="#tipos">Fijo, modular y apilable; capa 2 y capa 3</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
+                <li><a href="#repaso">Repaso con flashcards</a></li>
+            </ol>
+        </div>
+
+        <div class="teoria">
+
+            <div class="aviso">
+                <strong>🟡 Sobre las fuentes de hoy</strong>
+                <p>El libro no trata los métodos de reenvío ni la memoria intermedia: dice solo que el conmutador
+                «realiza el procesado de tramas de una forma muy rápida» (apartado 4.4) y distingue los de
+                <strong>nivel 2</strong> (capa de acceso) y los de <strong>nivel 3</strong> (capa de distribución), en el
+                8.3. Los tres métodos, los dos tipos de búfer y los formatos fijo, modular y apilable salen de la
+                presentación Cisco ITN (capítulo 5). El bloqueo de cabecera de cola y la cuenta de la capacidad de
+                conmutación salen de la documentación general de Cisco y se marcan con 🟡. Los tiempos están
+                <strong>calculados</strong> con las fórmulas de la página, no medidos en un aparato concreto.</p>
+            </div>
+
+            <h2 id="tiempo">1. El tiempo de una trama en el cable</h2>
+
+            <p>La diferencia entre los métodos de hoy es <strong>cuánto de la trama espera el conmutador antes de empezar a
+            reenviarla</strong>. Y eso se mide con una cuenta que ya conoces de la Semana 10:</p>
+
+<pre><code>  tiempo para recibir N bits  =  N ÷ velocidad del enlace
+
+  Ejemplo: 1518 bytes a 100 Mbps
+     1518 × 8 = 12 144 bits
+     12 144 ÷ 100 000 000 = 0,00012144 s = 121,44 µs</code></pre>
+
+            <p><strong>Método</strong> para cualquier cálculo de hoy:</p>
+            <ol>
+                <li>Pasa los bytes a bits (× 8).</li>
+                <li>Divide entre la velocidad en bits por segundo (10 Mbps = 10 000 000 bps).</li>
+                <li>Convierte el resultado a la unidad pedida: 1 s = 1 000 000 µs, y 1 µs = 1 000 ns.</li>
+            </ol>
+            <p><strong>Comprobación:</strong> a más velocidad, menos tiempo. Si te sale al revés, has invertido la división.</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Bytes recibidos</th><th>10 Mbps</th><th>100 Mbps</th><th>1 Gbps</th></tr></thead>
+                <tbody>
+                    <tr><td><strong>6</strong> (la MAC de destino)</td><td>4,8 µs</td><td>0,48 µs</td><td>0,048 µs</td></tr>
+                    <tr><td><strong>64</strong> (la trama mínima)</td><td>51,2 µs</td><td>5,12 µs</td><td>0,512 µs</td></tr>
+                    <tr><td><strong>1518</strong> (la trama máxima)</td><td>1 214,4 µs</td><td>121,44 µs</td><td>12,144 µs</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <p>Los 51,2 µs de la fila de 64 bytes son la <strong>ranura</strong> del Día 2 de la semana pasada. No es
+            casualidad: hoy vuelve a aparecer, y es la clave del método intermedio.</p>
+
+            <h2 id="saf">2. Almacenar y reenviar</h2>
+
+            <p>El método <strong>store-and-forward</strong> hace justo lo que dice. Según la presentación Cisco:
+            «recibe la trama completa y calcula la CRC. Si la CRC es válida, el switch busca la dirección de destino, la
+            cual determina la interfaz de salida. Entonces, se envía la trama por el puerto correcto».</p>
+
+<figure class="figura">
+    <img src="../../../imagenes/m03_s11_d02_saf_vs_corte.png"
+         width="1344" height="756" loading="lazy"
+         alt="Dos líneas de tiempo. En almacenar y reenviar, el conmutador recibe la trama entera y comprueba el FCS antes de empezar a reenviar. En corte fast-forward lee solo los 6 bytes del destino y reenvía mientras sigue recibiendo; la diferencia es el ahorro de tiempo. El corte no comprueba el FCS.">
+    <figcaption>Almacenar y reenviar espera la trama entera; el corte empieza tras leer el destino.</figcaption>
+</figure>
+<pre><code>  ALMACENAR Y REENVIAR
+
+  entrada  ████████████████████████  (llega entera)
+                                    ↓  comprueba FCS, busca destino
+  salida                            ████████████████████████
+           │←── tiempo de recibir ──→│
+
+  Retardo añadido = tiempo de recibir TODA la trama</code></pre>
+
+            <p>Ventajas e inconveniente:</p>
+            <ul>
+                <li>✔ <strong>Descarta las tramas con errores</strong>: no propaga una trama corrupta.</li>
+                <li>✔ Puede <strong>cambiar de velocidad</strong>: recibe a 100 Mbps y reenvía a 1 Gbps, porque la tiene entera.</li>
+                <li>✖ <strong>Retardo proporcional al tamaño</strong> de la trama.</li>
+            </ul>
+
+            <p>Y el retardo se <strong>suma en cada conmutador</strong> del camino. Cuatro conmutadores en cadena con
+            tramas de 1518 bytes a 100 Mbps añaden 4 × 121,44 = 485,76 µs: medio milisegundo solo en esperar.</p>
+
+            <div data-checkpoint="0"></div>
+
+            <h2 id="corte">3. Conmutación por corte</h2>
+
+            <p>El método de <strong>corte</strong> (<em>cut-through</em>) no espera: «envía la trama antes de recibirla en su
+            totalidad. Como mínimo, la dirección de destino de la trama debe leerse antes de que la trama pueda enviarse».
+            Y aquí cobra sentido algo de la Semana 9: el destino va <strong>primero</strong> en la trama justamente para
+            poder decidir cuanto antes.</p>
+
+            <p>Hay dos variantes, según la presentación Cisco:</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Variante</th><th>Espera a…</th><th>Retardo a 100 Mbps</th><th>Qué consigue</th></tr></thead>
+                <tbody>
+                    <tr><td><strong>Envío rápido</strong> (<em>fast-forward</em>)</td><td>Los <strong>6 bytes</strong> del destino</td><td>0,48 µs</td><td>La menor latencia. No comprueba nada</td></tr>
+                    <tr><td><strong>Libre de fragmentos</strong> (<em>fragment-free</em>)</td><td>Los primeros <strong>64 bytes</strong></td><td>5,12 µs</td><td>Descarta los <em>runts</em> (fragmentos de colisión)</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <p>El «libre de fragmentos» se apoya en lo que viste en la Semana 10: «la mayoría de los errores y las
+            colisiones de red se producen en los primeros 64 bytes», porque una colisión en un dominio sano ocurre dentro de
+            la <strong>ranura de 512 bits</strong>. Si ya han pasado los 64 bytes sin colisión, esa trama no es un
+            fragmento.</p>
+
+            <div class="aviso">
+                <strong>El precio del corte</strong>
+                <p>🟡 Como la trama empieza a salir <em>antes</em> de llegar entera, el conmutador <strong>no ha visto el
+                FCS</strong>. Una trama corrupta se reenvía igualmente, y será el destino el que la descarte. Además, un
+                método de corte no puede cambiar de velocidad entre puertos sin almacenar parte de la trama.</p>
+            </div>
+
+            <h2 id="comparar">4. Comparar los tres métodos</h2>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th></th><th>Almacenar y reenviar</th><th>Corte · fragment-free</th><th>Corte · fast-forward</th></tr></thead>
+                <tbody>
+                    <tr><td><strong>Espera…</strong></td><td>la trama entera</td><td>64 bytes</td><td>6 bytes</td></tr>
+                    <tr><td><strong>Retardo a 100 Mbps, trama de 1518</strong></td><td>121,44 µs</td><td>5,12 µs</td><td>0,48 µs</td></tr>
+                    <tr><td><strong>Depende del tamaño</strong></td><td>Sí</td><td>No</td><td>No</td></tr>
+                    <tr><td><strong>Comprueba el FCS</strong></td><td>Sí</td><td>No</td><td>No</td></tr>
+                    <tr><td><strong>Descarta runts</strong></td><td>Sí</td><td>Sí</td><td>No</td></tr>
+                    <tr><td><strong>Cambia de velocidad</strong></td><td>Sí</td><td>No</td><td>No</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <div class="destacado">
+                <strong>Y en la práctica, ¿cuál se usa?</strong>
+                <p>🟡 Con enlaces de 1 Gbps o más, el retardo de almacenar y reenviar para una trama de 1518 bytes es de
+                12 µs, y la inmensa mayoría de los conmutadores de oficina actuales trabajan así. El corte importa en
+                entornos donde cada microsegundo cuenta (centros de datos, negociación financiera). A 100 Mbps la
+                diferencia era diez veces mayor, y por eso el corte tuvo su momento.</p>
+            </div>
+
+            <div data-checkpoint="1"></div>
+
+            <h2 id="buffer">5. La memoria intermedia</h2>
+
+<figure class="figura">
+    <img src="../../../imagenes/m03_s11_d02_buffer.png"
+         width="1344" height="756" loading="lazy"
+         alt="Un conmutador con tres flechas de entrada de 1 Gbps cada una, 3 Gbps en total, hacia una única salida de 1 Gbps. El búfer interior se llena y, al estar lleno, se descartan tramas.">
+    <figcaption>Entra más de lo que sale: el búfer se llena y se descartan tramas.</figcaption>
+</figure>
+
+            <p>Un conmutador no es un cable: puede recibir tramas <strong>más deprisa de lo que las puede sacar</strong>. Si
+            tres puertos de 1 Gbps envían a la vez hacia un cuarto puerto de 1 Gbps, entran 3 Gbps y solo salen 1 Gbps.
+            Lo que sobra se guarda en una <strong>memoria intermedia</strong> (<em>búfer</em>). La presentación Cisco
+            distingue dos organizaciones:</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Memoria</th><th>Cómo funciona</th></tr></thead>
+                <tbody>
+                    <tr><td><strong>Basada en puerto</strong></td><td>Las tramas esperan en <strong>colas ligadas a cada puerto</strong> de entrada o de salida</td></tr>
+                    <tr><td><strong>Compartida</strong></td><td>Todas las tramas van a <strong>un único búfer común</strong> a todos los puertos</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <p>🟡 La ventaja de la memoria compartida es que un puerto muy cargado puede usar la parte que otros no
+            necesitan. El problema de las colas por puerto de entrada es el <strong>bloqueo de cabecera de cola</strong>
+            (<em>head-of-line blocking</em>): si la primera trama de una cola espera por un puerto de salida ocupado, todas las
+            que van detrás esperan con ella, aunque sus puertos de salida estén libres.</p>
+
+            <p>Y el búfer es <strong>finito</strong>. Cuando se llena, las tramas nuevas se <strong>descartan</strong>. Cuánto
+            tarda en llenarse es una cuenta sencilla:</p>
+
+<pre><code>  tiempo hasta llenarse  =  tamaño del búfer en bits  ÷  (bits que entran − bits que salen) por segundo
+
+  Ejemplo: búfer de 1 000 000 bytes, entran 3 Gbps, salen 1 Gbps
+     1 000 000 × 8 = 8 000 000 bits
+     8 000 000 ÷ (3 000 000 000 − 1 000 000 000) = 0,004 s = 4 ms</code></pre>
+
+            <p>Cuatro milisegundos. Por eso en los enlaces saturados el retardo sube y de pronto se pierden paquetes.</p>
+
+            <h2 id="capacidad">6. Cuánto aguanta: capacidad de conmutación</h2>
+
+            <p>🟡 Un conmutador es <strong>«sin bloqueo»</strong> (<em>non-blocking</em>) si su electrónica interna puede mover
+            a la vez todo lo que puedan enviar sus puertos. Como los puertos son full-dúplex, cada uno puede enviar y recibir
+            simultáneamente:</p>
+
+<pre><code>  capacidad necesaria  =  nº de puertos  ×  velocidad  ×  2 (full-dúplex)
+
+  Ejemplo: 24 puertos de 1 Gbps
+     24 × 1 Gbps × 2 = 48 Gbps</code></pre>
+
+            <p>Si la hoja de datos dice que el aparato mueve menos de eso, puede haber saturación interna aunque los
+            puertos no lo estén. Los conmutadores de oficina de gama baja a veces están «sobresuscritos» a propósito: nunca
+            se usan todos los puertos al máximo a la vez.</p>
+
+            <h2 id="tipos">7. Fijo, modular y apilable; capa 2 y capa 3</h2>
+
+            <p>La presentación Cisco clasifica los conmutadores por su <strong>formato</strong>:</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Formato</th><th>Qué es</th><th>Cuándo</th></tr></thead>
+                <tbody>
+                    <tr><td><strong>Fijo</strong></td><td>Las características y los puertos «se limitan a las que vienen originalmente»</td><td>Pequeñas instalaciones; no crece</td></tr>
+                    <tr><td><strong>Modular</strong></td><td>Un bastidor que admite <strong>tarjetas de línea</strong> con puertos</td><td>Grandes redes que crecen</td></tr>
+                    <tr><td><strong>Apilable</strong></td><td>Varios fijos unidos con un cable especial que «funcionan eficazmente como si fuesen un switch grande»</td><td>Crecer sin un modular</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <p>Algunos puertos aceptan <strong>módulos SFP</strong>: pequeñas piezas intercambiables, de cobre
+            (1000BASE-T) o de fibra óptica, que permiten elegir el medio de cada enlace (Semana 10, Día 3).</p>
+
+            <p>Y por <strong>capa</strong>, según el libro:</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Tipo</th><th>Trabaja con…</th><th>Se coloca en…</th></tr></thead>
+                <tbody>
+                    <tr><td><strong>Nivel 2</strong></td><td>Direcciones MAC</td><td>Capa de <strong>acceso</strong>: donde se conectan los equipos</td></tr>
+                    <tr><td><strong>Nivel 3</strong></td><td>MAC <strong>y</strong> direcciones de red; puede <strong>encaminar</strong></td><td>Capa de <strong>distribución</strong></td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <p>El libro matiza que los algoritmos de encaminamiento de un conmutador de nivel 3 «son menos avanzados y más
+            rápidos que los de un encaminador». Los verás con las VLAN (Semana 36).</p>
+
+            <h2 id="resumen">8. Resumen y errores frecuentes</h2>
+
+            <div class="dato">
+                <strong>Lo imprescindible</strong>
+                <ul>
+                    <li>Tiempo de recibir = <strong>bits ÷ velocidad</strong>.</li>
+                    <li><strong>Almacenar y reenviar</strong>: espera la trama entera; comprueba el FCS; el retardo crece con el tamaño.</li>
+                    <li><strong>Corte</strong>: reenvía antes de recibirla entera; <em>fast-forward</em> espera 6 bytes; <em>fragment-free</em>, 64.</li>
+                    <li>El corte <strong>no comprueba el FCS</strong>: puede propagar tramas erróneas.</li>
+                    <li>El búfer absorbe los picos: <strong>basado en puerto</strong> o <strong>compartido</strong>. Si se llena, se descarta.</li>
+                    <li>Capacidad sin bloqueo = <strong>puertos × velocidad × 2</strong>.</li>
+                    <li>Formatos: <strong>fijo</strong>, <strong>modular</strong>, <strong>apilable</strong>. Capas: nivel 2 en acceso, nivel 3 en distribución.</li>
+                </ul>
+            </div>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error</th><th>Lo correcto</th></tr></thead>
+                <tbody>
+                    <tr><td>«El corte es siempre mejor porque es más rápido»</td><td>No comprueba errores ni cambia de velocidad</td></tr>
+                    <tr><td>«El retardo de almacenar y reenviar es fijo»</td><td>Depende del <strong>tamaño de la trama</strong> y de la velocidad</td></tr>
+                    <tr><td>«Fragment-free espera la trama entera»</td><td>Espera solo los <strong>64 primeros bytes</strong></td></tr>
+                    <tr><td>«El búfer nunca se llena»</td><td>Es finito: al llenarse, <strong>descarta</strong></td></tr>
+                    <tr><td>«Un conmutador de nivel 3 es un router»</td><td>Encamina, pero con algoritmos más sencillos y rápidos</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">9. Repaso con flashcards</h2>
+
+            <div id="flashcards"></div>
+
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio">
+            <h2>Quiz del día</h2>
+            <p>14 preguntas · 20 minutos</p>
+        </div>
+
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="quiz"></div>
+
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a></span>
+        <span><a href="../Dia_01/teoria.html">← Día 1</a> · <a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+
+</div>
+
+<script>
+    const interactivoData = {
+        checkpoints: [
+            {
+                pregunta: 'Una trama de 1518 bytes atraviesa tres conmutadores de almacenar y reenviar en una red de 100 Mbps. ¿Cuánto retardo suma solo el hecho de esperar a recibirla entera? Escribe la cuenta.',
+                modelo: 'Cada conmutador espera a recibir la trama completa: 1518 × 8 = 12 144 bits; a 100 Mbps son 12 144 ÷ 100 000 000 = 121,44 µs. Con tres conmutadores en cadena, 3 × 121,44 = 364,32 µs. Es un retardo acumulado, sin contar el tiempo de proceso ni las colas.'
+            },
+            {
+                pregunta: 'Un conmutador de corte (fast-forward) recibe una trama cuyo FCS es incorrecto. ¿Qué hace con ella, y quién acaba descartándola?',
+                modelo: 'La reenvía: empezó a sacarla por el puerto de destino en cuanto leyó la dirección, mucho antes de recibir el FCS, y ya no puede retirarla. Quien la descarta es el equipo de destino, cuando comprueba su FCS. Por eso el corte puede propagar tramas erróneas por la red, y por eso el método de almacenar y reenviar, que sí comprueba el FCS, las filtra en el primer conmutador.'
+            }
+        ],
+        flashcards: [
+            { frente: 'Tiempo de recibir N bits', dorso: '<strong>N ÷ velocidad</strong>. 1518 B a 100 Mbps = 121,44 µs.' },
+            { frente: 'Almacenar y reenviar', dorso: 'Recibe la trama <strong>entera</strong>, comprueba el FCS y luego reenvía.' },
+            { frente: 'Conmutación por corte', dorso: 'Reenvía <strong>antes de recibirla entera</strong>. Mínimo: leer el destino.' },
+            { frente: 'Fast-forward', dorso: 'Espera solo los <strong>6 bytes</strong> del destino. Mínima latencia.' },
+            { frente: 'Fragment-free', dorso: 'Espera los primeros <strong>64 bytes</strong>: así descarta los runts.' },
+            { frente: '¿Por qué 64 bytes en fragment-free?', dorso: 'Porque las colisiones ocurren dentro de la <strong>ranura de 512 bits</strong>.' },
+            { frente: 'El gran inconveniente del corte', dorso: 'No ha visto el FCS: puede reenviar <strong>tramas erróneas</strong>.' },
+            { frente: 'Ventaja del almacenar y reenviar', dorso: 'Filtra errores y puede <strong>cambiar de velocidad</strong> entre puertos.' },
+            { frente: 'Búfer basado en puerto', dorso: 'Colas <strong>ligadas a cada puerto</strong>. Riesgo: bloqueo de cabecera de cola.' },
+            { frente: 'Búfer compartido', dorso: 'Un <strong>único</strong> búfer común a todos los puertos.' },
+            { frente: 'Capacidad sin bloqueo', dorso: '<strong>Puertos × velocidad × 2</strong> (por el full-dúplex).' },
+            { frente: 'Fijo, modular, apilable', dorso: 'Fijo: no crece. Modular: tarjetas de línea. Apilable: varios que se ven como uno.' },
+            { frente: 'Nivel 2 frente a nivel 3', dorso: 'Nivel 2: <strong>acceso</strong>, solo MAC. Nivel 3: <strong>distribución</strong>, también encamina.' }
+        ]
+    };
+
+    const quizData = {
+        titulo: 'Quiz del Día 2 — Métodos de reenvío y tipos de conmutador',
+        tiempo: '20 minutos',
+        minutos: 20,
+        questions: [
+            {
+                topic: 'El tiempo',
+                repaso: '#tiempo',
+                text: '¿Cuánto tarda en recibirse una trama de 64 bytes a 100 Mbps?',
+                options: {
+                    a: '0,512 µs',
+                    b: '5,12 µs',
+                    c: '51,2 µs',
+                    d: '512 µs'
+                },
+                answer: 'b',
+                feedback: '64 × 8 = 512 bits; 512 ÷ 100 000 000 = 5,12 µs. Son los 51,2 µs de 10 Mbps divididos entre diez.'
+            },
+            {
+                topic: 'Almacenar y reenviar',
+                repaso: '#saf',
+                text: 'Un conmutador de almacenar y reenviar recibe una trama de 1518 bytes por un puerto de 1 Gbps. ¿Cuánto retardo añade solo por esperar a recibirla entera?',
+                options: {
+                    a: '121,44 µs',
+                    b: '1,2144 µs',
+                    c: '0,048 µs',
+                    d: '12,144 µs'
+                },
+                answer: 'd',
+                feedback: '12 144 bits ÷ 1 000 000 000 = 12,144 µs. El valor de 121,44 µs es el de 100 Mbps.'
+            },
+            {
+                topic: 'Almacenar y reenviar',
+                repaso: '#saf',
+                text: 'Un administrador necesita que un conmutador reciba a 100 Mbps y reenvíe a 1 Gbps. ¿Qué método permite cambiar de velocidad?',
+                options: {
+                    a: 'Almacenar y reenviar, porque tiene la trama entera antes de sacarla',
+                    b: 'Fast-forward',
+                    c: 'Fragment-free',
+                    d: 'Cualquiera de corte'
+                },
+                answer: 'a',
+                feedback: 'Para sacar la trama a otra velocidad hay que tenerla entera: el corte, que empieza a sacarla sin tenerla toda, no puede.'
+            },
+            {
+                topic: 'Almacenar y reenviar',
+                repaso: '#saf',
+                text: 'Hay cuatro conmutadores en cadena, todos de almacenar y reenviar, a 100 Mbps y con tramas de 1518 bytes. ¿Cuál es el retardo acumulado por esperar a recibir la trama?',
+                options: {
+                    a: '121,44 µs',
+                    b: '485,76 µs',
+                    c: '30,36 µs',
+                    d: '1 214,4 µs'
+                },
+                answer: 'b',
+                feedback: 'Cada conmutador espera la trama entera: 4 × 121,44 = 485,76 µs. El retardo se suma salto a salto.'
+            },
+            {
+                topic: 'Corte',
+                repaso: '#corte',
+                text: 'Un conmutador empieza a reenviar en cuanto lee la dirección de destino de la trama. ¿Cuántos bytes ha esperado?',
+                options: {
+                    a: '64',
+                    b: '14',
+                    c: '1518',
+                    d: '6'
+                },
+                answer: 'd',
+                feedback: 'La MAC de destino son 6 bytes y es lo primero de la trama. Eso es el método fast-forward.'
+            },
+            {
+                topic: 'Corte',
+                repaso: '#corte',
+                text: '¿Por qué el método fragment-free espera exactamente 64 bytes?',
+                options: {
+                    a: 'Porque el FCS está al principio de la trama',
+                    b: 'Porque es el tamaño del búfer',
+                    c: 'Porque la mayoría de errores y colisiones ocurren dentro de esos primeros 64 bytes',
+                    d: 'Porque el preámbulo mide 64 bytes'
+                },
+                answer: 'c',
+                feedback: 'Es la ranura de 512 bits de la Semana 10: pasados 64 bytes sin colisión, la trama no es un fragmento.'
+            },
+            {
+                topic: 'Corte',
+                repaso: '#corte',
+                text: 'Un conmutador de corte fast-forward recibe una trama con el FCS incorrecto. ¿Qué ocurre?',
+                options: {
+                    a: 'La descarta',
+                    b: 'La reenvía, y la descartará el equipo de destino',
+                    c: 'Avisa al emisor para que la repita',
+                    d: 'La corrige con el CRC'
+                },
+                answer: 'b',
+                feedback: 'No ha esperado al FCS. Y ni siquiera el destino pide la repetición: eso es cosa de capas superiores.'
+            },
+            {
+                topic: 'Comparar',
+                repaso: '#comparar',
+                text: 'Una red tiene problemas de colisiones y fragmentos. ¿Qué método, que no espere la trama entera, descartaría los fragmentos?',
+                options: {
+                    a: 'Fast-forward',
+                    b: 'Ninguno',
+                    c: 'Fragment-free',
+                    d: 'Cualquiera'
+                },
+                answer: 'c',
+                feedback: 'Fragment-free retiene los 64 primeros bytes: lo que sea más corto es un runt y se descarta.'
+            },
+            {
+                topic: 'Comparar',
+                repaso: '#comparar',
+                text: 'Para trabajar con enlaces de 10 Gbps y tramas de 1518 bytes, ¿cuánto retarda el almacenar y reenviar aproximadamente?',
+                options: {
+                    a: '1,2 µs',
+                    b: '12 µs',
+                    c: '121 µs',
+                    d: '0,12 µs'
+                },
+                answer: 'a',
+                feedback: '12 144 bits ÷ 10 000 000 000 = 1,2144 µs. Cuanto más rápido el enlace, menos importa el método.'
+            },
+            {
+                topic: 'La memoria intermedia',
+                repaso: '#buffer',
+                text: 'Tres puertos de 1 Gbps envían todo lo que pueden hacia un cuarto de 1 Gbps. ¿Qué ocurre en el conmutador?',
+                options: {
+                    a: 'Todo pasa sin retardo',
+                    b: 'Los puertos de entrada se bloquean',
+                    c: 'Se aprende una MAC nueva',
+                    d: 'Entra más de lo que sale: el exceso se guarda en el búfer y, si se llena, se descarta'
+                },
+                answer: 'd',
+                feedback: 'Entran 3 Gbps y salen 1: el búfer absorbe los picos, pero es finito.'
+            },
+            {
+                topic: 'La memoria intermedia',
+                repaso: '#buffer',
+                text: '¿Cuánto tarda en llenarse un búfer de 1 000 000 bytes si entran 3 Gbps y salen 1 Gbps?',
+                options: {
+                    a: '4 ms',
+                    b: '2,67 ms',
+                    c: '8 ms',
+                    d: '0,4 ms'
+                },
+                answer: 'a',
+                feedback: '8 000 000 bits ÷ 2 000 000 000 bps = 4 ms. Se divide por la diferencia entre lo que entra y lo que sale.'
+            },
+            {
+                topic: 'La memoria intermedia',
+                repaso: '#buffer',
+                text: '¿Qué diferencia hay entre el búfer basado en puerto y el compartido?',
+                options: {
+                    a: 'El de puerto usa colas por puerto; el compartido, un único búfer común',
+                    b: 'El compartido es más lento por definición',
+                    c: 'El de puerto es de fibra y el compartido, de cobre',
+                    d: 'No hay diferencia'
+                },
+                answer: 'a',
+                feedback: 'Con el compartido, un puerto muy cargado puede usar la memoria que otros no necesitan.'
+            },
+            {
+                topic: 'Capacidad',
+                repaso: '#capacidad',
+                text: 'Un conmutador de 48 puertos de 1 Gbps full-dúplex. ¿Qué capacidad necesita para ser sin bloqueo?',
+                options: {
+                    a: '48 Gbps',
+                    b: '96 Gbps',
+                    c: '24 Gbps',
+                    d: '1 Gbps'
+                },
+                answer: 'b',
+                feedback: '48 × 1 Gbps × 2 = 96 Gbps. Se multiplica por 2 porque cada puerto envía y recibe a la vez.'
+            },
+            {
+                topic: 'Tipos',
+                repaso: '#tipos',
+                text: 'Una empresa quiere ampliar su red añadiendo puertos con el tiempo, sin cambiar el conmutador entero. ¿Cuál es más adecuado?',
+                options: {
+                    a: 'Uno fijo',
+                    b: 'Un concentrador',
+                    c: 'Uno modular, con tarjetas de línea',
+                    d: 'Un repetidor'
+                },
+                answer: 'c',
+                feedback: 'Un modular admite tarjetas. Un apilable también crece, uniendo varios fijos; uno fijo, no.'
+            }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 4 — Laboratorio: configurar un conmutador</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>Laboratorio — Configurar un conmutador Cisco</h1>
+        <p>Semana 11 · Día 4 · 68 minutos · acceso, gestión, seguridad de puerto y PortFast</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Tiempo:</strong> 68 min</div>
+        <div class="info-item"><strong>Partes:</strong> 4</div>
+        <div class="info-item"><strong>Herramienta:</strong> Packet Tracer (opcional)</div>
+    </div>
+
+    <div class="content">
+
+        <div class="destacado">
+            <strong>Qué vas a hacer</strong>
+            <p><strong>Escribir</strong> la configuración completa de un conmutador de oficina, por partes, y comprobar que contiene lo que debe.
+            Cada parte tiene un cuadro donde pegas tus comandos; la página busca los comandos imprescindibles, pero <strong>no los prueba</strong> en un aparato.</p>
+        </div>
+
+        <div class="aviso">
+            <strong>Antes de empezar</strong>
+            <ul>
+                <li>Lo ideal es <strong>teclearlos en Packet Tracer</strong> (conmutador 2960, pestaña <em>CLI</em>) y pegar lo que escribiste.
+                Packet Tracer es gratuito con una cuenta de Cisco Networking Academy (netacad.com).</li>
+                <li>⚠️ <strong>Packet Tracer no está instalado en el equipo donde se preparó este laboratorio</strong>: ni los comandos ni la salida de
+                la Parte 4 se han podido ejecutar en un aparato. Los comandos son los de la documentación de Cisco IOS y la salida es <strong>ilustrativa</strong>.</li>
+                <li>Si no tienes Packet Tracer, escribe los comandos en un editor de texto: la comprobación de la página solo mira el texto.</li>
+                <li>Los datos del escenario son inventados: red <code>192.168.10.0/24</code>, conmutador <code>S1</code>, 3 puertos de PC (Fa0/1-3), 1 de impresora (Fa0/4).</li>
+            </ul>
+        </div>
+
+        <div class="teoria">
+
+            <h2>Escenario</h2>
+            <p>La oficina tiene un conmutador <code>S1</code> y una puerta de enlace <code>192.168.10.1</code>. Gestión: IP <code>192.168.10.2/24</code> en la VLAN 1.
+            Fa0/1 a Fa0/3 llevan un PC cada uno; Fa0/4, una impresora; Fa0/5 a Fa0/24, nada.</p>
+
+            <details class="ampliacion">
+                <summary>💡 Ampliación opcional: dibujar el plano con FossFLOW</summary>
+                <p>Antes de teclear, dibuja la topología (S1, router, 3 PC, impresora) en <a href="https://fossflow.apps.icarosoft.com/">fossflow.apps.icarosoft.com</a>
+                (código en <a href="https://github.com/victortassinari/FossFLOW">GitHub</a>). <strong>Es opcional</strong>: papel y boli bastan.
+                No guarda solo: usa <em>Export File</em>. <strong>No pulses «Server Storage»</strong>: sube tu diagrama al servidor de un tercero.
+                FossFLOW dibuja; Packet Tracer simula.</p>
+            </details>
+
+            <h2>Parte 1 — Acceso y contraseñas (17 min)</h2>
+            <p>Escribe los comandos para: nombrar el conmutador <code>S1</code>, proteger el modo privilegiado con contraseña cifrada y proteger la
+            consola y las 16 líneas vty (con contraseña <strong>y</strong> <code>login</code>).</p>
+
+            <h2>Parte 2 — Gestión y guardado (17 min)</h2>
+            <p>Configura la IP de gestión <code>192.168.10.2/24</code> en la VLAN 1 (y actívala), la puerta de enlace <code>192.168.10.1</code>, y guarda la configuración.</p>
+
+            <h2>Parte 3 — Puertos, seguridad y PortFast (17 min)</h2>
+            <p>En los puertos de PC (Fa0/1 a Fa0/3): modo acceso, port security con máximo 1 y MAC sticky, violación <code>shutdown</code> y PortFast.
+            En la impresora (Fa0/4): solo descripción. En los puertos sin uso (Fa0/5 a Fa0/24): apagarlos. Puedes usar <code>interface range fastEthernet 0/1 - 3</code>.</p>
+
+            <h2>Parte 4 — Leer una salida (17 min)</h2>
+            <p>Salida ilustrativa tras un incidente:</p>
+            <div class="comando"><pre><code>S1# show interfaces status
+Port      Name            Status       Vlan  Duplex  Speed
+Fa0/1     PC-Ana          connected    1     a-full  a-100
+Fa0/2     PC-Luis         err-disabled 1     auto    auto
+Fa0/3     PC-Eva          connected    1     a-full  a-100
+Fa0/4     Impresora       connected    1     a-half  a-10
+
+S1# show spanning-tree
+VLAN0001
+  Root ID    Priority    32769
+             Address     0001.4a6b.0001
+             This bridge is the root</code></pre></div>
+
+        </div>
+
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="ejercicios"></div>
+
+        <div class="buttons">
+            <button onclick="corregirTodo()">Corregir todo</button>
+            <button onclick="reiniciar()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+
+        <div class="dato">
+            <strong>Criterios de finalización</strong>
+            <ul>
+                <li>Has escrito una configuración completa con acceso, gestión, seguridad y PortFast.</li>
+                <li>Sabes por qué no se pone PortFast ni port security en todos los puertos.</li>
+                <li>Sabes reactivar un puerto err-disabled.</li>
+                <li>Has guardado la configuración al final.</li>
+            </ul>
+        </div>
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a> · <a href="ejercicios.html">Ejercicios</a></span>
+        <span><a href="../Dia_05/README.md">Día 5 →</a></span>
+    </div>
+
+</div>
+
+<script>
+const ejerciciosData = {
+    ejercicios: [
+        {
+            titulo: 'PARTE 1: Acceso y contraseñas',
+            tiempo: '17 min',
+            enunciado: '<p>Escribe los comandos de la Parte 1 y pégalos aquí.</p>',
+            items: [
+                {
+                    tipo: 'validado',
+                    validador: 'salida',
+                    multilinea: true,
+                    filas: 14,
+                    minimo: 100,
+                    debe: [['hostname S1'], ['enable secret'], ['line console 0'], ['line vty 0 15'], ['login']],
+                    placeholder: 'Pega aquí tus comandos de la Parte 1',
+                    pregunta: '<strong>a)</strong> Pega tus comandos de acceso y contraseñas.',
+                    explicacion: 'Debe contener <code>hostname S1</code>, <code>enable secret ...</code>, <code>line console 0</code> con password y login, y <code>line vty 0 15</code> con password y login.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>b)</strong> ¿Por qué se usa <code>enable secret</code> y no <code>enable password</code>?',
+                    opciones: {
+                        a: 'Porque enable secret guarda la contraseña cifrada',
+                        b: 'Porque enable password no existe',
+                        c: 'Porque enable secret solo vale para la consola',
+                        d: 'Porque enable password exige reiniciar'
+                    },
+                    respuesta: 'a',
+                    explicacion: '<code>enable secret</code> guarda la contraseña cifrada; <code>enable password</code> la deja en claro en la configuración.'
+                }
+            ]
+        },
+        {
+            titulo: 'PARTE 2: Gestión y guardado',
+            tiempo: '17 min',
+            enunciado: '<p>Escribe los comandos de la Parte 2 y pégalos aquí.</p>',
+            items: [
+                {
+                    tipo: 'validado',
+                    validador: 'salida',
+                    multilinea: true,
+                    filas: 10,
+                    minimo: 60,
+                    debe: [['interface vlan 1'], ['192.168.10.2'], ['255.255.255.0'], ['no shutdown'], ['ip default-gateway 192.168.10.1'], ['copy running-config startup-config', 'copy run start', 'write memory']],
+                    placeholder: 'Pega aquí tus comandos de la Parte 2',
+                    pregunta: '<strong>a)</strong> Pega tus comandos de gestión y guardado.',
+                    explicacion: 'Debe contener la interfaz VLAN 1 con IP y máscara, <code>no shutdown</code>, la puerta de enlace y el comando de guardado.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>b)</strong> ¿Para qué sirve <code>ip default-gateway</code> en un conmutador de capa 2?',
+                    opciones: {
+                        a: 'Para que el conmutador encamine el tráfico de los PC',
+                        b: 'Para que conteste a gestores situados en otras redes',
+                        c: 'Para elegir la raíz de STP',
+                        d: 'Para aprender direcciones MAC'
+                    },
+                    respuesta: 'b',
+                    explicacion: 'Solo afecta al tráfico propio del conmutador (gestión); no encamina el de los PC.'
+                }
+            ]
+        },
+        {
+            titulo: 'PARTE 3: Puertos, seguridad y PortFast',
+            tiempo: '17 min',
+            enunciado: '<p>Escribe los comandos de la Parte 3 y pégalos aquí.</p>',
+            items: [
+                {
+                    tipo: 'validado',
+                    validador: 'salida',
+                    multilinea: true,
+                    filas: 18,
+                    minimo: 200,
+                    debe: [['switchport mode access'], ['switchport port-security'], ['maximum 1'], ['sticky'], ['violation shutdown'], ['spanning-tree portfast'], ['description'], ['shutdown']],
+                    placeholder: 'Pega aquí tus comandos de la Parte 3',
+                    pregunta: '<strong>a)</strong> Pega tus comandos de puertos.',
+                    explicacion: 'Debe aparecer: modo acceso, port-security con maximum 1, sticky, violación shutdown, PortFast, descripciones y <code>shutdown</code> en los sin uso.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>b)</strong> ¿Por qué se apagan los puertos sin uso?',
+                    opciones: {
+                        a: 'Para que el conmutador corra más',
+                        b: 'Para ahorrar direcciones IP',
+                        c: 'Para que nadie pueda conectarse a un puerto olvidado',
+                        d: 'Porque STP lo exige'
+                    },
+                    respuesta: 'c',
+                    explicacion: 'Un puerto activo y sin vigilar es una puerta de entrada a la red.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>c)</strong> ¿Por qué no se pone PortFast en un puerto que va a otro conmutador?',
+                    opciones: {
+                        a: 'Porque un conmutador no tiene MAC',
+                        b: 'Porque PortFast solo funciona a 10 Mbps',
+                        c: 'Porque PortFast es solo para impresoras',
+                        d: 'Porque puede abrir un bucle antes de que STP bloquee un puerto'
+                    },
+                    respuesta: 'd',
+                    explicacion: 'PortFast es para equipos finales; hacia otro conmutador puede crear un bucle temporal.'
+                }
+            ]
+        },
+        {
+            titulo: 'PARTE 4: Leer una salida',
+            tiempo: '17 min',
+            enunciado: '<p>Con la salida de la Parte 4.</p>',
+            items: [
+                {
+                    tipo: 'validado',
+                    validador: 'texto',
+                    pregunta: '<strong>a)</strong> ¿Qué puerto está apagado por seguridad? (por ejemplo, Fa0/2)',
+                    explicacion: 'Fa0/2: su estado es <code>err-disabled</code>, el que deja una violación shutdown.'
+                },
+                {
+                    tipo: 'desarrollo',
+                    pregunta: '<strong>b)</strong> El usuario de Fa0/2 dice que no tiene red desde que un compañero le prestó su portátil. Explica la causa y cómo lo repones, paso a paso.',
+                    modelo: '<p>Al conectar un portátil con otra MAC, el puerto superó su <code>maximum 1</code> y, con violación <code>shutdown</code>, pasó a <strong>err-disabled</strong>.</p><ol><li>Retirar el portátil ajeno y volver a conectar el equipo del puesto.</li><li>En la interfaz: <code>shutdown</code> y luego <code>no shutdown</code>.</li><li>Comprobar con <code>show interfaces status</code> que vuelve a <em>connected</em>.</li></ol><p>Si el portátil nuevo es legítimo, habría que cambiar la MAC permitida (o borrar la sticky).</p>',
+                    rubrica: [
+                        'Identifico la causa: una segunda MAC y violación shutdown (err-disabled)',
+                        'Indico retirar el equipo ilegal antes de reactivar',
+                        'Escribo shutdown seguido de no shutdown',
+                        'Propongo verificar con show interfaces status'
+                    ]
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>c)</strong> La impresora (Fa0/4) aparece como <code>a-half / a-10</code>. ¿Qué indica?',
+                    opciones: {
+                        a: 'Que el puerto está apagado',
+                        b: 'Que negoció 10 Mbps y semidúplex: es normal en una impresora vieja, pero conviene comprobarlo',
+                        c: 'Que hay un bucle',
+                        d: 'Que la seguridad de puerto la ha bloqueado'
+                    },
+                    respuesta: 'b',
+                    explicacion: 'El prefijo «a-» indica valor autonegociado. Una impresora vieja puede negociar 10 Mbps semidúplex; conviene comprobar que no es un desajuste.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>d)</strong> La salida de <code>show spanning-tree</code> dice «This bridge is the root» con prioridad 32769. ¿Por qué 32769 y no 32768?',
+                    opciones: {
+                        a: 'Es un error de la salida',
+                        b: 'Porque el conmutador tiene un puerto menos',
+                        c: 'Porque el valor suma el número de la VLAN (32768 + 1) en el STP por VLAN de Cisco',
+                        d: 'Porque la prioridad aumenta con la antigüedad'
+                    },
+                    respuesta: 'c',
+                    explicacion: 'En el STP por VLAN de Cisco la prioridad mostrada suma el número de VLAN: 32768 + 1 = 32769 para la VLAN 1. 🟡 Se estudiará en la Semana 33.'
+                }
+            ]
+        }
+    ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>
