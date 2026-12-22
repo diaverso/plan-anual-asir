@@ -27,14 +27,13 @@ Además: **modo oscuro**, seguimiento de progreso guardado en el navegador y des
 
 | Parte | Estado |
 |-------|--------|
-| **Mes 1 · Semana 1** (7 días completos) | ✅ Terminada — teoría, quizzes, ejercicios y **6 laboratorios** |
-| **Mes 1 · Semana 2** (7 días completos) | ✅ Terminada — **6 laboratorios**, un **proyecto de diseño** y test semanal |
-| **Mes 1 · Semana 3** (5 días completos) | ✅ Terminada — **OSI**, **encapsulación**, **TCP/IP** y **normalización**, con 4 laboratorios: medición del **MTU** real y análisis con **Wireshark** |
-| **Mes 1 · Semana 4** (5 días completos) | ✅ Terminada — **hub, switch, router y punto de acceso**, con 4 laboratorios que demuestran la teoría con capturas reales, más el **examen mensual** |
-| Mes 1 · Semanas 3-4 | ⏳ Material en formato antiguo, pendiente de convertir |
-| Meses 2 a 12 | ⏳ Planificados en el calendario, sin desarrollar |
+| **Mes 1 · Fundamentos** (Semanas 1-4) | ✅ Terminado — teoría, quizzes, ejercicios, laboratorios, proyecto de diseño y **examen mensual** |
+| **Mes 2 · Capa física** (Semanas 5-8) | ✅ Terminado — señales, medios cableados e inalámbricos y cableado estructurado, con **examen mensual** |
+| **Mes 3 · Capa de enlace** (Semanas 9-12) | ✅ Terminado — MAC, Ethernet, conmutadores, tabla CAM, STP y Wi-Fi, con **examen mensual** |
+| **Mes 4 · Direccionamiento IP, parte 1** (Semanas 13-16) | ✅ Terminado — **binario, clases, máscaras y subnetting FLSM**. Las Semanas 14 a 16 llevan **laboratorios en Cisco Packet Tracer** (archivos `.pkt` en `packet_tracer/`), más el **examen mensual** |
+| Meses 5 a 12 | ⏳ Planificados en el calendario, sin desarrollar. Siguiente: **Semana 17 (VLSM)** |
 
-Lo publicado suma unas **92 horas** de trabajo: el **Mes 1 está completo**. La **Semana 2** culmina en un **proyecto**: diseñar la red completa de una empresa a partir de sus requisitos, justificando cada decisión.
+Lo publicado cubre **16 de las 48 semanas**: los **Meses 1 a 4 están completos**. Desde la Semana 3 cada semana tiene cinco días (cuatro de contenido y el viernes de evaluación); las Semanas 1 y 2 conservan siete.
 
 > Nota: los tipos de red y las topologías que el calendario original asignaba a la Semana 2 ya se cubrieron en la Semana 1, así que la Semana 2 desarrolla la otra mitad de su título: los **componentes** de una red.
 
