@@ -96,6 +96,70 @@ const VALIDADORES = {
         },
         error: 'No es una máscara válida. Debe ser del tipo 255.255.255.0 (unos seguidos de ceros) o en formato /24.'
     },
+    binario: {
+        prueba: v => /^[01]+$/.test(v.trim().replace(/[\s.]/g, '')),
+        error: 'Eso no es binario: solo puede tener ceros y unos (se admiten puntos o espacios entre grupos).'
+    },
+    hexadecimal: {
+        prueba: v => /^[0-9a-f]+$/i.test(v.trim().replace(/^0x/i, '')),
+        error: 'Eso no es hexadecimal: usa los dígitos 0-9 y las letras A-F.'
+    },
+    /*
+     * IPv4 en binario: cuatro grupos de 8 bits separados por puntos. Si el ítem
+     * declara `de: 'e0i0'`, además se comprueba que sea LA CONVERSIÓN de la IPv4
+     * que el estudiante escribió en ese otro campo: se valida por regla, no por valor.
+     */
+    ipv4_binaria: {
+        prueba: (v, item) => {
+            const g = v.trim().split('.');
+            if (g.length !== 4 || !g.every(x => /^[01]{8}$/.test(x))) return false;
+            if (item && item.de) {
+                const el = document.getElementById(item.de);
+                const o = el ? el.value.trim().split('.') : null;
+                if (!o || o.length !== 4 || !o.every(x => /^\d{1,3}$/.test(x) && +x <= 255)) return false;
+                return o.every((x, i) => (+x).toString(2).padStart(8, '0') === g[i]);
+            }
+            return true;
+        },
+        error: 'Debe ser la IPv4 en binario: cuatro grupos de 8 bits separados por puntos (por ejemplo 11000000.10101000.00000001.00100010) y que corresponda a la IPv4 que escribiste antes.'
+    },
+    // Primer octeto de la MAC que el estudiante escribió en el campo `de`, en binario (8 bits).
+    mac_octeto_binario: {
+        prueba: (v, item) => {
+            const el = item && item.de ? document.getElementById(item.de) : null;
+            const m = el ? el.value.trim().match(/^([0-9a-f]{2})[:-]/i) : null;
+            if (!m || !/^[01]{8}$/.test(v.trim())) return false;
+            return parseInt(m[1], 16).toString(2).padStart(8, '0') === v.trim();
+        },
+        error: 'Escribe los 8 bits del primer octeto de TU MAC (la que pusiste antes), por ejemplo 00110000 para 30.'
+    },
+    // Un bit concreto del primer octeto de la MAC: `bit: 'ig'` (bit 0) o `bit: 'ul'` (bit 1). Responde 0 o 1.
+    mac_bit: {
+        prueba: (v, item) => {
+            const el = item && item.de ? document.getElementById(item.de) : null;
+            const m = el ? el.value.trim().match(/^([0-9a-f]{2})[:-]/i) : null;
+            if (!m || !/^[01]$/.test(v.trim())) return false;
+            const o = parseInt(m[1], 16);
+            const real = item.bit === 'ul' ? (o >> 1) & 1 : o & 1;
+            return +v.trim() === real;
+        },
+        error: 'No coincide con el bit de TU MAC. Escribe 0 o 1, mirando el primer octeto de la dirección que pusiste antes.'
+    },
+    // Resultado de un AND octeto a octeto entre la IPv4 del campo `de` y la máscara fija `mascara`.
+    ipv4_and: {
+        prueba: (v, item) => {
+            const el = item && item.de ? document.getElementById(item.de) : null;
+            const a = el ? el.value.trim().split('.').map(Number) : null;
+            // La máscara es fija (`mascara`) o la que el estudiante escribió en otro campo (`mascara_de`).
+            const elM = item && item.mascara_de ? document.getElementById(item.mascara_de) : null;
+            const b = (elM ? elM.value.trim() : (item && item.mascara ? item.mascara : '')).split('.').map(Number);
+            if (b.length !== 4 || b.some(x => isNaN(x) || x < 0 || x > 255)) return false;
+            const r = v.trim().split('.').map(Number);
+            if (!a || a.length !== 4 || a.some(x => isNaN(x) || x < 0 || x > 255) || r.length !== 4) return false;
+            return a.every((x, i) => (x & b[i]) === r[i]) && /^(\d{1,3}\.){3}\d{1,3}$/.test(v.trim());
+        },
+        error: 'No es el resultado del AND octeto a octeto de tu IPv4 con la máscara indicada. Hazlo en binario y vuelve a decimal.'
+    },
     mac: {
         prueba: v => /^([0-9a-f]{2}[:-]){5}[0-9a-f]{2}$/i.test(v.trim()),
         error: 'No es una MAC válida. Son 6 pares hexadecimales separados por dos puntos o guiones, por ejemplo 00:1B:44:11:3A:B7.'
@@ -143,7 +207,7 @@ function validarPorRegla(valor, item) {
 
     const v = VALIDADORES[item.validador];
     if (!v) return { ok: false, error: 'Validador desconocido: ' + item.validador };
-    return v.prueba(valor) ? { ok: true } : { ok: false, error: v.error };
+    return v.prueba(valor, item) ? { ok: true } : { ok: false, error: v.error };
 }
 
 function escapar(texto) {
@@ -194,6 +258,8 @@ function pintarOrdenar(id, item) {
 }
 
 function pintarRelacionar(id, item) {
+    // Si la página no declara `derecha`, se deduce de los valores de `pares` (sin repetidos, en orden alfabético).
+    if (!item.derecha) item.derecha = Array.from(new Set(Object.values(item.pares))).sort((a, b) => a.localeCompare(b, 'es'));
     const opciones = item.derecha.map(d => `<option value="${escapar(d)}">${escapar(d)}</option>`).join('');
     return '<div class="lista-relacionar">' + item.izquierda.map((izq, n) => `
         <div class="fila-relacionar">

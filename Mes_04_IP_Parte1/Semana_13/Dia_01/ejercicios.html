@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 1 — Ejercicios</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>Ejercicios — Sistemas posicionales y binario</h1>
+        <p>Semana 13 · Día 1 · bases, pesos, binario a decimal y rango</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Tiempo:</strong> 80 min</div>
+        <div class="info-item"><strong>Ejercicios:</strong> 8</div>
+    </div>
+
+    <div class="content">
+
+        <div class="aviso">
+            <strong>Antes de empezar</strong>
+            <p>Hoy se calcula a mano: bases, pesos y binario a decimal. Puedes usar papel, pero <strong>no una calculadora de conversión</strong>:
+            el objetivo es que el método te salga solo. Escribe los números <strong>sin espacios ni puntos de miles</strong> (65536, no 65 536).</p>
+        </div>
+
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="ejercicios"></div>
+
+        <div class="buttons">
+            <button onclick="corregirTodo()">Corregir todo</button>
+            <button onclick="reiniciar()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a> · <a href="laboratorio.html">Laboratorio</a></span>
+        <span><a href="../Dia_02/README.md">Día 2 →</a></span>
+    </div>
+
+</div>
+
+<script>
+const ejerciciosData = {
+    ejercicios: [
+        {
+            titulo: 'EJERCICIO 1: El vocabulario',
+            tiempo: '8 min',
+            enunciado: '<p>Términos de las secciones 2 a 4 de la teoría.</p>',
+            items: [
+                {
+                    tipo: 'relacionar',
+                    pregunta: '<strong>a)</strong> Empareja cada término con su significado.',
+                    izquierda: ['Base', 'Bit', 'Octeto', 'Peso', 'Posición 0'],
+                    pares: {
+                        'Base': 'Número de símbolos distintos del sistema',
+                        'Bit': 'Un dígito binario, 0 o 1',
+                        'Octeto': 'Un grupo de 8 bits',
+                        'Peso': 'Lo que vale una posición: base elevada al exponente',
+                        'Posición 0': 'La de la derecha'
+                    },
+                    explicacion: 'La base cuenta los símbolos (en binario, 2). El peso de la posición n es base<sup>n</sup>, y se empieza a contar por la derecha.'
+                },
+                {
+                    tipo: 'huecos',
+                    pregunta: '<strong>b)</strong> Completa.',
+                    frase: 'En el sistema binario la base es {{0}} y los símbolos son 0 y {{1}}. Un octeto tiene {{2}} bits.',
+                    respuestas: [['2', 'dos'], ['1', 'uno'], ['8', 'ocho']],
+                    explicacion: 'Base 2, símbolos 0 y 1. Un octeto agrupa 8 bits: de ahí que cada número de una IPv4 llegue como mucho a 255.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>c)</strong> En un número posicional, ¿qué determina el valor de un dígito?',
+                    opciones: {
+                        a: 'Solo la cifra',
+                        b: 'Solo su posición',
+                        c: 'La cifra y la posición que ocupa',
+                        d: 'El número de dígitos del resto'
+                    },
+                    respuesta: 'c',
+                    explicacion: 'Valor = dígito × base elevada a la posición. El 5 de 50 y el 5 de 500 son la misma cifra pero valen distinto.'
+                }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 2: Desarrollo polinomial en otras bases',
+            tiempo: '12 min',
+            enunciado: '<p>Pasa a decimal estos números escritos en otras bases. Es el mismo método que usarás con el binario, pero con otros pesos.</p>' + `<div class="destacado"><strong>Método (desarrollo polinomial)</strong>
+<ol><li>Numera las posiciones desde la derecha: 0, 1, 2…</li><li>Multiplica cada dígito por <code>base<sup>posición</sup></code>.</li><li>Suma los productos: el resultado está en decimal.</li></ol>
+<pre><code>Ejemplo: (123)₅  →  1·5² + 2·5¹ + 3·5⁰ = 25 + 10 + 3 = 38</code></pre>
+<strong>Cordura:</strong> el resultado no puede pasar de base<sup>n</sup> − 1 con n dígitos.</div>`,
+            items: [
+                { tipo: 'numero', pregunta: '<strong>a)</strong> (312)<sub>4</sub> en decimal.', respuesta: 54, tolerancia: 0, explicacion: '3·4² + 1·4¹ + 2·4⁰ = 48 + 4 + 2 = <strong>54</strong>.' },
+                { tipo: 'numero', pregunta: '<strong>b)</strong> (234)<sub>5</sub> en decimal.', respuesta: 69, tolerancia: 0, explicacion: '2·25 + 3·5 + 4·1 = 50 + 15 + 4 = <strong>69</strong>.' },
+                { tipo: 'numero', pregunta: '<strong>c)</strong> (230103)<sub>4</sub> en decimal (el ejemplo 1.1 del libro).', respuesta: 2835, tolerancia: 0, explicacion: '2·1024 + 3·256 + 0·64 + 1·16 + 0·4 + 3·1 = 2048 + 768 + 0 + 16 + 0 + 3 = <strong>2 835</strong>.', pistas: ['Las potencias de 4: 1, 4, 16, 64, 256, 1024.'] },
+                { tipo: 'numero', pregunta: '<strong>d)</strong> (1000)<sub>3</sub> en decimal.', respuesta: 27, tolerancia: 0, explicacion: '1·3³ = <strong>27</strong>. Un 1 seguido de ceros vale siempre base elevada al número de ceros.' }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 3: De binario a decimal',
+            tiempo: '14 min',
+            enunciado: '<p>Convierte cada octeto a decimal.</p>' + `<div class="destacado"><strong>Método (binario → decimal)</strong>
+<ol><li>Escribe los pesos 128 · 64 · 32 · 16 · 8 · 4 · 2 · 1 bajo los bits, alineados por la derecha.</li><li>Quédate con los pesos que están bajo un 1.</li><li>Súmalos.</li></ol>
+<pre><code>Ejemplo: 01001010  →  64 + 8 + 2 = 74</code></pre>
+<strong>Cordura:</strong> si el primer bit es 1, el resultado es 128 o más; si es 0, menos de 128.</div>`,
+            items: [
+                {
+                    tipo: 'tabla',
+                    pregunta: '<strong>a)</strong> Escribe el valor decimal de cada octeto.',
+                    esquina: 'Binario',
+                    cabecera: ['Decimal'],
+                    filas: [
+                        { etiqueta: '00001101', celdas: [{ respuestas: ['13'] }] },
+                        { etiqueta: '10000001', celdas: [{ respuestas: ['129'] }] },
+                        { etiqueta: '11001000', celdas: [{ respuestas: ['200'] }] },
+                        { etiqueta: '01111111', celdas: [{ respuestas: ['127'] }] },
+                        { etiqueta: '10101010', celdas: [{ respuestas: ['170'] }] },
+                        { etiqueta: '11111111', celdas: [{ respuestas: ['255'] }] }
+                    ],
+                    explicacion: '00001101: 8+4+1 = 13. 10000001: 128+1 = 129. 11001000: 128+64+8 = 200. 01111111: 64+32+16+8+4+2+1 = 127. 10101010: 128+32+8+2 = 170. 11111111: los ocho pesos = 255.',
+                    pistas: ['Escribe los pesos encima de los bits y marca solo los que tienen un 1.']
+                },
+                { tipo: 'numero', pregunta: '<strong>b)</strong> El ejemplo 1.3 del libro tiene 9 bits: <code>101100101</code>. ¿Cuánto vale? (el peso mayor es 256)', respuesta: 357, tolerancia: 0, explicacion: '256 + 64 + 32 + 4 + 1 = <strong>357</strong>.' },
+                { tipo: 'numero', pregunta: '<strong>c)</strong> ¿Cuánto vale <code>01111111</code> más 1? Escríbelo en decimal.', respuesta: 128, tolerancia: 0, explicacion: '01111111 = 127, y 127 + 1 = 128 = <code>10000000</code>. Es el «acarreo» en cascada de todos los bits.' }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 4: Los ocho octetos que hay que reconocer',
+            tiempo: '8 min',
+            enunciado: '<p>Estos valores aparecerán en las máscaras de la Semana 15. Hoy se trata de reconocerlos.</p>',
+            items: [
+                {
+                    tipo: 'tabla',
+                    pregunta: '<strong>a)</strong> Decimal de cada octeto.',
+                    esquina: 'Binario',
+                    cabecera: ['Decimal'],
+                    filas: [
+                        { etiqueta: '11000000', celdas: [{ respuestas: ['192'] }] },
+                        { etiqueta: '11100000', celdas: [{ respuestas: ['224'] }] },
+                        { etiqueta: '11110000', celdas: [{ respuestas: ['240'] }] },
+                        { etiqueta: '11111100', celdas: [{ respuestas: ['252'] }] },
+                        { etiqueta: '11111110', celdas: [{ respuestas: ['254'] }] }
+                    ],
+                    explicacion: '128+64 = 192; +32 = 224; 128+64+32+16 = 240; 240+8+4 = 252; 252+2 = 254. Cada paso suma el siguiente peso.'
+                },
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>b)</strong> El octeto 248 tiene unos seguidos desde la izquierda. ¿Cuántos?',
+                    respuesta: 5,
+                    tolerancia: 0,
+                    explicacion: '248 = 128+64+32+16+8 = <code>11111000</code>: <strong>cinco</strong> unos y tres ceros.',
+                    pistas: ['Resta pesos de izquierda a derecha: 248 − 128 = 120, − 64 = 56, − 32 = 24, − 16 = 8, − 8 = 0.']
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>c)</strong> ¿Qué par de octetos aparece junto con 128, 192, 224, 240, 248 y 252 en la serie de «unos seguidos»?',
+                    opciones: { a: '253 y 255', b: '254 y 255', c: '250 y 255', d: '256 y 255' },
+                    respuesta: 'b',
+                    explicacion: 'Los siete primeros son uno a siete unos; el octavo es 255 (ocho unos). 254 = <code>11111110</code> tiene siete.'
+                }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 5: Cuántos valores caben',
+            tiempo: '10 min',
+            enunciado: '<p>Con <em>n</em> bits hay <strong>2<sup>n</sup></strong> combinaciones y el mayor valor es <strong>2<sup>n</sup> − 1</strong>.</p>' +
+                '<div class="destacado"><strong>Método</strong><ol><li>Calcula 2<sup>n</sup> (doblando 2 una vez por bit: 2, 4, 8, 16, 32, 64…).</li><li>Resta 1 para el mayor valor.</li></ol>' +
+                '<pre><code>Ejemplo: 6 bits  →  2⁶ = 64 combinaciones  →  mayor valor 63</code></pre>' +
+                '<strong>Cordura:</strong> el mayor valor siempre es uno menos que el número de combinaciones.</div>',
+            items: [
+                {
+                    tipo: 'tabla',
+                    pregunta: '<strong>a)</strong> Completa. Sin espacios ni puntos de miles.',
+                    esquina: 'Bits',
+                    cabecera: ['Combinaciones', 'Mayor valor'],
+                    filas: [
+                        { etiqueta: '3', celdas: [{ respuestas: ['8'] }, { respuestas: ['7'] }] },
+                        { etiqueta: '5', celdas: [{ respuestas: ['32'] }, { respuestas: ['31'] }] },
+                        { etiqueta: '8', celdas: [{ respuestas: ['256'] }, { respuestas: ['255'] }] },
+                        { etiqueta: '10', celdas: [{ respuestas: ['1024'] }, { respuestas: ['1023'] }] },
+                        { etiqueta: '16', celdas: [{ respuestas: ['65536'] }, { respuestas: ['65535'] }] }
+                    ],
+                    explicacion: '2³ = 8; 2⁵ = 32; 2⁸ = 256; 2¹⁰ = 1 024; 2¹⁶ = 65 536. El mayor valor es siempre uno menos.',
+                    pistas: ['2¹⁰ = 1 024 conviene recordarlo: es el «kilo» binario.']
+                },
+                { tipo: 'numero', pregunta: '<strong>b)</strong> ¿Cuántos bits hacen falta como mínimo para numerar 100 equipos del 0 al 99?', respuesta: 7, tolerancia: 0, explicacion: '6 bits llegan a 63, que no basta; 7 bits llegan a 127 y sí. <strong>7 bits</strong>.', pistas: ['Busca la menor potencia de 2 que sea mayor o igual que 100.'] },
+                { tipo: 'numero', pregunta: '<strong>c)</strong> ¿Cuántas direcciones IPv4 distintas existen en total, sabiendo que tienen 32 bits? (sin espacios)', respuesta: 4294967296, tolerancia: 0, explicacion: '2³² = 4 294 967 296: algo más de 4 300 millones. Parecen muchas, pero ya se agotaron: de ahí vendrán IPv6 y NAT.' }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 6: ¿Es una IPv4 posible?',
+            tiempo: '8 min',
+            enunciado: '<p>Una IPv4 son cuatro octetos separados por puntos. Cada uno va de 0 a 255. Decide cuáles pueden existir.</p>',
+            items: [
+                {
+                    tipo: 'opcion',
+                    multiple: true,
+                    pregunta: '<strong>a)</strong> Marca <strong>todas</strong> las que son direcciones IPv4 válidas.',
+                    opciones: {
+                        a: '10.0.255.1',
+                        b: '192.168.1.256',
+                        c: '172.16.0.0',
+                        d: '255.255.255.255',
+                        e: '8.8.8'
+                    },
+                    respuesta: ['a', 'c', 'd'],
+                    explicacion: '10.0.255.1, 172.16.0.0 y 255.255.255.255 cumplen: cuatro octetos de 0 a 255. 192.168.1.256 tiene un octeto de 256 (necesita 9 bits). 8.8.8 solo tiene tres octetos.'
+                },
+                {
+                    tipo: 'texto',
+                    pregunta: '<strong>b)</strong> ¿Cuál es la mayor dirección IPv4 posible?',
+                    respuestas: ['255.255.255.255'],
+                    explicacion: 'Los 32 bits a 1: cuatro octetos 11111111, o sea, cuatro 255.'
+                }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 7: Errores de método',
+            tiempo: '8 min',
+            enunciado: '<p>Cada afirmación contiene un error típico. Descúbrelo.</p>',
+            items: [
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>a)</strong> «Convierto <code>00110000</code> sumando los pesos bajo los ceros: 128 + 64 + 8 + 4 + 2 + 1 = 207.» ¿Qué falla?',
+                    opciones: {
+                        a: 'Hay que sumar los pesos bajo los unos: 32 + 16 = 48',
+                        b: 'Hay que restar los pesos en vez de sumarlos',
+                        c: 'Nada: 207 es correcto',
+                        d: 'Hay que multiplicar los pesos entre sí'
+                    },
+                    respuesta: 'a',
+                    explicacion: 'Solo cuentan las posiciones con un 1. Aquí son 32 y 16: <strong>48</strong>. Su 207 es 255 − 48: justo la suma bajo los ceros.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>b)</strong> «Con 8 bits el mayor valor es 256.» ¿Qué falla?',
+                    opciones: {
+                        a: 'Que son 9 bits',
+                        b: 'Que 256 es el número de combinaciones; el mayor valor es 255',
+                        c: 'Que son 512',
+                        d: 'Nada: es correcto'
+                    },
+                    respuesta: 'b',
+                    explicacion: 'Se cuenta desde el 0, así que hay 256 valores y el último es 255.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>c)</strong> «Los pesos de un octeto de izquierda a derecha son 1, 2, 4, 8, 16, 32, 64, 128.» ¿Qué falla?',
+                    opciones: {
+                        a: 'Nada: el orden da igual',
+                        b: 'Faltan el 256 y el 512',
+                        c: 'Son potencias de 3',
+                        d: 'Están al revés: el peso 1 es el de la derecha (posición 0)'
+                    },
+                    respuesta: 'd',
+                    explicacion: 'La posición 0 es la de la derecha y vale 1. Leído al revés, 10000000 daría 1 en lugar de 128.'
+                }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 8: Explícaselo a un compañero',
+            tiempo: '10 min',
+            enunciado: '<p>Razona con tus palabras. No hay respuesta única, pero sí puntos que no pueden faltar.</p>',
+            items: [
+                {
+                    tipo: 'desarrollo',
+                    pregunta: '<strong>a)</strong> Un compañero dice: «No entiendo por qué las IP llegan a 255 y no a 100 o a 999». Explícale de dónde sale el 255.',
+                    modelo: '<p>Una IPv4 son <strong>32 bits</strong> agrupados en cuatro <strong>octetos</strong> de 8 bits. Cada bit solo vale 0 o 1, y con 8 bits hay 2<sup>8</sup> = 256 combinaciones, que van del <code>00000000</code> (0) al <code>11111111</code> (255): 128 + 64 + 32 + 16 + 8 + 4 + 2 + 1 = 255. No hay un noveno bit para llegar a 256 ni, desde luego, a 999. Se escribe en decimal con puntos solo por comodidad.</p>',
+                    rubrica: [
+                        'Digo que cada número de una IPv4 es un octeto, es decir, 8 bits',
+                        'Explico que con 8 bits hay 256 combinaciones, de 0 a 255',
+                        'Muestro que 255 es la suma de los ocho pesos o el binario 11111111'
+                    ]
+                },
+                {
+                    tipo: 'desarrollo',
+                    pregunta: '<strong>b)</strong> Explica el método para pasar <code>11010010</code> a decimal y escribe el resultado.',
+                    modelo: '<p>Escribo los pesos 128 · 64 · 32 · 16 · 8 · 4 · 2 · 1 bajo los bits. Los unos están en 128, 64, 16 y 2. Sumo solo esos: 128 + 64 + 16 + 2 = <strong>210</strong>. Compruebo: el primer bit es 1, así que debe ser 128 o más, y lo es.</p>',
+                    rubrica: [
+                        'Alineo los pesos con los bits por la derecha',
+                        'Sumo solo los pesos bajo los unos',
+                        'Obtengo 210 y hago la comprobación de cordura'
+                    ]
+                }
+            ]
+        }
+    ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

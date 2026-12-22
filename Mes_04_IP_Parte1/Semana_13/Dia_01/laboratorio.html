@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 1 — Laboratorio: binario con tu equipo</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>Laboratorio — Binario con tu propio equipo</h1>
+        <p>Semana 13 · Día 1 · 62 minutos · comprobar, convertir tu IPv4 y un programa de pesos</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Tiempo:</strong> 62 min</div>
+        <div class="info-item"><strong>Partes:</strong> 3</div>
+        <div class="info-item"><strong>Herramienta:</strong> terminal y Python 3</div>
+    </div>
+
+    <div class="content">
+
+        <div class="destacado">
+            <strong>Qué vas a hacer</strong>
+            <p>Comprobar tus cálculos con herramientas del sistema, convertir <strong>la IPv4 de tu propio equipo</strong> a binario y usar un
+            pequeño programa que enseña el método de los pesos paso a paso.</p>
+        </div>
+
+        <div class="aviso">
+            <strong>Antes de empezar</strong>
+            <ul>
+                <li>No hace falta instalar nada si tienes PowerShell (Windows) o un terminal Linux/macOS. La Parte 3 usa <strong>Python 3</strong>:
+                si no lo tienes, sáltala; no afecta a las demás.</li>
+                <li>Los comandos de <strong>Windows (PowerShell)</strong> y <strong>Python</strong> se han ejecutado y su salida coincide con lo que se
+                pide aquí. Los de <strong>Linux</strong> no se han podido ejecutar en el equipo de desarrollo.</li>
+                <li>Tu IPv4 es distinta de la de otros equipos: la página no compara con un valor fijo, <strong>comprueba que tu conversión es
+                correcta para la IP que escribiste</strong>.</li>
+                <li><strong>Regla del laboratorio:</strong> primero lo calculas a mano, después lo compruebas con la máquina. Al revés no aprendes nada.</li>
+            </ul>
+        </div>
+
+        <div class="teoria">
+
+            <h2>Parte 1 — La máquina como comprobador (16 min)</h2>
+
+            <p>Estos comandos convierten de binario a decimal. Antes de ejecutarlos, calcula tú el resultado a mano.</p>
+
+            <div class="so-tabs" data-grupo="bd">
+                <button type="button" class="so-tab activa" data-so="win">Windows (PowerShell)</button>
+                <button type="button" class="so-tab" data-so="nix">Linux / macOS</button>
+                <button type="button" class="so-tab" data-so="py">Python</button>
+            </div>
+            <div class="so-panel activo" data-grupo="bd" data-so="win">
+                <div class="comando"><pre><code>[Convert]::ToInt32('101100101', 2)</code></pre></div>
+                <p>El segundo número es la <strong>base</strong> del texto. Devuelve <code>357</code>.</p>
+            </div>
+            <div class="so-panel" data-grupo="bd" data-so="nix">
+                <div class="comando"><pre><code>echo $((2#101100101))</code></pre></div>
+                <p>La forma <code>2#…</code> indica que lo que sigue está en base 2. (No ejecutado en este equipo.)</p>
+            </div>
+            <div class="so-panel" data-grupo="bd" data-so="py">
+                <div class="comando"><pre><code>python -c "print(int('101100101', 2))"</code></pre></div>
+            </div>
+
+            <h2>Parte 2 — Tu IPv4 en binario (24 min)</h2>
+
+            <p>Una IPv4 son cuatro octetos. Para pasarla a binario hay que convertir <strong>cada octeto por separado</strong> y escribirlo con
+            <strong>8 bits</strong> (rellenando con ceros a la izquierda). El método para pasar de decimal a binario lo verás mañana; hoy,
+            para ir en dirección contraria, parte de una IP ya convertida.</p>
+
+            <div class="so-tabs" data-grupo="ip">
+                <button type="button" class="so-tab activa" data-so="win">Windows</button>
+                <button type="button" class="so-tab" data-so="nix">Linux / macOS</button>
+            </div>
+            <div class="so-panel activo" data-grupo="ip" data-so="win">
+                <p>Primero tu IPv4:</p>
+                <div class="comando"><pre><code>ipconfig</code></pre></div>
+                <p>Busca <em>Dirección IPv4</em> del adaptador que usas. Después, la misma dirección convertida a binario por el sistema
+                (para <strong>comprobar</strong>, no para copiar):</p>
+                <div class="comando"><pre><code>Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.IPAddress -notlike '127.*' -and $_.IPAddress -notlike '169.254.*' } | ForEach-Object { $_.InterfaceAlias + '  ' + (($_.IPAddress.Split('.') | ForEach-Object { [Convert]::ToString([int]$_, 2).PadLeft(8, '0') }) -join '.') }</code></pre></div>
+                <p>Escribe una línea por adaptador: su nombre y la IP en binario. Si tienes varios (Wi-Fi, Ethernet, virtuales), elige el que coincide con tu IPv4.</p>
+            </div>
+            <div class="so-panel" data-grupo="ip" data-so="nix">
+                <div class="comando"><pre><code>ip -4 addr show</code></pre></div>
+                <p>Busca la línea <code>inet</code> del adaptador que usas. Para convertir cada octeto: <code>echo "obase=2; 192" | bc</code>
+                (no ejecutado en este equipo).</p>
+            </div>
+
+            <h2>Parte 3 — Un programa que enseña el método (22 min)</h2>
+
+            <p>Este programa de Python toma un número binario y dibuja la tabla de pesos, igual que haces tú en el papel. Guárdalo como
+            <code>suma_pesos.py</code>.</p>
+
+            <div class="comando"><pre><code>import sys
+
+bits = sys.argv[1]                      # por ejemplo 10110101
+pesos = [2 ** i for i in range(len(bits) - 1, -1, -1)]   # 128 64 32 ... 1
+
+print(&quot;Pesos:&quot;, *[f&quot;{p:&gt;4}&quot; for p in pesos])
+print(&quot;Bits: &quot;, *[f&quot;{b:&gt;4}&quot; for b in bits])
+
+suma = [p for p, b in zip(pesos, bits) if b == &quot;1&quot;]
+print(&quot;Se suman:&quot;, &quot; + &quot;.join(map(str, suma)) if suma else &quot;nada&quot;)
+print(&quot;Valor decimal:&quot;, sum(suma))
+</code></pre></div>
+
+            <p>Ejecútalo con un número binario como argumento:</p>
+            <div class="comando"><pre><code>python suma_pesos.py 10110101</code></pre></div>
+
+            <p>Salida esperada (la tabla se alinea de 4 en 4 caracteres):</p>
+            <div class="comando"><pre><code>Pesos:  128   64   32   16    8    4    2    1
+Bits:     1    0    1    1    0    1    0    1
+Se suman: 128 + 32 + 16 + 4 + 1
+Valor decimal: 181</code></pre></div>
+
+            <p>Si le pasas 9 bits, el primer peso es 256: el programa calcula los pesos según la longitud del texto.</p>
+
+        </div>
+
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="ejercicios"></div>
+
+        <div class="buttons">
+            <button onclick="corregirTodo()">Corregir todo</button>
+            <button onclick="reiniciar()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+
+        <div class="dato">
+            <strong>Criterios de finalización</strong>
+            <ul>
+                <li>Has comparado tu cálculo a mano con el de la máquina al menos una vez.</li>
+                <li>Has escrito tu IPv4 en binario con cuatro grupos de 8 bits.</li>
+                <li>Has ejecutado un programa que muestra el método de los pesos.</li>
+            </ul>
+        </div>
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a> · <a href="ejercicios.html">Ejercicios</a></span>
+        <span><a href="../Dia_02/README.md">Día 2 →</a></span>
+    </div>
+
+</div>
+
+<script>
+const ejerciciosData = {
+    ejercicios: [
+        {
+            titulo: 'PARTE 1: La máquina como comprobador',
+            tiempo: '16 min',
+            enunciado: '<p>Primero calcula a mano; después ejecuta el comando y compara.</p>',
+            items: [
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>a)</strong> Calcula a mano <code>11000000</code> (el primero de los «octetos que reconocer»). Anota el valor. Después compruébalo con el comando de la pestaña cambiando la cadena. ¿Qué número te da la máquina?',
+                    respuesta: 192,
+                    tolerancia: 0,
+                    explicacion: '128 + 64 = <strong>192</strong>. Si tu cálculo a mano no coincide con el de la máquina, repasa qué peso te has saltado.'
+                },
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>b)</strong> Con el mismo comando, ¿qué valor decimal tiene el octeto con todos los bits a 1, <code>11111111</code>?',
+                    respuesta: 255,
+                    tolerancia: 0,
+                    explicacion: '2⁸ − 1 = <strong>255</strong>. Es el máximo de un octeto.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>c)</strong> Cambia la cadena por <code>102</code> (con un 2) y vuelve a ejecutar el comando de Python. ¿Qué ocurre?',
+                    opciones: {
+                        a: 'Devuelve 6',
+                        b: 'Da un error: el 2 no es un dígito válido en base 2',
+                        c: 'Devuelve 102',
+                        d: 'Convierte el 2 en un 1'
+                    },
+                    respuesta: 'b',
+                    explicacion: 'Python protesta con <code>ValueError: invalid literal for int() with base 2</code>. En base 2 los únicos dígitos son 0 y 1: lo mismo que decías en la teoría con «0 ≤ dígito &lt; base».'
+                }
+            ]
+        },
+        {
+            titulo: 'PARTE 2: Tu IPv4 en binario',
+            tiempo: '24 min',
+            enunciado: '<p>Se trabaja con los datos de <strong>tu equipo</strong>. La página comprueba que la conversión sea la correcta para la IP que escribas.</p>',
+            items: [
+                {
+                    tipo: 'validado',
+                    validador: 'ipv4',
+                    pregunta: '<strong>a)</strong> Tu dirección IPv4 (la que muestra <code>ipconfig</code> o <code>ip addr</code>).',
+                    explicacion: 'Cuatro números de 0 a 255 separados por puntos. Si empieza por 169.254 el equipo no ha obtenido IP por DHCP.'
+                },
+                {
+                    tipo: 'validado',
+                    validador: 'ipv4_binaria',
+                    de: 'e1i0',
+                    ancho: '420px',
+                    placeholder: '11000000.10101000.00000001.00100010',
+                    pregunta: '<strong>b)</strong> Esa misma IP en binario: cuatro grupos de 8 bits separados por puntos. Calcula <strong>un octeto a mano</strong> (el primero, por ejemplo) y, para el resto, usa el comando de comprobación.',
+                    explicacion: 'Cada octeto se convierte por separado y se escribe con 8 bits, rellenando con ceros a la izquierda: 9 es <code>00001001</code>, no <code>1001</code>.'
+                },
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>c)</strong> ¿Cuántos bits tiene en total tu dirección IPv4?',
+                    respuesta: 32,
+                    tolerancia: 0,
+                    explicacion: 'Cuatro octetos de 8 bits: <strong>32</strong>.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>d)</strong> ¿Cuántos de los cuatro octetos de tu IP pueden valer más de 255?',
+                    opciones: { a: 'Ninguno', b: 'Solo el último', c: 'Solo el primero', d: 'Depende de la red' },
+                    respuesta: 'a',
+                    explicacion: 'Ninguno: cada octeto son 8 bits y el mayor valor es 255, sea cual sea la red.'
+                },
+                {
+                    tipo: 'desarrollo',
+                    pregunta: '<strong>e)</strong> Mira tu IP en binario. ¿Qué octeto tiene más unos y cuál menos? ¿Qué relación hay entre el número de unos y el valor decimal?',
+                    modelo: '<p>Cuento los unos de cada grupo de 8 bits y comparo. En general, <strong>más unos significa más valor</strong>, pero no es exacto: lo que importa es <strong>qué posición ocupan</strong>. Por ejemplo, <code>10000000</code> (un solo uno) vale 128, mucho más que <code>00001111</code> (cuatro unos), que vale 15, porque el peso de la izquierda es mayor que la suma de los de la derecha.</p>',
+                    rubrica: [
+                        'Cuento los unos de cada octeto de mi IP',
+                        'Digo que el valor depende de la posición de los unos, no solo de cuántos hay',
+                        'Pongo un ejemplo (como 128 frente a 15) para demostrarlo'
+                    ]
+                }
+            ]
+        },
+        {
+            titulo: 'PARTE 3: Un programa que enseña el método',
+            tiempo: '22 min',
+            enunciado: '<p>Guarda <code>suma_pesos.py</code> y ejecútalo con los números que se piden. Si no tienes Python, haz los cálculos a mano con la tabla de pesos.</p>',
+            items: [
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>a)</strong> Ejecuta <code>python suma_pesos.py 11010010</code>. ¿Qué «Valor decimal» muestra?',
+                    respuesta: 210,
+                    tolerancia: 0,
+                    explicacion: '128 + 64 + 16 + 2 = <strong>210</strong>, el mismo resultado que en el ejercicio 8 de hoy.'
+                },
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>b)</strong> Ejecuta el programa con <code>1111111111</code> (diez unos). ¿Qué valor decimal da?',
+                    respuesta: 1023,
+                    tolerancia: 0,
+                    explicacion: '2¹⁰ − 1 = <strong>1 023</strong>. Con diez bits el primer peso es 512 y la suma de todos es 1 023.'
+                },
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>c)</strong> Ejecútalo con <code>00000000</code>. ¿Qué valor da?',
+                    respuesta: 0,
+                    tolerancia: 0,
+                    explicacion: 'Todos los bits a 0: «Se suman: nada» y valor <strong>0</strong>. Es la primera de las 256 combinaciones de un octeto.'
+                },
+                {
+                    tipo: 'validado',
+                    validador: 'salida',
+                    multilinea: true,
+                    filas: 4,
+                    minimo: 40,
+                    debe: [['Valor decimal'], ['Pesos'], ['Bits']],
+                    placeholder: 'Pega aquí la salida completa de: python suma_pesos.py 10110101',
+                    pregunta: '<strong>d)</strong> Pega la salida completa de <code>python suma_pesos.py 10110101</code>.',
+                    explicacion: 'Debe aparecer la tabla de pesos, la de bits, la suma y el valor 181.'
+                },
+                {
+                    tipo: 'desarrollo',
+                    pregunta: '<strong>e)</strong> El programa calcula los pesos con <code>2 ** i</code> según la longitud del texto. ¿Qué ventaja tiene sobre una lista fija 128, 64, … 1?',
+                    modelo: '<p>Que <strong>funciona con cualquier número de bits</strong>: con 8 bits genera 128…1, con 9 genera 256…1 y con 16 llega a 32 768. Una lista fija solo vale para octetos. Es la misma idea de la teoría: cada posición vale una potencia de 2 que depende de su distancia a la derecha.</p>',
+                    rubrica: [
+                        'Digo que el programa sirve para cualquier número de bits',
+                        'Relaciono el peso con la posición y su exponente',
+                        'Contrasto con la lista fija válida solo para octetos'
+                    ]
+                }
+            ]
+        }
+    ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

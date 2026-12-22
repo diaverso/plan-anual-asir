@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 2 — De decimal a binario</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>De decimal a binario: dos métodos</h1>
+        <p>Semana 13 · Día 2 · divisiones sucesivas, pesos y la IPv4 completa</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 19 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 58 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 20 min</div>
+        <div class="info-item"><strong>Capa:</strong> Herramienta de cálculo</div>
+    </div>
+
+    <div class="content">
+
+        <div id="repaso-fallos"></div>
+
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#repaso-ayer">Lo de ayer, en dirección contraria</a></li>
+                <li><a href="#divisiones">Divisiones sucesivas</a></li>
+                <li><a href="#pesos">El método de los pesos</a></li>
+                <li><a href="#ocho">Siempre ocho bits</a></li>
+                <li><a href="#ip">Una dirección IPv4 completa</a></li>
+                <li><a href="#fracciones">Ampliación: números con decimales</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
+                <li><a href="#repaso">Repaso con flashcards</a></li>
+            </ol>
+        </div>
+
+        <div class="teoria">
+
+            <div class="aviso">
+                <strong>🟡 Sobre las fuentes de hoy</strong>
+                <p>La conversión por <strong>divisiones sucesivas</strong> y el ejemplo de 357 salen del libro (apartado 1.1.3, ejemplo 1.5) y de las notas de
+                clase (153 → 10011001). El <strong>método de los pesos por restas</strong> y la escritura de una IPv4 completa octeto a octeto se
+                toman de la presentación Cisco ITN (capítulo 8) 🟡. Las <strong>fracciones</strong> del apartado final son una ampliación del libro (ejemplos 1.6 y 1.7).</p>
+                <p>⚠️ El ejemplo 1.6 del libro tiene una errata de impresión: escribe 0,81225 donde debe decir <strong>0,8125</strong>. El resultado final
+                (0,01101) es correcto.</p>
+            </div>
+
+            <h2 id="repaso-ayer">1. Lo de ayer, en dirección contraria</h2>
+
+            <p>Ayer pasaste de binario a decimal sumando pesos. Hoy se hace al revés: dado un número decimal, <strong>¿qué bits lo forman?</strong>
+            Hay <strong>dos métodos</strong>. Ambos dan el mismo resultado; elige el que te salga más natural y domina al menos uno.</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th></th><th>Divisiones sucesivas</th><th>Pesos por restas</th></tr></thead>
+                <tbody>
+                    <tr><td>Idea</td><td>Dividir entre 2 y anotar los restos</td><td>Preguntar «¿cabe este peso?» de mayor a menor</td></tr>
+                    <tr><td>Sirve para</td><td>Cualquier número, de cualquier tamaño</td><td>Octetos (0-255), con la tabla a mano</td></tr>
+                    <tr><td>Velocidad</td><td>Más lento, pero mecánico</td><td>Rápido en cuanto sabes los pesos</td></tr>
+                    <tr><td>Fuente</td><td>Libro y apuntes</td><td>Cisco 🟡</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="divisiones">2. Divisiones sucesivas</h2>
+
+            <div class="destacado">
+                <strong>Método (decimal → binario por divisiones)</strong>
+                <ol>
+                    <li>Divide el número entre 2 y apunta el <strong>cociente</strong> y el <strong>resto</strong> (que será 0 o 1).</li>
+                    <li>Divide el cociente entre 2. Repite hasta que el cociente sea <strong>0</strong>.</li>
+                    <li>Lee los restos <strong>de abajo arriba</strong>: el último resto es el bit de la izquierda (el más significativo).</li>
+                </ol>
+                <strong>Comprobación de cordura:</strong> el número de restos es el número de bits. Con un octeto, si te salen menos de 8, completa con ceros a la izquierda.
+            </div>
+
+            <p>Ejemplo del libro: <strong>357</strong>.</p>
+
+<figure class="figura">
+    <img src="../../../imagenes/m04_s13_d02_divisiones_pesos.png"
+         width="1672" height="941" loading="lazy"
+         alt="El 90 convertido por divisiones entre 2 (restos de abajo arriba) y por pesos, con el mismo resultado: 01011010.">
+    <figcaption>Dos métodos, un mismo resultado.</figcaption>
+</figure>
+
+<pre><code>   357 ÷ 2 = 178   resto 1   ← bit de la derecha (menos significativo)
+   178 ÷ 2 =  89   resto 0
+    89 ÷ 2 =  44   resto 1
+    44 ÷ 2 =  22   resto 0
+    22 ÷ 2 =  11   resto 0
+    11 ÷ 2 =   5   resto 1
+     5 ÷ 2 =   2   resto 1
+     2 ÷ 2 =   1   resto 0
+     1 ÷ 2 =   0   resto 1   ← bit de la izquierda (más significativo)
+
+   Restos de abajo arriba:  1 0 1 1 0 0 1 0 1   →   (357)₁₀ = (101100101)₂</code></pre>
+
+            <p>Otro, más corto, de las notas de clase: <strong>153</strong> → 76 r1, 38 r0, 19 r0, 9 r1, 4 r1, 2 r0, 1 r0, 0 r1 → <code>10011001</code>.</p>
+
+            <div data-checkpoint="0"></div>
+
+            <h2 id="pesos">3. El método de los pesos (por restas)</h2>
+
+            <p>Con un octeto hay una vía más rápida, porque conoces los pesos. Recorres los ocho pesos <strong>de mayor a menor</strong> y en cada uno te
+            preguntas: <em>¿este peso cabe en lo que me queda?</em> Si cabe, pones un <code>1</code> y lo restas; si no, un <code>0</code>.</p>
+
+            <div class="destacado">
+                <strong>Método (decimal → binario por pesos)</strong>
+                <ol>
+                    <li>Escribe 128 · 64 · 32 · 16 · 8 · 4 · 2 · 1.</li>
+                    <li>De izquierda a derecha: si el peso es ≤ lo que queda, bit 1 y réstalo; si no, bit 0.</li>
+                    <li>Al terminar debe quedar <strong>0</strong>. Si no, te has equivocado en una resta.</li>
+                </ol>
+<pre><code>Ejemplo: 181
+  128 cabe  → 1   181 − 128 = 53
+   64 no     → 0
+   32 cabe  → 1    53 −  32 = 21
+   16 cabe  → 1    21 −  16 =  5
+    8 no     → 0
+    4 cabe  → 1     5 −   4 =  1
+    2 no     → 0
+    1 cabe  → 1     1 −   1 =  0   ✓
+  Resultado: 10110101</code></pre>
+            </div>
+
+            <p>Para la comprobación, usa lo de ayer: <code>10110101</code> = 128 + 32 + 16 + 4 + 1 = 181. <strong>Siempre se comprueba en sentido contrario.</strong></p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Decimal</th><th>Binario (8 bits)</th><th>Cómo sale por pesos</th></tr></thead>
+                <tbody>
+                    <tr><td>10</td><td><code>00001010</code></td><td>8 + 2</td></tr>
+                    <tr><td>64</td><td><code>01000000</code></td><td>Un único peso</td></tr>
+                    <tr><td>100</td><td><code>01100100</code></td><td>64 + 32 + 4</td></tr>
+                    <tr><td>168</td><td><code>10101000</code></td><td>128 + 32 + 8</td></tr>
+                    <tr><td>200</td><td><code>11001000</code></td><td>128 + 64 + 8</td></tr>
+                    <tr><td>250</td><td><code>11111010</code></td><td>255 − 5 → 128+64+32+16+8+2</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <div class="destacado">
+                <strong>Atajo:</strong> para un número cercano a 255, es más fácil restarlo de 255. Los bits del resultado están <strong>invertidos</strong>:
+                255 − 250 = 5 = <code>00000101</code>, así que 250 es lo contrario: <code>11111010</code>.
+            </div>
+
+            <h2 id="ocho">4. Siempre ocho bits</h2>
+
+            <p>En una dirección IP, cada octeto se escribe <strong>con los ocho bits</strong>, aunque el valor sea pequeño. Los ceros de la izquierda no cambian
+            el valor, pero sí la longitud, y en el subnetting hay que ver todas las posiciones:</p>
+
+<pre><code>   9  →  1001       ✗  (cuatro bits: no es un octeto)
+   9  →  00001001   ✓</code></pre>
+
+            <h2 id="ip">5. Una dirección IPv4 completa</h2>
+
+            <p>Se convierte <strong>cada octeto por separado</strong>, con sus ocho bits, y se separan con puntos (como en decimal). El resultado son 32 bits.</p>
+
+            <div class="destacado">
+<pre><code>  192  .  168  .    1  .   34          decimal
+  ↓       ↓        ↓       ↓
+11000000.10101000.00000001.00100010     binario</code></pre>
+                <strong>Comprobación:</strong> debes obtener <strong>cuatro grupos de 8 bits</strong>. Si algún grupo tiene menos de 8, te has dejado un cero.
+            </div>
+
+            <p>Y la dirección contraria es sencilla: convierte cada grupo con pesos.</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Decimal</th><th>Binario</th></tr></thead>
+                <tbody>
+                    <tr><td><code>192.168.1.34</code></td><td><code>11000000.10101000.00000001.00100010</code></td></tr>
+                    <tr><td><code>10.20.30.40</code></td><td><code>00001010.00010100.00011110.00101000</code></td></tr>
+                    <tr><td><code>172.16.254.1</code></td><td><code>10101100.00010000.11111110.00000001</code></td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <div data-checkpoint="1"></div>
+
+            <h2 id="fracciones">6. 💡 Ampliación: números con decimales</h2>
+
+            <p>El libro explica también cómo convertir una <strong>fracción</strong> (la parte tras la coma) a binario: se <strong>multiplica por 2</strong> y se apunta
+            la parte entera, que será el bit; se repite con la parte decimal que queda. No lo necesitarás para IP ni para subnetting, pero aparece en el libro.</p>
+
+<pre><code>   0,40625 × 2 = 0,8125   → 0
+   0,8125  × 2 = 1,625    → 1
+   0,625   × 2 = 1,25     → 1
+   0,25    × 2 = 0,5      → 0
+   0,5     × 2 = 1,0      → 1      (la parte decimal es 0: se acaba)
+
+   (0,40625)₁₀ = (0,01101)₂</code></pre>
+
+            <p>Un número decimal finito puede dar un binario <strong>infinito</strong>: 0,1 en binario nunca termina. Por eso los ordenadores guardan los decimales de forma aproximada.</p>
+
+            <h2 id="resumen">7. Resumen y errores frecuentes</h2>
+
+            <div class="destacado">
+                <strong>Lo que hay que llevarse</strong>
+                <ul>
+                    <li>Decimal → binario por <strong>divisiones</strong>: dividir entre 2 hasta 0 y leer los restos de abajo arriba.</li>
+                    <li>Por <strong>pesos</strong>: de 128 a 1, ¿cabe? → 1 y se resta; si no, 0. Debe terminar en 0.</li>
+                    <li>Comprobación siempre en sentido contrario (binario → decimal).</li>
+                    <li>Cada octeto de una IPv4 son <strong>8 bits</strong>: rellena con ceros a la izquierda.</li>
+                    <li>Una IPv4 se convierte octeto a octeto: 4 grupos de 8 bits.</li>
+                </ul>
+            </div>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
+                <tbody>
+                    <tr><td>Leer los restos de arriba abajo</td><td>Se leen <strong>de abajo arriba</strong>: el último resto es el bit más significativo.</td></tr>
+                    <tr><td>Parar al llegar a cociente 1</td><td>Hay que seguir hasta el cociente <strong>0</strong>: ese último «1 ÷ 2 = 0 resto 1» aporta el bit de la izquierda.</td></tr>
+                    <tr><td>Escribir 1001 para el 9 en una IP</td><td>Cada octeto lleva <strong>8 bits</strong>: 00001001.</td></tr>
+                    <tr><td>No comprobar el resultado</td><td>Convierte de vuelta: debe salir el número original.</td></tr>
+                    <tr><td>Saltarse un peso en el método de las restas</td><td>Debes pasar por <strong>los ocho</strong>, aunque ponga 0.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">8. Repaso con flashcards</h2>
+
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio">
+            <h2>Quiz del día</h2>
+            <p>14 preguntas · 20 minutos</p>
+        </div>
+
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="quiz"></div>
+
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a></span>
+        <span><a href="../Dia_01/teoria.html">← Día 1</a> · <a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+
+</div>
+
+<script>
+    const interactivoData = {
+        checkpoints: [
+            {
+                pregunta: 'Convierte 45 a binario por divisiones sucesivas escribiendo cada paso, y comprueba el resultado convirtiéndolo de vuelta. Indica en qué orden se leen los restos.',
+                modelo: '45 ÷ 2 = 22 resto 1; 22 ÷ 2 = 11 resto 0; 11 ÷ 2 = 5 resto 1; 5 ÷ 2 = 2 resto 1; 2 ÷ 2 = 1 resto 0; 1 ÷ 2 = 0 resto 1. Los restos se leen de abajo arriba: 101101. Como es un octeto, se completa con ceros: 00101101. Comprobación: 32 + 8 + 4 + 1 = 45. Se leen de abajo arriba porque el último resto es el bit más significativo.'
+            },
+            {
+                pregunta: 'Explica por qué al convertir 9 para una dirección IP se escribe 00001001 y no 1001, y qué pasaría con la IP si se escribiese con cuatro bits.',
+                modelo: 'Cada número de una IPv4 es un octeto, es decir, exactamente 8 bits. Los ceros de la izquierda no cambian el valor, pero sí la longitud: con 1001 la dirección tendría menos de 32 bits y todo el subnetting (máscaras, posiciones de los bits) quedaría desalineado. Al convertir hay que ver las ocho posiciones de cada octeto.'
+            }
+        ],
+        flashcards: [
+            { frente: 'Decimal → binario por divisiones', dorso: 'Divide entre 2 hasta cociente <strong>0</strong>. Lee los restos <strong>de abajo arriba</strong>.' },
+            { frente: 'El último resto es…', dorso: 'El bit <strong>más significativo</strong> (el de la izquierda).' },
+            { frente: 'Decimal → binario por pesos', dorso: 'De 128 a 1: si <strong>cabe</strong>, 1 y se resta; si no, 0. Debe terminar en <strong>0</strong>.' },
+            { frente: 'Comprobación de una conversión', dorso: 'Convertir <strong>de vuelta</strong> y obtener el número original.' },
+            { frente: '9 en un octeto', dorso: '<strong>00001001</strong>.' },
+            { frente: '200 en binario', dorso: '<strong>11001000</strong> (128 + 64 + 8).' },
+            { frente: '255 − n', dorso: 'Los bits de 255 − n son los de n <strong>invertidos</strong>.' },
+            { frente: 'Una IPv4 en binario', dorso: 'Cuatro grupos de <strong>8 bits</strong>, uno por octeto, separados por puntos.' },
+            { frente: '192.168.1.34 en binario', dorso: '<strong>11000000.10101000.00000001.00100010</strong>' },
+            { frente: 'Bits de un número', dorso: 'Cuántos restos salen. 1 000 necesita <strong>10</strong> (512 ≤ 1 000 &lt; 1 024).' },
+            { frente: 'Error: leer los restos de arriba abajo', dorso: 'Da el número <strong>invertido</strong>. Se lee de abajo arriba.' },
+            { frente: 'Fracción decimal → binario', dorso: 'Multiplicar por 2 y apuntar la <strong>parte entera</strong> (💡 ampliación).' }
+        ]
+    };
+
+    const quizData = {
+        titulo: 'Quiz del Día 2 — De decimal a binario',
+        tiempo: '20 minutos',
+        minutos: 20,
+        questions: [
+            {
+                topic: 'Por pesos',
+                repaso: '#pesos',
+                text: '¿Cuál es la representación en un octeto del número 13?',
+                options: { a: '00001011', b: '00011010', c: '00001110', d: '00001101' },
+                answer: 'd',
+                feedback: '13 = 8 + 4 + 1: unos en las posiciones de 8, 4 y 1.'
+            },
+            {
+                topic: 'Por pesos',
+                repaso: '#pesos',
+                text: 'Convierte 200 a binario con el método de los pesos.',
+                options: { a: '11001001', b: '11001000', c: '11010000', d: '10011000' },
+                answer: 'b',
+                feedback: '200 − 128 = 72; 72 − 64 = 8; 8 − 8 = 0: unos en 128, 64 y 8.'
+            },
+            {
+                topic: 'Por pesos',
+                repaso: '#pesos',
+                text: 'Al convertir 250 se opta por el atajo de restarle de 255. ¿Qué binario sale?',
+                options: { a: '00000101', b: '11110101', c: '11111010', d: '10000101' },
+                answer: 'c',
+                feedback: '255 − 250 = 5 = 00000101; el 250 es lo contrario, 11111010.'
+            },
+            {
+                topic: 'Por pesos',
+                repaso: '#pesos',
+                text: 'Recorres los ocho pesos con el número 100 y al terminar te sobra 4. ¿Qué indica?',
+                options: { a: 'Que has cometido un error: al terminar debe quedar 0', b: 'Que 100 no se puede representar con 8 bits', c: 'Que el resultado es correcto', d: 'Que hay que sumar 4 al binario' },
+                answer: 'a',
+                feedback: 'Si sobra algo, alguna resta o algún «cabe/no cabe» está mal. 100 = 64 + 32 + 4, y no queda nada.'
+            },
+            {
+                topic: 'Divisiones sucesivas',
+                repaso: '#divisiones',
+                text: 'Al dividir 22 entre 2 sucesivamente salen los restos 0, 1, 1, 0, 1 (en ese orden). ¿Cuál es el número binario?',
+                options: { a: '01101', b: '11010', c: '10101', d: '10110' },
+                answer: 'd',
+                feedback: 'Se leen de abajo arriba, es decir, al revés del orden de cálculo: 1, 0, 1, 1, 0 = 10110 (16 + 4 + 2 = 22).'
+            },
+            {
+                topic: 'Divisiones sucesivas',
+                repaso: '#divisiones',
+                text: 'Un alumno obtiene 01101 para el 22, copiando los restos en el orden en que van saliendo. ¿Qué error comete?',
+                options: { a: 'Ha parado antes de llegar a cociente 0', b: 'Ha dividido entre 10', c: 'Lee los restos de arriba abajo en lugar de abajo arriba', d: 'Ninguno: 01101 es correcto' },
+                answer: 'c',
+                feedback: 'El último resto es el bit de la izquierda. Leídos al revés, 01101 vale 13, no 22.'
+            },
+            {
+                topic: 'Divisiones sucesivas',
+                repaso: '#divisiones',
+                text: '¿Cuántos bits necesita el número 1 000 (el mínimo)?',
+                options: { a: '10', b: '8', c: '9', d: '11' },
+                answer: 'a',
+                feedback: '2⁹ = 512 ≤ 1 000 < 1 024 = 2¹⁰, así que hacen falta 10 bits (1111101000).'
+            },
+            {
+                topic: 'Siempre ocho bits',
+                repaso: '#ocho',
+                text: 'Para una IPv4, ¿cómo se escribe el octeto 9?',
+                options: { a: '1001', b: '10010000', c: '00001001', d: '0000 1001 0000' },
+                answer: 'c',
+                feedback: 'Cada octeto lleva 8 bits; los ceros de la izquierda no cambian el valor pero hacen falta para alinear la dirección.'
+            },
+            {
+                topic: 'IP completa',
+                repaso: '#ip',
+                text: '¿Cómo queda 10.0.0.1 en binario?',
+                options: { a: '00001010.00000000.00000000.00000001', b: '1010.0.0.1', c: '00001010.00000000.00000000.00000000', d: '10100000.00000000.00000000.00000001' },
+                answer: 'a',
+                feedback: '10 = 00001010; 0 = 00000000; 1 = 00000001. Cuatro grupos de ocho: 32 bits.'
+            },
+            {
+                topic: 'IP completa',
+                repaso: '#ip',
+                text: '¿A qué dirección decimal equivale 11000000.10101000.00001010.00000001?',
+                options: { a: '192.168.10.1', b: '192.168.1.10', c: '193.168.10.1', d: '192.186.10.1' },
+                answer: 'a',
+                feedback: '11000000 = 192; 10101000 = 168; 00001010 = 10; 00000001 = 1.'
+            },
+            {
+                topic: 'IP completa',
+                repaso: '#ip',
+                text: 'Una IP en binario aparece escrita como 11000000.10101000.1.100010. ¿Qué falla?',
+                options: { a: 'Nada: los ceros iniciales no importan', b: 'Faltan ceros: debe haber cuatro grupos de 8 bits, y aquí hay dos de menos de 8 bits', c: 'Los puntos están mal colocados', d: 'No es una IP: son 3 octetos' },
+                answer: 'b',
+                feedback: 'Cada grupo debe tener 8 bits. 1 son 00000001 y 100010 son 00100010; el resultado serían 11000000.10101000.00000001.00100010.'
+            },
+            {
+                topic: 'Comprobación',
+                repaso: '#resumen',
+                text: 'Conviertes 170 a 10101011. ¿Cómo detectas que hay un error sin repetir el cálculo?',
+                options: { a: 'Contando los unos', b: 'Convirtiéndolo de vuelta: 128 + 32 + 8 + 2 + 1 = 171, no 170', c: 'Comparándolo con 255', d: 'No se puede detectar' },
+                answer: 'b',
+                feedback: 'Convertir de vuelta es la comprobación. 170 es 10101010: el último bit debe ser 0.'
+            },
+            {
+                topic: 'Ampliación: fracciones',
+                repaso: '#fracciones',
+                text: '💡 ¿Qué binario tiene 0,25 en decimal?',
+                options: { a: '0,001', b: '0,10', c: '0,11', d: '0,01' },
+                answer: 'd',
+                feedback: '0,25 × 2 = 0,5 → 0; 0,5 × 2 = 1,0 → 1. Resultado 0,01 = 1/4.'
+            },
+            {
+                topic: 'Integración con Semana 12',
+                repaso: '#pesos',
+                text: 'Por el método de los pesos, el canal Wi-Fi 6 de 2,4 GHz se escribe en binario como…',
+                options: { a: '1100', b: '110', c: '011', d: '101' },
+                answer: 'b',
+                feedback: '6 = 4 + 2: unos en las posiciones de 4 y 2, y un 0 en la de 1: 110.'
+            }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 2 — Ejercicios</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>Ejercicios — De decimal a binario</h1>
+        <p>Semana 13 · Día 2 · pesos, divisiones, IPv4 en binario y número de bits</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Tiempo:</strong> 75 min</div>
+        <div class="info-item"><strong>Ejercicios:</strong> 8</div>
+    </div>
+
+    <div class="content">
+
+        <div class="aviso">
+            <strong>Antes de empezar</strong>
+            <p>Hoy se convierte de decimal a binario con los <strong>dos métodos</strong>. Practica sobre todo uno: el que prefieras, pero <strong>comprueba cada resultado convirtiéndolo de vuelta</strong>.
+            Escribe los octetos con sus 8 bits, sin espacios.</p>
+        </div>
+
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="ejercicios"></div>
+
+        <div class="buttons">
+            <button onclick="corregirTodo()">Corregir todo</button>
+            <button onclick="reiniciar()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a> · <a href="laboratorio.html">Laboratorio</a></span>
+        <span><a href="../Dia_03/README.md">Día 3 →</a></span>
+    </div>
+
+</div>
+
+<script>
+const ejerciciosData = {
+    ejercicios: [
+        {
+            titulo: 'EJERCICIO 1: Octetos por pesos',
+            tiempo: '12 min',
+            enunciado: '<p>Convierte a binario, <strong>con 8 bits</strong>.</p>' + `<div class="destacado"><strong>Método (por pesos)</strong>
+<ol><li>Escribe 128 · 64 · 32 · 16 · 8 · 4 · 2 · 1.</li><li>De izquierda a derecha: si el peso cabe en lo que queda, pon 1 y réstalo; si no, pon 0.</li><li>Al terminar debe quedar 0. Comprueba sumando los pesos de los unos.</li></ol>
+<pre><code>Ejemplo: 74  →  128 no (0) · 64 sí (1, queda 10) · 32 no (0) · 16 no (0) · 8 sí (1, queda 2) · 4 no (0) · 2 sí (1, queda 0) · 1 no (0)
+         74  →  01001010</code></pre>
+<strong>Cordura:</strong> si el número es menor que 128, el primer bit es 0; si es 128 o más, es 1.</div>`,
+            items: [
+                {
+                    tipo: 'tabla',
+                    pregunta: '<strong>a)</strong> Escribe el octeto de cada número.',
+                    esquina: 'Decimal',
+                    cabecera: ['Binario (8 bits)'],
+                    filas: [
+                        { etiqueta: '7', celdas: [{ respuestas: ['00000111'] }] },
+                        { etiqueta: '37', celdas: [{ respuestas: ['00100101'] }] },
+                        { etiqueta: '90', celdas: [{ respuestas: ['01011010'] }] },
+                        { etiqueta: '128', celdas: [{ respuestas: ['10000000'] }] },
+                        { etiqueta: '150', celdas: [{ respuestas: ['10010110'] }] },
+                        { etiqueta: '222', celdas: [{ respuestas: ['11011110'] }] }
+                    ],
+                    explicacion: '7 = 4+2+1. 37 = 32+4+1. 90 = 64+16+8+2. 128 es un único peso. 150 = 128+16+4+2. 222 = 128+64+16+8+4+2 (o 255 − 33, invertido).',
+                    pistas: ['Si el número es menor que 128, el primer bit es 0.']
+                },
+                {
+                    tipo: 'texto',
+                    pregunta: '<strong>b)</strong> Comprobación: pasa <code>01011010</code> a decimal. ¿Qué número obtienes?',
+                    respuestas: ['90'],
+                    explicacion: '64 + 16 + 8 + 2 = <strong>90</strong>. Siempre hay que cerrar el ciclo.'
+                }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 2: Por divisiones sucesivas',
+            tiempo: '12 min',
+            enunciado: '<p>Convierte con divisiones entre 2 y escribe el resultado <strong>sin ceros a la izquierda</strong> (solo los bits que salen).</p>' + `<div class="destacado"><strong>Método (divisiones sucesivas)</strong>
+<ol><li>Divide entre 2 y apunta cociente y resto. Repite con el cociente hasta que sea 0.</li><li>Lee los restos <strong>de abajo arriba</strong>.</li><li>Comprueba convirtiendo de vuelta.</li></ol>
+<pre><code>Ejemplo: 26  →  26÷2=13 r0 · 13÷2=6 r1 · 6÷2=3 r0 · 3÷2=1 r1 · 1÷2=0 r1
+         restos de abajo arriba: 1 1 0 1 0  →  11010  (16+8+2 = 26 ✓)</code></pre>
+<strong>Cordura:</strong> el número de restos es el número de bits; con un octeto, completa con ceros a la izquierda.</div>`,
+            items: [
+                { tipo: 'texto', pregunta: '<strong>a)</strong> 38 en binario.', respuestas: ['100110'], explicacion: '38÷2=19 r0 · 19÷2=9 r1 · 9÷2=4 r1 · 4÷2=2 r0 · 2÷2=1 r0 · 1÷2=0 r1 → <strong>100110</strong> (32+4+2 = 38).' },
+                { tipo: 'texto', pregunta: '<strong>b)</strong> 77 en binario.', respuestas: ['1001101'], explicacion: '77÷2=38 r1 · 38÷2=19 r0 · 19÷2=9 r1 · 9÷2=4 r1 · 4÷2=2 r0 · 2÷2=1 r0 · 1÷2=0 r1 → <strong>1001101</strong> (64+8+4+1 = 77).' },
+                { tipo: 'texto', pregunta: '<strong>c)</strong> 357 en binario (el ejemplo del libro). Resuélvelo antes de mirar la teoría.', respuestas: ['101100101'], explicacion: 'Nueve restos: <strong>101100101</strong>. Coincide con el ejemplo 1.5 del libro.' },
+                { tipo: 'numero', pregunta: '<strong>d)</strong> ¿Cuántos bits tiene el resultado de convertir 77?', respuesta: 7, tolerancia: 0, explicacion: 'Siete restos: 1001101 tiene 7 bits.' }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 3: El procedimiento en orden',
+            tiempo: '6 min',
+            enunciado: '<p>Ordena los pasos del método de las divisiones sucesivas.</p>',
+            items: [
+                {
+                    tipo: 'ordenar',
+                    pregunta: '<strong>a)</strong> Pon los pasos en orden.',
+                    elementos: ['Leer los restos de abajo arriba', 'Dividir el número entre 2 y apuntar el resto', 'Comprobar convirtiendo de vuelta a decimal', 'Repetir con el cociente hasta que sea 0'],
+                    orden: ['Dividir el número entre 2 y apuntar el resto', 'Repetir con el cociente hasta que sea 0', 'Leer los restos de abajo arriba', 'Comprobar convirtiendo de vuelta a decimal'],
+                    explicacion: 'Dividir, repetir hasta 0, leer de abajo arriba y comprobar. Sin la comprobación no sabes si te has equivocado.'
+                }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 4: De IPv4 a binario',
+            tiempo: '14 min',
+            enunciado: '<p>Convierte cada octeto con 8 bits. Cada fila de la tabla es una dirección.</p>' + `<div class="destacado"><strong>Método (por pesos)</strong>
+<ol><li>Escribe 128 · 64 · 32 · 16 · 8 · 4 · 2 · 1.</li><li>De izquierda a derecha: si el peso cabe en lo que queda, pon 1 y réstalo; si no, pon 0.</li><li>Al terminar debe quedar 0. Comprueba sumando los pesos de los unos.</li></ol>
+<pre><code>Ejemplo: 74  →  128 no (0) · 64 sí (1, queda 10) · 32 no (0) · 16 no (0) · 8 sí (1, queda 2) · 4 no (0) · 2 sí (1, queda 0) · 1 no (0)
+         74  →  01001010</code></pre>
+<strong>Cordura:</strong> si el número es menor que 128, el primer bit es 0; si es 128 o más, es 1.</div>`,
+            items: [
+                {
+                    tipo: 'tabla',
+                    pregunta: '<strong>a)</strong> Convierte <code>10.1.2.3</code> y <code>192.168.0.128</code>.',
+                    esquina: 'Octeto',
+                    cabecera: ['1.º', '2.º', '3.º', '4.º'],
+                    filas: [
+                        { etiqueta: '10.1.2.3', celdas: [{ respuestas: ['00001010'] }, { respuestas: ['00000001'] }, { respuestas: ['00000010'] }, { respuestas: ['00000011'] }] },
+                        { etiqueta: '192.168.0.128', celdas: [{ respuestas: ['11000000'] }, { respuestas: ['10101000'] }, { respuestas: ['00000000'] }, { respuestas: ['10000000'] }] }
+                    ],
+                    explicacion: '10 = 8+2; 1; 2; 3. Y 192 = 128+64, 168 = 128+32+8, 0 y 128. Cada octeto con sus 8 bits.'
+                },
+                { tipo: 'texto', ancho: '420px', pregunta: '<strong>b)</strong> Escribe <code>172.31.9.254</code> en binario con puntos entre los grupos.', respuestas: ['10101100.00011111.00001001.11111110'], explicacion: '172 = 128+32+8+4 → 10101100; 31 = 16+8+4+2+1 → 00011111; 9 → 00001001; 254 = 255 − 1 → 11111110.' }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 5: De binario a IPv4',
+            tiempo: '10 min',
+            enunciado: '<p>Pasa a decimal sumando pesos. El método de ayer.</p>',
+            items: [
+                { tipo: 'texto', ancho: '300px', pregunta: '<strong>a)</strong> <code>11000000.10101000.00000000.00000001</code>', respuestas: ['192.168.0.1'], explicacion: '192 · 168 · 0 · 1.' },
+                { tipo: 'texto', ancho: '300px', pregunta: '<strong>b)</strong> <code>00001000.00001000.00000100.00000100</code>', respuestas: ['8.8.4.4'], explicacion: '8 · 8 · 4 · 4 (los servidores DNS públicos más conocidos).' },
+                { tipo: 'texto', ancho: '300px', pregunta: '<strong>c)</strong> <code>11001011.00000000.01110001.01001101</code>', respuestas: ['203.0.113.77'], explicacion: '203 = 128+64+8+2+1; 0; 113 = 64+32+16+1; 77 = 64+8+4+1.' }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 6: Cuántos bits hacen falta',
+            tiempo: '8 min',
+            enunciado: '<p>Número mínimo de bits para escribir cada valor. Pista: busca la potencia de 2 inmediatamente superior.</p>' +
+                '<div class="destacado"><strong>Método</strong><ol><li>Busca la menor potencia de 2 <strong>mayor que</strong> el número (1 024, 2 048…).</li><li>Su exponente es el número de bits.</li></ol><pre><code>Ejemplo: 100  →  64 ≤ 100 &lt; 128 = 2⁷  →  7 bits</code></pre><strong>Cordura:</strong> con n bits el máximo es 2ⁿ − 1.</div>',
+            items: [
+                { tipo: 'numero', pregunta: '<strong>a)</strong> 500.', respuesta: 9, tolerancia: 0, explicacion: '256 ≤ 500 &lt; 512 = 2⁹ → <strong>9 bits</strong> (111110100).' },
+                { tipo: 'numero', pregunta: '<strong>b)</strong> 1 500 (la carga máxima de una trama Ethernet, en bytes).', respuesta: 11, tolerancia: 0, explicacion: '1 024 ≤ 1 500 &lt; 2 048 = 2¹¹ → <strong>11 bits</strong>.' },
+                { tipo: 'numero', pregunta: '<strong>c)</strong> 65 535.', respuesta: 16, tolerancia: 0, explicacion: '65 535 = 2¹⁶ − 1: <strong>16 bits</strong>, todos a 1.' }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 7: Detecta el error',
+            tiempo: '8 min',
+            enunciado: '<p>Cada alumno cometió un error. ¿Cuál?</p>',
+            items: [
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>a)</strong> Convierte 12 por divisiones: 12÷2=6 r0, 6÷2=3 r0, 3÷2=1 r1, 1÷2=0 r1. Escribe «0011». ¿Qué ha hecho mal?',
+                    opciones: { a: 'Ha dividido mal', b: 'Ha leído los restos en el orden en que salen en lugar de al revés: debe ser 1100', c: 'Le sobra un bit', d: 'Nada: 0011 es 12' },
+                    respuesta: 'b',
+                    explicacion: 'Los restos son 0, 0, 1, 1 en orden de cálculo; de abajo arriba, <strong>1100</strong> = 12. Su 0011 vale 3.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>b)</strong> Escribe 5 en un octeto de una IP como «101». ¿Qué falla?',
+                    opciones: { a: 'Nada', b: 'Faltan los ceros de la izquierda: 00000101', c: 'Debería ser 1010', d: 'Debería ser 111' },
+                    respuesta: 'b',
+                    explicacion: 'Un octeto son 8 bits: <strong>00000101</strong>.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>c)</strong> Convierte 65 por pesos y escribe 01000010. ¿Qué falla?',
+                    opciones: { a: 'Se ha pasado de peso: 64 + 2 = 66; correcto es 01000001', b: 'Faltan ceros', c: 'Nada', d: 'Debería ser 10000001' },
+                    respuesta: 'a',
+                    explicacion: '65 = 64 + 1 → <strong>01000001</strong>. Su resultado vale 66: comprobarlo de vuelta lo habría detectado.'
+                }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 8: Explícalo',
+            tiempo: '5 min',
+            enunciado: '<p>Razona con tus palabras.</p>',
+            items: [
+                {
+                    tipo: 'desarrollo',
+                    pregunta: '<strong>a)</strong> ¿Por qué se leen los restos de las divisiones de abajo arriba? Usa el 6 como ejemplo (6÷2=3 r0, 3÷2=1 r1, 1÷2=0 r1).',
+                    modelo: '<p>Porque <strong>el primer resto es el bit de peso 1</strong> (el de la derecha): dice si el número es par o impar. Cada división quita un bit por la derecha. El último resto es el que sobra al final, el de mayor peso. Con 6: restos 0, 1, 1; de abajo arriba, <code>110</code> = 4 + 2 = 6. Al revés daría <code>011</code> = 3.</p>',
+                    rubrica: [
+                        'Digo que el primer resto es el bit menos significativo',
+                        'Digo que el último resto es el bit más significativo',
+                        'Pongo el ejemplo del 6 → 110'
+                    ]
+                }
+            ]
+        }
+    ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

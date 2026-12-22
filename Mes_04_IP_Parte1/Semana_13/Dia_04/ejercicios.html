@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 4 — Ejercicios</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>Ejercicios — Las tres bases y la lógica binaria</h1>
+        <p>Semana 13 · Día 4 · conversiones, AND, OR, NOT, potencias de 2 y suma binaria</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Tiempo:</strong> 80 min</div>
+        <div class="info-item"><strong>Ejercicios:</strong> 8</div>
+    </div>
+
+    <div class="content">
+
+        <div class="aviso">
+            <strong>Antes de empezar</strong>
+            <p>Hoy se juntan los tres días: <strong>conversión, lógica y suma</strong>. En los ejercicios de AND, OR y NOT, convierte siempre a binario, opera columna a columna y vuelve a decimal. Octetos con
+            8 bits, resultados decimales sin espacios, y las letras hexadecimales en mayúscula o minúscula.</p>
+        </div>
+
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="ejercicios"></div>
+
+        <div class="buttons">
+            <button onclick="corregirTodo()">Corregir todo</button>
+            <button onclick="reiniciar()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a> · <a href="laboratorio.html">Laboratorio</a></span>
+        <span><a href="../Dia_05/README.md">Día 5 →</a></span>
+    </div>
+
+</div>
+
+<script>
+const ejerciciosData = {
+    ejercicios: [
+        {
+            titulo: 'EJERCICIO 1: Un octeto en tres bases',
+            tiempo: '12 min',
+            enunciado: '<p>Completa las dos columnas que faltan para cada octeto decimal. Binario con 8 bits; hexadecimal con dos dígitos.</p>',
+            items: [
+                {
+                    tipo: 'tabla',
+                    pregunta: '<strong>a)</strong> Convierte.',
+                    esquina: 'Decimal',
+                    cabecera: ['Binario', 'Hexadecimal'],
+                    filas: [
+                        { etiqueta: '10', celdas: [{ respuestas: ['00001010'] }, { respuestas: ['0A'] }] },
+                        { etiqueta: '100', celdas: [{ respuestas: ['01100100'] }, { respuestas: ['64'] }] },
+                        { etiqueta: '250', celdas: [{ respuestas: ['11111010'] }, { respuestas: ['FA'] }] },
+                        { etiqueta: '192', celdas: [{ respuestas: ['11000000'] }, { respuestas: ['C0'] }] }
+                    ],
+                    explicacion: '10 = 8+2 → 0000 1010 → 0A. 100 = 64+32+4 → 0110 0100 → 64 (¡coincide con el decimal, es casualidad!). 250 = 255 − 5 → 1111 1010 → FA. 192 = 1100 0000 → C0.'
+                }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 2: AND',
+            tiempo: '12 min',
+            enunciado: '<p>Calcula cada AND en binario.</p>' + `<div class="destacado"><strong>Método (AND / OR entre octetos)</strong>
+<ol><li>Pasa los dos números a 8 bits y alinéalos.</li><li>Columna por columna: AND da 1 solo con 1 y 1; OR da 1 si hay algún 1.</li><li>Pasa el resultado a decimal.</li></ol>
+<pre><code>Ejemplo: 100 AND 240   →   01100100 AND 11110000 = 01100000 = 96
+         100 OR  15    →   01100100 OR  00001111 = 01101111 = 111</code></pre>
+<strong>Cordura:</strong> el AND nunca supera a ninguno de los dos números; el OR nunca queda por debajo de ninguno.</div>`,
+            items: [
+                {
+                    tipo: 'tabla',
+                    pregunta: '<strong>a)</strong> Resultado decimal de cada AND.',
+                    esquina: 'Operación',
+                    cabecera: ['Resultado'],
+                    filas: [
+                        { etiqueta: '172 AND 240', celdas: [{ respuestas: ['160'] }] },
+                        { etiqueta: '200 AND 192', celdas: [{ respuestas: ['192'] }] },
+                        { etiqueta: '90 AND 15', celdas: [{ respuestas: ['10'] }] },
+                        { etiqueta: '100 AND 255', celdas: [{ respuestas: ['100'] }] },
+                        { etiqueta: '77 AND 0', celdas: [{ respuestas: ['0'] }] }
+                    ],
+                    explicacion: '172 (10101100) AND 240 (11110000) = 10100000 = 160. 200 (11001000) AND 192 (11000000) = 11000000 = 192. 90 (01011010) AND 15 (00001111) = 00001010 = 10. AND 255 deja igual; AND 0 da 0.'
+                }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 3: OR y NOT',
+            tiempo: '10 min',
+            enunciado: '<p>OR en binario. El NOT de un octeto es 255 menos el octeto (comprueba invirtiendo los bits).</p>' + `<div class="destacado"><strong>Método (AND / OR entre octetos)</strong>
+<ol><li>Pasa los dos números a 8 bits y alinéalos.</li><li>Columna por columna: AND da 1 solo con 1 y 1; OR da 1 si hay algún 1.</li><li>Pasa el resultado a decimal.</li></ol>
+<pre><code>Ejemplo: 100 AND 240   →   01100100 AND 11110000 = 01100000 = 96
+         100 OR  15    →   01100100 OR  00001111 = 01101111 = 111</code></pre>
+<strong>Cordura:</strong> el AND nunca supera a ninguno de los dos números; el OR nunca queda por debajo de ninguno.</div>`,
+            items: [
+                {
+                    tipo: 'tabla',
+                    pregunta: '<strong>a)</strong> Resultado decimal.',
+                    esquina: 'Operación',
+                    cabecera: ['Resultado'],
+                    filas: [
+                        { etiqueta: '34 OR 15', celdas: [{ respuestas: ['47'] }] },
+                        { etiqueta: '160 OR 15', celdas: [{ respuestas: ['175'] }] },
+                        { etiqueta: 'NOT 34', celdas: [{ respuestas: ['221'] }] },
+                        { etiqueta: 'NOT 200', celdas: [{ respuestas: ['55'] }] }
+                    ],
+                    explicacion: '34 (00100010) OR 15 (00001111) = 00101111 = 47. 160 (10100000) OR 15 = 10101111 = 175. NOT 34 = 255 − 34 = 221 (11011101). NOT 200 = 55 (00110111).'
+                }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 4: IP AND máscara',
+            tiempo: '14 min',
+            enunciado: '<p>Haz el AND octeto a octeto entre cada IP y su máscara. Cuando el octeto de la máscara es 255 o 0 no hace falta binario; en el último caso, sí.</p>',
+            items: [
+                { tipo: 'texto', ancho: '260px', pregunta: '<strong>a)</strong> <code>10.20.30.40</code> AND <code>255.0.0.0</code>', respuestas: ['10.0.0.0'], explicacion: 'El primer octeto se conserva (AND 255); los demás se borran (AND 0).' },
+                { tipo: 'texto', ancho: '260px', pregunta: '<strong>b)</strong> <code>172.16.5.9</code> AND <code>255.255.0.0</code>', respuestas: ['172.16.0.0'], explicacion: 'Se conservan dos octetos y se borran dos.' },
+                { tipo: 'texto', ancho: '260px', pregunta: '<strong>c)</strong> <code>192.168.77.200</code> AND <code>255.255.255.0</code>', respuestas: ['192.168.77.0'], explicacion: 'Tres octetos conservados y el último borrado. El resultado es la dirección de la red.' },
+                { tipo: 'texto', ancho: '260px', pregunta: '<strong>d)</strong> Reto (se verá en la Semana 15): <code>192.168.1.200</code> AND <code>255.255.255.192</code>', respuestas: ['192.168.1.192'], explicacion: 'En el último octeto: 200 (11001000) AND 192 (11000000) = 11000000 = 192. Los tres primeros se conservan.' }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 5: Potencias de 2',
+            tiempo: '6 min',
+            enunciado: '<p>Estas deben salir sin calcular. Si no, repásalas hasta que lo hagan. Sin espacios ni puntos de miles.</p>',
+            items: [
+                {
+                    tipo: 'tabla',
+                    pregunta: '<strong>a)</strong> Calcula 2ⁿ.',
+                    esquina: 'n',
+                    cabecera: ['2ⁿ'],
+                    filas: [
+                        { etiqueta: '9', celdas: [{ respuestas: ['512'] }] },
+                        { etiqueta: '11', celdas: [{ respuestas: ['2048'] }] },
+                        { etiqueta: '13', celdas: [{ respuestas: ['8192'] }] },
+                        { etiqueta: '15', celdas: [{ respuestas: ['32768'] }] }
+                    ],
+                    explicacion: '2⁹ = 512; 2¹¹ = 2 048; 2¹³ = 8 192; 2¹⁵ = 32 768. Parte de 2¹⁰ = 1 024 y dobla.'
+                },
+                { tipo: 'numero', pregunta: '<strong>b)</strong> ¿Qué <em>n</em> cumple 2<sup>n</sup> = 4 096?', respuesta: 12, tolerancia: 0, explicacion: '2¹⁰ = 1 024, ×2 = 2 048 (11), ×2 = 4 096 (12).' }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 6: Suma binaria',
+            tiempo: '10 min',
+            enunciado: '<p>Suma en binario y comprueba en decimal.</p>' + `<div class="destacado"><strong>Método (suma binaria)</strong>
+<ol><li>Suma de derecha a izquierda columna a columna: 0+0=0, 0+1=1, 1+1=10 (escribe 0, lleva 1).</li><li>Suma también la llevada de la columna anterior.</li><li>Comprueba pasando los tres números a decimal.</li></ol>
+<pre><code>Ejemplo: 00000110 + 00000111
+         6 + 7 = 13   →   00001101   ✓</code></pre>
+<strong>Cordura:</strong> el resultado en decimal debe coincidir con la suma decimal.</div>`,
+            items: [
+                { tipo: 'texto', ancho: '260px', pregunta: '<strong>a)</strong> <code>00101101</code> + <code>00010110</code> (45 + 22)', respuestas: ['01000011'], explicacion: 'Resultado 01000011 = 64 + 2 + 1 = 67 = 45 + 22.' },
+                { tipo: 'texto', ancho: '260px', pregunta: '<strong>b)</strong> <code>11001000</code> + <code>00110111</code> (200 + 55)', respuestas: ['11111111'], explicacion: 'Da justo 255: ocho unos. Un número y su NOT siempre suman 255.' },
+                { tipo: 'texto', ancho: '260px', pregunta: '<strong>c)</strong> <code>11111111</code> + <code>00000001</code>. Escribe el resultado completo.', respuestas: ['100000000'], explicacion: '256 = 1 seguido de ocho ceros: nueve bits. No cabe en un octeto: desbordamiento.' }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 7: Cuál es el error',
+            tiempo: '6 min',
+            enunciado: '<p>Cada afirmación tiene un fallo.</p>',
+            items: [
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>a)</strong> «200 AND 192 es 200 − 192 = 8.»',
+                    opciones: { a: 'El AND no resta: en binario da 11000000 = 192', b: 'Es correcto', c: 'Es 392', d: 'Es 0' },
+                    respuesta: 'a',
+                    explicacion: 'El AND compara bits columna a columna: 11001000 AND 11000000 = 11000000 = <strong>192</strong>.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>b)</strong> «El NOT de 00001111 es 11110001.»',
+                    opciones: { a: 'Es correcto', b: 'El NOT invierte todos los bits: 11110000', c: 'Es 00001111', d: 'Es 11111111' },
+                    respuesta: 'b',
+                    explicacion: 'Invertir cada bit: 0000 1111 → 1111 0000 = 240 = 255 − 15.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>c)</strong> «11 + 01 en binario es 12.»',
+                    opciones: { a: 'Es correcto', b: 'Es 10', c: 'Es 100: 1+1 = 10 y se lleva, es decir 3 + 1 = 4', d: 'Es 02' },
+                    respuesta: 'c',
+                    explicacion: '11 (3) + 01 (1) = 100 (4). En binario no existe el dígito 2.'
+                }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 8: ¿Misma red?',
+            tiempo: '10 min',
+            enunciado: '<p>Un router compara redes aplicando una máscara. Con 255.255.255.0, dos equipos están en la misma red si el AND de sus IP da el mismo resultado.</p>',
+            items: [
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>a)</strong> ¿Están <code>192.168.10.77</code> y <code>192.168.10.200</code> en la misma red con la máscara 255.255.255.0?',
+                    opciones: { a: 'No: sus últimos octetos son distintos', b: 'Sí: las dos dan 192.168.10.0', c: 'Depende de las MAC', d: 'Sí: porque 77 + 200 = 277' },
+                    respuesta: 'b',
+                    explicacion: 'El AND con 255.255.255.0 conserva los tres primeros octetos y borra el último: las dos dan <strong>192.168.10.0</strong>.'
+                },
+                {
+                    tipo: 'desarrollo',
+                    pregunta: '<strong>b)</strong> Haz lo mismo con <code>192.168.10.77</code> y <code>192.168.11.5</code> y explica el resultado.',
+                    modelo: '<p>Con 255.255.255.0: 192.168.10.77 AND 255.255.255.0 = <strong>192.168.10.0</strong>, y 192.168.11.5 AND 255.255.255.0 = <strong>192.168.11.0</strong>. Los resultados son distintos, así que están en <strong>redes diferentes</strong>: para hablar necesitan pasar por un router. Aunque las IP «se parezcan», un solo octeto distinto en la parte conservada por la máscara las separa.</p>',
+                    rubrica: [
+                        'Calculo el AND de cada IP con la máscara octeto a octeto',
+                        'Concluyo que dan 192.168.10.0 y 192.168.11.0, que son distintos',
+                        'Digo que, al estar en redes distintas, necesitan un router'
+                    ]
+                }
+            ]
+        }
+    ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 1 — Sistemas posicionales y binario</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>Sistemas de numeración: posicional y binario</h1>
+        <p>Semana 13 · Día 1 · Base, pesos, binario a decimal y rango</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 52 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 66 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 20 min</div>
+        <div class="info-item"><strong>Capa:</strong> Herramienta de cálculo</div>
+    </div>
+
+    <div class="content">
+
+        <div id="repaso-fallos"></div>
+
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#motivo">Por qué una semana de números</a></li>
+                <li><a href="#posicional">Sistema posicional</a></li>
+                <li><a href="#binario">El sistema binario</a></li>
+                <li><a href="#bin2dec">De binario a decimal</a></li>
+                <li><a href="#rango">Cuántos valores caben en n bits</a></li>
+                <li><a href="#patrones">Ocho octetos que reconocer</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
+                <li><a href="#repaso">Repaso con flashcards</a></li>
+            </ol>
+        </div>
+
+        <div class="teoria">
+
+            <div class="aviso">
+                <strong>🟡 Sobre las fuentes de hoy</strong>
+                <p>Los sistemas posicionales, el desarrollo polinomial, el binario y sus conversiones salen del libro (apartado 1.1,
+                ejemplos 1.1 a 1.5). El <strong>método de los pesos</strong> (128, 64, 32…) y la lectura de una IPv4 octeto a octeto
+                salen de la presentación Cisco ITN (capítulo 8) y de las notas de clase.</p>
+                <p>⚠️ El libro tiene dos erratas en este apartado. Dice que con <em>n</em> dígitos binarios se llega a «[0, 2<sup>n−1</sup>]»;
+                lo correcto es <strong>[0, 2<sup>n</sup> − 1]</strong> (con 8 bits, hasta 255, no hasta 128). Y en el ejemplo 1.5, la cadena
+                de divisiones de 357 llega desordenada en la fuente digitalizada. Todo lo de hoy está recalculado.</p>
+            </div>
+
+            <h2 id="motivo">1. Por qué una semana de números</h2>
+
+            <p>Desde el Mes 1 has visto direcciones MAC como <code>00:1B:44:11:3A:B7</code>. A partir de ahora vas a trabajar con
+            <strong>direcciones IP</strong> como <code>192.168.1.34</code>, y con <strong>máscaras</strong> como
+            <code>255.255.255.192</code>. Parecen números normales, pero no lo son: son <strong>32 bits</strong> escritos de forma
+            cómoda para las personas. Todo lo que viene —clases, máscaras, subredes, VLSM— se calcula <em>en binario</em>, y quien no
+            domina la conversión se pierde en el primer ejercicio de subnetting.</p>
+
+            <div class="destacado">
+                <strong>Esta semana es la base de las siguientes cuatro.</strong> No se avanza nada de IP todavía: hoy el binario,
+                mañana convertir con soltura, el miércoles el hexadecimal (el que usan las MAC y IPv6) y el jueves aplicarlo a una
+                dirección real. El viernes, evaluación.
+            </div>
+
+            <h2 id="posicional">2. Qué es un sistema de numeración posicional</h2>
+
+            <p>Un <strong>sistema de numeración</strong> es un conjunto de símbolos más unas reglas para representar cantidades. Los
+            hay <em>aditivos</em> (el egipcio: da igual el orden de los símbolos) y <strong>posicionales</strong>, que son los que
+            usamos hoy porque simplifican los cálculos. En un sistema posicional:</p>
+
+            <ul>
+                <li>Hay un número finito de <strong>símbolos</strong> (dígitos). Su cantidad es la <strong>base</strong>.</li>
+                <li>El <strong>valor</strong> de un dígito depende del dígito <em>y de la posición</em> que ocupa.</li>
+                <li>La cantidad total es la <strong>suma</strong> del valor de todos los dígitos.</li>
+            </ul>
+
+            <p>Cada posición vale la base elevada a un exponente, empezando por 0 en la derecha:</p>
+
+<pre><code>  Posición:        3      2      1      0
+  Valor (base b):  b³     b²     b¹     b⁰
+  Número:          a₃     a₂     a₁     a₀      →   a₃·b³ + a₂·b² + a₁·b¹ + a₀·b⁰</code></pre>
+
+            <p>A esto el libro lo llama <strong>desarrollo polinomial</strong>. Cada dígito debe cumplir <code>0 ≤ dígito &lt; base</code>.
+            Lo conoces sin saberlo: en decimal, <code>463</code> es 4·10² + 6·10¹ + 3·10⁰ = 400 + 60 + 3.</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Sistema</th><th>Base</th><th>Símbolos</th><th>Dónde aparece en redes</th></tr></thead>
+                <tbody>
+                    <tr><td>Decimal</td><td>10</td><td>0-9</td><td>Las IP «con puntos», los puertos, las velocidades</td></tr>
+                    <tr><td><strong>Binario</strong></td><td>2</td><td>0 y 1</td><td>Lo que el equipo realmente procesa; máscaras y subnetting</td></tr>
+                    <tr><td>Hexadecimal</td><td>16</td><td>0-9 y A-F</td><td>MAC, IPv6 (miércoles)</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <div data-checkpoint="0"></div>
+
+            <h2 id="binario">3. El sistema binario</h2>
+
+            <p>El <strong>binario</strong> tiene base 2 y solo dos símbolos, <code>0</code> y <code>1</code>. Es el que usan los equipos
+            porque un circuito solo tiene que distinguir dos estados: pasa corriente o no pasa. Cada dígito binario es un
+            <strong>bit</strong>. Se cuenta igual que en decimal: cuando se acaban los símbolos, se añade una cifra.</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Decimal</th><th>Binario</th><th>Decimal</th><th>Binario</th></tr></thead>
+                <tbody>
+                    <tr><td>0</td><td>0</td><td>8</td><td>1000</td></tr>
+                    <tr><td>1</td><td>1</td><td>9</td><td>1001</td></tr>
+                    <tr><td>2</td><td>10</td><td>10</td><td>1010</td></tr>
+                    <tr><td>3</td><td>11</td><td>11</td><td>1011</td></tr>
+                    <tr><td>4</td><td>100</td><td>12</td><td>1100</td></tr>
+                    <tr><td>5</td><td>101</td><td>13</td><td>1101</td></tr>
+                    <tr><td>6</td><td>110</td><td>14</td><td>1110</td></tr>
+                    <tr><td>7</td><td>111</td><td>15</td><td>1111</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <p>Las posiciones valen potencias de 2. Esta tabla, que hay que saberse <strong>de memoria</strong>, es la herramienta de
+            todo el mes:</p>
+
+<pre><code>  Posición (exp.):   7     6     5     4     3     2     1     0
+  Peso (2^exp.):   128    64    32    16     8     4     2     1</code></pre>
+
+            <p>Cada peso es el doble del anterior. Y fíjate en una propiedad útil: <strong>la suma de todos los pesos hasta uno es
+            el siguiente menos 1</strong> (1 + 2 + 4 + 8 = 15 = 16 − 1; y los ocho pesos suman 255).</p>
+
+            <h2 id="bin2dec">4. De binario a decimal</h2>
+
+            <p>Se trata de <strong>sumar los pesos de las posiciones donde hay un 1</strong>. Es el desarrollo polinomial, pero sin
+            multiplicar por los ceros.</p>
+
+            <div class="destacado">
+                <strong>Método (binario → decimal)</strong>
+                <ol>
+                    <li>Escribe los pesos 128, 64, 32, 16, 8, 4, 2, 1 debajo de los bits (si hay menos de 8 bits, alinea por la derecha).</li>
+                    <li>Marca los pesos que quedan bajo un <code>1</code>.</li>
+                    <li>Suma solo esos pesos.</li>
+                </ol>
+<figure class="figura">
+    <img src="../../../imagenes/m04_s13_d01_pesos_octeto.png"
+         width="1672" height="941" loading="lazy"
+         alt="Ocho casillas con los pesos 128 a 1; los bits a 1 señalan los pesos que se suman.">
+    <figcaption>Los pesos de un octeto: se suman solo los que tienen un 1.</figcaption>
+</figure>
+
+<pre><code>  Ejemplo: 10110101
+  Pesos:   128  64  32  16   8   4   2   1
+  Bits:      1   0   1   1   0   1   0   1
+  Suma:    128 +    32 + 16 +     4 +     1 = 181        →  (10110101)₂ = 181</code></pre>
+                <strong>Comprobación de cordura:</strong> con el bit de la izquierda a 1, el resultado es 128 o más; con él a 0, es
+                menos de 128. Si no cuadra, has desalineado los pesos.
+            </div>
+
+            <p>El mismo método con el ejemplo del libro, <code>101100101</code> (9 bits, así que el peso mayor es 256):</p>
+
+<pre><code>  Pesos:   256 128  64  32  16   8   4   2   1
+  Bits:      1   0   1   1   0   0   1   0   1
+  Suma:    256 +    64 + 32 +         4 +     1 = 357</code></pre>
+
+            <p>Coincide con el ejemplo 1.3 del libro: <code>(101100101)₂ = (357)₁₀</code> 🟡 recalculado.</p>
+
+            <h2 id="rango">5. Cuántos valores caben en n bits</h2>
+
+            <p>Con <strong>n bits</strong> se pueden escribir <strong>2<sup>n</sup></strong> combinaciones distintas, que van del
+            <code>0</code> al <code>2<sup>n</sup> − 1</code>. El mayor valor es el que tiene todos los bits a 1.</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Bits</th><th>Combinaciones (2ⁿ)</th><th>Mayor valor (2ⁿ − 1)</th><th>Dónde se ve</th></tr></thead>
+                <tbody>
+                    <tr><td>1</td><td>2</td><td>1</td><td>Un bit: sí/no</td></tr>
+                    <tr><td>4</td><td>16</td><td>15</td><td>Una cifra hexadecimal</td></tr>
+                    <tr><td><strong>8</strong></td><td><strong>256</strong></td><td><strong>255</strong></td><td><strong>Un octeto de una IPv4</strong></td></tr>
+                    <tr><td>12</td><td>4 096</td><td>4 095</td><td>El identificador de VLAN (Mes 9)</td></tr>
+                    <tr><td>16</td><td>65 536</td><td>65 535</td><td>Un puerto TCP/UDP</td></tr>
+                    <tr><td>32</td><td>4 294 967 296</td><td>4 294 967 295</td><td>Una dirección IPv4 completa</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <div class="destacado">
+                <strong>Por eso en una IPv4 ningún número pasa de 255.</strong> Cada uno de los cuatro números es un <strong>octeto</strong>
+                (8 bits), y 8 bits no llegan más allá de 255. Una dirección como <code>192.168.1.300</code> no existe.
+            </div>
+
+            <h2 id="patrones">6. Ocho octetos que debes reconocer al vuelo</h2>
+
+            <p>Algunos valores aparecerán una y otra vez, así que conviene reconocerlos sin calcular. Son los que se forman llenando
+            bits <strong>desde la izquierda</strong>:</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Binario</th><th>Unos seguidos</th><th>Decimal</th><th>Cómo se saca</th></tr></thead>
+                <tbody>
+                    <tr><td><code>10000000</code></td><td>1</td><td><strong>128</strong></td><td>128</td></tr>
+                    <tr><td><code>11000000</code></td><td>2</td><td><strong>192</strong></td><td>128 + 64</td></tr>
+                    <tr><td><code>11100000</code></td><td>3</td><td><strong>224</strong></td><td>192 + 32</td></tr>
+                    <tr><td><code>11110000</code></td><td>4</td><td><strong>240</strong></td><td>224 + 16</td></tr>
+                    <tr><td><code>11111000</code></td><td>5</td><td><strong>248</strong></td><td>240 + 8</td></tr>
+                    <tr><td><code>11111100</code></td><td>6</td><td><strong>252</strong></td><td>248 + 4</td></tr>
+                    <tr><td><code>11111110</code></td><td>7</td><td><strong>254</strong></td><td>252 + 2</td></tr>
+                    <tr><td><code>11111111</code></td><td>8</td><td><strong>255</strong></td><td>254 + 1 (o 256 − 1)</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <p>Verás estos números en las máscaras de red de la Semana 15; hoy basta con comprobar que sabes <em>de dónde salen</em>.
+            Hay un patrón: cada línea suma el siguiente peso, y los ceros que quedan a la derecha son lo que falta para 255.</p>
+
+            <div data-checkpoint="1"></div>
+
+            <h2 id="resumen">7. Resumen y errores frecuentes</h2>
+
+            <div class="destacado">
+                <strong>Lo que hay que llevarse</strong>
+                <ul>
+                    <li>Sistema posicional: valor = dígito × base<sup>posición</sup>, y se suma. La posición 0 es la de la derecha.</li>
+                    <li>Binario: base 2, dígitos 0 y 1, cada uno un <strong>bit</strong>.</li>
+                    <li>Pesos: <strong>128 · 64 · 32 · 16 · 8 · 4 · 2 · 1</strong>.</li>
+                    <li>Binario → decimal: sumar los pesos bajo los unos.</li>
+                    <li>n bits: 2<sup>n</sup> valores, del 0 al 2<sup>n</sup> − 1. Un octeto llega a 255.</li>
+                </ul>
+            </div>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
+                <tbody>
+                    <tr><td>«8 bits llegan hasta 256»</td><td>Hay 256 <em>combinaciones</em>, pero el mayor valor es <strong>255</strong>, porque se empieza en 0.</td></tr>
+                    <tr><td>Contar los exponentes desde la izquierda</td><td>La posición 0 es la <strong>derecha</strong>.</td></tr>
+                    <tr><td>Alinear los pesos por la izquierda con un número de menos de 8 bits</td><td>Se alinea por la <strong>derecha</strong>; los pesos que sobran valen 0.</td></tr>
+                    <tr><td>Confundir <code>10</code> binario con diez</td><td>En binario, <code>10</code> vale <strong>2</strong>. Por eso conviene escribir siempre la base: (10)₂.</td></tr>
+                    <tr><td>Sumar los pesos bajo los <em>ceros</em></td><td>Solo cuentan las posiciones con un <strong>1</strong>.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">8. Repaso con flashcards</h2>
+
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio">
+            <h2>Quiz del día</h2>
+            <p>14 preguntas · 20 minutos</p>
+        </div>
+
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="quiz"></div>
+
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a></span>
+        <span><a href="../../../Mes_03_Capa_Enlace/Semana_12/Dia_05/teoria.html">← Semana 12</a> · <a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+
+</div>
+
+<script>
+    const interactivoData = {
+        checkpoints: [
+            {
+                pregunta: 'Sin mirar la teoría, explica con tus palabras qué significa que un sistema de numeración sea «posicional», y por qué en decimal 463 no vale lo mismo que 364 aunque tengan las mismas cifras.',
+                modelo: 'Posicional significa que el valor de un dígito depende de la cifra y de la posición que ocupa: cada posición vale la base elevada a un exponente, empezando por 0 en la derecha, y el total es la suma de todos los dígitos por su peso. 463 = 4·100 + 6·10 + 3·1, y 364 = 3·100 + 6·10 + 4·1: las mismas cifras, pero en posiciones distintas, así que valen cantidades distintas. En binario es igual, con base 2 y pesos 1, 2, 4, 8…'
+            },
+            {
+                pregunta: 'Convierte 01100110 a decimal escribiendo los pasos, y explica por qué ningún octeto de una IPv4 puede valer 300.',
+                modelo: 'Pesos: 128 64 32 16 8 4 2 1. Los unos están en 64, 32, 4 y 2: 64 + 32 + 4 + 2 = 102. Un octeto tiene 8 bits, y con 8 bits el mayor valor es 11111111 = 255 = 2^8 − 1; 300 necesitaría un noveno bit. Por eso una dirección como 192.168.1.300 no puede existir.'
+            }
+        ],
+        flashcards: [
+            { frente: 'Sistema posicional', dorso: 'El valor de un dígito depende de <strong>la cifra y de su posición</strong>.' },
+            { frente: 'Base de un sistema', dorso: 'El número de <strong>símbolos distintos</strong>. Decimal: 10. Binario: 2.' },
+            { frente: 'Desarrollo polinomial', dorso: 'Suma de cada dígito × base<sup>posición</sup>. La posición 0 es la <strong>derecha</strong>.' },
+            { frente: 'Bit', dorso: 'Un dígito binario: <strong>0 o 1</strong>.' },
+            { frente: 'Los ocho pesos de un octeto', dorso: '<strong>128 · 64 · 32 · 16 · 8 · 4 · 2 · 1</strong>' },
+            { frente: 'Binario → decimal', dorso: 'Suma los <strong>pesos que quedan bajo un 1</strong>.' },
+            { frente: 'Combinaciones con n bits', dorso: '<strong>2<sup>n</sup></strong>, del 0 al 2<sup>n</sup> − 1.' },
+            { frente: 'Mayor valor de un octeto', dorso: '<strong>255</strong> (11111111).' },
+            { frente: 'Mayor valor con 16 bits', dorso: '<strong>65 535</strong>. Es el rango de los puertos.' },
+            { frente: 'Bits de una IPv4', dorso: '<strong>32</strong>, en cuatro octetos de 8.' },
+            { frente: '10000000 en decimal', dorso: '<strong>128</strong>.' },
+            { frente: '11000000 en decimal', dorso: '<strong>192</strong> (128 + 64).' },
+            { frente: '11111000 en decimal', dorso: '<strong>248</strong>.' },
+            { frente: 'Error típico: «8 bits llegan a 256»', dorso: 'Son 256 combinaciones, pero el mayor valor es <strong>255</strong>.' }
+        ]
+    };
+
+    const quizData = {
+        titulo: 'Quiz del Día 1 — Sistemas posicionales y binario',
+        tiempo: '20 minutos',
+        minutos: 20,
+        questions: [
+            {
+                topic: 'Por qué los números',
+                repaso: '#motivo',
+                text: 'Un compañero dice: «192.168.1.34 es un número decimal normal, no hace falta saber binario». ¿Qué es lo más acertado?',
+                options: {
+                    a: 'Tiene razón: las redes IP trabajan en decimal',
+                    b: 'Es una dirección de 32 bits escrita en decimal por comodidad; las máscaras y el subnetting se calculan en binario',
+                    c: 'Solo las direcciones MAC son binarias',
+                    d: 'Solo se necesita el binario en redes inalámbricas'
+                },
+                answer: 'b',
+                feedback: 'Una IPv4 son 32 bits. Se escriben como cuatro números decimales por comodidad, pero máscaras y subredes se calculan bit a bit.'
+            },
+            {
+                topic: 'Sistema posicional',
+                repaso: '#posicional',
+                text: 'En el sistema decimal, ¿cuál es el valor del dígito 5 en el número 1 523?',
+                options: {
+                    a: '5',
+                    b: '50',
+                    c: '5 000',
+                    d: '500'
+                },
+                answer: 'd',
+                feedback: 'El 5 está en la posición 2 (centenas): 5 × 10² = 500.'
+            },
+            {
+                topic: 'Sistema posicional',
+                repaso: '#posicional',
+                text: 'Un sistema posicional tiene base 5. ¿Qué dígitos puede usar?',
+                options: {
+                    a: 'Del 1 al 5',
+                    b: 'Del 0 al 5',
+                    c: 'Del 0 al 4',
+                    d: 'Solo 0 y 1'
+                },
+                answer: 'c',
+                feedback: 'Cada dígito cumple 0 ≤ dígito < base. Con base 5, de 0 a 4.'
+            },
+            {
+                topic: 'Sistema posicional',
+                repaso: '#posicional',
+                text: 'Aplicando el desarrollo polinomial, ¿cuánto vale (312)₄, es decir, 312 en base 4?',
+                options: {
+                    a: '312',
+                    b: '6',
+                    c: '54',
+                    d: '48'
+                },
+                answer: 'c',
+                feedback: '3·4² + 1·4¹ + 2·4⁰ = 48 + 4 + 2 = 54.'
+            },
+            {
+                topic: 'Binario',
+                repaso: '#binario',
+                text: 'Un equipo electrónico digital usa binario porque…',
+                options: {
+                    a: 'Un circuito solo tiene que distinguir dos estados: pasa corriente o no pasa',
+                    b: 'El binario es más corto que el decimal',
+                    c: 'Las personas lo leen con más facilidad',
+                    d: 'Lo impone el protocolo IP'
+                },
+                answer: 'a',
+                feedback: 'Dos estados son fáciles y fiables de implementar. De hecho el binario es más largo que el decimal para la misma cantidad.'
+            },
+            {
+                topic: 'Binario',
+                repaso: '#binario',
+                text: 'Un alumno escribe los pesos de un octeto empezando por 1 a la izquierda: 1, 2, 4, 8, 16, 32, 64, 128. ¿Qué error comete?',
+                options: {
+                    a: 'El orden correcto es de mayor a menor, de izquierda a derecha: 128, 64… 1; con el orden invertido leería los bits al revés',
+                    b: 'Ninguno: es lo mismo',
+                    c: 'Usa potencias de 3',
+                    d: 'Ninguno: el orden de los pesos da igual, solo importa que sumen 255'
+                },
+                answer: 'a',
+                feedback: 'La posición 0 (peso 1) es la de la derecha, y el bit más significativo (128) va a la izquierda. Con los pesos invertidos, 10000000 daría 1 en vez de 128.'
+            },
+            {
+                topic: 'Binario a decimal',
+                repaso: '#bin2dec',
+                text: '¿A qué número decimal equivale 10010110?',
+                options: {
+                    a: '154',
+                    b: '146',
+                    c: '182',
+                    d: '150'
+                },
+                answer: 'd',
+                feedback: 'Unos en 128, 16, 4 y 2: 128 + 16 + 4 + 2 = 150.'
+            },
+            {
+                topic: 'Binario a decimal',
+                repaso: '#bin2dec',
+                text: 'Un alumno convierte 10100000 sumando los pesos bajo los ceros y obtiene 95. ¿Cuál es el valor correcto?',
+                options: {
+                    a: '160',
+                    b: '95',
+                    c: '32',
+                    d: '128'
+                },
+                answer: 'a',
+                feedback: 'Solo se suman los pesos bajo los unos: 128 + 32 = 160. Su 95 es justo lo que falta hasta 255 (los pesos bajo los ceros).'
+            },
+            {
+                topic: 'Binario a decimal',
+                repaso: '#bin2dec',
+                text: '¿Cuánto vale 00001010?',
+                options: {
+                    a: '10',
+                    b: '1 010',
+                    c: '12',
+                    d: '5'
+                },
+                answer: 'a',
+                feedback: 'Los ceros a la izquierda no cambian el valor: 8 + 2 = 10.'
+            },
+            {
+                topic: 'Cuántos valores caben',
+                repaso: '#rango',
+                text: '¿Cuántas combinaciones distintas hay con 6 bits y cuál es el valor más alto?',
+                options: {
+                    a: '36 combinaciones y valor máximo 36',
+                    b: '64 combinaciones y valor máximo 63',
+                    c: '64 combinaciones y valor máximo 64',
+                    d: '32 combinaciones y valor máximo 31'
+                },
+                answer: 'b',
+                feedback: '2⁶ = 64 combinaciones, del 0 al 63. El máximo siempre es 2ⁿ − 1.'
+            },
+            {
+                topic: 'Cuántos valores caben',
+                repaso: '#rango',
+                text: 'Una VLAN se identifica con 12 bits. ¿Cuántos identificadores distintos permite, contando el 0?',
+                options: {
+                    a: '1 024',
+                    b: '4 096',
+                    c: '12',
+                    d: '144'
+                },
+                answer: 'b',
+                feedback: '2¹² = 4 096 combinaciones. Los dos extremos tienen usos reservados, pero eso lo verás en el Mes 9.'
+            },
+            {
+                topic: 'Cuántos valores caben',
+                repaso: '#rango',
+                text: 'Un técnico apunta la IP 192.168.1.256 para un equipo. ¿Qué le dirías?',
+                options: {
+                    a: 'Es válida: el último octeto admite hasta 256',
+                    b: 'Es válida solo en redes privadas',
+                    c: 'Hay que cambiarla por 192.168.1.2.56',
+                    d: 'No existe: un octeto son 8 bits y el mayor valor es 255'
+                },
+                answer: 'd',
+                feedback: '256 necesitaría 9 bits. El octeto va de 0 a 255.'
+            },
+            {
+                topic: 'Octetos que reconocer',
+                repaso: '#patrones',
+                text: '¿Qué decimal es 11100000?',
+                options: {
+                    a: '192',
+                    b: '240',
+                    c: '224',
+                    d: '160'
+                },
+                answer: 'c',
+                feedback: '128 + 64 + 32 = 224. Es 192 + 32; con un 1 menos sería 192, con uno más 240.'
+            },
+            {
+                topic: 'Integración con Semana 9',
+                repaso: '#rango',
+                text: 'Una dirección MAC tiene 48 bits (Semana 9). ¿Cuántos octetos tiene?',
+                options: {
+                    a: '4',
+                    b: '6',
+                    c: '8',
+                    d: '12'
+                },
+                answer: 'b',
+                feedback: '48 ÷ 8 = 6 octetos: por eso se escribe en seis pares, 00:1B:44:11:3A:B7.'
+            }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>
