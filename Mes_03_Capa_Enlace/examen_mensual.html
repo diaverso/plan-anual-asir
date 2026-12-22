@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Examen Mensual 3 — Capa de Enlace</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../assets/estudio.css">
+    <style>
+        /* ---- Repaso de fallos del mes: autocontenido en esta página ---- */
+        .repaso-mes {
+            background: var(--info-bg);
+            border-left: 5px solid var(--info-bd);
+            border-radius: 8px;
+            padding: 22px 24px;
+            margin-bottom: 34px;
+        }
+        .repaso-mes h2 {
+            color: var(--info-txt);
+            font-size: 1.35em;
+            margin: 0 0 10px;
+            border: none;
+            padding: 0;
+        }
+        .repaso-mes .intro,
+        .repaso-mes .vacio {
+            color: var(--info-txt);
+            margin-bottom: 16px;
+            line-height: 1.6;
+        }
+        .repaso-mes .aviso-borrado {
+            color: var(--texto-tenue);
+            font-size: 0.86em;
+            margin-top: 14px;
+            line-height: 1.5;
+        }
+        details.repaso-dia {
+            background: var(--superficie);
+            border: 1px solid var(--borde);
+            border-radius: 8px;
+            margin-bottom: 10px;
+            overflow: hidden;
+        }
+        details.repaso-dia > summary {
+            cursor: pointer;
+            padding: 12px 16px;
+            font-weight: 600;
+            color: var(--texto);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            list-style: none;
+        }
+        details.repaso-dia > summary::-webkit-details-marker { display: none; }
+        details.repaso-dia > summary:hover { background: var(--superficie-alt); }
+        details.repaso-dia .cuantas {
+            background: var(--mal-bg);
+            color: var(--mal-txt);
+            border-radius: 12px;
+            padding: 2px 10px;
+            font-size: 0.8em;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        .repaso-item {
+            border-top: 1px solid var(--borde);
+            padding: 14px 16px;
+        }
+        .repaso-item .preg { font-weight: 600; color: var(--texto); margin-bottom: 6px; }
+        .repaso-item .sol { color: var(--ok-txt); background: var(--ok-bg); border-radius: 6px; padding: 6px 10px; margin-bottom: 6px; }
+        .repaso-item .porque { color: var(--texto-suave); font-size: 0.93em; line-height: 1.55; }
+        .repaso-item .volver { display: inline-block; margin-top: 8px; font-size: 0.88em; color: var(--enlace, var(--primario-txt)); }
+
+        /* ---- Parte práctica ---- */
+        .bloque-titulo {
+            margin: 42px 0 18px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid var(--primario);
+            color: var(--texto);
+        }
+        .bloque-titulo h2 { margin: 0 0 4px; font-size: 1.6em; }
+        .bloque-titulo p { margin: 0; color: var(--texto-suave); }
+
+        .rubrica-check { list-style: none; padding: 0; margin: 10px 0 0; }
+        .rubrica-check li {
+            display: flex;
+            gap: 10px;
+            align-items: flex-start;
+            padding: 7px 0;
+            border-bottom: 1px dashed var(--borde);
+            line-height: 1.5;
+        }
+        .rubrica-check li:last-child { border-bottom: none; }
+        .rubrica-check input { margin-top: 4px; flex-shrink: 0; width: 17px; height: 17px; accent-color: var(--primario); }
+        .puntos-ej { font-size: 0.9em; color: var(--texto-suave); margin-top: 10px; }
+
+        .nota-final {
+            margin-top: 34px;
+            background: var(--superficie-alt);
+            border: 2px solid var(--primario);
+            border-radius: 12px;
+            padding: 24px;
+            text-align: center;
+        }
+        .nota-final h2 { margin: 0 0 12px; color: var(--texto); }
+        .nota-final .cifra { font-size: 3em; font-weight: 700; color: var(--primario-txt); }
+        .nota-final .desglose { color: var(--texto-suave); margin-top: 8px; line-height: 1.7; }
+    </style>
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>Examen Mensual 3 — Capa de Enlace</h1>
+        <p>Semanas 9 a 12 · Capa de enlace · Ethernet · Conmutadores y STP · Redes inalámbricas</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Test:</strong> 22 preguntas (50 %)</div>
+        <div class="info-item"><strong>Práctica:</strong> 4 ejercicios (50 %)</div>
+        <div class="info-item"><strong>Tiempo:</strong> 105 min</div>
+        <div class="info-item"><strong>Aprobado:</strong> 5/10</div>
+    </div>
+
+    <div class="content">
+
+        <div id="repasoMes"></div>
+
+        <div class="aviso">
+            <strong>Cómo se corrige</strong>
+            El test se corrige solo. La parte práctica se <strong>autoevalúa</strong>: escribes tu respuesta,
+            revelas la solución modelo y marcas en la rúbrica los puntos que realmente habías puesto. Sé honesto:
+            la nota es para ti, no para nadie más.
+        </div>
+
+        <div class="bloque-titulo">
+            <h2>Parte 1 — Test</h2>
+            <p>22 preguntas · vale el 50 % de la nota</p>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="quiz"></div>
+
+        <div class="buttons">
+            <button onclick="corregirTest()">Corregir test</button>
+            <button onclick="reiniciarTest()">Reiniciar test</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultado del test</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">22</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown">
+                <h3>Resultado por semana</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+
+        <div class="bloque-titulo">
+            <h2>Parte 2 — Práctica</h2>
+            <p>4 ejercicios · vale el 50 % de la nota · ninguna solución aparece antes de que escribas la tuya</p>
+        </div>
+
+        <div id="practicas"></div>
+
+        <div class="buttons">
+            <button onclick="calcularNota()">Calcular nota final</button>
+        </div>
+
+        <div class="nota-final" id="notaFinal" style="display:none">
+            <h2>Nota final del Mes 3</h2>
+            <div class="cifra" id="notaCifra">—</div>
+            <div class="desglose" id="notaDesglose"></div>
+        </div>
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Índice del Mes 3</a></span>
+        <span><a href="Semana_12/Dia_05/teoria.html">← Test semanal de la Semana 12</a></span>
+    </div>
+
+</div>
+
+<script src="../assets/progreso.js"></script>
+<script src="../assets/interactivo.js"></script>
+<script>
+/* ==================================================================
+ * EXAMEN MENSUAL DEL MES 3
+ *
+ * Página autocontenida: usa estudio.css y progreso.js, pero lleva su
+ * propio motor porque quiz.js y ejercicios.js comparten los mismos
+ * identificadores del DOM y no pueden convivir en una página.
+ * ================================================================== */
+
+const semanas = {
+    9: 'Capa de enlace: MAC, tramas y LLC',
+    10: 'Ethernet (802.3) y CSMA/CD',
+    11: 'Conmutadores, tabla CAM y STP',
+    12: 'Redes inalámbricas 802.11'
+};
+
+const preguntas = [
+    {
+        semana: 9,
+        text: 'Un equipo envía una trama cuya dirección MAC de destino es FF:FF:FF:FF:FF:FF. ¿Qué significa?',
+        options: {
+            a: 'Que la trama está dañada y debe descartarse',
+            b: 'Que el destino es el router de la red',
+            c: 'Que es una difusión: todos los equipos del dominio de difusión deben procesarla',
+            d: 'Que la trama solo debe llegar al equipo con la MAC más alta'
+        },
+        answer: 'c',
+        feedback: 'Todo en 1 es la dirección de difusión de la capa de enlace. Un conmutador la inunda por todos los puertos menos el de entrada, y cada tarjeta la entrega a su sistema.'
+    },
+    {
+        semana: 9,
+        text: 'Una aplicación entrega solo 10 bytes de datos a una tarjeta Ethernet II. ¿Qué ocurre con la trama?',
+        options: {
+            a: 'Se rellena hasta los 46 bytes mínimos de datos, para que la trama alcance los 64 bytes',
+            b: 'Se envía con 10 bytes de datos y 28 bytes menos de cabecera',
+            c: 'Se descarta por ser demasiado corta',
+            d: 'Se espera a recibir más datos para completar 1 500 bytes'
+        },
+        answer: 'a',
+        feedback: 'La trama mínima es de 64 bytes: 18 de cabecera y FCS más 46 de datos. Lo que falta se rellena. Ese mínimo está ligado al tiempo de ida y vuelta de CSMA/CD.'
+    },
+    {
+        semana: 9,
+        text: 'El receptor calcula el CRC de una trama y no coincide con el FCS que trae. ¿Qué hace la capa de enlace?',
+        options: {
+            a: 'Pide al emisor que la reenvíe',
+            b: 'La descarta; si hay que recuperar los datos, lo hace una capa superior como TCP',
+            c: 'La corrige con el propio CRC',
+            d: 'La entrega a la aplicación marcada como errónea'
+        },
+        answer: 'b',
+        feedback: 'Ethernet detecta errores, no los corrige ni los notifica. La tarea de retransmitir queda para las capas superiores.'
+    },
+    {
+        semana: 9,
+        text: 'Un PC conoce la IP de otro equipo de su misma red, pero no su MAC. ¿Qué hace antes de enviar la trama?',
+        options: {
+            a: 'Envía el paquete al router y deja que él lo resuelva',
+            b: 'Usa la MAC de difusión como destino de los datos',
+            c: 'Pregunta al servidor DNS por la MAC',
+            d: 'Envía una petición ARP en difusión y espera la respuesta del equipo que tenga esa IP'
+        },
+        answer: 'd',
+        feedback: 'ARP traduce IP a MAC dentro de la red local. La petición va en difusión; la respuesta, en unidifusión.'
+    },
+    {
+        semana: 9,
+        text: 'Un paquete IP cruza un router entre dos redes Ethernet. ¿Qué cambia en la trama al otro lado?',
+        options: {
+            a: 'Las dos direcciones MAC; las IP de origen y destino se mantienen',
+            b: 'Las dos direcciones IP; las MAC se mantienen',
+            c: 'Nada: la trama pasa intacta',
+            d: 'Solo la MAC de destino'
+        },
+        answer: 'a',
+        feedback: 'La trama solo vale en su enlace: el router la desencapsula y construye otra con sus propias MAC. La IP de extremo a extremo no cambia.'
+    },
+    {
+        semana: 10,
+        text: 'Dos estaciones de un bus compartido transmiten a la vez. ¿Qué hace CSMA/CD tras detectar la colisión?',
+        options: {
+            a: 'Emite la señal de congestión (JAM) y espera un tiempo aleatorio que crece con cada colisión antes de reintentar',
+            b: 'Espera un ACK de cada estación',
+            c: 'Cambia de canal',
+            d: 'Descarta la trama sin volver a intentarlo'
+        },
+        answer: 'a',
+        feedback: 'Detecta la colisión mientras transmite, emite JAM y aplica el retroceso exponencial binario. Es la diferencia clave con CSMA/CA, que no puede detectarla.'
+    },
+    {
+        semana: 10,
+        text: 'Un PC se conecta por un enlace full-dúplex a un puerto de conmutador. ¿Necesita CSMA/CD?',
+        options: {
+            a: 'Sí, como en todo Ethernet',
+            b: 'Solo si hay más de 100 m de cable',
+            c: 'Solo en los enlaces Gigabit',
+            d: 'No: hay un par para cada sentido y nadie más comparte el enlace, así que no hay colisiones'
+        },
+        answer: 'd',
+        feedback: 'Con conmutador y full-dúplex cada puerto es un dominio de colisión propio y se transmite y recibe a la vez. CSMA/CD queda desactivado.'
+    },
+    {
+        semana: 10,
+        text: 'Un puerto negocia 100 Mbps full-dúplex, y el equipo conectado lo tiene forzado a 100 Mbps half-dúplex. ¿Qué síntomas se esperan?',
+        options: {
+            a: 'Ninguno: funciona igual de bien',
+            b: 'El enlace se cae por completo',
+            c: 'Colisiones tardías y errores CRC en el lado full, y un rendimiento muy bajo bajo carga',
+            d: 'Solo se pierde la autonegociación de velocidad'
+        },
+        answer: 'c',
+        feedback: 'El lado full transmite sin escuchar y el half detecta «colisiones» donde no debería, tarde. El enlace parece funcionar con poco tráfico y se arrastra con carga.'
+    },
+    {
+        semana: 10,
+        text: '¿Cuánto tarda en serializarse una trama de 1 518 bytes a 100 Mbps?',
+        options: {
+            a: 'Unos 12 µs',
+            b: 'Unos 121 µs',
+            c: 'Unos 1 214 µs',
+            d: 'Unos 12 ms'
+        },
+        answer: 'b',
+        feedback: '1 518 × 8 = 12 144 bits. 12 144 ÷ 100 000 000 bps = 0,000 121 44 s ≈ 121 µs.'
+    },
+    {
+        semana: 10,
+        text: 'Un PC conectado por UTP a 130 m del conmutador tiene un enlace intermitente. ¿Cuál es la causa más probable?',
+        options: {
+            a: 'La categoría del cable es demasiado alta',
+            b: 'El conmutador no soporta UTP',
+            c: 'Supera los 100 m del canal, y la atenuación hace que las tramas lleguen dañadas',
+            d: 'Falta un concentrador intermedio'
+        },
+        answer: 'c',
+        feedback: 'El límite de un canal UTP de cobre en Ethernet es 100 m. Pasado eso, la señal llega demasiado débil. La solución es un conmutador intermedio o fibra.'
+    },
+    {
+        semana: 11,
+        text: 'Un conmutador recibe una trama unidifusión cuyo destino no está en su tabla CAM. ¿Qué hace?',
+        options: {
+            a: 'La descarta',
+            b: 'La envía al router',
+            c: 'Pregunta con ARP por la MAC',
+            d: 'La inunda por todos los puertos excepto por el que entró'
+        },
+        answer: 'd',
+        feedback: 'Un destino desconocido se inunda. Cuando el destino conteste, el conmutador aprenderá su puerto y no volverá a inundar.'
+    },
+    {
+        semana: 11,
+        text: '¿Qué dirección MAC y qué puerto asocia un conmutador al procesar una trama?',
+        options: {
+            a: 'La MAC de origen con el puerto por el que entró',
+            b: 'La MAC de destino con el puerto por el que saldrá',
+            c: 'La IP de origen con la MAC de destino',
+            d: 'Ninguna: la tabla la escribe el administrador'
+        },
+        answer: 'a',
+        feedback: 'Aprende del origen y decide por el destino. Las entradas envejecen si la MAC deja de hablar.'
+    },
+    {
+        semana: 11,
+        text: 'Dos conmutadores se conectan con dos cables y no hay STP. Un equipo envía una difusión. ¿Qué ocurre?',
+        options: {
+            a: 'La difusión llega una sola vez a cada equipo',
+            b: 'La trama circula indefinidamente entre los dos cables y satura la red: tormenta de difusión',
+            c: 'Los conmutadores desactivan un cable',
+            d: 'La trama caduca por su TTL'
+        },
+        answer: 'b',
+        feedback: 'Las tramas Ethernet no llevan TTL. Sin STP, cada conmutador reenvía la difusión por el otro cable y dan vueltas eternamente.'
+    },
+    {
+        semana: 11,
+        text: 'Tres conmutadores con prioridad 32768 tienen estas MAC: A 0000.0c11.1111, B 0000.0c00.2222, C 0000.0c0a.0001. ¿Cuál es la raíz de STP?',
+        options: {
+            a: 'A, por tener la MAC más alta',
+            b: 'C, por ser el último',
+            c: 'B, porque con igual prioridad gana la MAC más baja',
+            d: 'Ninguno: hace falta una elección manual'
+        },
+        answer: 'c',
+        feedback: 'El identificador de puente es prioridad más MAC, y gana el menor. Con prioridades iguales decide la MAC; 0000.0c00.2222 es la menor.'
+    },
+    {
+        semana: 11,
+        text: 'Un puerto tiene port security con máximo 1 MAC y modo shutdown. Alguien conecta un concentrador con dos PC. ¿Qué pasa?',
+        options: {
+            a: 'El puerto pasa a err-disabled al ver la segunda MAC',
+            b: 'El concentrador queda aislado, pero el puerto sigue activo',
+            c: 'El conmutador amplía el máximo a 2',
+            d: 'Solo se descarta el tráfico del segundo PC'
+        },
+        answer: 'a',
+        feedback: 'En modo shutdown, la violación apaga el puerto (err-disabled) y hay que reactivarlo con shutdown y no shutdown.'
+    },
+    {
+        semana: 11,
+        text: '¿Qué método de reenvío de un conmutador puede descartar una trama con CRC erróneo antes de reenviarla?',
+        options: {
+            a: 'Conmutación por corte (cut-through)',
+            b: 'Ninguno: el CRC solo lo comprueba el destinatario final',
+            c: 'Inundación',
+            d: 'Almacenar y reenviar (store-and-forward)'
+        },
+        answer: 'd',
+        feedback: 'Store-and-forward recibe la trama entera, comprueba el FCS y solo entonces reenvía. Cut-through empieza a reenviar con solo la dirección de destino.'
+    },
+    {
+        semana: 12,
+        text: 'Un AP usa el canal 6 y otro cercano usa el 8 en 2,4 GHz. ¿Cuánto se solapan?',
+        options: {
+            a: '0 MHz',
+            b: '5 MHz',
+            c: '12 MHz',
+            d: '22 MHz'
+        },
+        answer: 'c',
+        feedback: 'Separación = 5 × 2 = 10 MHz; solape = 22 − 10 = 12 MHz. Por eso se recomienda 1, 6 y 11.'
+    },
+    {
+        semana: 12,
+        text: 'Dos portátiles oyen al AP pero no se oyen entre sí, y sus tramas chocan en el AP. ¿Qué mecanismo lo mitiga?',
+        options: {
+            a: 'Cambiar a WPA3',
+            b: 'RTS/CTS: el AP responde con un CTS que todos oyen y reserva el medio',
+            c: 'Activar el filtro MAC',
+            d: 'Reducir el SSID'
+        },
+        answer: 'b',
+        feedback: 'Es el nodo oculto. El CTS lo oyen ambos y el campo de duración les indica cuánto deben callar.'
+    },
+    {
+        semana: 12,
+        text: 'Un jefe propone proteger la Wi-Fi ocultando el SSID y filtrando por MAC, sin cifrado. ¿Cuál es la mejor respuesta?',
+        options: {
+            a: 'No sirve: ambos datos viajan en claro en las tramas y se copian; hace falta WPA2/WPA3',
+            b: 'Es suficiente para una empresa pequeña',
+            c: 'Solo hace falta desactivar el DHCP',
+            d: 'Es más seguro que WPA2'
+        },
+        answer: 'a',
+        feedback: 'El SSID aparece en las tramas de asociación y la MAC en cada trama. Quien escuche los obtiene. Solo el cifrado protege el contenido.'
+    },
+    {
+        semana: 12,
+        text: 'En 802.11b (ranura 20 µs, SIFS 10 µs), un equipo con el aire libre saca un contador de retroceso de 5. ¿Cuánto espera antes de transmitir?',
+        options: {
+            a: '100 µs',
+            b: '110 µs',
+            c: '50 µs',
+            d: '150 µs'
+        },
+        answer: 'd',
+        feedback: 'DIFS = SIFS + 2 ranuras = 10 + 40 = 50 µs. Retroceso = 5 × 20 = 100 µs. Total = 150 µs.'
+    },
+    {
+        semana: 12,
+        text: 'Se captura en modo promiscuo el aire de una red WPA2 sin conocer la clave. ¿Qué se obtiene?',
+        options: {
+            a: 'Todo el contenido, porque el aire es un medio compartido',
+            b: 'Nada: la captura no ve nada',
+            c: 'Las cabeceras 802.11 con las MAC, pero el cuerpo de las tramas de datos va cifrado',
+            d: 'Solo las contraseñas de los usuarios'
+        },
+        answer: 'c',
+        feedback: 'Las direcciones MAC y la gestión (SSID, balizas) viajan en claro; el cuerpo de los datos, con AES-CCMP, no se puede leer sin la clave de sesión.'
+    },
+    {
+        semana: 12,
+        text: 'Un portátil pasa de un AP a otro del mismo ESS, cada uno en un puerto distinto del conmutador. ¿Qué ocurre en la tabla CAM?',
+        options: {
+            a: 'Nada: la tabla es estática',
+            b: 'El conmutador reaprende la MAC del portátil en el nuevo puerto al ver su primera trama',
+            c: 'Aparece un bucle y STP lo bloquea siempre',
+            d: 'La entrada se borra y el portátil pierde la conexión'
+        },
+        answer: 'b',
+        feedback: 'El conmutador aprende del origen: la primera trama por el puerto nuevo actualiza la entrada. Al cambiar de AP, el portátil conserva IP y sesión.'
+    }
+];
+
+const practicas = [
+    {
+        semana: 9,
+        titulo: 'Ejercicio 1 — Una trama a medida',
+        tiempo: '15 min',
+        enunciado:
+            '<p>Un PC envía <strong>1 000 bytes</strong> de datos en una trama Ethernet II (sin contar preámbulo) por un enlace de <strong>100 Mbps</strong>.</p>' +
+            '<ol>' +
+            '<li>Calcula el tamaño total de la trama.</li>' +
+            '<li>Calcula la eficiencia (datos útiles ÷ trama total).</li>' +
+            '<li>Calcula cuánto tarda en serializarse, en microsegundos.</li>' +
+            '</ol>' +
+            '<p><strong>Método.</strong> 1) Suma 18 bytes de cabecera y FCS (6 + 6 + 2 + 4). 2) Divide los datos entre el total. 3) Pasa a bits (× 8) y divide por la velocidad en bps; 1 s = 1 000 000 µs.</p>' +
+            '<pre><code>Ejemplo: 500 bytes → 518 bytes → 500/518 = 96,5 %\n518 × 8 = 4 144 bits ÷ 100 000 000 = 41,4 µs</code></pre>',
+        modelo:
+            '<p><strong>1.</strong> 1 000 + 18 = <strong>1 018 bytes</strong>.</p>' +
+            '<p><strong>2.</strong> 1 000 ÷ 1 018 = <strong>98,2 %</strong>.</p>' +
+            '<p><strong>3.</strong> 1 018 × 8 = 8 144 bits. 8 144 ÷ 100 000 000 = 0,000 081 44 s = <strong>81,4 µs</strong>.</p>',
+        rubrica: [
+            'Sumé 18 bytes de cabecera y FCS y llegué a 1 018 bytes',
+            'Obtuve una eficiencia de alrededor del 98 %',
+            'Pasé a bits y dividí por la velocidad en bps, no en Mbps sin convertir',
+            'Expresé el resultado en microsegundos (≈ 81 µs)'
+        ]
+    },
+    {
+        semana: 10,
+        titulo: 'Ejercicio 2 — El enlace lento',
+        tiempo: '15 min',
+        enunciado:
+            '<p>Un usuario se queja de que su PC «va lento al copiar archivos, pero navega bien». El puerto del conmutador muestra <strong>100 Mbps full-dúplex</strong> y el PC tiene la tarjeta <strong>forzada a 100 Mbps half-dúplex</strong>. El contador del puerto crece en errores CRC y colisiones tardías.</p>' +
+            '<ol>' +
+            '<li>Explica qué ocurre en cada lado del enlace.</li>' +
+            '<li>Explica por qué el problema solo se nota con mucho tráfico.</li>' +
+            '<li>Indica cómo lo corregirías.</li>' +
+            '</ol>',
+        modelo:
+            '<p><strong>1.</strong> El conmutador cree que puede transmitir y recibir a la vez, sin escuchar. El PC, en half-dúplex, aplica CSMA/CD: si recibe mientras transmite, lo interpreta como una colisión. Cuando el conmutador sigue enviando, el PC emite JAM y descarta; y por el otro lado el conmutador ve tramas truncadas con CRC erróneo y colisiones tardías.</p>' +
+            '<p><strong>2.</strong> Con poco tráfico apenas coinciden transmisiones de los dos lados. En una copia de archivos, los dos lados envían ráfagas a la vez (datos y confirmaciones TCP), y las colisiones falsas se multiplican con sus retrocesos.</p>' +
+            '<p><strong>3.</strong> Poner los dos extremos en <strong>autonegociación</strong>, o forzar velocidad y dúplex <strong>en ambos</strong> con los mismos valores. Después se vigilan los contadores hasta que dejan de crecer.</p>',
+        rubrica: [
+            'Expliqué que un lado es full-dúplex y el otro half-dúplex y por eso se interpretan mal',
+            'Mencioné las colisiones tardías y los errores CRC como consecuencia',
+            'Razoné que la carga bidireccional es lo que dispara el problema',
+            'Propuse autonegociación en ambos extremos, o la misma configuración forzada en ambos'
+        ]
+    },
+    {
+        semana: 11,
+        titulo: 'Ejercicio 3 — La raíz y los puertos bloqueados',
+        tiempo: '25 min',
+        enunciado:
+            '<p>Tres conmutadores forman un triángulo.</p>' +
+            '<ul>' +
+            '<li><strong>SW1</strong>: prioridad 4 096.</li>' +
+            '<li><strong>SW2</strong>: prioridad 32 768, MAC 0000.0c00.aaaa.</li>' +
+            '<li><strong>SW3</strong>: prioridad 32 768, MAC 0000.0c00.bbbb.</li>' +
+            '<li>SW1–SW2: Gigabit (coste 4). SW1–SW3: Gigabit (coste 4). SW2–SW3: FastEthernet (coste 19).</li>' +
+            '</ul>' +
+            '<ol>' +
+            '<li>¿Quién es la raíz y por qué?</li>' +
+            '<li>Indica el puerto raíz de SW2 y de SW3, con su coste.</li>' +
+            '<li>¿Qué puerto del enlace SW2–SW3 queda bloqueado y por qué?</li>' +
+            '<li>Si el enlace SW1–SW3 se rompe, ¿qué ocurre con el puerto bloqueado y cuál es el nuevo coste de SW3?</li>' +
+            '</ol>',
+        modelo:
+            '<p><strong>1.</strong> <strong>SW1</strong>: tiene la prioridad más baja (4 096 frente a 32 768).</p>' +
+            '<p><strong>2.</strong> SW2: el puerto hacia SW1, coste 4. SW3: el puerto hacia SW1, coste 4. Es mejor que dar la vuelta por el otro conmutador (19 + 4 = 23).</p>' +
+            '<p><strong>3.</strong> En SW2–SW3 hay que elegir el puerto designado: gana el conmutador con menor identificador de puente, es decir SW2 (aaaa &lt; bbbb) con la misma prioridad y el mismo coste a la raíz. El puerto de <strong>SW3</strong> queda <strong>bloqueado</strong>.</p>' +
+            '<p><strong>4.</strong> Tras el fallo, SW3 recalcula: el puerto bloqueado pasa a ser el puerto raíz, con coste 19 + 4 = <strong>23</strong>. Con STP clásico, el puerto atraviesa escucha y aprendizaje antes de reenviar (unos 30 s); RSTP converge en pocos segundos.</p>',
+        rubrica: [
+            'Elegí SW1 como raíz por tener la prioridad más baja',
+            'Identifiqué el puerto raíz de SW2 y SW3 hacia SW1, con coste 4',
+            'Bloqueé el puerto de SW3 en el enlace SW2–SW3, razonando por el identificador de puente',
+            'Calculé el nuevo coste de SW3 como 19 + 4 = 23 y mencioné que el puerto bloqueado pasa a raíz'
+        ]
+    },
+    {
+        semana: 12,
+        titulo: 'Ejercicio 4 — Una oficina con tres AP',
+        tiempo: '35 min',
+        enunciado:
+            '<p>Una oficina larga, de 30 empleados, tendrá <strong>tres AP</strong> en fila por el pasillo, unidos a un conmutador. Debe haber una red para el personal y otra para invitados.</p>' +
+            '<ol>' +
+            '<li>Asigna el canal de 2,4 GHz a cada AP y justifícalo con el solape.</li>' +
+            '<li>Elige el modo de seguridad de la red del personal y justifica, y di qué dos medidas de seguridad <strong>no</strong> pondrías como protección.</li>' +
+            '<li>Un portátil muestra 169.254.x.x, con buena señal. ¿En qué capa está el fallo y qué revisarías?</li>' +
+            '<li>El puerto del conmutador donde cuelga cada AP tiene port security con máximo 1 MAC. ¿Qué ocurrirá y cómo lo resolverías?</li>' +
+            '</ol>',
+        modelo:
+            '<p><strong>1.</strong> Canales <strong>1, 6 y 11</strong>: separados 25 MHz, más que los 22 MHz de ancho, no se solapan. El orden es AP1 = 1, AP2 = 6, AP3 = 11.</p>' +
+            '<p><strong>2.</strong> Para 30 personas, <strong>WPA2/WPA3-Enterprise (802.1X con RADIUS)</strong>: cada empleado con su credencial y bajas individuales; si no se dispone de RADIUS, WPA2/WPA3-Personal con contraseña larga y aleatoria. La red de invitados, aparte, aislada. <strong>No</strong> serviría ocultar el SSID ni filtrar por MAC: ambos viajan en claro.</p>' +
+            '<p><strong>3.</strong> En la <strong>capa de red</strong>: se asoció (radio y enlace bien) pero no recibió dirección por DHCP y se autoasignó una 169.254. Revisaría que el servidor DHCP responde, que el AP está en la VLAN o red correcta y que el cable del AP funciona.</p>' +
+            '<p><strong>4.</strong> El AP actúa como puente: en el puerto del conmutador aparecen las MAC de <strong>todos</strong> los clientes inalámbricos, no solo la del AP. Con máximo 1 MAC, el puerto pasará a <strong>err-disabled</strong>. Se resuelve no usando port security en esos puertos, o fijando un máximo alto.</p>',
+        rubrica: [
+            'Asigné 1, 6 y 11 y justifiqué con el solape o la separación de 25 MHz',
+            'Elegí Enterprise (o Personal con clave fuerte, justificando) y excluí SSID oculto y filtro MAC',
+            'Situé el 169.254 en la capa de red (DHCP), no en la radio',
+            'Entendí que el AP hace de puente y que el puerto verá muchas MAC y se bloqueará con port security de 1'
+        ]
+    }
+];
+
+/* ------------------------------------------------------- render del test */
+
+const respuestasCorrectas = {};
+preguntas.forEach((q, i) => { respuestasCorrectas['q' + (i + 1)] = q.answer; });
+
+function escaparTexto(t) {
+    const d = document.createElement('div');
+    d.textContent = t == null ? '' : String(t);
+    return d.innerHTML;
+}
+
+function renderTest() {
+    document.getElementById('quiz').innerHTML = preguntas.map((q, i) => {
+        const n = i + 1;
+        const opciones = Object.keys(q.options).map(letra => `
+                    <div class="option">
+                        <input type="radio" id="q${n}${letra}" name="q${n}" value="${letra}">
+                        <label for="q${n}${letra}">${q.options[letra]}</label>
+                    </div>`).join('');
+        return `
+            <div class="question" data-question="${n}">
+                <div class="question-header">
+                    <span class="question-number">Pregunta ${n}</span>
+                    <span class="question-topic">Semana ${q.semana} · ${semanas[q.semana]}</span>
+                </div>
+                <div class="question-text">${q.text}</div>
+                <div class="options">${opciones}</div>
+                <div class="feedback">${q.feedback}</div>
+            </div>`;
+    }).join('');
+
+    document.getElementById('total').textContent = preguntas.length;
+    document.querySelectorAll('#quiz input[type="radio"]').forEach(inp => {
+        inp.addEventListener('change', actualizarProgreso);
+    });
+}
+
+function actualizarProgreso() {
+    const total = preguntas.length;
+    let hechas = 0;
+    for (let i = 1; i <= total; i++) {
+        if (document.querySelector(`input[name="q${i}"]:checked`)) hechas++;
+    }
+    const pct = Math.round((hechas / total) * 100);
+    document.getElementById('progressBar').style.width = pct + '%';
+    document.getElementById('progressTexto').textContent = pct + '% contestado';
+}
+
+let notaTest = null;
+
+function corregirTest() {
+    const total = preguntas.length;
+    const sinResponder = [];
+    const porSemana = {};
+    Object.keys(semanas).forEach(s => { porSemana[s] = { correct: 0, total: 0 }; });
+    preguntas.forEach(q => { porSemana[q.semana].total++; });
+
+    for (let i = 1; i <= total; i++) {
+        if (!document.querySelector(`input[name="q${i}"]:checked`)) sinResponder.push(i);
+    }
+    if (sinResponder.length) {
+        alert('Faltan preguntas por responder: ' + sinResponder.join(', '));
+        return;
+    }
+
+    let correctas = 0;
+    const fallos = [];
+
+    for (let i = 1; i <= total; i++) {
+        const q = preguntas[i - 1];
+        const elegida = document.querySelector(`input[name="q${i}"]:checked`);
+        const div = document.querySelector(`[data-question="${i}"]`);
+        const feedback = div.querySelector('.feedback');
+        const opciones = div.querySelectorAll('.option');
+        opciones.forEach(o => o.classList.remove('correct', 'incorrect'));
+
+        if (elegida.value === q.answer) {
+            correctas++;
+            porSemana[q.semana].correct++;
+            div.classList.add('correct');
+            div.classList.remove('incorrect');
+            feedback.classList.add('show', 'correct');
+            feedback.classList.remove('incorrect');
+            elegida.parentElement.classList.add('correct');
+        } else {
+            div.classList.add('incorrect');
+            div.classList.remove('correct');
+            feedback.classList.add('show', 'incorrect');
+            feedback.classList.remove('correct');
+            elegida.parentElement.classList.add('incorrect');
+            div.querySelector(`input[value="${q.answer}"]`).parentElement.classList.add('correct');
+            fallos.push({
+                texto: q.text,
+                solucion: q.options[q.answer],
+                porque: q.feedback,
+                tema: 'Semana ' + q.semana + ' — ' + semanas[q.semana],
+                repaso: '',
+                titulo: 'Examen mensual del Mes 3'
+            });
+        }
+    }
+
+    const pct = Math.round((correctas / total) * 100);
+    notaTest = correctas / total;
+
+    document.getElementById('score').textContent = pct + '%';
+    document.getElementById('correct').textContent = correctas;
+    document.getElementById('incorrect').textContent = total - correctas;
+
+    const veredicto = document.getElementById('verdict');
+    if (pct >= 90)      veredicto.innerHTML = '<strong>Excelente.</strong> El mes está dominado.';
+    else if (pct >= 70) veredicto.innerHTML = '<strong>Muy bien.</strong> Puedes pasar al Mes 4.';
+    else if (pct >= 50) veredicto.innerHTML = '<strong>Aprobado.</strong> Repasa las semanas que marque el desglose antes de continuar.';
+    else                veredicto.innerHTML = '<strong>Suspenso.</strong> Rehaz los tests semanales de las semanas flojas y repite el examen.';
+
+    document.getElementById('breakdownRows').innerHTML = Object.keys(semanas).map(s => {
+        const d = porSemana[s];
+        const p = Math.round((d.correct / d.total) * 100);
+        const aviso = p < 50 ? ' — repasar' : '';
+        return `<div class="breakdown-row">
+                    <span>Semana ${s}: ${semanas[s]}</span>
+                    <span><strong>${d.correct}/${d.total}</strong> (${p}%)${aviso}</span>
+                </div>`;
+    }).join('');
+
+    if (typeof PARProgreso !== 'undefined') {
+        PARProgreso.registrar(correctas, total, fallos);
+    }
+
+    document.getElementById('results').classList.add('show');
+    document.getElementById('progressBar').style.width = pct + '%';
+    document.getElementById('progressTexto').textContent = pct + '% de aciertos';
+    document.getElementById('results').scrollIntoView({ behavior: 'smooth' });
+}
+
+function reiniciarTest() {
+    document.querySelectorAll('#quiz input[type="radio"]').forEach(i => { i.checked = false; });
+    document.querySelectorAll('#quiz .question').forEach(q => q.classList.remove('correct', 'incorrect'));
+    document.querySelectorAll('#quiz .option').forEach(o => o.classList.remove('correct', 'incorrect'));
+    document.querySelectorAll('#quiz .feedback').forEach(f => f.classList.remove('show', 'correct', 'incorrect'));
+    document.getElementById('results').classList.remove('show');
+    document.getElementById('breakdownRows').innerHTML = '';
+    document.getElementById('progressBar').style.width = '0%';
+    document.getElementById('progressTexto').textContent = '';
+    notaTest = null;
+    document.getElementById('quiz').scrollIntoView({ behavior: 'smooth' });
+}
+
+/* -------------------------------------------------- render de la práctica */
+
+function renderPracticas() {
+    document.getElementById('practicas').innerHTML = practicas.map((p, i) => {
+        const rub = p.rubrica.map((r, j) => `
+                    <li><input type="checkbox" id="r${i}_${j}" data-ej="${i}">
+                        <label for="r${i}_${j}">${r}</label></li>`).join('');
+        return `
+        <div class="ejercicio" data-ej="${i}">
+            <div class="ejercicio-header">
+                <h2>${p.titulo}</h2>
+                <span class="tiempo-ej">⏱️ ${p.tiempo} · Semana ${p.semana}</span>
+            </div>
+            <div class="enunciado">${p.enunciado}</div>
+            <div class="item-ej">
+                <div class="pregunta-ej"><p>Escribe aquí tu respuesta. Hasta que no escribas algo,
+                    el botón de la solución modelo no se activa.</p></div>
+                <textarea class="resp-desarrollo" id="resp${i}" rows="9"
+                          placeholder="Tu razonamiento, con los cálculos si los hay..."></textarea>
+                <div class="ejercicio-acciones">
+                    <button type="button" class="btn-solucion" id="btnSol${i}" disabled
+                            onclick="verModelo(${i})">Ver solución modelo</button>
+                </div>
+            </div>
+            <div class="feedback-ej modelo" id="modelo${i}">
+                <strong>Solución modelo</strong>
+                ${p.modelo}
+                <p style="margin-top:14px"><strong>Marca lo que realmente habías puesto:</strong></p>
+                <ul class="rubrica-check">${rub}</ul>
+                <p class="puntos-ej" id="puntos${i}">0 de ${p.rubrica.length} puntos marcados.</p>
+            </div>
+        </div>`;
+    }).join('');
+
+    practicas.forEach((p, i) => {
+        const ta = document.getElementById('resp' + i);
+        ta.addEventListener('input', () => {
+            document.getElementById('btnSol' + i).disabled = ta.value.trim().length < 15;
+        });
+        document.querySelectorAll(`input[data-ej="${i}"]`).forEach(chk => {
+            chk.addEventListener('change', () => contarPuntos(i));
+        });
+    });
+}
+
+function verModelo(i) {
+    document.getElementById('modelo' + i).classList.add('show');
+    document.getElementById('btnSol' + i).disabled = true;
+    document.getElementById('btnSol' + i).textContent = 'Solución mostrada';
+}
+
+function contarPuntos(i) {
+    const marcados = document.querySelectorAll(`input[data-ej="${i}"]:checked`).length;
+    const total = practicas[i].rubrica.length;
+    document.getElementById('puntos' + i).textContent =
+        marcados + ' de ' + total + ' puntos marcados.';
+}
+
+/* ------------------------------------------------------------ nota final */
+
+function calcularNota() {
+    if (notaTest === null) {
+        alert('Corrige primero el test: su resultado es la mitad de la nota.');
+        document.getElementById('quiz').scrollIntoView({ behavior: 'smooth' });
+        return;
+    }
+
+    let marcados = 0, puntosTotales = 0;
+    const detalle = practicas.map((p, i) => {
+        const m = document.querySelectorAll(`input[data-ej="${i}"]:checked`).length;
+        marcados += m;
+        puntosTotales += p.rubrica.length;
+        return `<div>${p.titulo}: <strong>${m}/${p.rubrica.length}</strong></div>`;
+    }).join('');
+
+    const notaPractica = puntosTotales ? marcados / puntosTotales : 0;
+    const final = (notaTest * 0.5 + notaPractica * 0.5) * 10;
+
+    document.getElementById('notaCifra').textContent = final.toFixed(1) + ' / 10';
+    document.getElementById('notaDesglose').innerHTML =
+        `<p><strong>Test:</strong> ${(notaTest * 10).toFixed(1)}/10 · pesa el 50 %</p>` +
+        `<p><strong>Práctica:</strong> ${(notaPractica * 10).toFixed(1)}/10 (${marcados} de ${puntosTotales} puntos de rúbrica) · pesa el 50 %</p>` +
+        detalle +
+        `<p style="margin-top:12px"><strong>${final >= 5 ? '✅ Aprobado.' : '❌ Suspenso.'}</strong> ` +
+        (final >= 7
+            ? 'Adelante con el Mes 4.'
+            : final >= 5
+                ? 'Repasa las semanas que marque el desglose del test antes de continuar.'
+                : 'Rehaz los tests semanales de las semanas flojas y vuelve a este examen.') + '</p>';
+
+    document.getElementById('notaFinal').style.display = 'block';
+    document.getElementById('notaFinal').scrollIntoView({ behavior: 'smooth' });
+}
+
+/* ============================================================
+ * REPASO DE LO FALLADO DURANTE EL MES
+ * Se construye con lo que progreso.js ha ido guardando en los
+ * quizzes diarios y los tests semanales de las semanas 9 a 12.
+ * ============================================================ */
+
+const MES_DE_ESTE_EXAMEN = 3;
+
+function nombreActividad(a) {
+    const tipo = a.archivo === 'teoria' ? 'Quiz' : a.archivo;
+    if (!a.semana) return tipo;
+    if (!a.dia) return 'Semana ' + a.semana + ' — ' + tipo;
+    return 'Semana ' + a.semana + ' · Día ' + a.dia;
+}
+
+// Las rutas de repaso se guardaron relativas a la página del día;
+// este examen vive en Mes_03_Capa_Enlace/, así que hay que rehacerlas.
+function enlaceRepaso(clave, repaso) {
+    if (!repaso) return '';
+    const dir = clave.split('/').slice(1, -1).join('/');   // Semana_0X/Dia_0Y
+    if (!dir) return '';
+    if (repaso.charAt(0) === '#') return dir + '/teoria.html' + repaso;
+    const base = dir.split('/');
+    const partes = repaso.split('/');
+    while (partes.length && partes[0] === '..') { partes.shift(); base.pop(); }
+    return base.concat(partes).join('/');
+}
+
+function pintarRepasoMes() {
+    const cont = document.getElementById('repasoMes');
+    if (!cont || typeof PARProgreso === 'undefined') return;
+
+    let actividades = [];
+    try { actividades = PARProgreso.fallosDelMes(MES_DE_ESTE_EXAMEN, 60) || []; }
+    catch (e) { return; }
+
+    // Este examen también guarda sus fallos; no tiene sentido que aparezcan
+    // en su propio repaso al repetirlo.
+    actividades = actividades.filter(a => a.archivo !== 'examen_mensual');
+
+    const total = actividades.reduce((n, a) => n + a.fallos.length, 0);
+
+    if (!total) {
+        cont.innerHTML =
+            '<div class="repaso-mes">' +
+            '<h2>🧠 Repaso de lo que fallaste este mes</h2>' +
+            '<p class="vacio">No hay nada guardado todavía. Este apartado se rellena solo con las preguntas ' +
+            'que falles en los <strong>quizzes diarios y los tests semanales</strong> de las semanas 9 a 12. ' +
+            'Si haces el examen en otro navegador, o después de borrar los datos de navegación, aparecerá ' +
+            'vacío aunque hayas hecho los quizzes.</p>' +
+            '</div>';
+        return;
+    }
+
+    const bloques = actividades.map(function (a) {
+        const items = a.fallos.map(function (f) {
+            const destino = enlaceRepaso(a.clave, f.repaso);
+            return '<div class="repaso-item">' +
+                '<div class="preg">' + escaparTexto(f.texto) + '</div>' +
+                '<div class="sol">✔ ' + escaparTexto(f.solucion) + '</div>' +
+                (f.porque ? '<div class="porque">' + f.porque + '</div>' : '') +
+                (destino ? '<a class="volver" href="' + destino + '">→ Repasar este apartado</a>' : '') +
+                '</div>';
+        }).join('');
+
+        return '<details class="repaso-dia">' +
+            '<summary>' + escaparTexto(nombreActividad(a)) +
+            '<span class="cuantas">' + a.fallos.length +
+            (a.fallos.length === 1 ? ' fallo' : ' fallos') + '</span></summary>' +
+            items + '</details>';
+    }).join('');
+
+    cont.innerHTML =
+        '<div class="repaso-mes">' +
+        '<h2>🧠 Repaso de lo que fallaste este mes</h2>' +
+        '<p class="intro">Antes de empezar, repasa las <strong>' + total + '</strong> preguntas que fallaste ' +
+        'en los quizzes y tests del Mes 3. Están ordenadas por semana y por día, siguiendo el orden del ' +
+        'temario. Pulsa en cada bloque para desplegarlo.</p>' +
+        bloques +
+        '<p class="aviso-borrado">Este repaso se genera con el progreso guardado en este navegador. Al ' +
+        'repetir un quiz, sus fallos sustituyen a los de la vez anterior. Solo se registran fallos de quiz ' +
+        'y test: el motor de ejercicios guarda la nota, no qué apartado se falló.</p>' +
+        '</div>';
+}
+
+renderTest();
+renderPracticas();
+pintarRepasoMes();
+</script>
+</body>
+</html>

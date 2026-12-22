@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 1 — Fundamentos de las redes inalámbricas</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>Del cable al aire: fundamentos de las redes inalámbricas</h1>
+        <p>Semana 12 · Día 1 · IEEE 802.11, modos de funcionamiento, estándares y la trama</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 00 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 56 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 20 min</div>
+        <div class="info-item"><strong>Capa:</strong> 1-2 · Física y enlace</div>
+    </div>
+
+    <div class="content">
+
+        <div id="repaso-fallos"></div>
+
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#aire">Del cable al aire: qué cambia</a></li>
+                <li><a href="#norma">IEEE 802.11 y dónde encaja</a></li>
+                <li><a href="#modos">Modos: ad hoc e infraestructura</a></li>
+                <li><a href="#dispositivos">Adaptador, punto de acceso y router wifi</a></li>
+                <li><a href="#estandares">Los estándares: a, b, g, n, ac, ax</a></li>
+                <li><a href="#velocidad">Velocidad nominal frente a real</a></li>
+                <li><a href="#trama">La trama 802.11 y sus tres direcciones</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
+                <li><a href="#repaso">Repaso con flashcards</a></li>
+            </ol>
+        </div>
+
+        <div class="teoria">
+
+            <div class="aviso">
+                <strong>🟡 Sobre las fuentes de hoy</strong>
+                <p>El libro trata las redes inalámbricas de forma dispersa: la norma IEEE 802.11 y las velocidades de cada
+                versión (capítulos 2 y 3), los puntos de acceso (4.1.5) y su configuración (8.4). La <strong>tabla de
+                estándares</strong> y el <strong>formato de la trama 802.11</strong> salen de la presentación Cisco ITN
+                (capítulo 4). Todo lo demás que lleva 🟡 —BSS, ESS, BSSID, el papel de las tres direcciones y los estándares
+                posteriores a 802.11n— sale de la norma IEEE 802.11 y de la Wi-Fi Alliance, no de la bibliografía.</p>
+            </div>
+
+            <h2 id="aire">1. Del cable al aire: qué cambia</h2>
+
+            <p>Hasta ahora todo viajaba por cables o fibras. En una red inalámbrica la trama sigue siendo una trama, pero el
+            <strong>medio</strong> es el aire, y eso lo cambia casi todo. Piensa en una sala con varias personas hablando:
+            si hablan dos a la vez, no se entiende ninguna (colisión), y cualquiera que esté en la sala oye todo lo que se
+            dice (no hay privacidad).</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Característica</th><th>Cable (Ethernet)</th><th>Aire (Wi-Fi)</th></tr></thead>
+                <tbody>
+                    <tr><td>Medio</td><td>Guiado: la señal va por el cable</td><td>No guiado: la señal se propaga en todas direcciones</td></tr>
+                    <tr><td>¿Quién puede oír?</td><td>Solo quien está conectado</td><td><strong>Cualquiera</strong> dentro del alcance</td></tr>
+                    <tr><td>Dúplex</td><td>Dúplex completo con conmutador</td><td><strong>Semidúplex</strong>: o se emite o se recibe</td></tr>
+                    <tr><td>Señal</td><td>Estable a la distancia correcta</td><td>Se debilita con la distancia y los obstáculos</td></tr>
+                    <tr><td>Interferencias</td><td>Poco frecuentes si el cableado es bueno</td><td>Otras redes, microondas, Bluetooth…</td></tr>
+                    <tr><td>Detectar una colisión</td><td>Posible (CSMA/CD)</td><td>No: se <strong>evita</strong> (CSMA/CA, Día 2)</td></tr>
+                    <tr><td>Velocidad</td><td>Fija: la del estándar</td><td><strong>Variable</strong>: se adapta a la señal</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <p>Esa tabla es el hilo de toda la semana: hoy veremos cómo se organiza una red así; el Día 2, cómo se reparte el
+            aire sin chocar; el Día 3, cómo se protege algo que cualquiera puede oír; y el Día 4, cómo se configura.</p>
+
+            <div class="destacado">
+                <strong>Recuerda de la Semana 5:</strong> una onda de radio es una señal con una frecuencia y un ancho de
+                banda. Cuanto más alta la frecuencia, más datos caben… y menos atraviesa las paredes. Esa disyuntiva decide la
+                diferencia entre 2,4 y 5 GHz que verás en el Día 2.
+            </div>
+
+            <h2 id="norma">2. IEEE 802.11 y dónde encaja</h2>
+
+            <p>Igual que Ethernet es la norma <strong>IEEE 802.3</strong>, las redes locales inalámbricas son la norma
+            <strong>IEEE 802.11</strong>. «Wi-Fi» es el nombre comercial: la <strong>Wi-Fi Alliance</strong> 🟡 certifica que
+            los equipos de distintos fabricantes cumplen la norma y se entienden entre sí.</p>
+
+            <p>802.11 define, como 802.3, <strong>las dos capas más bajas</strong>: la física (cómo se modula la señal de radio)
+            y la subcapa MAC de enlace (cómo se accede al aire y cómo es la trama). Encima sigue la misma subcapa
+            <strong>LLC (802.2)</strong> que viste en la Semana 9, así que para las capas superiores una red Wi-Fi es una
+            red local más.</p>
+
+<pre><code>  Capa 3 · Red        IP, igual que en Ethernet
+  ─────────────────────────────────────────────────────────
+  Capa 2 · Enlace     LLC  ← IEEE 802.2     igual para todas las LAN
+                      MAC  ← IEEE 802.11    lo propio del Wi-Fi: acceso al aire, trama
+  ─────────────────────────────────────────────────────────
+  Capa 1 · Física          ← IEEE 802.11    modulación y canales de radio</code></pre>
+
+            <p>Por eso un portátil puede pasar de un cable a Wi-Fi sin que cambie nada por encima de la capa 2: la misma
+            IP, el mismo navegador. Lo que cambia es el <strong>adaptador</strong> y el <strong>formato de la trama</strong>.</p>
+
+            <h2 id="modos">3. Modos de funcionamiento: ad hoc e infraestructura</h2>
+
+            <p>El libro distingue dos formas de montar una red inalámbrica:</p>
+
+            <ul>
+                <li><strong>Modo ad hoc</strong>: no hay punto de acceso. Los equipos se comunican <strong>directamente entre
+                sí</strong> con sus adaptadores. Es simple, sirve para compartir archivos o una impresora y <strong>no
+                amplía el alcance</strong>, que es el de un adaptador.</li>
+                <li><strong>Modo infraestructura</strong>: hay uno o más <strong>puntos de acceso</strong> (AP). Los equipos
+                hablan con el AP y el AP con el resto. Permite <strong>más seguridad</strong> y ampliar el alcance.</li>
+            </ul>
+
+            <p>En una oficina o en casa casi todo es modo infraestructura. La norma añade unos nombres que conviene
+            dominar porque aparecen en cualquier herramienta de diagnóstico 🟡:</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Término</th><th>Qué es</th><th>Ejemplo</th></tr></thead>
+                <tbody>
+                    <tr><td><strong>SSID</strong></td><td>El <strong>nombre</strong> de la red, hasta 32 caracteres. Lo escribe el administrador.</td><td><code>Oficina</code></td></tr>
+                    <tr><td><strong>BSS</strong></td><td>Un AP con los equipos asociados a él: la «celda» de radio.</td><td>Una planta con un AP</td></tr>
+                    <tr><td><strong>BSSID</strong></td><td>La <strong>dirección MAC</strong> del AP: identifica la celda de forma única.</td><td><code>a4:2b:b0:11:22:33</code></td></tr>
+                    <tr><td><strong>ESS</strong></td><td>Varios BSS con <strong>el mismo SSID</strong> unidos por una red cableada: el equipo se mueve de uno a otro sin cambiar de red.</td><td>Tres plantas con un AP cada una, todas «Oficina»</td></tr>
+                </tbody>
+            </table>
+            </div>
+<figure class="figura">
+    <img src="../../../imagenes/m03_s12_d01_bss_ess_modos.png"
+         width="1344" height="756" loading="lazy"
+         alt="A la izquierda, tres portátiles unidos directamente entre sí: modo ad hoc. A la derecha, dos celdas, BSS 1 y BSS 2, cada una con un punto de acceso (BSSID) y dos portátiles; los dos puntos de acceso se unen por una red cableada y el conjunto forma un ESS con el mismo SSID.">
+    <figcaption>Ad hoc frente a infraestructura: cada AP con sus equipos es un BSS; varios BSS con el mismo SSID forman un ESS.</figcaption>
+</figure>
+
+
+            <div class="destacado">
+                <strong>SSID y BSSID no son lo mismo.</strong> El SSID es el nombre humano y puede repetirse en varios AP; el
+                BSSID es la MAC de <em>un</em> AP concreto y no se repite. Si ves la misma red «Oficina» con tres BSSID
+                distintos, son tres AP del mismo ESS.
+            </div>
+
+            <div data-checkpoint="0"></div>
+
+            <h2 id="dispositivos">4. Los dispositivos: adaptador, punto de acceso y router doméstico</h2>
+
+            <p>En una red inalámbrica hay dos tipos de dispositivos (libro, 4.1.5):</p>
+
+            <ul>
+                <li><strong>Tarjeta de red inalámbrica</strong>: la que lleva cada equipo (integrada en un portátil o USB).
+                Tiene una <strong>dirección MAC</strong>, como cualquier otra tarjeta, y una antena.</li>
+                <li><strong>Punto de acceso (AP)</strong>: une la red inalámbrica con la cableada. Por un lado habla por radio
+                con los equipos; por el otro se conecta por <strong>Ethernet a un conmutador</strong>.</li>
+            </ul>
+
+            <p>Un AP trabaja en la <strong>capa de enlace</strong>, así que, según el libro, no necesita configuración IP
+            para funcionar: la necesita solo para que el administrador pueda entrar a configurarlo. Piensa en él como un
+            <em>puente</em> entre el aire y el cable.</p>
+
+            <div class="destacado">
+                <strong>El «router wifi» de casa no es un AP.</strong> Es un solo aparato que junta cuatro funciones: un
+                <strong>AP</strong> (radio), un <strong>conmutador</strong> (los cuatro puertos amarillos), un
+                <strong>router</strong> (sale a internet) y un servidor <strong>DHCP</strong>. En una empresa estas funciones
+                suelen estar separadas, y el AP es solo la primera.
+            </div>
+
+            <h2 id="estandares">5. Los estándares: a, b, g, n, ac, ax</h2>
+
+            <p>La norma ha ido saliendo en versiones, cada una con una letra. Las más antiguas están en el libro y en la
+            presentación de Cisco; las dos últimas se añaden aquí 🟡:</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Estándar</th><th>Velocidad máxima teórica</th><th>Banda</th><th>Compatible con</th></tr></thead>
+                <tbody>
+                    <tr><td>802.11b</td><td>11 Mbps</td><td>2,4 GHz</td><td>—</td></tr>
+                    <tr><td>802.11a</td><td>54 Mbps</td><td>5 GHz</td><td>No es compatible con b ni g</td></tr>
+                    <tr><td>802.11g</td><td>54 Mbps</td><td>2,4 GHz</td><td>b</td></tr>
+                    <tr><td>802.11n <small>(Wi-Fi 4 🟡)</small></td><td>600 Mbps</td><td>2,4 o 5 GHz</td><td>b/g (y a si es de doble banda)</td></tr>
+                    <tr><td>802.11ac <small>(Wi-Fi 5 🟡)</small></td><td>≈ 1,3 Gbps en la presentación Cisco</td><td><strong>5 GHz</strong></td><td>a/n</td></tr>
+                    <tr><td>802.11ax <small>(Wi-Fi 6 🟡)</small></td><td>Varios Gbps</td><td>2,4 y 5 GHz</td><td>Los anteriores</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <div class="aviso">
+                <strong>⚠️ Una inconsistencia entre fuentes</strong>
+                <p>Una diapositiva de Cisco pone 802.11ac en «2,4 GHz y 5,5 GHz», mientras que otra lo sitúa en 5 GHz. Lo
+                correcto, según la norma, es <strong>solo 5 GHz</strong>: «5,5 GHz» es un error de la presentación. La tabla
+                de arriba lo corrige. Si lo ves en un examen antiguo, es una errata.</p>
+            </div>
+
+            <p>Dos ideas para no perderse en la sopa de letras: (1) la <strong>b y la g</strong> viven en 2,4 GHz, una banda
+            muy saturada; (2) el <strong>n</strong> fue el primero en usar <em>varias antenas a la vez</em>, y por eso dio el
+            salto de 54 a 600 Mbps. Lo importante para administrar no es memorizar velocidades, sino saber que <strong>los
+            equipos viejos obligan a la red a bajar de ritmo</strong> cuando se conectan.</p>
+
+            <h2 id="velocidad">6. Velocidad nominal frente a velocidad real</h2>
+
+            <p>Los 54 Mbps del estándar g son un máximo, el de «con la señal perfecta». Como la señal se debilita con la
+            distancia, los equipos usan una <strong>tasa adaptativa</strong> (libro): bajan la velocidad para que la señal
+            siga siendo comprensible. A mayor distancia, menor ritmo, con escalones: por ejemplo 54, 48, 36, 24, 18, 12, 9
+            y 6 Mbps en 802.11g 🟡.</p>
+
+            <p>Y como el aire es compartido, <strong>una transmisión lenta ocupa el aire más tiempo</strong>: mientras un
+            equipo lejano envía a 6 Mbps, los demás esperan. Es el mismo cálculo del tiempo de serialización de la Semana 11.</p>
+
+            <p><strong>Método</strong> para calcular cuánto tarda en salir una trama:</p>
+            <ol>
+                <li>Pasa el tamaño a <strong>bits</strong>: bytes × 8.</li>
+                <li>Pasa la velocidad a <strong>bits por segundo</strong>: 1 Mbps = 1 000 000 bps.</li>
+                <li>Divide: <strong>tiempo = bits ÷ velocidad</strong>, en segundos.</li>
+                <li>Convierte a la unidad cómoda: 1 s = 1 000 ms = 1 000 000 µs.</li>
+            </ol>
+
+<pre><code>  Ejemplo: 1 000 bytes a 20 Mbps
+     bits   = 1 000 × 8 = 8 000 bits
+     tiempo = 8 000 ÷ 20 000 000 = 0,0004 s
+     0,0004 s × 1 000 000 = 400 µs</code></pre>
+
+            <p><strong>Comprobación:</strong> a más velocidad, menos tiempo. Si te sale que la trama tarda más a 54 Mbps
+            que a 6 Mbps, has invertido la división.</p>
+
+            <div class="destacado">
+                <strong>Aplicado:</strong> una trama de 1 500 bytes (12 000 bits) tarda 222 µs a 54 Mbps y <strong>2 000 µs a
+                6 Mbps</strong>: nueve veces más. Un solo equipo lejano ocupa el aire como nueve cercanos.
+            </div>
+
+            <div data-checkpoint="1"></div>
+
+            <h2 id="trama">7. La trama 802.11 y sus tres direcciones</h2>
+
+            <p>La trama de Ethernet tiene <strong>dos</strong> direcciones MAC: origen y destino. La de 802.11 tiene
+            <strong>hasta cuatro</strong>. La presentación de Cisco da este formato (en octetos):</p>
+
+<figure class="figura">
+    <img src="../../../imagenes/m03_s12_d01_trama_80211.png"
+         width="1344" height="756" loading="lazy"
+         alt="Trama 802.11 como fila de campos: control de trama, duración/ID, tres direcciones, secuencia, cuerpo de 0 a 2312 bytes y FCS de 4 bytes. La dirección 1 es el receptor inmediato (el AP), la 2 el transmisor (el portátil) y la 3 el destino final (el servidor).">
+    <figcaption>Tres direcciones: receptor inmediato, transmisor y destino final.</figcaption>
+</figure>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Control de trama</th><th>Duración / ID</th><th>Dirección 1 (RA)</th><th>Dirección 2 (TA)</th><th>Dirección 3 (DA/SA)</th><th>Control de secuencia</th><th>Dirección 4</th><th>Cuerpo</th><th>FCS</th></tr></thead>
+                <tbody><tr><td>2</td><td>2</td><td>6</td><td>6</td><td>6</td><td>2</td><td>6</td><td>0 – 2312</td><td>4</td></tr></tbody>
+            </table>
+            </div>
+
+            <ul>
+                <li>El <strong>cuerpo</strong> llega hasta 2312 bytes, no 1500 como en Ethernet 🟡.</li>
+                <li><strong>Duración/ID</strong>: cuánto tiempo va a estar ocupado el aire. Los demás equipos la leen y se
+                callan (Día 2).</li>
+                <li>El <strong>FCS</strong> es el mismo CRC de 4 bytes de la Semana 9.</li>
+                <li>La <strong>dirección 4</strong> solo se usa cuando un AP se conecta con otro por radio, y no la verás en una
+                red doméstica.</li>
+            </ul>
+
+            <p><strong>¿Por qué tres direcciones y no dos?</strong> Porque en infraestructura toda comunicación pasa por el
+            AP: un portátil que habla con un servidor no le envía la trama directamente; se la entrega al AP. En esa trama
+            hace falta saber <em>a quién se la envío ahora</em> (el AP), <em>quién la envía</em> (el portátil) y <em>a quién
+            va de verdad</em> (el servidor) 🟡:</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Sentido</th><th>Dirección 1 (receptor)</th><th>Dirección 2 (transmisor)</th><th>Dirección 3</th></tr></thead>
+                <tbody>
+                    <tr><td>Portátil → AP → servidor</td><td>BSSID (el AP)</td><td>Portátil</td><td>Servidor (destino final)</td></tr>
+                    <tr><td>Servidor → AP → portátil</td><td>Portátil</td><td>BSSID (el AP)</td><td>Servidor (origen real)</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <div class="destacado">
+                <strong>Lo que une con la Semana 9:</strong> dentro de la red cableada la trama que sale del AP hacia el
+                servidor sí es una trama Ethernet normal, con dos direcciones. El AP <strong>traduce</strong> entre los dos
+                formatos: por eso se dice que un AP es un puente entre 802.11 y 802.3.
+            </div>
+
+            <h2 id="resumen">8. Resumen y errores frecuentes</h2>
+
+            <div class="dato">
+                <strong>Lo imprescindible</strong>
+                <ul>
+                    <li>Wi-Fi es <strong>IEEE 802.11</strong>: capas física y MAC; encima, el mismo LLC 802.2.</li>
+                    <li>Dos modos: <strong>ad hoc</strong> (sin AP) e <strong>infraestructura</strong> (con AP).</li>
+                    <li><strong>SSID</strong> = nombre; <strong>BSSID</strong> = MAC del AP; <strong>ESS</strong> = varios AP con el mismo SSID.</li>
+                    <li>El aire es <strong>compartido y semidúplex</strong>: cualquiera oye, y una transmisión lenta ocupa más tiempo.</li>
+                    <li>Estándares: b y g en 2,4 GHz; a y ac en 5 GHz; n en ambas. Se adaptan a la señal (<strong>tasa adaptativa</strong>).</li>
+                    <li>La trama 802.11 lleva <strong>tres direcciones</strong> en infraestructura, y su FCS es de 4 bytes.</li>
+                </ul>
+            </div>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error</th><th>Lo correcto</th></tr></thead>
+                <tbody>
+                    <tr><td>«SSID y BSSID son lo mismo»</td><td>El SSID es el <strong>nombre</strong>; el BSSID es la <strong>MAC</strong> del AP</td></tr>
+                    <tr><td>«Un AP y un router wifi son lo mismo»</td><td>El router wifi <strong>incluye</strong> un AP, además de conmutador, router y DHCP</td></tr>
+                    <tr><td>«54 Mbps es lo que voy a tener»</td><td>Es un <strong>máximo</strong>; la velocidad real baja con la distancia y se reparte entre todos</td></tr>
+                    <tr><td>«La trama Wi-Fi lleva origen y destino»</td><td>Lleva <strong>tres</strong> direcciones: receptor, transmisor y la tercera</td></tr>
+                    <tr><td>«802.11ac funciona en 2,4 GHz»</td><td>Solo en <strong>5 GHz</strong></td></tr>
+                    <tr><td>«Un equipo antiguo no afecta a los demás»</td><td>Un equipo lento <strong>ocupa el aire más tiempo</strong> y frena a todos</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">9. Repaso con flashcards</h2>
+
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio">
+            <h2>Quiz del día</h2>
+            <p>14 preguntas · 20 minutos</p>
+        </div>
+
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="quiz"></div>
+
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a></span>
+        <span><a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+
+</div>
+
+<script>
+    const interactivoData = {
+        checkpoints: [
+            {
+                pregunta: 'Un compañero dice que «el Wi-Fi es otra red, completamente distinta de la Ethernet». Explica con tus palabras en qué se parecen y en qué se diferencian, y cómo puede un portátil pasar de cable a Wi-Fi sin cambiar de IP ni de aplicaciones.',
+                modelo: 'Se parecen en que las dos son redes locales de capa 2 con la misma subcapa LLC (802.2) y direcciones MAC, así que por encima (IP, navegador) no cambia nada. Se diferencian en las dos capas más bajas: Ethernet usa 802.3 sobre cable, y Wi-Fi usa 802.11 sobre el aire, con otra modulación, otro modo de acceder al medio y otra trama. El portátil conserva la IP porque la capa 3 no ve esa diferencia; lo que cambia es el adaptador y el formato de trama.'
+            },
+            {
+                pregunta: 'Un cliente tiene tres AP en tres plantas, todos con el nombre «Oficina», conectados al mismo conmutador. Un técnico dice que son «tres redes». ¿Qué términos usarías tú para describir ese conjunto, y qué identifica cada AP de forma única?',
+                modelo: 'Es una sola red lógica, un ESS: tres BSS (uno por AP) que comparten el mismo SSID, «Oficina», unidos por la red cableada. Lo que identifica de forma única a cada AP es su BSSID, que es su dirección MAC; el SSID es el mismo en los tres. Gracias a ello un portátil puede pasar de una planta a otra sin cambiar de red.'
+            }
+        ],
+        flashcards: [
+            { frente: 'IEEE 802.11', dorso: 'La norma de las <strong>redes locales inalámbricas</strong>. Wi-Fi es su nombre comercial.' },
+            { frente: '¿Qué capas define 802.11?', dorso: 'La <strong>física</strong> y la <strong>subcapa MAC</strong>. Encima, el mismo LLC 802.2.' },
+            { frente: 'Modo ad hoc', dorso: 'Sin punto de acceso: los equipos hablan <strong>directamente</strong>. No amplía el alcance.' },
+            { frente: 'Modo infraestructura', dorso: 'Con <strong>AP</strong>. Más seguridad y más alcance.' },
+            { frente: 'SSID', dorso: 'El <strong>nombre</strong> de la red (hasta 32 caracteres).' },
+            { frente: 'BSSID', dorso: 'La <strong>MAC del AP</strong>: identifica una celda concreta.' },
+            { frente: 'BSS', dorso: 'Un AP y los equipos asociados a él: una <strong>celda de radio</strong>.' },
+            { frente: 'ESS', dorso: 'Varios BSS con el <strong>mismo SSID</strong>, unidos por cable: permite la itinerancia.' },
+            { frente: 'Router wifi doméstico', dorso: 'AP + conmutador + router + <strong>DHCP</strong> en un solo aparato.' },
+            { frente: 'Dúplex del Wi-Fi', dorso: '<strong>Semidúplex</strong>: se emite o se recibe, no a la vez.' },
+            { frente: 'Tasa adaptativa', dorso: 'La velocidad <strong>baja</strong> cuando la señal se debilita.' },
+            { frente: '802.11b y g', dorso: 'Banda de <strong>2,4 GHz</strong>: 11 y 54 Mbps.' },
+            { frente: '802.11a y ac', dorso: 'Banda de <strong>5 GHz</strong>.' },
+            { frente: 'Direcciones de la trama 802.11', dorso: '<strong>Tres</strong> en infraestructura (una cuarta solo entre AP). FCS de 4 bytes.' }
+        ]
+    };
+
+    const quizData = {
+        titulo: 'Quiz del Día 1 — Fundamentos de las redes inalámbricas',
+        tiempo: '20 minutos',
+        minutos: 20,
+        questions: [
+            {
+                topic: 'Del cable al aire',
+                repaso: '#aire',
+                text: 'Dos equipos Wi-Fi cercanos transmiten exactamente a la vez en el mismo canal. ¿Qué es lo más probable que ocurra?',
+                options: {
+                    a: 'Cada una usa un canal distinto automáticamente',
+                    b: 'El punto de acceso retiene una y deja pasar la otra',
+                    c: 'Las dos llegan bien porque el aire es dúplex completo',
+                    d: 'Se superponen las señales y ninguna llega bien: hay una colisión'
+                },
+                answer: 'd',
+                feedback: 'El aire es un medio compartido y semidúplex: dos transmisiones simultáneas en el mismo canal se mezclan en el receptor. Por eso Wi-Fi necesita un método para evitar que ocurra (Día 2).'
+            },
+            {
+                topic: 'Del cable al aire',
+                repaso: '#aire',
+                text: 'Una empresa quiere mover una impresora de un cable Ethernet a Wi-Fi. ¿Qué consecuencia de seguridad nueva debe tener en cuenta?',
+                options: {
+                    a: 'Cualquiera dentro del alcance puede oír las tramas, así que hay que cifrar',
+                    b: 'Ninguna: la señal Wi-Fi solo llega al destinatario',
+                    c: 'La impresora necesita una dirección IP pública',
+                    d: 'Hay que sustituir el conmutador por un concentrador'
+                },
+                answer: 'a',
+                feedback: 'En el cable solo oye quien está enchufado; en el aire, cualquiera en el radio de alcance. Por eso el cifrado deja de ser opcional (Día 3).'
+            },
+            {
+                topic: 'IEEE 802.11',
+                repaso: '#norma',
+                text: 'Un portátil se pasa de un cable Ethernet a Wi-Fi y conserva su IP y sus aplicaciones sin tocar nada. ¿Qué lo explica?',
+                options: {
+                    a: 'Solo cambian las capas 1 y 2; la capa 3 y superiores no se enteran',
+                    b: 'El portátil duplica la IP en los dos adaptadores',
+                    c: 'Wi-Fi funciona en la capa 3 y sustituye a IP',
+                    d: 'El punto de acceso traduce la IP del portátil'
+                },
+                answer: 'a',
+                feedback: 'Ethernet y Wi-Fi se diferencian en la capa física y la MAC. El LLC y todo lo de arriba (IP, TCP, aplicaciones) es igual, así que cambiar de medio no obliga a cambiar de IP.'
+            },
+            {
+                topic: 'IEEE 802.11',
+                repaso: '#norma',
+                text: 'Respecto a IEEE 802.11 y IEEE 802.3, ¿qué afirmación es correcta?',
+                options: {
+                    a: 'Las dos comparten la capa física',
+                    b: 'La 802.11 define también IP y la 802.3 no',
+                    c: 'Las dos comparten la subcapa LLC 802.2 y difieren en la capa física y la MAC',
+                    d: 'La 802.3 sirve para Wi-Fi y la 802.11 para cable'
+                },
+                answer: 'c',
+                feedback: 'Ambas son normas de la familia 802 y comparten el LLC. Lo propio de cada una está en la capa física y la subcapa MAC.'
+            },
+            {
+                topic: 'Modos',
+                repaso: '#modos',
+                text: 'Dos portátiles quieren pasarse un archivo en una sala sin router ni punto de acceso. ¿Qué modo usarían y qué limitación tiene?',
+                options: {
+                    a: 'Infraestructura; necesita al menos tres equipos',
+                    b: 'Ad hoc; no amplía el alcance, que queda limitado al de los adaptadores',
+                    c: 'ESS; solo funciona con cable',
+                    d: 'Ad hoc; exige cifrado WEP obligatoriamente'
+                },
+                answer: 'b',
+                feedback: 'El modo ad hoc conecta equipos directamente sin AP. Sirve para casos simples, pero el alcance es el de un adaptador y no ofrece las posibilidades de seguridad ni de ampliación de la infraestructura.'
+            },
+            {
+                topic: 'Modos',
+                repaso: '#modos',
+                text: 'Al analizar el aire, un técnico ve la red «Oficina» con tres direcciones MAC de AP distintas. ¿Qué concluye?',
+                options: {
+                    a: 'Hay tres redes con el mismo nombre por error',
+                    b: 'Son tres AP (tres BSSID) de un mismo ESS con el SSID «Oficina»',
+                    c: 'Alguien ha clonado el SSID: es un ataque',
+                    d: 'El SSID cambia solo cada vez que se mira'
+                },
+                answer: 'b',
+                feedback: 'El mismo SSID en varios AP con BSSID distintos es la forma normal de cubrir un edificio. Lo sospechoso sería un BSSID desconocido que repite el nombre (lo veremos como «gemelo malvado» en el Día 3).'
+            },
+            {
+                topic: 'Dispositivos',
+                repaso: '#dispositivos',
+                text: '¿Cuál de estas funciones NO realiza un punto de acceso puro, a diferencia de un router wifi doméstico?',
+                options: {
+                    a: 'Encaminar paquetes hacia internet y repartir direcciones por DHCP',
+                    b: 'Unir la red inalámbrica con la cableada',
+                    c: 'Comunicarse por radio con los equipos',
+                    d: 'Trabajar en la capa de enlace'
+                },
+                answer: 'a',
+                feedback: 'Encaminar hacia internet y dar IP por DHCP son funciones de router y de servidor DHCP. El router wifi doméstico las suma a la de AP; un AP puro solo hace de puente entre el aire y el cable.'
+            },
+            {
+                topic: 'Dispositivos',
+                repaso: '#dispositivos',
+                text: 'Un administrador instala un AP y no le asigna dirección IP. Los equipos se conectan y navegan con normalidad. ¿Qué no podrá hacer?',
+                options: {
+                    a: 'Reenviar tramas entre el aire y el cable',
+                    b: 'Aceptar asociaciones de los equipos',
+                    c: 'Entrar a configurarlo desde la red, porque no tiene IP de gestión',
+                    d: 'Cifrar la comunicación'
+                },
+                answer: 'c',
+                feedback: 'El AP trabaja en la capa de enlace y funciona sin IP. La IP solo hace falta para administrarlo por la red; sin ella, la gestión debe hacerse por consola o con la dirección por defecto.'
+            },
+            {
+                topic: 'Estándares',
+                repaso: '#estandares',
+                text: 'Un equipo de 2008 solo soporta 802.11g. ¿Con cuál de estas redes se puede conectar?',
+                options: {
+                    a: 'Una red solo 802.11a en 5 GHz',
+                    b: 'Una red 802.11n que también acepta g en 2,4 GHz',
+                    c: 'Una red solo 802.11ac en 5 GHz',
+                    d: 'Ninguna: 802.11g ya no existe'
+                },
+                answer: 'b',
+                feedback: 'El estándar g trabaja en 2,4 GHz. Una red n en 2,4 GHz lo acepta; las redes solo a o solo ac funcionan en 5 GHz, banda que ese equipo no tiene.'
+            },
+            {
+                topic: 'Estándares',
+                repaso: '#estandares',
+                text: 'En un documento antiguo se lee que 802.11ac funciona en «2,4 GHz y 5,5 GHz». ¿Cómo lo interpretas?',
+                options: {
+                    a: 'Es una errata: ac funciona solo en 5 GHz',
+                    b: 'Es correcto: ac usa las dos bandas',
+                    c: 'Significa que ac solo funciona en 5,5 GHz',
+                    d: 'Significa que ac es más lento que g'
+                },
+                answer: 'a',
+                feedback: '802.11ac es solo de 5 GHz; «5,5 GHz» es una errata de la presentación. Un equipo solo de 2,4 GHz no puede usarlo.'
+            },
+            {
+                topic: 'Velocidad',
+                repaso: '#velocidad',
+                text: 'Una trama de 1 500 bytes se transmite a 6 Mbps en lugar de a 54 Mbps. ¿Cuánto más tiempo ocupa el aire?',
+                options: {
+                    a: '6 veces más',
+                    b: '54 veces más',
+                    c: 'El mismo tiempo, solo cambia la distancia',
+                    d: '9 veces más'
+                },
+                answer: 'd',
+                feedback: '12 000 bits ÷ 54 Mbps = 222 µs; ÷ 6 Mbps = 2 000 µs. La relación es 54 ÷ 6 = 9. Una transmisión lenta frena a todos los que comparten el canal.'
+            },
+            {
+                topic: 'Velocidad',
+                repaso: '#velocidad',
+                text: 'Un usuario se queja de que, al alejarse del AP, su descarga baja de 50 a 6 Mbps aunque «sigue conectado». ¿Qué ocurre?',
+                options: {
+                    a: 'El AP le ha limitado el ancho de banda',
+                    b: 'El adaptador ha bajado la velocidad por la tasa adaptativa al debilitarse la señal',
+                    c: 'Se ha cambiado de estándar al azar',
+                    d: 'Se ha saturado la tabla CAM'
+                },
+                answer: 'b',
+                feedback: 'Con señal débil, la tasa adaptativa baja el ritmo para que los datos sigan siendo comprensibles. La conexión no se corta, pero la velocidad cae.'
+            },
+            {
+                topic: 'La trama 802.11',
+                repaso: '#trama',
+                text: 'Un portátil envía una trama a un servidor cableado a través de un AP. ¿Qué lleva la «dirección 1», que es la del receptor inmediato?',
+                options: {
+                    a: 'La MAC del portátil',
+                    b: 'La MAC del servidor',
+                    c: 'El BSSID: la MAC del AP',
+                    d: 'La dirección IP del servidor'
+                },
+                answer: 'c',
+                feedback: 'El receptor inmediato de esa trama es el AP, así que la dirección 1 es el BSSID. El servidor, destino final, va en la dirección 3.'
+            },
+            {
+                topic: 'La trama 802.11',
+                repaso: '#trama',
+                text: 'Un analizador de tráfico muestra que las tramas Wi-Fi tienen tres direcciones MAC y las Ethernet solo dos. ¿Por qué?',
+                options: {
+                    a: 'Porque Wi-Fi usa dos veces la MAC de origen para detectar errores',
+                    b: 'Porque Ethernet no necesita dirección de origen',
+                    c: 'Porque la tercera es la dirección IP',
+                    d: 'Porque en infraestructura hay que indicar receptor inmediato, transmisor y destino/origen final, ya que el AP es un intermediario'
+                },
+                answer: 'd',
+                feedback: 'Toda comunicación en infraestructura pasa por el AP, así que la trama necesita decir a quién se entrega ahora, quién la envía y a quién va de verdad. En el cable la trama va directa al destino y bastan dos.'
+            }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

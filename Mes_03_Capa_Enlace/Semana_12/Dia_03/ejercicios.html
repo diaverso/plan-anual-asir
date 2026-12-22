@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 3 — Ejercicios</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>Ejercicios — Seguridad inalámbrica</h1>
+        <p>Semana 12 · Día 3 · medidas reales y aparentes, IV de WEP, fuerza bruta y una auditoría</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Tiempo:</strong> 66 min</div>
+        <div class="info-item"><strong>Ejercicios:</strong> 6</div>
+    </div>
+
+    <div class="content">
+
+        <div class="aviso">
+            <strong>Antes de empezar</strong>
+            <p>Hoy se combinan conceptos (qué protege y qué no) con dos <strong>cálculos</strong>: cuándo se agotan los IV de WEP y cuánto tarda la fuerza
+            bruta contra una contraseña. Cada cálculo trae su método.</p>
+            <p><strong>Equivalencias:</strong> 1 h = 3 600 s; 1 día = 86 400 s; 1 año ≈ 31 536 000 s; 2²⁴ = 16 777 216.</p>
+        </div>
+
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="ejercicios"></div>
+
+        <div class="buttons">
+            <button onclick="corregirTodo()">Corregir todo</button>
+            <button onclick="reiniciar()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a> · <a href="laboratorio.html">Laboratorio</a></span>
+        <span><a href="../Dia_04/README.md">Día 4 →</a></span>
+    </div>
+
+</div>
+
+<script>
+const ejerciciosData = {
+    ejercicios: [
+        {
+            titulo: 'EJERCICIO 1: ¿Protege o no protege?',
+            tiempo: '10 min',
+            enunciado: '<p>Clasifica cada medida. Escribe <em>sí</em> si aporta seguridad real o <em>no</em> si es solo aparente.</p>',
+            items: [
+                {
+                    tipo: 'tabla',
+                    pregunta: '<strong>a)</strong> ¿Aporta seguridad real? (sí / no)',
+                    esquina: 'Medida',
+                    cabecera: ['¿Protege?'],
+                    filas: [
+                        { etiqueta: 'Ocultar el SSID', celdas: [{ respuestas: ['no'] }] },
+                        { etiqueta: 'Activar WPA2 con AES', celdas: [{ respuestas: ['si', 'sí'] }] },
+                        { etiqueta: 'Filtrar por dirección MAC (como única medida)', celdas: [{ respuestas: ['no'] }] },
+                        { etiqueta: 'Contraseña larga y aleatoria', celdas: [{ respuestas: ['si', 'sí'] }] },
+                        { etiqueta: 'Bajar la potencia del AP', celdas: [{ respuestas: ['no'] }] },
+                        { etiqueta: 'Desactivar WPS', celdas: [{ respuestas: ['si', 'sí'] }] }
+                    ],
+                    explicacion: 'El SSID y la MAC viajan en claro; bajar la potencia no impide una antena direccional. El cifrado fuerte, la contraseña larga y desactivar WPS sí reducen la exposición.'
+                },
+                {
+                    tipo: 'relacionar',
+                    pregunta: '<strong>b)</strong> Empareja cada propiedad con la pérdida que supone.',
+                    izquierda: ['Confidencialidad', 'Autenticación', 'Integridad'],
+                    pares: {
+                        'Confidencialidad': 'Un tercero lee el contenido',
+                        'Autenticación': 'Se entra a la red equivocada o un intruso entra',
+                        'Integridad': 'Se modifican o se inyectan tramas'
+                    },
+                    explicacion: 'Confidencialidad: que nadie lea. Autenticación: que cada parte sea quien dice ser. Integridad: que nadie altere el mensaje por el camino.'
+                }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 2: La evolución del cifrado',
+            tiempo: '10 min',
+            enunciado: '<p>Usa la tabla de la sección 4 de la teoría.</p>',
+            items: [
+                {
+                    tipo: 'ordenar',
+                    pregunta: '<strong>a)</strong> Ordena de más antiguo a más reciente.',
+                    elementos: ['WPA3', 'WEP', 'WPA2', 'WPA'],
+                    orden: ['WEP', 'WPA', 'WPA2', 'WPA3'],
+                    explicacion: 'WEP (1997), WPA (2003), WPA2 (2004) y WPA3 (2018). WPA fue un parche rápido para el hardware de WEP, y WPA2 el cifrado definitivo con AES.'
+                },
+                {
+                    tipo: 'relacionar',
+                    pregunta: '<strong>b)</strong> Empareja cada versión con su rasgo principal.',
+                    izquierda: ['WEP', 'WPA', 'WPA2', 'WPA3'],
+                    pares: {
+                        'WEP': 'RC4 con IV de 24 bits en claro',
+                        'WPA': 'TKIP: clave distinta por trama sobre hardware antiguo',
+                        'WPA2': 'AES-CCMP',
+                        'WPA3': 'SAE y PMF obligatorio'
+                    },
+                    explicacion: 'WEP: IV corto en claro. WPA: TKIP como parche. WPA2: AES-CCMP. WPA3: SAE (sin fuerza bruta fuera de línea) y tramas de gestión protegidas.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>c)</strong> Un cliente tiene un AP que solo ofrece «WPA2-PSK (TKIP)». ¿Qué le aconsejas?',
+                    opciones: {
+                        a: 'Que cambie a WPA2 con AES-CCMP (o WPA3) si el AP y los equipos lo permiten',
+                        b: 'Que lo mantenga: TKIP es seguro',
+                        c: 'Que vuelva a WEP',
+                        d: 'Que desactive el cifrado para ganar velocidad'
+                    },
+                    respuesta: 'a',
+                    explicacion: 'TKIP es el parche de WPA y está obsoleto. Con WPA2 lo recomendable es AES-CCMP. Si algún equipo antiguo obliga a TKIP, hay que sustituirlo o aislarlo.'
+                }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 3: Cuándo se agotan los IV de WEP',
+            tiempo: '14 min',
+            enunciado: '<p><strong>Método</strong>:</p>' +
+                       '<ol><li>IV posibles = 2²⁴ = <strong>16 777 216</strong>.</li>' +
+                       '<li><strong>Segundos</strong> = 16 777 216 ÷ (tramas por segundo).</li>' +
+                       '<li>Pasa a horas: ÷ 3 600; o a minutos: ÷ 60.</li></ol>' +
+                       '<pre><code>Ejemplo: 2 000 tramas por segundo\n16 777 216 ÷ 2 000 = 8 388,6 s\n8 388,6 ÷ 3 600 = 2,33 horas</code></pre>' +
+                       '<p><strong>Comprobación:</strong> más tramas por segundo, menos tiempo. Si te sale más horas con más tráfico, has invertido la división.</p>',
+            items: [
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>a)</strong> Red con <strong>1 000 tramas por segundo</strong>. ¿Cuántas horas hasta agotar los IV? (dos decimales)',
+                    respuesta: 4.66,
+                    tolerancia: 0.02,
+                    unidad: 'h',
+                    explicacion: '16 777 216 ÷ 1 000 = 16 777 s; ÷ 3 600 = <strong>4,66 h</strong>.'
+                },
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>b)</strong> Red con <strong>500 tramas por segundo</strong>. (horas, dos decimales)',
+                    respuesta: 9.32,
+                    tolerancia: 0.02,
+                    unidad: 'h',
+                    explicacion: '16 777 216 ÷ 500 = 33 554 s; ÷ 3 600 = <strong>9,32 h</strong>. Mitad de tráfico, el doble de tiempo.'
+                },
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>c)</strong> Red muy cargada: <strong>5 000 tramas por segundo</strong>. ¿Cuántos <strong>minutos</strong>? (un decimal)',
+                    respuesta: 55.9,
+                    tolerancia: 0.2,
+                    unidad: 'min',
+                    explicacion: '16 777 216 ÷ 5 000 = 3 355 s; ÷ 60 = <strong>55,9 min</strong>.'
+                },
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>d)</strong> ¿Cuántas tramas por segundo harían falta para agotar los IV en <strong>exactamente 1 hora</strong>? (sin decimales)',
+                    respuesta: 4660,
+                    tolerancia: 1,
+                    unidad: 'tramas/s',
+                    explicacion: '1 h = 3 600 s; 16 777 216 ÷ 3 600 ≈ <strong>4 660 tramas/s</strong>.',
+                    pistas: ['Ahora el tiempo es el dato: divide los IV entre los segundos.']
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>e)</strong> Agotar los 16,7 millones de IV es el peor caso. ¿Por qué un atacante no necesita esperar tanto?',
+                    opciones: {
+                        a: 'Porque el IV es secreto',
+                        b: 'Porque el AP regala la clave',
+                        c: 'Porque el IV solo tiene 4 bits',
+                        d: 'Porque los IV se repiten mucho antes por azar, con apenas unos miles de tramas'
+                    },
+                    respuesta: 'd',
+                    explicacion: 'Por la paradoja del cumpleaños, hay una repetición probable mucho antes de agotar todas las posibilidades. Además, el IV va en claro, así que el atacante lo ve.'
+                }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 4: Fuerza bruta contra una contraseña',
+            tiempo: '14 min',
+            enunciado: '<p><strong>Método</strong>:</p>' +
+                       '<ol><li><strong>Combinaciones</strong> = alfabeto ^ longitud (alfabeto: dígitos 10, minúsculas 26, minúsculas y dígitos 36, letras y dígitos 62).</li>' +
+                       '<li><strong>Segundos</strong> = combinaciones ÷ intentos por segundo.</li>' +
+                       '<li>Pasa a días (÷ 86 400) o a años (÷ 31 536 000).</li></ol>' +
+                       '<pre><code>Ejemplo: 7 dígitos a 1 000 000 de intentos/s\ncombinaciones = 10^7 = 10 000 000\nsegundos = 10 000 000 ÷ 1 000 000 = 10 s</code></pre>' +
+                       '<p><strong>Comprobación:</strong> cada carácter más multiplica por el tamaño del alfabeto. En todo el ejercicio, <strong>1 000 000 intentos por segundo</strong>.</p>',
+            items: [
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>a)</strong> Una contraseña de <strong>6 minúsculas</strong> (alfabeto 26). ¿Cuántos <strong>segundos</strong>? (sin decimales)',
+                    respuesta: 309,
+                    tolerancia: 1,
+                    unidad: 's',
+                    explicacion: '26⁶ = 308 915 776; ÷ 1 000 000 ≈ <strong>309 s</strong>, poco más de cinco minutos.'
+                },
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>b)</strong> <strong>8 minúsculas y dígitos</strong> (alfabeto 36). ¿Cuántos <strong>días</strong>? (un decimal)',
+                    respuesta: 32.7,
+                    tolerancia: 0.2,
+                    unidad: 'días',
+                    explicacion: '36⁸ ≈ 2,82 × 10¹²; ÷ 10⁶ = 2 821 110 s; ÷ 86 400 ≈ <strong>32,7 días</strong>.'
+                },
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>c)</strong> <strong>8 letras y dígitos</strong> (alfabeto 62). ¿Cuántos <strong>años</strong>? (un decimal)',
+                    respuesta: 6.9,
+                    tolerancia: 0.1,
+                    unidad: 'años',
+                    explicacion: '62⁸ ≈ 2,18 × 10¹⁴; ÷ 10⁶ ≈ 2,18 × 10⁸ s; ÷ 31 536 000 ≈ <strong>6,9 años</strong>.'
+                },
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>d)</strong> Con alfabeto de 62, ¿cuántos caracteres hacen falta como mínimo para que aguante <strong>más de 100 años</strong>?',
+                    respuesta: 9,
+                    tolerancia: 0,
+                    unidad: 'caracteres',
+                    explicacion: 'Con 8 son 6,9 años; con <strong>9</strong>: 62⁹ ≈ 1,35 × 10¹⁶ combinaciones, unos 429 años. Un carácter más multiplica por 62.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>e)</strong> Una contraseña de 20 letras que es una frase muy conocida en español, ¿cómo se comporta frente a esta fuerza bruta?',
+                    opciones: {
+                        a: 'Muy bien: 20 caracteres son siglos',
+                        b: 'Mal: el atacante prueba primero diccionarios y frases conocidas, no todas las combinaciones',
+                        c: 'Igual que una de 8',
+                        d: 'No se puede atacar'
+                    },
+                    respuesta: 'b',
+                    explicacion: 'Los cálculos suponen una contraseña <strong>aleatoria</strong>. Una frase famosa o una palabra común está en las listas de prueba y cae en segundos aunque sea larga.'
+                }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 5: Personal o Enterprise',
+            tiempo: '10 min',
+            enunciado: '<p>Para cada caso, elige el modo más adecuado.</p>',
+            items: [
+                {
+                    tipo: 'tabla',
+                    pregunta: '<strong>a)</strong> Escribe <em>personal</em> o <em>enterprise</em>.',
+                    esquina: 'Caso',
+                    cabecera: ['Modo'],
+                    filas: [
+                        { etiqueta: 'Un piso con una familia de cuatro personas', celdas: [{ respuestas: ['personal'] }] },
+                        { etiqueta: 'Una universidad con 20 000 alumnos', celdas: [{ respuestas: ['enterprise'] }] },
+                        { etiqueta: 'Una gestoría con 8 empleados y poca administración', celdas: [{ respuestas: ['personal'] }] },
+                        { etiqueta: 'Un hospital que debe saber quién se conectó y dar de baja a un empleado al instante', celdas: [{ respuestas: ['enterprise'] }] }
+                    ],
+                    explicacion: 'Personal (una contraseña) es suficiente para pocos usuarios de confianza. Enterprise (802.1X con RADIUS) permite credenciales por usuario, baja individual y registro de quién entra.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>b)</strong> Un empleado se va de la empresa, que usa WPA2-Personal. ¿Qué hay que hacer para que no pueda volver a entrar con su portátil?',
+                    opciones: {
+                        a: 'Nada: ya no trabaja allí',
+                        b: 'Cambiar el SSID',
+                        c: 'Cambiar la contraseña y reconfigurarla en todos los demás equipos',
+                        d: 'Desactivar su cuenta en el servidor RADIUS'
+                    },
+                    respuesta: 'c',
+                    explicacion: 'Con Personal, la contraseña es común: quien la conoce puede entrar. Este es el principal inconveniente frente a Enterprise, donde se borra solo su cuenta.'
+                }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 6: Una auditoría',
+            tiempo: '8 min',
+            enunciado: '<p>Una pequeña empresa de 15 equipos tiene esta configuración: SSID oculto, filtro MAC activo, <strong>WPA2-Personal con TKIP</strong>, contraseña «empresa2020» y <strong>WPS activado</strong>.</p>',
+            items: [
+                {
+                    tipo: 'desarrollo',
+                    pregunta: '<strong>a)</strong> Evalúa la configuración: qué medidas son decorativas, qué es un riesgo real y qué cambiarías (en orden de importancia).',
+                    modelo: '<p><strong>Decorativas</strong>: el SSID oculto y el filtro MAC, que se saltan observando tramas en claro y clonando una MAC.</p><p><strong>Riesgos reales</strong>: (1) <strong>WPS activado</strong>, que se ataca en unos 11 000 intentos; (2) <strong>«empresa2020»</strong>, una contraseña débil y predecible que cae en una prueba con diccionario tras capturar el apretón de manos; (3) <strong>TKIP</strong>, un cifrado obsoleto.</p><p><strong>Cambios, por orden</strong>: desactivar WPS; pasar a WPA2 con AES-CCMP (o a WPA3 si hay soporte); poner una contraseña larga y aleatoria. Si la plantilla crece o hay rotación, plantear 802.1X.</p>',
+                    rubrica: [
+                        'Identifico el SSID oculto y el filtro MAC como medidas aparentes',
+                        'Identifico WPS, la contraseña débil y TKIP como riesgos reales',
+                        'Propongo desactivar WPS, usar AES/WPA3 y una contraseña larga y aleatoria'
+                    ]
+                }
+            ]
+        }
+    ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

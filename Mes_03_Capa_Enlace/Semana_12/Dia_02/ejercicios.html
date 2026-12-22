@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 2 — Ejercicios</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>Ejercicios — Canales y CSMA/CA</h1>
+        <p>Semana 12 · Día 2 · solapamiento, capacidad, tiempos de CSMA/CA y diagnóstico</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Tiempo:</strong> 66 min</div>
+        <div class="info-item"><strong>Ejercicios:</strong> 6</div>
+    </div>
+
+    <div class="content">
+
+        <div class="aviso">
+            <strong>Antes de empezar</strong>
+            <p>Hoy se <strong>calcula</strong> con canales, con la fórmula de Shannon y con los tiempos de CSMA/CA. Cada ejercicio de
+            cálculo trae su método. Valores de 802.11b: <strong>ranura = 20 µs, SIFS = 10 µs, DIFS = 50 µs, CW inicial = 31, CW máximo = 1 023</strong>.</p>
+            <p><strong>Equivalencias:</strong> 1 canal = 5 MHz de separación; ancho de canal = 22 MHz; 1 MHz = 1 000 000 Hz; 1 Mbps = 1 000 000 bps.</p>
+        </div>
+
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="ejercicios"></div>
+
+        <div class="buttons">
+            <button onclick="corregirTodo()">Corregir todo</button>
+            <button onclick="reiniciar()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a> · <a href="laboratorio.html">Laboratorio</a></span>
+        <span><a href="../Dia_03/README.md">Día 3 →</a></span>
+    </div>
+
+</div>
+
+<script>
+const ejerciciosData = {
+    ejercicios: [
+        {
+            titulo: 'EJERCICIO 1: Frecuencias y solapamiento',
+            tiempo: '10 min',
+            enunciado: '<p><strong>Método</strong> para el solapamiento de dos canales de 2,4 GHz:</p>' +
+                       '<ol><li><strong>Separación</strong> = 5 MHz × (diferencia entre los números de canal).</li>' +
+                       '<li><strong>Solape</strong> = 22 − separación.</li>' +
+                       '<li>Si el resultado es 0 o negativo, el solape es <strong>0</strong>.</li></ol>' +
+                       '<pre><code>Ejemplo: canales 2 y 4\nseparación = 5 × 2 = 10 MHz\nsolape = 22 − 10 = 12 MHz</code></pre>' +
+                       '<p><strong>Comprobación:</strong> el mismo canal da 22 MHz, el máximo; más lejos, menos solape.</p>' +
+                       '<p>Frecuencia de un canal: <strong>2 407 + 5 × n</strong> MHz (canal 1 = 2 412 MHz).</p>',
+            items: [
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>a)</strong> Frecuencia central del <strong>canal 9</strong>, en MHz.',
+                    respuesta: 2452,
+                    tolerancia: 0,
+                    unidad: 'MHz',
+                    explicacion: '2 407 + 5 × 9 = 2 407 + 45 = <strong>2 452 MHz</strong> (2,452 GHz, como en la tabla del libro).'
+                },
+                {
+                    tipo: 'tabla',
+                    pregunta: '<strong>b)</strong> Solape en MHz de cada pareja de canales.',
+                    esquina: 'Canales',
+                    cabecera: ['Solape (MHz)'],
+                    filas: [
+                        { etiqueta: '1 y 6', celdas: [{ respuestas: ['0'] }] },
+                        { etiqueta: '3 y 5', celdas: [{ respuestas: ['12'] }] },
+                        { etiqueta: '4 y 8', celdas: [{ respuestas: ['2'] }] },
+                        { etiqueta: '1 y 2', celdas: [{ respuestas: ['17'] }] },
+                        { etiqueta: '6 y 6', celdas: [{ respuestas: ['22'] }] },
+                        { etiqueta: '2 y 9', celdas: [{ respuestas: ['0'] }] }
+                    ],
+                    explicacion: '1-6: 22 − 25 = −3 → 0. 3-5: 22 − 10 = 12 (el caso del libro). 4-8: 22 − 20 = 2. 1-2: 22 − 5 = 17. 6-6: 22. 2-9: 22 − 35 = −13 → 0.',
+                    pistas: ['Cuando la separación pasa de 22 MHz (más de 4 canales), el solape es cero.']
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>c)</strong> ¿Cuál de estos tres conjuntos de canales es el único en que ningún par se solapa?',
+                    opciones: {
+                        a: '1, 4 y 7',
+                        b: '1, 6 y 11',
+                        c: '2, 5 y 8',
+                        d: '3, 6 y 9'
+                    },
+                    respuesta: 'b',
+                    explicacion: 'Solo 1, 6 y 11 distan 25 MHz entre sí. En los demás, los canales distan 15 MHz y se solapan 7 MHz.'
+                }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 2: Elegir canal',
+            tiempo: '10 min',
+            enunciado: '<p>Un edificio tiene tres AP de la empresa y varios vecinos. Los vecinos ya ocupan los canales <strong>1, 1, 6, 6 y 11</strong>.</p>',
+            items: [
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>a)</strong> Un técnico propone poner los tres AP de la empresa en el canal 3, que ningún vecino usa. ¿Qué es lo más probable que ocurra?',
+                    opciones: {
+                        a: 'Irán perfectos porque nadie más lo usa',
+                        b: 'El AP los rechazará por no ser 1, 6 u 11',
+                        c: 'Se solaparán solo con el canal 11',
+                        d: 'Pisarán a los canales 1 y 6 vecinos, y los tres AP compartirán además el mismo canal'
+                    },
+                    respuesta: 'd',
+                    explicacion: 'El canal 3 se solapa 12 MHz con el 1 y 7 MHz con el 6, así que molesta a esos vecinos; y tres AP en el mismo canal comparten el aire entre sí. No hay ningún canal «vacío» útil: lo adecuado es 1, 6 u 11.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>b)</strong> Si los tres AP de la empresa deben coexistir sin molestarse entre sí, ¿cuál es la mejor asignación?',
+                    opciones: {
+                        a: 'Canales 1, 6 y 11, uno para cada AP',
+                        b: 'Los tres en el canal 6',
+                        c: 'Canales 2, 3 y 4',
+                        d: 'Canales 1, 2 y 3'
+                    },
+                    respuesta: 'a',
+                    explicacion: 'Con 1, 6 y 11 los tres AP no se pisan entre sí. Con vecinos en esos mismos canales habrá que compartir el aire, pero eso lo gestiona CSMA/CA sin interferencias entre solapados.'
+                },
+                {
+                    tipo: 'desarrollo',
+                    pregunta: '<strong>c)</strong> Un compañero dice: «Los vecinos usan 1, 6 y 11 y no queda ninguno libre, así que mejor pasar a 5 GHz». ¿Estás de acuerdo? Da dos razones a favor y una pega.',
+                    modelo: '<p>Sí, es una buena idea. <strong>A favor</strong>: en 5 GHz hay más canales y no se solapan entre sí, así que es fácil encontrar uno sin vecinos; y hay menos interferencias de otros aparatos (microondas, Bluetooth). Además, al juntar canales se llega a mayor velocidad.</p><p><strong>En contra</strong>: la señal de 5 GHz llega menos lejos y atraviesa peor las paredes, y los equipos antiguos que solo tienen 2,4 GHz no podrán usarla.</p>',
+                    rubrica: [
+                        'Menciono que en 5 GHz hay más canales sin solape',
+                        'Menciono menos interferencias o más velocidad posible',
+                        'Menciono la pega del menor alcance o de los equipos antiguos'
+                    ]
+                }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 3: Ancho de banda y capacidad',
+            tiempo: '12 min',
+            enunciado: '<p><strong>Método</strong> con la fórmula de Shannon, <strong>C = B × log₂(1 + S/N)</strong>:</p>' +
+                       '<ol><li>Pasa los decibelios a veces: <strong>S/N = 10^(dB ÷ 10)</strong>. (10 dB = 10; 20 dB = 100; 30 dB = 1 000.)</li>' +
+                       '<li>Calcula <strong>log₂(1 + S/N)</strong> (calculadora: log₂ x = ln x ÷ ln 2).</li>' +
+                       '<li>Multiplica por el ancho <strong>en Hz</strong> y pasa a <strong>Mbps</strong> dividiendo entre 1 000 000.</li></ol>' +
+                       '<pre><code>Ejemplo: 10 MHz y 20 dB\nS/N = 10^(20÷10) = 100\nlog₂(101) = 6,658\nC = 10 000 000 × 6,658 = 66,58 Mbps</code></pre>' +
+                       '<p><strong>Comprobación:</strong> el resultado crece con el ancho y con los dB; nunca puede salir más que el ancho × unos 10 con señales normales.</p>',
+            items: [
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>a)</strong> Un canal de <strong>20 MHz</strong> con <strong>30 dB</strong>. ¿Capacidad en Mbps? (un decimal)',
+                    respuesta: 199.3,
+                    tolerancia: 0.6,
+                    unidad: 'Mbps',
+                    explicacion: 'S/N = 1 000; log₂(1 001) ≈ 9,967; 20 000 000 × 9,967 ≈ <strong>199,3 Mbps</strong>.'
+                },
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>b)</strong> El mismo canal juntado a <strong>40 MHz</strong>, con los mismos 30 dB. (Mbps)',
+                    respuesta: 398.7,
+                    tolerancia: 1,
+                    unidad: 'Mbps',
+                    explicacion: 'Doble ancho, doble capacidad: 2 × 199,3 ≈ <strong>398,7 Mbps</strong>.'
+                },
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>c)</strong> Un canal de 20 MHz, pero con solo <strong>20 dB</strong> (más ruido). (Mbps)',
+                    respuesta: 133.2,
+                    tolerancia: 0.6,
+                    unidad: 'Mbps',
+                    explicacion: 'S/N = 100; log₂(101) ≈ 6,658; × 20 MHz ≈ <strong>133,2 Mbps</strong>. Con más ruido baja la capacidad, aunque el ancho sea el mismo.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>d)</strong> Comparando los tres resultados, ¿qué da más capacidad: duplicar el ancho de banda o subir la señal de 20 a 30 dB?',
+                    opciones: {
+                        a: 'Subir de 20 a 30 dB',
+                        b: 'Son iguales',
+                        c: 'Duplicar el ancho: pasa de 199 a 399 Mbps, mientras que 20 → 30 dB solo sube de 133 a 199 Mbps',
+                        d: 'Ninguna cambia la capacidad'
+                    },
+                    respuesta: 'c',
+                    explicacion: 'La capacidad es proporcional al ancho, pero solo crece con el logaritmo de la relación señal/ruido. Por eso en 802.11 se juntan canales (40, 80, 160 MHz) para ir más deprisa.'
+                }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 4: CSMA/CA con orden',
+            tiempo: '12 min',
+            enunciado: '<p>Los pasos de CSMA/CA de la sección 6 de la teoría.</p>',
+            items: [
+                {
+                    tipo: 'ordenar',
+                    pregunta: '<strong>a)</strong> Ordena el procedimiento de un equipo que quiere transmitir y no tiene colisión.',
+                    elementos: ['Transmite la trama', 'Escucha el medio', 'Recibe el ACK tras un SIFS', 'Espera un DIFS con el aire libre', 'Descuenta su contador de retroceso'],
+                    orden: ['Escucha el medio', 'Espera un DIFS con el aire libre', 'Descuenta su contador de retroceso', 'Transmite la trama', 'Recibe el ACK tras un SIFS'],
+                    explicacion: 'Escuchar, esperar el DIFS, descontar el retroceso (solo con el aire libre), transmitir y recibir el ACK del receptor, que espera un SIFS, más corto que el DIFS para tener prioridad.'
+                },
+                {
+                    tipo: 'huecos',
+                    pregunta: '<strong>b)</strong> Completa.',
+                    frase: 'En Wi-Fi la colisión no se {{0}}, se {{1}}. Si no llega el {{2}}, el emisor duplica la ventana CW y reintenta.',
+                    respuestas: [
+                        ['detecta', 'detectan'],
+                        ['evita', 'evitan'],
+                        ['ack', 'ACK']
+                    ],
+                    explicacion: 'CSMA/CA evita la colisión (no puede detectarla) y deduce el fallo por la falta de ACK.'
+                },
+                {
+                    tipo: 'relacionar',
+                    pregunta: '<strong>c)</strong> Empareja cada valor con su significado.',
+                    izquierda: ['SIFS', 'DIFS', 'Ranura', 'CW'],
+                    pares: {
+                        'SIFS': 'Espera corta: la usa el ACK',
+                        'DIFS': 'SIFS + 2 ranuras: espera de quien empieza',
+                        'Ranura': 'Unidad de tiempo del retroceso',
+                        'CW': 'Rango máximo del contador aleatorio'
+                    },
+                    explicacion: 'El SIFS es más corto para que el ACK se cuele antes que nadie empiece. DIFS = SIFS + 2 ranuras. El contador se mide en ranuras y se elige entre 0 y CW.'
+                }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 5: Cuánto espera un equipo',
+            tiempo: '12 min',
+            enunciado: '<p><strong>Método</strong> (802.11b):</p>' +
+                       '<ol><li><strong>DIFS</strong> = SIFS + 2 × ranura = 10 + 40 = <strong>50 µs</strong>.</li>' +
+                       '<li><strong>Retroceso</strong> = contador × 20 µs.</li>' +
+                       '<li><strong>Espera total</strong> = DIFS + retroceso (con el aire libre todo el tiempo).</li>' +
+                       '<li>Para <strong>CW</strong> tras <em>k</em> colisiones: parte de 31 y duplica con <strong>2ⁿ − 1</strong> (31, 63, 127, 255, 511, 1 023).</li></ol>' +
+                       '<pre><code>Ejemplo: contador = 4\nDIFS = 50 µs\nretroceso = 4 × 20 = 80 µs\nespera = 50 + 80 = 130 µs</code></pre>' +
+                       '<p><strong>Comprobación:</strong> el mínimo posible es 50 µs (contador 0); nunca puede salir menos.</p>',
+            items: [
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>a)</strong> Espera total con un contador de <strong>3</strong>. (µs)',
+                    respuesta: 110,
+                    tolerancia: 0,
+                    unidad: 'µs',
+                    explicacion: '50 + 3 × 20 = 50 + 60 = <strong>110 µs</strong>.'
+                },
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>b)</strong> Espera total con un contador de <strong>11</strong>. (µs)',
+                    respuesta: 270,
+                    tolerancia: 0,
+                    unidad: 'µs',
+                    explicacion: '50 + 11 × 20 = 50 + 220 = <strong>270 µs</strong>.'
+                },
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>c)</strong> El peor caso con CW = 31: el contador sale 31. ¿Cuánto es solo el retroceso? (µs)',
+                    respuesta: 620,
+                    tolerancia: 0,
+                    unidad: 'µs',
+                    explicacion: '31 × 20 = <strong>620 µs</strong>. Con la espera del DIFS serían 670 µs.'
+                },
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>d)</strong> ¿Cuánto vale CW tras <strong>4</strong> colisiones seguidas, partiendo de 31?',
+                    respuesta: 511,
+                    tolerancia: 0,
+                    explicacion: '31 → 63 → 127 → 255 → <strong>511</strong>. Cada colisión duplica y suma uno (2ⁿ − 1).'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>e)</strong> ¿Por qué duplicar CW tras una colisión ayuda a que no vuelva a ocurrir?',
+                    opciones: {
+                        a: 'Porque el AP prioriza a quien más espera',
+                        b: 'Porque así el ACK llega antes',
+                        c: 'Porque se usa un canal distinto',
+                        d: 'Porque los contadores se reparten en un rango mayor, y es menos probable que dos estaciones elijan el mismo'
+                    },
+                    respuesta: 'd',
+                    explicacion: 'Con más valores posibles, la probabilidad de que dos equipos elijan el mismo contador baja. Es la misma lógica del retroceso exponencial de Ethernet.'
+                }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 6: Diagnóstico',
+            tiempo: '10 min',
+            enunciado: '<p>Tres incidencias de una red inalámbrica. Para cada una, elige la causa más probable.</p>',
+            items: [
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>a)</strong> En una oficina de un edificio con muchas redes, el Wi-Fi va muy lento a todas horas, y el analizador de canales muestra seis redes más en el canal 6, donde está el AP de la empresa.',
+                    opciones: {
+                        a: 'Nodo oculto',
+                        b: 'Mala contraseña',
+                        c: 'Congestión del canal: se comparte el aire entre todas esas redes',
+                        d: 'Un bucle de capa 2'
+                    },
+                    respuesta: 'c',
+                    explicacion: 'Siete redes en el mismo canal se reparten el aire con CSMA/CA, y cada una espera su turno. La solución es otro canal menos poblado (1 u 11) o pasar a 5 GHz.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>b)</strong> En una nave grande, dos carretillas en extremos opuestos pierden tramas cada pocos segundos, aunque la señal del AP es buena para las dos.',
+                    opciones: {
+                        a: 'Interferencia de un microondas',
+                        b: 'Nodo oculto: no se oyen entre sí y chocan en el AP',
+                        c: 'Canal de 5 GHz',
+                        d: 'El cifrado es demasiado fuerte'
+                    },
+                    respuesta: 'b',
+                    explicacion: 'Cuando los dos oyen al AP pero no se oyen entre sí, transmiten a la vez sin saberlo. RTS/CTS lo corrige.'
+                },
+                {
+                    tipo: 'desarrollo',
+                    pregunta: '<strong>c)</strong> Un técnico configura tres AP en la misma planta con los canales 1, 3 y 5, para «tenerlos separados». Explica con cifras por qué es una mala decisión y propón la corrección.',
+                    modelo: '<p>La separación entre canales vecinos es de 5 × 2 = 10 MHz, y cada canal ocupa 22 MHz, así que el solape es de 22 − 10 = <strong>12 MHz</strong> entre el 1 y el 3, y entre el 3 y el 5. Entre el 1 y el 5, 22 − 20 = 2 MHz. Los tres AP se pisan, el ruido sube y la velocidad baja.</p><p><strong>Corrección</strong>: usar los canales <strong>1, 6 y 11</strong>, separados 25 MHz, que no se solapan.</p>',
+                    rubrica: [
+                        'Calculo el solape de 12 MHz entre canales con 10 MHz de separación',
+                        'Concluyo que los tres AP se interfieren entre sí',
+                        'Propongo 1, 6 y 11'
+                    ]
+                }
+            ]
+        }
+    ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 2 — Laboratorio: canales y CSMA/CA</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>Laboratorio — Canales y simulación de CSMA/CA</h1>
+        <p>Semana 12 · Día 2 · 55 minutos · solapamiento de canales, colisiones simuladas y escaneo del aire</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Tiempo:</strong> 55 min</div>
+        <div class="info-item"><strong>Partes:</strong> 3</div>
+        <div class="info-item"><strong>Herramienta:</strong> Python 3 y terminal</div>
+    </div>
+
+    <div class="content">
+
+        <div class="destacado">
+            <strong>Qué vas a hacer</strong>
+            <p>Ejecutar <strong>dos scripts de Python</strong> que calculan lo que has estudiado hoy —el solapamiento de canales y las colisiones de CSMA/CA—
+            y después <strong>mirar el aire real</strong> que te rodea para elegir el mejor canal.</p>
+        </div>
+
+        <div class="aviso">
+            <strong>Antes de empezar</strong>
+            <ul>
+                <li>Necesitas <strong>Python 3</strong> (<a href="https://www.python.org/downloads/">python.org</a>). Guarda cada script en un archivo con el nombre indicado y ejecútalo desde un terminal.</li>
+                <li>Los dos scripts se <strong>ejecutaron</strong> en el equipo de desarrollo y las cifras que se piden salen de esa ejecución. El de CSMA/CA usa un generador propio con semilla fija, así que
+                <strong>te darán las mismas cifras</strong> que a cualquier otra persona.</li>
+                <li>⚠️ La Parte 3 (escanear las redes de alrededor) <strong>no se pudo ejecutar</strong> en el equipo de desarrollo: su Wi-Fi estaba desactivado y <code>netsh wlan show networks</code>
+                exige además permiso de <em>ubicación</em> y, en algunos equipos, administrador. Los comandos son los de la documentación. Si no puedes escanear, usa la salida de ejemplo (inventada) de esa parte.</li>
+                <li><strong>Privacidad:</strong> las redes de tus vecinos no son tuyas; no publiques sus nombres.</li>
+            </ul>
+        </div>
+
+        <div class="teoria">
+
+            <h2>Parte 1 — El solapamiento, calculado (15 min)</h2>
+
+            <p>Guarda este script como <code>canales.py</code> y ejecútalo con <code>python canales.py</code>. Implementa el método del ejercicio 1:
+            frecuencia = 2 407 + 5 × canal; solape = 22 − separación.</p>
+
+            <div class="comando"><pre><code># Solapamiento entre canales Wi-Fi de 2,4 GHz (Europa: canales 1 a 13, separados 5 MHz, 22 MHz de ancho)
+def frecuencia(c):          # MHz
+    return 2407 + 5 * c
+
+def solape(a, b, ancho=22):  # MHz de solapamiento entre dos canales
+    return max(0, ancho - abs(frecuencia(a) - frecuencia(b)))
+
+def mejor_canal(vecinos):
+    &quot;&quot;&quot;Devuelve (canal, puntos) con el menor solapamiento total frente a los canales vecinos.&quot;&quot;&quot;
+    puntuacion = {c: sum(solape(c, v) for v in vecinos) for c in range(1, 14)}
+    mejor = min(puntuacion, key=lambda c: (puntuacion[c], c))
+    return mejor, puntuacion[mejor], puntuacion
+
+if __name__ == &#x27;__main__&#x27;:
+    print(&#x27;canal 1 y 6  :&#x27;, solape(1, 6), &#x27;MHz&#x27;)
+    print(&#x27;canal 3 y 5  :&#x27;, solape(3, 5), &#x27;MHz&#x27;)
+    print(&#x27;canal 1 y 5  :&#x27;, solape(1, 5), &#x27;MHz&#x27;)
+    print(&#x27;canal 6 y 6  :&#x27;, solape(6, 6), &#x27;MHz&#x27;)
+    vecinos = [1, 1, 3, 6, 6, 6, 9, 11]
+    c, p, todo = mejor_canal(vecinos)
+    print(&#x27;vecinos:&#x27;, vecinos)
+    print(&#x27;mejor canal:&#x27;, c, &#x27;con&#x27;, p, &#x27;MHz de solape total&#x27;)
+    print({k: v for k, v in sorted(todo.items())})
+</code></pre></div>
+
+            <h2>Parte 2 — Simular la contienda de CSMA/CA (20 min)</h2>
+
+            <p>Guarda este otro como <code>csma_ca.py</code> y ejecútalo. Cada estación elige un contador al azar entre 0 y CW; si dos eligen el mismo valor mínimo, <strong>chocan</strong>.
+            Muestra el porcentaje de rondas con colisión, simulado y calculado con la fórmula exacta.</p>
+
+            <div class="comando"><pre><code># Contienda de CSMA/CA: ¿cuántas veces coinciden dos estaciones en la misma ranura?
+# Cada estación elige un contador al azar entre 0 y CW. Gana el menor; si dos eligen
+# el mismo menor, transmiten a la vez y hay colisión.
+import sys
+
+def generador(semilla):
+    s = semilla
+    while True:
+        s = (1103515245 * s + 12345) &amp; 0x7FFFFFFF
+        yield s &gt;&gt; 16            # los bits altos son los más aleatorios
+
+def simular(n, cw, rondas=2000, semilla=1):
+    g = generador(semilla)
+    colisiones = 0
+    for _ in range(rondas):
+        contadores = [next(g) % (cw + 1) for _ in range(n)]
+        minimo = min(contadores)
+        if contadores.count(minimo) &gt; 1:
+            colisiones += 1
+    return 100.0 * colisiones / rondas
+
+def exacto(n, cw):
+    # probabilidad de que el menor contador NO sea único, calculada con la fórmula
+    p_unico = sum(n / (cw + 1) * ((cw - k) / (cw + 1)) ** (n - 1) for k in range(cw + 1))
+    return 100.0 * (1 - p_unico)
+
+if __name__ == &#x27;__main__&#x27;:
+    print(f&quot;{&#x27;estaciones&#x27;:&gt;10} {&#x27;CW&#x27;:&gt;4} {&#x27;simulado %&#x27;:&gt;11} {&#x27;exacto %&#x27;:&gt;9}&quot;)
+    for cw in (15, 31, 63):
+        for n in (2, 5, 10, 20):
+            print(f&quot;{n:&gt;10} {cw:&gt;4} {simular(n, cw):&gt;11.1f} {exacto(n, cw):&gt;9.1f}&quot;)
+</code></pre></div>
+
+            <h2>Parte 3 — Mirar el aire real (20 min)</h2>
+
+            <div class="so-tabs" data-grupo="esc">
+                <button type="button" class="so-tab activa" data-so="win">Windows</button>
+                <button type="button" class="so-tab" data-so="nix">Linux / macOS</button>
+            </div>
+            <div class="so-panel activo" data-grupo="esc" data-so="win">
+                <div class="comando"><pre><code>netsh wlan show networks mode=bssid</code></pre></div>
+                <p>Si pide ubicación: Configuración → Privacidad y seguridad → Ubicación, y actívala para el terminal.</p>
+            </div>
+            <div class="so-panel" data-grupo="esc" data-so="nix">
+                <div class="comando"><pre><code>nmcli -f SSID,BSSID,CHAN,SIGNAL dev wifi list</code></pre></div>
+                <p>(No ejecutado en el equipo de desarrollo.)</p>
+            </div>
+
+            <p>Si no puedes escanear, trabaja con esta lista de <strong>ejemplo inventada</strong> de canales que usan los vecinos:</p>
+            <div class="comando"><pre><code>Red            Canal
+Casa_Lopez        1
+Fibra_9211        1
+Bar_Paco          3
+Oficina_Sur       6
+Wifi_Ana          6
+Taller_Mec        6
+Peluqueria        9
+Tienda_Moda      11</code></pre></div>
+
+        </div>
+
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="ejercicios"></div>
+
+        <div class="buttons">
+            <button onclick="corregirTodo()">Corregir todo</button>
+            <button onclick="reiniciar()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+
+        <div class="dato">
+            <strong>Criterios de finalización</strong>
+            <ul>
+                <li>Has ejecutado los dos scripts y leído sus resultados.</li>
+                <li>Sabes por qué más estaciones o menos CW suben las colisiones.</li>
+                <li>Has elegido un canal entre 1, 6 y 11 con criterio.</li>
+            </ul>
+        </div>
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a> · <a href="ejercicios.html">Ejercicios</a></span>
+        <span><a href="../Dia_03/README.md">Día 3 →</a></span>
+    </div>
+
+</div>
+
+<script>
+const ejerciciosData = {
+    ejercicios: [
+        {
+            titulo: 'PARTE 1: El solapamiento, calculado',
+            tiempo: '15 min',
+            enunciado: '<p>Ejecuta <code>canales.py</code> y responde con lo que sale.</p>',
+            items: [
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>a)</strong> Solape (MHz) entre los canales <strong>1 y 5</strong>.',
+                    respuesta: 2,
+                    tolerancia: 0,
+                    unidad: 'MHz',
+                    explicacion: '22 − 5 × 4 = <strong>2 MHz</strong>. Es la separación «de cuatro canales» que el libro considera tolerable.'
+                },
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>b)</strong> El script prueba una lista de vecinos <code>[1, 1, 3, 6, 6, 6, 9, 11]</code>. ¿Qué canal recomienda y con cuántos MHz de solape total?',
+                    respuesta: 14,
+                    tolerancia: 0,
+                    unidad: 'MHz',
+                    explicacion: 'Recomienda el <strong>canal 13</strong> con <strong>14 MHz</strong> de solape total: es el más alejado de casi todos los vecinos. Escribe aquí el solape (14).'
+                },
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>c)</strong> Ahora imagina un equipo que solo conoce los canales 1, 6 y 11. Con esa misma lista de vecinos, ¿cuál es el solape total del <strong>mejor</strong> de los tres? (mira el diccionario que imprime)',
+                    respuesta: 34,
+                    tolerancia: 0,
+                    unidad: 'MHz',
+                    explicacion: 'Entre 1 (56), 6 (80) y 11 (34) el mejor es el <strong>11, con 34 MHz</strong>. El 6 es el peor porque tiene a tres vecinos encima.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>d)</strong> El canal 13 sale como el mejor, pero muchos equipos solo admiten del 1 al 11. ¿Qué hay que tener en cuenta antes de usarlo?',
+                    opciones: {
+                        a: 'Nada: el canal 13 funciona en todos los países y equipos',
+                        b: 'Que los equipos que solo conozcan hasta el 11 no verán la red; habría que elegir entre 1, 6 y 11',
+                        c: 'Que el canal 13 solo funciona en 5 GHz',
+                        d: 'Que el canal 13 no admite cifrado'
+                    },
+                    respuesta: 'b',
+                    explicacion: 'El canal 13 se permite en Europa, pero no en todo el mundo: un portátil comprado en otra región puede no verlo. Por eso en la práctica se elige entre 1, 6 y 11.'
+                }
+            ]
+        },
+        {
+            titulo: 'PARTE 2: Simular la contienda de CSMA/CA',
+            tiempo: '20 min',
+            enunciado: '<p>Ejecuta <code>csma_ca.py</code>. Sale una tabla con el porcentaje de rondas con colisión para 2, 5, 10 y 20 estaciones y tres valores de CW.</p>',
+            items: [
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>a)</strong> % de colisiones <em>simulado</em> con <strong>10 estaciones</strong> y <strong>CW = 31</strong>.',
+                    respuesta: 15.5,
+                    tolerancia: 0.05,
+                    unidad: '%',
+                    explicacion: 'La fila «10 · 31» da <strong>15,5 %</strong> en la simulación (el valor exacto es 14,9 %).'
+                },
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>b)</strong> % de colisiones <em>simulado</em> con <strong>20 estaciones</strong> y <strong>CW = 15</strong>.',
+                    respuesta: 49.8,
+                    tolerancia: 0.05,
+                    unidad: '%',
+                    explicacion: 'La fila «20 · 15» da <strong>49,8 %</strong>: con CW pequeño y muchas estaciones, casi la mitad de las rondas acaban en choque.'
+                },
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>c)</strong> % de colisiones <em>exacto</em> (columna «exacto») con <strong>5 estaciones</strong> y <strong>CW = 31</strong>.',
+                    respuesta: 7.6,
+                    tolerancia: 0.05,
+                    unidad: '%',
+                    explicacion: 'La fórmula da <strong>7,6 %</strong>. La simulación da 6,8 %: se parecen porque con 2 000 rondas hay algo de ruido.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>d)</strong> Mirando la tabla, ¿cómo cambia la probabilidad de colisión al aumentar el número de estaciones, con el mismo CW?',
+                    opciones: {
+                        a: 'Baja, porque hay más gente para repartir el aire',
+                        b: 'No cambia',
+                        c: 'Sube: con más estaciones es más probable que dos elijan el mismo contador mínimo',
+                        d: 'Sube solo si CW es 63'
+                    },
+                    respuesta: 'c',
+                    explicacion: 'Con más estaciones compitiendo en el mismo rango, es más probable que dos tengan el mismo valor más bajo. Sube en cualquier CW.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>e)</strong> Con 20 estaciones, ¿qué pasa al pasar de CW = 15 a CW = 63?',
+                    opciones: {
+                        a: 'Las colisiones bajan de ≈ 50 % a ≈ 14 %: un rango mayor reparte mejor los contadores',
+                        b: 'Las colisiones suben porque hay más números',
+                        c: 'No se nota diferencia',
+                        d: 'La red deja de funcionar'
+                    },
+                    respuesta: 'a',
+                    explicacion: 'Cuanto más ancho el rango, menos probable que dos coincidan. Es exactamente por qué se duplica CW tras cada colisión. El precio: cada equipo espera más de media.'
+                },
+                {
+                    tipo: 'desarrollo',
+                    pregunta: '<strong>f)</strong> Si una colisión es tan perjudicial, ¿por qué no usar siempre un CW muy grande, como 1 023, desde el principio? Razona con lo que has visto hoy.',
+                    modelo: '<p>Con CW grande casi no habría colisiones, pero <strong>cada equipo esperaría de media mucho más</strong> antes de transmitir: el contador medio sería de unas 511 ranuras (unos 10 ms a 20 µs por ranura), incluso con la red vacía y sin competencia. Se perdería tiempo de aire sin necesidad.</p><p>Por eso se empieza con un CW pequeño (31), que es eficiente cuando hay pocas estaciones, y solo se <strong>duplica tras una colisión</strong>: el CW se adapta a la carga real. Es el mismo equilibrio que el retroceso exponencial de Ethernet.</p>',
+                    rubrica: [
+                        'Explico que un CW grande reduce colisiones',
+                        'Digo que a cambio cada equipo espera mucho más, incluso sin competencia',
+                        'Justifico el CW pequeño inicial que se duplica solo tras colisiones'
+                    ]
+                }
+            ]
+        },
+        {
+            titulo: 'PARTE 3: Mirar el aire real',
+            tiempo: '20 min',
+            enunciado: '<p>Haz el escaneo (o usa la lista de ejemplo) y responde con tus datos.</p>',
+            items: [
+                {
+                    tipo: 'validado',
+                    validador: 'entero_positivo',
+                    pregunta: '<strong>a)</strong> ¿Cuántas redes distintas ves (o hay en la lista de ejemplo)?',
+                    explicacion: 'En la lista de ejemplo son 8. En tu escaneo real pueden ser desde un par hasta decenas, según vivas.'
+                },
+                {
+                    tipo: 'validado',
+                    validador: 'entero_positivo',
+                    pregunta: '<strong>b)</strong> ¿Cuál es el <strong>canal más usado</strong> entre las redes de 2,4 GHz? (solo el número)',
+                    explicacion: 'En la lista de ejemplo es el 6 (tres redes). Si tus resultados están repartidos, el más usado suele ser 1, 6 u 11 porque son los que los fabricantes ponen por defecto.'
+                },
+                {
+                    tipo: 'validado',
+                    validador: 'entero_positivo',
+                    pregunta: '<strong>c)</strong> ¿Qué canal elegirías para tu AP entre 1, 6 y 11? (solo el número)',
+                    explicacion: 'Con la lista de ejemplo, el 11 (solo una red). Si dos opciones empatan, el que tenga la señal vecina más débil.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>d)</strong> En la lista de ejemplo, la red «Bar_Paco» está en el canal 3. ¿Qué hace?',
+                    opciones: {
+                        a: 'Nada: está libre y no molesta a nadie',
+                        b: 'Molesta solo a Peluqueria, en el canal 9',
+                        c: 'Pisa a los canales 1 y 6 a la vez, empeorando a más redes',
+                        d: 'Se anula con el canal 11'
+                    },
+                    respuesta: 'c',
+                    explicacion: 'El 3 se solapa 12 MHz con el 1 y 7 MHz con el 6: molesta a Casa_Lopez, Fibra_9211, Oficina_Sur, Wifi_Ana y Taller_Mec. Mejor estaría en el 1 o el 6, compartiendo canal.'
+                },
+                {
+                    tipo: 'desarrollo',
+                    pregunta: '<strong>e)</strong> Resume en tres líneas lo que has aprendido hoy: por qué se usan los canales 1, 6 y 11, por qué Wi-Fi usa CSMA/CA y no CSMA/CD, y para qué sirve el ACK.',
+                    modelo: '<p>Los canales 1, 6 y 11 se usan porque cada canal ocupa 22 MHz y los centros están a 5 MHz: solo esos tres están a 25 MHz y no se pisan entre sí. Wi-Fi usa CSMA/CA porque un adaptador semidúplex no oye mientras transmite, así que no puede detectar la colisión (y además existe el nodo oculto): la evita con escucha, esperas aleatorias y CW que se duplica.</p><p>El ACK sirve para saber que una trama llegó: como la colisión no se detecta, la falta de ACK es la señal de que hubo un fallo y hay que reintentar.</p>',
+                    rubrica: [
+                        'Explico por qué 1, 6 y 11: 25 MHz entre centros frente a 22 MHz de ancho',
+                        'Explico por qué CSMA/CA: no se oye mientras se transmite, no se detecta la colisión',
+                        'Explico que el ACK confirma la trama y su ausencia indica colisión'
+                    ]
+                }
+            ]
+        }
+    ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

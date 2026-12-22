@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 4 — Configurar y diagnosticar una WLAN</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>Configurar y diagnosticar una red inalámbrica</h1>
+        <p>Semana 12 · Día 4 · parámetros de un AP, diseño de cobertura, señal en dBm y diagnóstico por capas</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 53 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 66 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 22 min</div>
+        <div class="info-item"><strong>Capa:</strong> 1-3 · Física, enlace y red</div>
+    </div>
+
+    <div class="content">
+
+        <div id="repaso-fallos"></div>
+
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#parametros">Los parámetros de un punto de acceso</a></li>
+                <li><a href="#ejemplo">El ejemplo del libro, con WPA2</a></li>
+                <li><a href="#router">Endurecer un router doméstico</a></li>
+                <li><a href="#cobertura">Diseñar la cobertura: celdas, canales y ESS</a></li>
+                <li><a href="#senal">Medir la señal: dBm y porcentaje</a></li>
+                <li><a href="#diagnostico">Diagnóstico: de abajo arriba</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
+                <li><a href="#repaso">Repaso con flashcards</a></li>
+            </ol>
+        </div>
+
+        <div class="teoria">
+
+            <div class="aviso">
+                <strong>🟡 Sobre las fuentes de hoy</strong>
+                <p>El libro (apartado 8.4) enumera los parámetros de un punto de acceso —<strong>modo, SSID, canal y seguridad</strong>—, explica que se
+                configura «con ventanas y menús, no con comandos» y desarrolla el <strong>ejemplo 8.6</strong> en Packet Tracer, con dos AP y dos portátiles. Ese ejemplo
+                usa <strong>WEP</strong>; hoy se repite con <strong>WPA2-PSK</strong> (🟡: lo que ofrecen los AP actuales). Las <strong>cifras de señal</strong> (dBm) y la
+                <strong>metodología de diagnóstico</strong> salen de la práctica habitual de Cisco y los fabricantes, no de la bibliografía.</p>
+            </div>
+
+            <h2 id="parametros">1. Los parámetros de un punto de acceso</h2>
+
+            <p>Configurar un AP es decidir un puñado de cosas. El libro da cuatro; la práctica añade tres:</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Parámetro</th><th>Qué decide</th><th>Recomendación</th></tr></thead>
+                <tbody>
+                    <tr><td><strong>Modo</strong> (libro)</td><td>Ad hoc o infraestructura</td><td>Infraestructura, casi siempre</td></tr>
+                    <tr><td><strong>SSID</strong> (libro)</td><td>El nombre de la red</td><td>Un nombre claro, sin datos personales ni el modelo del router</td></tr>
+                    <tr><td><strong>Canal</strong> (libro)</td><td>Qué trozo de espectro usa</td><td>1, 6 u 11 en 2,4 GHz, el menos ocupado (Día 2)</td></tr>
+                    <tr><td><strong>Seguridad</strong> (libro)</td><td>Cifrado y autenticación</td><td>WPA2-AES o WPA3 con contraseña larga (Día 3)</td></tr>
+                    <tr><td><strong>IP de gestión</strong></td><td>Cómo se entra a configurarlo</td><td>Una IP fija o reservada, en la red de gestión</td></tr>
+                    <tr><td><strong>Potencia</strong> 🟡</td><td>Alcance de la señal</td><td>La mínima que cubra: más no es mejor</td></tr>
+                    <tr><td><strong>Contraseña de administración</strong></td><td>Quién puede cambiar todo lo anterior</td><td>Cambiar la de fábrica</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <div class="destacado">
+                <strong>Una regla del libro que se olvida:</strong> el AP se configura <strong>por el cable Ethernet</strong>, no por la conexión inalámbrica. Si cambias el canal o la
+                contraseña mientras estás conectado por Wi-Fi, <strong>te desconectas</strong> en cuanto se aplica el cambio y puede que no vuelvas a entrar.
+            </div>
+
+            <p>Recuerda que un AP trabaja en la capa de enlace y <strong>no necesita IP para funcionar</strong>; la IP sirve solo para entrar a administrarlo. Y la
+            red de los clientes (rango, máscara, puerta de enlace) la define el router o servidor DHCP, no el AP.</p>
+
+            <h2 id="ejemplo">2. El ejemplo del libro, con WPA2</h2>
+
+            <p>El libro monta en Packet Tracer dos AP conectados por conmutadores y dos portátiles. Se parte del escenario con el mismo SSID, <strong>«Mired»</strong>,
+            y canales <strong>1</strong> y <strong>6</strong> (que no se solapan). Los pasos, con la seguridad actualizada:</p>
+
+            <ol>
+                <li><strong>AP de la izquierda</strong>: pestaña <em>Config</em> → puerto inalámbrico → encenderlo, SSID <code>Mired</code>, <strong>canal 1</strong>,
+                autenticación <strong>WPA2-PSK</strong>, contraseña, cifrado <strong>AES</strong> 🟡. (El libro marcaba <em>WEP</em> y la clave «abcdef1234».)</li>
+                <li><strong>AP de la derecha</strong>: lo mismo, pero con <strong>canal 6</strong>. Mismo SSID y misma seguridad en los dos: forman un ESS.</li>
+                <li><strong>Portátiles</strong>: Packet Tracer los trae con tarjeta Ethernet; hay que <strong>apagarlos</strong>, quitar el módulo cableado y poner el módulo
+                inalámbrico (<em>Linksys-WPC300N</em>), y volver a encenderlos.</li>
+                <li><strong>Cliente</strong>: <em>Config</em> → adaptador inalámbrico → SSID <code>Mired</code>, autenticación WPA2-PSK, la misma contraseña.</li>
+                <li><strong>IP</strong>: dar a cada portátil una dirección distinta del mismo rango (el libro usa 192.168.1.x con máscara 255.255.255.0).</li>
+                <li><strong>Comprobar</strong>: aparecen unas <em>líneas paralelas</em> entre el portátil y el AP; y un <code>ping</code> de uno a otro debe contestar.</li>
+            </ol>
+
+            <div class="aviso">
+                <strong>⚠️ Una limitación de este material</strong>
+                <p>Packet Tracer <strong>no está instalado</strong> en el equipo donde se preparó el curso, así que los pasos y los nombres de los menús vienen del libro y de la
+                documentación de Cisco, y <strong>no se han probado</strong> en el simulador. Los nombres exactos de las opciones pueden variar entre versiones.</p>
+            </div>
+
+            <div data-checkpoint="0"></div>
+
+            <h2 id="router">3. Endurecer un router doméstico o de pequeña oficina</h2>
+
+            <p>En una casa o pequeña oficina el «AP» es el router del operador. Una lista de comprobación mínima 🟡:</p>
+
+            <ul>
+                <li>Cambiar la <strong>contraseña de administración</strong> y, si se puede, el nombre de usuario.</li>
+                <li>Actualizar el <strong>firmware</strong>.</li>
+                <li>Cifrado <strong>WPA2-AES o WPA3</strong>; sin WEP ni TKIP. Si algún equipo antiguo no lo soporta, mejor sustituirlo que bajar la seguridad de todos.</li>
+                <li><strong>Desactivar WPS</strong>.</li>
+                <li>Una <strong>contraseña larga y aleatoria</strong> para el Wi-Fi.</li>
+                <li>Una <strong>red de invitados</strong> separada, con aislamiento de clientes.</li>
+                <li>Canal <strong>fijo</strong> (1, 6 u 11) en lugar de «automático» si sufre cambios; ancho de <strong>20 MHz</strong> en 2,4 GHz.</li>
+                <li>No poner el nombre de la empresa, la dirección ni la marca del router en el SSID.</li>
+            </ul>
+
+            <h2 id="cobertura">4. Diseñar la cobertura: celdas, canales y ESS</h2>
+
+            <p>Un solo AP cubre una «celda». Para cubrir un edificio se usan varios, y el diseño tiene tres reglas 🟡:</p>
+
+            <ol>
+                <li><strong>Mismo SSID y misma seguridad</strong> en todos los AP: así forman un ESS y el equipo puede moverse sin que cambie la red.</li>
+                <li><strong>Canales distintos en celdas vecinas</strong>: se reparten 1, 6 y 11 de forma que dos AP que se oigan nunca compartan canal. Es el mismo reparto que se
+                hace con frecuencias en telefonía móvil.</li>
+                <li><strong>Un pequeño solape de cobertura</strong> entre celdas vecinas, para que el equipo tenga un segundo AP al que saltar antes de perder el primero (<strong>itinerancia</strong>).</li>
+            </ol>
+
+<figure class="figura">
+    <img src="../../../imagenes/m03_s12_d04_celdas_1_6_11.png"
+         width="1344" height="756" loading="lazy"
+         alt="Seis puntos de acceso en fila por un pasillo con canales 1, 6, 11, 1, 6, 11. Un portátil se mueve de la primera celda a la segunda conservando el mismo SSID: itinerancia.">
+    <figcaption>Los canales se repiten cada tres celdas, y el portátil itinera entre AP con el mismo SSID.</figcaption>
+</figure>
+
+<pre><code>   Planta con seis aulas en fila: A1 A2 A3 A4 A5 A6
+   Canales:                        1  6  11  1  6 11
+   Dos AP del mismo canal quedan a tres celdas de distancia, no se oyen entre sí.</code></pre>
+
+            <p>Antes de montar nada conviene un <strong>estudio de cobertura</strong> (<em>site survey</em> 🟡): recorrer el edificio con un medidor de señal para ver dónde llega y dónde
+            hay interferencias. Un AP en el pasillo da cobertura a las aulas a ambos lados con mucha atenuación en las paredes; en el aula da mejor señal.</p>
+
+            <div class="destacado">
+                <strong>La itinerancia la decide el equipo, no la red.</strong> Un portátil se queda pegado a un AP lejano mientras la señal le valga, aunque haya otro mucho mejor a un paso.
+                Por eso, el síntoma «va lento en el pasillo y bien en el aula» a veces se arregla con otra ubicación y otra potencia, no con más velocidad.
+            </div>
+
+            <h2 id="senal">5. Medir la señal: dBm y porcentaje</h2>
+
+            <p>La intensidad de la señal recibida se mide en <strong>dBm</strong>: decibelios con referencia a 1 milivatio, <strong>valores negativos</strong> porque
+            la potencia recibida es mucho menor que 1 mW. Cuanto <strong>más cerca de 0</strong>, mejor señal. Valores orientativos 🟡:</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Señal</th><th>Calidad</th><th>Qué se puede esperar</th></tr></thead>
+                <tbody>
+                    <tr><td>−30 a −50 dBm</td><td>Excelente</td><td>Muy cerca del AP</td></tr>
+                    <tr><td>−50 a −67 dBm</td><td>Buena</td><td>Suficiente para vídeo y videollamadas</td></tr>
+                    <tr><td>−67 a −75 dBm</td><td>Aceptable</td><td>Navegación; la velocidad empieza a caer</td></tr>
+                    <tr><td>−75 a −85 dBm</td><td>Mala</td><td>Cortes y velocidad baja</td></tr>
+                    <tr><td>Por debajo de −85 dBm</td><td>Inutilizable</td><td>Se pierde la conexión</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <p>Windows no da dBm sino un <strong>porcentaje</strong> (<em>Señal: 72 %</em>). Una conversión habitual 🟡 es <strong>dBm ≈ (porcentaje ÷ 2) − 100</strong>; es una aproximación,
+            no una medida exacta.</p>
+
+            <p><strong>Método</strong> para pasar del porcentaje de Windows a dBm:</p>
+            <ol>
+                <li>Divide el porcentaje entre 2.</li>
+                <li>Resta 100.</li>
+                <li>Interpreta el resultado con la tabla de arriba.</li>
+            </ol>
+
+<pre><code>  Ejemplo: señal de 72 %
+     72 ÷ 2   = 36
+     36 − 100 = −64 dBm   → señal buena</code></pre>
+
+            <p><strong>Comprobación:</strong> 100 % da −50 dBm y 0 % da −100 dBm. Si te sale positivo, has olvidado restar los 100.</p>
+
+            <p>Dos reglas de cabeza con decibelios: <strong>cada −3 dB es la mitad de potencia</strong>, y <strong>cada −10 dB es la décima parte</strong>. Pasar de −60 a −70 dBm
+            no es «un poco menos»: es <strong>diez veces menos potencia</strong>.</p>
+
+            <h2 id="diagnostico">6. Diagnóstico: de abajo arriba</h2>
+
+            <p>Cuando alguien dice «no me va el Wi-Fi», se comprueba por capas, de la física hacia arriba, y se para en la primera que falla:</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Nivel</th><th>Pregunta</th><th>Comprobación</th></tr></thead>
+                <tbody>
+                    <tr><td><strong>1. Radio</strong></td><td>¿Ve la red? ¿Con qué señal?</td><td>Lista de redes; dBm o %; banda y canal</td></tr>
+                    <tr><td><strong>2. Asociación</strong></td><td>¿Se conecta al AP?</td><td>Contraseña; tipo de seguridad compatible; filtro MAC; si el adaptador soporta la banda</td></tr>
+                    <tr><td><strong>3. Red</strong></td><td>¿Tiene IP y puerta de enlace?</td><td><code>ipconfig</code>; ¿hay DHCP?; <code>ping</code> a la puerta de enlace</td></tr>
+                    <tr><td><strong>4. Rendimiento</strong></td><td>¿Va lento o se corta?</td><td>Congestión del canal; señal débil; equipos lentos; interferencias</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Síntoma</th><th>Causa más probable</th><th>Primera acción</th></tr></thead>
+                <tbody>
+                    <tr><td>La red no aparece en la lista</td><td>El equipo no soporta esa banda o canal; SSID oculto; fuera de alcance</td><td>Comprobar banda y canal; acercarse</td></tr>
+                    <tr><td>Aparece pero «no se puede conectar»</td><td>Contraseña errónea; seguridad incompatible (el AP solo WPA3 y el equipo solo WPA2); filtro MAC</td><td>Olvidar la red y reintentar; revisar el tipo de seguridad</td></tr>
+                    <tr><td>Conecta pero no navega</td><td>Sin IP (DHCP) o sin puerta de enlace</td><td><code>ipconfig</code>; <code>ping</code> a la puerta de enlace</td></tr>
+                    <tr><td>Va lento todo el día</td><td>Canal congestionado o equipos antiguos a baja velocidad</td><td>Cambiar a un canal menos usado o a 5 GHz</td></tr>
+                    <tr><td>Va lento solo lejos del AP</td><td>Señal débil y tasa adaptativa baja</td><td>Acercar el AP o añadir otro</td></tr>
+                    <tr><td>Se corta al cambiar de sala</td><td>Celdas sin solape, o AP con SSID o seguridad distintos</td><td>Revisar el ESS y la cobertura</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <div class="destacado">
+                <strong>Si el adaptador muestra una dirección 169.254.x.x</strong> (APIPA) 🟡, el equipo se ha asociado al AP pero <strong>no ha recibido IP del servidor DHCP</strong>: el problema
+                está en la capa de red, no en el Wi-Fi.
+            </div>
+
+            <div data-checkpoint="1"></div>
+
+            <h2 id="resumen">7. Resumen y errores frecuentes</h2>
+
+            <div class="dato">
+                <strong>Lo imprescindible</strong>
+                <ul>
+                    <li>Parámetros: <strong>modo, SSID, canal y seguridad</strong>, más IP de gestión, potencia y contraseña de administración.</li>
+                    <li>El AP se configura <strong>por cable</strong>; un AP no necesita IP para funcionar.</li>
+                    <li>Un edificio se cubre con un <strong>ESS</strong>: mismo SSID y seguridad, canales distintos en celdas vecinas (1-6-11) y un pequeño solape.</li>
+                    <li>Señal en <strong>dBm</strong>: más cerca de 0, mejor. <strong>dBm ≈ % ÷ 2 − 100</strong>. −3 dB = mitad de potencia; −10 dB = una décima.</li>
+                    <li>Diagnóstico por capas: <strong>radio → asociación → red → rendimiento</strong>.</li>
+                    <li><strong>169.254.x.x</strong>: asociado sin DHCP.</li>
+                </ul>
+            </div>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error</th><th>Lo correcto</th></tr></thead>
+                <tbody>
+                    <tr><td>«Subo la potencia al máximo y ya»</td><td>Más potencia del AP no ayuda al equipo, que sigue emitiendo débil; y molesta a los vecinos</td></tr>
+                    <tr><td>«Pongo un canal distinto en cada AP, el que sea»</td><td>Canales distintos pero <strong>no solapados</strong>: 1, 6 y 11</td></tr>
+                    <tr><td>«Cambio el canal desde el portátil por Wi-Fi»</td><td>Se configura por el cable: puedes quedarte sin conexión</td></tr>
+                    <tr><td>«Con WEP funciona, así que vale»</td><td>Funciona, pero no protege nada</td></tr>
+                    <tr><td>«Si no navega, el Wi-Fi falla»</td><td>Con 169.254.x.x el Wi-Fi está bien; falla el DHCP</td></tr>
+                    <tr><td>«−60 y −70 dBm casi son iguales»</td><td>−70 dBm es una décima parte de la potencia de −60</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">8. Repaso con flashcards</h2>
+
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio">
+            <h2>Quiz del día</h2>
+            <p>14 preguntas · 22 minutos</p>
+        </div>
+
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="quiz"></div>
+
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a></span>
+        <span><a href="../Dia_03/teoria.html">← Día 3</a> · <a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+
+</div>
+
+<script>
+    const interactivoData = {
+        checkpoints: [
+            {
+                pregunta: 'Un técnico configura dos AP para una misma planta con el mismo SSID, el mismo cifrado y los canales 1 y 6, y conecta cada AP a un conmutador. Explica por qué eligió esos valores y qué conseguirá el usuario que camina entre los dos.',
+                modelo: 'Mismo SSID y misma seguridad hacen que los dos AP formen un ESS, de modo que el equipo los vea como una sola red y pueda saltar de uno a otro sin reconfigurar nada. Los canales 1 y 6 están separados 25 MHz, no se solapan y los dos AP no se interfieren entre sí. El usuario que se mueve entre ambos conserva la conexión (itinerancia), siempre que haya un pequeño solape de cobertura entre las dos celdas; es el propio equipo el que decide cuándo saltar de AP.'
+            },
+            {
+                pregunta: 'Un usuario dice: «Estoy conectado al Wi-Fi pero no abre ninguna web». Describe, en orden, qué comprobarías y qué te indicaría una dirección 169.254.x.x.',
+                modelo: 'Primero compruebo que está realmente asociado y con buena señal (capa 1 y 2). Después miro su dirección IP con ipconfig. Si es 169.254.x.x, el equipo se ha asociado al AP pero no ha recibido IP de un servidor DHCP: el Wi-Fi funciona y el problema está en la capa de red (DHCP caído, sin rango libre o un AP sin conexión con la red cableada). Si tiene IP válida, hago ping a la puerta de enlace y después a una dirección de internet, para saber si el fallo está en la red local, en la salida o en el DNS.'
+            }
+        ],
+        flashcards: [
+            { frente: 'Parámetros de un AP según el libro', dorso: '<strong>Modo</strong>, <strong>SSID</strong>, <strong>canal</strong> y <strong>seguridad</strong>.' },
+            { frente: '¿Por dónde se configura un AP?', dorso: 'Por el <strong>cable Ethernet</strong>: por Wi-Fi puedes quedarte sin conexión.' },
+            { frente: '¿Un AP necesita IP?', dorso: 'No para funcionar (capa 2); sí para <strong>administrarlo</strong>.' },
+            { frente: 'AP-PT en Packet Tracer', dorso: 'Se configura en <strong>Config → puerto inalámbrico</strong>: SSID, canal, seguridad.' },
+            { frente: 'Dos AP del mismo ESS', dorso: 'Mismo <strong>SSID</strong> y misma <strong>seguridad</strong>; <strong>canales distintos</strong>.' },
+            { frente: 'Reparto de canales por celdas', dorso: '<strong>1, 6, 11</strong> en patrón: vecinos con canal distinto.' },
+            { frente: 'Itinerancia', dorso: 'Saltar de AP sin perder la conexión; la <strong>decide el equipo</strong>.' },
+            { frente: 'Site survey', dorso: '<strong>Estudio de cobertura</strong>: medir señal e interferencias antes de instalar.' },
+            { frente: 'dBm', dorso: 'Decibelios sobre 1 mW. <strong>Más cerca de 0, mejor</strong>.' },
+            { frente: '−67 dBm', dorso: 'Mínimo habitual para <strong>vídeo y videollamadas</strong>.' },
+            { frente: 'De % de Windows a dBm', dorso: '<strong>dBm ≈ % ÷ 2 − 100</strong>.' },
+            { frente: '−3 dB y −10 dB', dorso: 'La <strong>mitad</strong> y la <strong>décima parte</strong> de la potencia.' },
+            { frente: 'Orden de diagnóstico', dorso: '<strong>Radio → asociación → red → rendimiento</strong>.' },
+            { frente: '169.254.x.x', dorso: 'Asociado al AP pero <strong>sin IP del DHCP</strong> (APIPA).' }
+        ]
+    };
+
+    const quizData = {
+        titulo: 'Quiz del Día 4 — Configurar y diagnosticar una WLAN',
+        tiempo: '22 minutos',
+        minutos: 22,
+        questions: [
+            {
+                topic: 'Parámetros',
+                repaso: '#parametros',
+                text: 'Un administrador va a cambiar el canal y la contraseña del AP desde su portátil, conectado a él por Wi-Fi. ¿Qué riesgo corre?',
+                options: {
+                    a: 'Que pierda la conexión en cuanto se apliquen los cambios y no pueda terminar de configurarlo',
+                    b: 'Ninguno: los cambios no se aplican hasta reiniciar el portátil',
+                    c: 'Que el AP deje de funcionar para siempre',
+                    d: 'Que el cambio de canal borre el SSID'
+                },
+                answer: 'a',
+                feedback: 'Al cambiar el canal o la clave, el portátil queda con los valores antiguos y se desconecta. Por eso se recomienda configurar el AP por el cable Ethernet.'
+            },
+            {
+                topic: 'Parámetros',
+                repaso: '#parametros',
+                text: 'Un AP recién instalado funciona perfectamente, pero el administrador no consigue entrar a su página de configuración desde otra red. ¿Qué es lo más probable?',
+                options: {
+                    a: 'El AP está en modo ad hoc',
+                    b: 'El AP no tiene dirección IP de gestión accesible desde esa red',
+                    c: 'El canal elegido es el 13',
+                    d: 'El filtro MAC no incluye al AP'
+                },
+                answer: 'b',
+                feedback: 'Un AP funciona en capa 2 sin IP, pero para administrarlo por la red necesita una dirección alcanzable (y una puerta de enlace si el administrador está en otra red).'
+            },
+            {
+                topic: 'Ejemplo del libro',
+                repaso: '#ejemplo',
+                text: 'En la práctica del libro con dos AP, ¿por qué se ponen los canales 1 y 6 y el mismo SSID?',
+                options: {
+                    a: 'Para que el segundo AP anule al primero',
+                    b: 'Porque Packet Tracer no admite otros canales',
+                    c: 'Para duplicar la velocidad',
+                    d: 'Para que no se interfieran entre sí y formen una sola red inalámbrica con itinerancia'
+                },
+                answer: 'd',
+                feedback: 'Los canales 1 y 6 no se solapan, así que los AP no se pisan; con el mismo SSID y la misma seguridad el equipo los ve como un ESS y puede moverse de uno a otro.'
+            },
+            {
+                topic: 'Ejemplo del libro',
+                repaso: '#ejemplo',
+                text: 'En Packet Tracer, un portátil recién añadido no se conecta al AP aunque el SSID es correcto. Al abrir su configuración, solo ve una tarjeta Ethernet. ¿Cuál es el paso que falta?',
+                options: {
+                    a: 'Subir la potencia del AP',
+                    b: 'Cambiar el canal del AP',
+                    c: 'Apagar el portátil y sustituir el módulo cableado por uno inalámbrico',
+                    d: 'Quitar el cifrado'
+                },
+                answer: 'c',
+                feedback: 'Packet Tracer trae los portátiles con tarjeta Ethernet y no permite cambiar módulos con el equipo encendido: hay que apagarlo, poner el módulo Wi-Fi y volver a encenderlo.'
+            },
+            {
+                topic: 'Router doméstico',
+                repaso: '#router',
+                text: 'Una auditoría de un router de pequeña oficina encuentra: contraseña de administración «admin», WPS activo y WPA2 con AES. ¿Qué es lo más urgente?',
+                options: {
+                    a: 'Cambiar el cifrado a WEP',
+                    b: 'Ocultar el SSID',
+                    c: 'Cambiar la contraseña de administración y desactivar WPS',
+                    d: 'Subir la potencia'
+                },
+                answer: 'c',
+                feedback: 'La contraseña de fábrica deja que cualquiera cambie la configuración, y WPS permite recuperar la clave del Wi-Fi con unos 11 000 intentos. El cifrado ya es correcto.'
+            },
+            {
+                topic: 'Cobertura',
+                repaso: '#cobertura',
+                text: 'Se instalan seis AP del mismo ESS en una planta en fila. ¿Qué asignación de canales es la más adecuada?',
+                options: {
+                    a: '1, 2, 3, 4, 5, 6',
+                    b: '6, 6, 6, 6, 6, 6',
+                    c: '1, 1, 1, 11, 11, 11',
+                    d: '1, 6, 11, 1, 6, 11'
+                },
+                answer: 'd',
+                feedback: 'El patrón 1-6-11 se repite: dos AP del mismo canal quedan a tres celdas de distancia y no se oyen. Canales consecutivos se solapan; todos iguales comparten el mismo aire.'
+            },
+            {
+                topic: 'Cobertura',
+                repaso: '#cobertura',
+                text: 'Un usuario camina por un pasillo hablando por videollamada y su portátil se queda «agarrado» a un AP lejano con señal pobre, aunque hay otro mucho mejor a pocos metros. ¿Qué explica el comportamiento?',
+                options: {
+                    a: 'El AP bueno está en otro SSID',
+                    b: 'La itinerancia la decide el equipo cliente, que se mantiene en el AP actual mientras la señal le sirva',
+                    c: 'Los AP del mismo ESS comparten canal',
+                    d: 'El cliente está en modo ad hoc'
+                },
+                answer: 'b',
+                feedback: 'En Wi-Fi es el cliente quien decide cuándo cambiar de AP. Algunos equipos son muy «pegajosos». Ajustar la potencia y la colocación de los AP ayuda a que el salto ocurra a tiempo.'
+            },
+            {
+                topic: 'Señal',
+                repaso: '#senal',
+                text: 'Una herramienta mide −82 dBm en la planta baja. ¿Cómo se interpreta esa señal?',
+                options: {
+                    a: 'Mala: cortes y velocidad baja, cerca de perderse la conexión',
+                    b: 'Excelente: cuanto más negativo, mejor',
+                    c: 'Aceptable para videollamadas',
+                    d: 'Igual que −52 dBm'
+                },
+                answer: 'a',
+                feedback: 'Los dBm son negativos y mejoran al acercarse a 0. −82 dBm está en la franja mala (−75 a −85): cortes y velocidad reducida.'
+            },
+            {
+                topic: 'Señal',
+                repaso: '#senal',
+                text: 'El comando de Windows muestra «Señal: 90 %». ¿Qué valor aproximado en dBm es?',
+                options: {
+                    a: '−55 dBm',
+                    b: '−10 dBm',
+                    c: '−90 dBm',
+                    d: '+45 dBm'
+                },
+                answer: 'a',
+                feedback: '90 ÷ 2 = 45; 45 − 100 = −55 dBm. Es una buena señal. Si te sale positivo, se te ha olvidado restar los 100.'
+            },
+            {
+                topic: 'Señal',
+                repaso: '#senal',
+                text: 'Un equipo pasa de recibir −60 dBm a −70 dBm al alejarse del AP. ¿Cuánta potencia recibe ahora respecto a antes?',
+                options: {
+                    a: 'La misma, solo cambia la calidad',
+                    b: 'Una décima parte',
+                    c: 'Un 10 % menos',
+                    d: 'La mitad'
+                },
+                answer: 'b',
+                feedback: 'Cada −10 dB es una décima parte de la potencia. −3 dB sería la mitad. Por eso unos pocos metros pueden marcar mucha diferencia.'
+            },
+            {
+                topic: 'Diagnóstico',
+                repaso: '#diagnostico',
+                text: 'Un equipo ve la red, se asocia al AP, pero ipconfig le da 169.254.20.7. ¿Dónde está el problema?',
+                options: {
+                    a: 'En la banda de 5 GHz',
+                    b: 'En el cifrado WPA2',
+                    c: 'En la entrega de IP: no ha llegado respuesta de un servidor DHCP',
+                    d: 'En la potencia del AP'
+                },
+                answer: 'c',
+                feedback: 'Una dirección 169.254.x.x la inventa el propio equipo cuando no consigue IP del DHCP. La conexión de radio funciona; el fallo está en la capa de red.'
+            },
+            {
+                topic: 'Diagnóstico',
+                repaso: '#diagnostico',
+                text: 'Un usuario ve la red «Oficina» pero al pulsar «conectar» dice «no se puede conectar a esta red». La contraseña es correcta. El AP solo ofrece WPA3 y el portátil es de 2012. ¿Qué es lo más probable?',
+                options: {
+                    a: 'El canal es el 13',
+                    b: 'La red está en modo ad hoc',
+                    c: 'El DHCP está lleno',
+                    d: 'El portátil no soporta WPA3: la seguridad es incompatible'
+                },
+                answer: 'd',
+                feedback: 'Un adaptador antiguo puede no entender WPA3. Una solución es el «modo de transición» WPA2/WPA3 del AP, o sustituir el adaptador.'
+            },
+            {
+                topic: 'Diagnóstico',
+                repaso: '#diagnostico',
+                text: 'Una oficina se queja de que el Wi-Fi va lento todo el día. El analizador de canales muestra seis redes en el mismo canal que el AP. ¿Cuál es la primera acción?',
+                options: {
+                    a: 'Sustituir el cable de red del AP',
+                    b: 'Cambiar a un canal menos usado, o pasar los equipos compatibles a 5 GHz',
+                    c: 'Ocultar el SSID',
+                    d: 'Cambiar la contraseña'
+                },
+                answer: 'b',
+                feedback: 'Siete redes en un canal se reparten el aire con CSMA/CA y todas pierden velocidad. Se cambia de canal (1, 6 u 11, el menos ocupado) o se pasa a 5 GHz, con más canales y menos ruido.'
+            },
+            {
+                topic: 'Diagnóstico',
+                repaso: '#diagnostico',
+                text: 'En el orden de diagnóstico «radio → asociación → red → rendimiento», ¿en qué consiste el segundo paso?',
+                options: {
+                    a: 'Comprobar si el equipo se conecta al AP: contraseña, seguridad compatible, filtro MAC',
+                    b: 'Hacer un ping a un servidor de internet',
+                    c: 'Medir la velocidad con un test',
+                    d: 'Ver si el AP está encendido'
+                },
+                answer: 'a',
+                feedback: 'La asociación es el paso en el que el equipo y el AP se ponen de acuerdo (seguridad, clave, filtros). Si falla, no tiene sentido mirar IP ni velocidad.'
+            }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

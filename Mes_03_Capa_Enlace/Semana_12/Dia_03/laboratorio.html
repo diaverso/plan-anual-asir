@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 3 — Laboratorio: seguridad de tu Wi-Fi</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>Laboratorio — La seguridad de tu Wi-Fi</h1>
+        <p>Semana 12 · Día 3 · 51 minutos · seguridad soportada, perfil de tu red y clave maestra de WPA2</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Tiempo:</strong> 51 min</div>
+        <div class="info-item"><strong>Partes:</strong> 4</div>
+        <div class="info-item"><strong>Herramienta:</strong> terminal y Python 3</div>
+    </div>
+
+    <div class="content">
+
+        <div class="destacado">
+            <strong>Qué vas a hacer</strong>
+            <p>Mirar qué <strong>seguridad</strong> soporta tu adaptador, qué usa <strong>tu red actual</strong> y calcular, con un script, cómo se obtiene
+            la <strong>clave maestra</strong> de WPA2-Personal y cuánto tardaría una fuerza bruta <strong>en tu propio equipo</strong>.</p>
+        </div>
+
+        <div class="aviso">
+            <strong>Antes de empezar</strong>
+            <ul>
+                <li>🔒 <strong>No pegues contraseñas ni nombres de tu red.</strong> El laboratorio te pide solo el <em>tipo</em> de autenticación y de cifrado.
+                <strong>No uses la opción <code>key=clear</code></strong>: mostraría tu contraseña en pantalla.</li>
+                <li>Necesitas <strong>Python 3</strong> para la Parte 3.</li>
+                <li>Los comandos <code>netsh wlan show drivers</code>, <code>show profiles</code> y <code>show profile</code> <strong>se ejecutaron</strong> en el equipo de
+                desarrollo y los nombres de campo (<em>Autenticación</em>, <em>Cifrado</em>) son los reales. El script <code>psk.py</code> también se ejecutó: su resultado coincide con el
+                <strong>vector de prueba de la norma IEEE 802.11i</strong> (contraseña «password», SSID «IEEE»). Las órdenes de <strong>Linux</strong> no se han ejecutado.</li>
+                <li>Si tu sistema está en inglés, los campos se llaman <em>Authentication</em> y <em>Cipher</em>.</li>
+                <li>Si no tienes Wi-Fi (equipo de sobremesa), usa la salida de ejemplo de la Parte 2.</li>
+            </ul>
+        </div>
+
+        <div class="teoria">
+
+            <h2>Parte 1 — Qué seguridad soporta tu adaptador (14 min)</h2>
+
+            <div class="so-tabs" data-grupo="seg">
+                <button type="button" class="so-tab activa" data-so="win">Windows</button>
+                <button type="button" class="so-tab" data-so="nix">Linux / macOS</button>
+            </div>
+            <div class="so-panel activo" data-grupo="seg" data-so="win">
+                <div class="comando"><pre><code>netsh wlan show drivers</code></pre></div>
+                <p>Busca el bloque <em>Autenticación y cifrado admitidos en el modo infrastructure</em>, que lista parejas como <code>WPA2-Personal CCMP</code>,
+                <code>WPA3-Personal CCMP</code> u <code>OWE CCMP</code>. Fíjate también en <em>Protección de trama de administración de 802.11w</em> (PMF).</p>
+            </div>
+            <div class="so-panel" data-grupo="seg" data-so="nix">
+                <div class="comando"><pre><code>iw list | grep -i -A12 "Supported Ciphers"</code></pre></div>
+                <p>(No ejecutado.) Muestra los cifrados que soporta el adaptador, como <code>CCMP-128</code> o <code>GCMP-256</code>.</p>
+            </div>
+
+            <h2>Parte 2 — Qué usa tu red actual (14 min)</h2>
+
+            <div class="so-tabs" data-grupo="perf">
+                <button type="button" class="so-tab activa" data-so="win">Windows</button>
+                <button type="button" class="so-tab" data-so="nix">Linux / macOS</button>
+            </div>
+            <div class="so-panel activo" data-grupo="perf" data-so="win">
+                <div class="comando"><pre><code>netsh wlan show profiles</code></pre></div>
+                <p>Lista los perfiles guardados. Después, con el nombre de <strong>tu</strong> red entre comillas:</p>
+                <div class="comando"><pre><code>netsh wlan show profile name="TU_RED"</code></pre></div>
+                <p>Mira el bloque <em>Configuración de seguridad</em>: <em>Autenticación</em> y <em>Cifrado</em>.</p>
+            </div>
+            <div class="so-panel" data-grupo="perf" data-so="nix">
+                <div class="comando"><pre><code>nmcli -f NAME,TYPE connection show --active
+nmcli -s -g 802-11-wireless-security.key-mgmt connection show "TU_RED"</code></pre></div>
+                <p>(No ejecutado.) <code>wpa-psk</code> es WPA2-Personal y <code>sae</code> es WPA3-Personal.</p>
+            </div>
+
+            <p>Si no tienes Wi-Fi, trabaja con este <strong>ejemplo inventado</strong>:</p>
+            <div class="comando"><pre><code>Configuración de seguridad
+--------------------------
+    Autenticación                  : WPA2-Personal
+    Cifrado                        : CCMP
+    Clave de seguridad             : Presente</code></pre></div>
+
+            <h2>Parte 3 — De la contraseña a la clave, y cuánto tardaría romperla (15 min)</h2>
+
+            <p>Guarda este script como <code>psk.py</code> y ejecútalo con <code>python psk.py</code>. Calcula la clave maestra de WPA2-Personal
+            (PBKDF2 con 4 096 iteraciones) y mide cuántas contraseñas por segundo prueba <strong>tu</strong> equipo.</p>
+
+            <div class="comando"><pre><code># Cómo se obtiene la clave de una red WPA2-Personal a partir de la contraseña
+# PMK = PBKDF2-HMAC-SHA1(contraseña, SSID, 4096 iteraciones, 256 bits)   (IEEE 802.11i)
+import hashlib, time
+
+def pmk(contrasena, ssid):
+    return hashlib.pbkdf2_hmac(&#x27;sha1&#x27;, contrasena.encode(), ssid.encode(), 4096, 32).hex()
+
+def intentos_por_segundo(muestras=200):
+    t0 = time.perf_counter()
+    for i in range(muestras):
+        pmk(&#x27;prueba%d&#x27; % i, &#x27;MiRed&#x27;)
+    return muestras / (time.perf_counter() - t0)
+
+def combinaciones(alfabeto, longitud):
+    return alfabeto ** longitud
+
+def tiempo_fuerza_bruta(alfabeto, longitud, intentos_s):
+    segundos = combinaciones(alfabeto, longitud) / intentos_s
+    return segundos / 86400            # días
+
+if __name__ == &#x27;__main__&#x27;:
+    print(&#x27;Vector de la norma (contraseña «password», SSID «IEEE»):&#x27;)
+    print(&#x27; &#x27;, pmk(&#x27;password&#x27;, &#x27;IEEE&#x27;))
+    print(&#x27;Misma contraseña, otro SSID:&#x27;)
+    print(&#x27; &#x27;, pmk(&#x27;password&#x27;, &#x27;Otra&#x27;))
+    v = intentos_por_segundo()
+    print(&#x27;Intentos por segundo en este equipo: %.0f&#x27; % v)
+    for nombre, a, n in ((&#x27;8 minúsculas&#x27;, 26, 8), (&#x27;8 minúsculas y dígitos&#x27;, 36, 8), (&#x27;8 caracteres mixtos&#x27;, 62, 8), (&#x27;12 caracteres mixtos&#x27;, 62, 12)):
+        print(&#x27;%-26s %.3e combinaciones  %.3e días a esa velocidad&#x27; % (nombre, combinaciones(a, n), tiempo_fuerza_bruta(a, n, v)))
+</code></pre></div>
+
+            <h2>Parte 4 — Recomendación (8 min)</h2>
+
+            <p>Una peluquería con 4 empleados y un cartel de «Wi-Fi gratis para clientes» tiene una única red abierta que usan tanto los clientes
+            como el TPV (el terminal de cobro) y el portátil de la dueña.</p>
+
+        </div>
+
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="ejercicios"></div>
+
+        <div class="buttons">
+            <button onclick="corregirTodo()">Corregir todo</button>
+            <button onclick="reiniciar()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+
+        <div class="dato">
+            <strong>Criterios de finalización</strong>
+            <ul>
+                <li>Sabes qué cifrados admite tu adaptador y qué usa tu red.</li>
+                <li>Has obtenido la clave maestra de WPA2 y has comprobado que depende del SSID.</li>
+                <li>Has medido cuántas contraseñas por segundo prueba tu equipo y sabes por qué un atacante va más rápido.</li>
+                <li>Sabes proponer una separación de redes con cifrado moderno.</li>
+            </ul>
+        </div>
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a> · <a href="ejercicios.html">Ejercicios</a></span>
+        <span><a href="../Dia_04/README.md">Día 4 →</a></span>
+    </div>
+
+</div>
+
+<script>
+const ejerciciosData = {
+    ejercicios: [
+        {
+            titulo: 'PARTE 1: Qué seguridad soporta tu adaptador',
+            tiempo: '14 min',
+            enunciado: '<p>Ejecuta el comando de la Parte 1 y responde con tus datos.</p>',
+            items: [
+                {
+                    tipo: 'validado',
+                    validador: 'salida',
+                    multilinea: true,
+                    filas: 8,
+                    minimo: 20,
+                    debe: [['WPA2', 'wpa2', 'WPA']],
+                    placeholder: 'Pega aquí las líneas con las parejas de autenticación y cifrado (no hay datos personales)',
+                    pregunta: '<strong>a)</strong> Pega las líneas de <em>autenticación y cifrado admitidos en el modo infrastructure</em> de tu adaptador.',
+                    explicacion: 'Deben aparecer parejas como <code>WPA2-Personal CCMP</code>. Si tu adaptador es reciente verás también <code>WPA3-Personal</code>, <code>OWE</code> o <code>WPA3-Enterprise</code>. Esa lista no incluye datos personales.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>b)</strong> Tu adaptador lista <code>WEP</code> entre sus modos admitidos. ¿Qué significa?',
+                    opciones: {
+                        a: 'Que tu red usa WEP',
+                        b: 'Que debes usar WEP si el AP lo ofrece',
+                        c: 'Que el adaptador <em>sabe</em> conectarse a una red WEP si se lo pides, por compatibilidad; no implica que sea buena idea',
+                        d: 'Que tu equipo es antiguo'
+                    },
+                    respuesta: 'c',
+                    explicacion: 'El controlador lista todo lo que puede hacer, incluida la compatibilidad con cifrados obsoletos. Eso no quiere decir que se deba usar: WEP está roto.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>c)</strong> Si tu adaptador muestra «Protección de trama de administración de 802.11w habilitada: Sí», ¿qué ataque dificulta?',
+                    opciones: {
+                        a: 'La desautenticación con tramas de gestión falsas',
+                        b: 'La fuerza bruta contra WPA2',
+                        c: 'El nodo oculto',
+                        d: 'La colisión de canales'
+                    },
+                    respuesta: 'a',
+                    explicacion: '802.11w es PMF: protege las tramas de gestión (desautenticación, desasociación). Es obligatorio en WPA3 y opcional en WPA2.'
+                }
+            ]
+        },
+        {
+            titulo: 'PARTE 2: Qué usa tu red actual',
+            tiempo: '14 min',
+            enunciado: '<p>Pega solo el bloque de seguridad, sin el nombre de tu red ni claves.</p>',
+            items: [
+                {
+                    tipo: 'validado',
+                    validador: 'salida',
+                    multilinea: true,
+                    filas: 6,
+                    minimo: 15,
+                    debe: [['Autenticación', 'Autenticacion', 'Authentication'], ['Cifrado', 'Cipher']],
+                    placeholder: 'Pega aquí las líneas «Autenticación» y «Cifrado» (solo esas)',
+                    pregunta: '<strong>a)</strong> Pega las líneas de <em>Autenticación</em> y <em>Cifrado</em> de tu red (o las del ejemplo).',
+                    explicacion: 'Debe contener las dos líneas, por ejemplo <code>Autenticación : WPA2-Personal</code> y <code>Cifrado : CCMP</code>. No pegues el nombre de la red ni ninguna clave.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>b)</strong> La autenticación de tu red es <code>WPA2-Personal</code> con cifrado <code>CCMP</code>. ¿Cómo la valoras?',
+                    opciones: {
+                        a: 'Muy mala: usa TKIP',
+                        b: 'Correcta si la contraseña es larga y aleatoria; WPA3 sería mejor',
+                        c: 'Equivalente a WEP',
+                        d: 'Segura aunque la contraseña sea «12345678»'
+                    },
+                    respuesta: 'b',
+                    explicacion: 'CCMP es AES, que es sólido. El punto débil de WPA2-Personal es la contraseña, porque el apretón de manos permite probar claves fuera de línea. WPA3-SAE lo evita.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>c)</strong> Si el campo Autenticación pusiera «Abierta» y Cifrado «Ninguna», ¿qué implicaría?',
+                    opciones: {
+                        a: 'Que la red es rápida',
+                        b: 'Que hay un servidor RADIUS',
+                        c: 'Que se usa WPA3',
+                        d: 'Que no hay contraseña y el tráfico va sin cifrar: cualquiera lo lee'
+                    },
+                    respuesta: 'd',
+                    explicacion: 'Una red abierta no cifra: es la que ves en cafeterías y aeropuertos. El tráfico solo está protegido si lo cifra la aplicación (HTTPS) o una VPN, o si la red usa OWE.'
+                }
+            ]
+        },
+        {
+            titulo: 'PARTE 3: De la contraseña a la clave',
+            tiempo: '15 min',
+            enunciado: '<p>Ejecuta <code>psk.py</code>. Las dos primeras líneas de la salida son claves de 256 bits.</p>',
+            items: [
+                {
+                    tipo: 'validado',
+                    validador: 'salida',
+                    multilinea: true,
+                    filas: 2,
+                    minimo: 60,
+                    debe: [['f42c6fc52df0ebef9ebb4b90b38a5f902e83fe1b135a70e23aed762e9710a12e']],
+                    placeholder: 'Pega aquí la primera clave que imprime el script',
+                    pregunta: '<strong>a)</strong> Pega la clave que sale para «password» y el SSID «IEEE».',
+                    explicacion: 'Debe ser <code>f42c6fc5…a12e</code>: es el vector de prueba que la propia norma IEEE 802.11i publica. Si te sale otra cosa, el script se ha modificado.'
+                },
+                {
+                    tipo: 'texto',
+                    pregunta: '<strong>b)</strong> La segunda clave usa la <strong>misma contraseña</strong> pero con el SSID «Otra». ¿Comienza igual que la primera? (sí / no)',
+                    respuestas: ['no', 'No'],
+                    explicacion: 'No: la clave maestra depende de la contraseña <strong>y del SSID</strong> (la segunda empieza por <code>26ebc1a4</code>). Por eso las tablas precalculadas se hacen por nombre de red, y por eso conviene no usar nombres comunes.'
+                },
+                {
+                    tipo: 'validado',
+                    validador: 'numero',
+                    pregunta: '<strong>c)</strong> ¿Cuántas contraseñas por segundo prueba <strong>tu equipo</strong>? (línea «Intentos por segundo»)',
+                    explicacion: 'Depende de tu procesador y de que uses Python sin optimizar: lo normal son unos cientos o pocos miles. Una tarjeta gráfica dedicada es miles de veces más rápida.'
+                },
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>d)</strong> ¿Cuántas contraseñas hay con <strong>8 caracteres minúsculos</strong>? Escribe el valor en <strong>miles de millones</strong> (de 26⁸). (un decimal)',
+                    respuesta: 208.8,
+                    tolerancia: 0.2,
+                    unidad: 'miles de millones',
+                    explicacion: '26⁸ = 208 827 064 576 ≈ <strong>208,8 miles de millones</strong> (2,088 × 10¹¹), como imprime el script.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>e)</strong> Con tu velocidad, 8 minúsculas tardan años. ¿Por qué un atacante real tarda mucho menos?',
+                    opciones: {
+                        a: 'Porque usa hardware especializado, miles de veces más rápido, y diccionarios de contraseñas probables',
+                        b: 'Porque el apretón de manos incluye la contraseña',
+                        c: 'Porque WPA2 no cifra nada',
+                        d: 'Porque el atacante conoce el SSID'
+                    },
+                    respuesta: 'a',
+                    explicacion: 'Python en una CPU es un caso muy lento. Con tarjetas gráficas y listas de contraseñas habituales, el tiempo baja de golpe. Por eso una contraseña de 8 caracteres no se considera suficiente hoy.'
+                }
+            ]
+        },
+        {
+            titulo: 'PARTE 4: Recomendación',
+            tiempo: '8 min',
+            enunciado: '<p>El caso de la peluquería de la teoría de la Parte 4.</p>',
+            items: [
+                {
+                    tipo: 'desarrollo',
+                    pregunta: '<strong>a)</strong> Propón una configuración de red inalámbrica para la peluquería. Debe permitir que los clientes tengan Wi-Fi gratis, pero proteger el terminal de cobro y el portátil de la dueña. Justifica cada decisión.',
+                    modelo: '<p>Lo principal es <strong>separar</strong> dos redes: una <strong>red de invitados</strong> para los clientes y otra <strong>privada</strong> para el TPV y el portátil, cada una con su SSID.</p><p>La privada: <strong>WPA2-Personal</strong> con AES-CCMP (o WPA3 si todo lo soporta), con una contraseña larga y aleatoria que solo conozca la dueña, y <strong>WPS desactivado</strong>. La de invitados: con <strong>contraseña propia</strong> (aunque se ponga en un cartel) y <strong>aislamiento de clientes</strong> para que no se vean entre sí ni vean la red privada; si el equipo lo permite, <strong>OWE/WPA3</strong>.</p><p>Una red abierta única mezcla a los clientes con el TPV: cualquiera podría leer o falsificar el tráfico del cobro, y el atacante dispondría de un punto de entrada directo.</p>',
+                    rubrica: [
+                        'Separo la red de invitados de la red privada del TPV y el portátil',
+                        'Pongo cifrado moderno (WPA2-AES o WPA3) y contraseña fuerte en la privada, y desactivo WPS',
+                        'Aíslo a los clientes entre sí y de la red privada'
+                    ]
+                },
+                {
+                    tipo: 'desarrollo',
+                    pregunta: '<strong>b)</strong> Resume en tres líneas lo que has aprendido hoy: por qué el SSID oculto y el filtro MAC no protegen, qué mejora WPA3 y cuál es el punto débil de WPA2-Personal.',
+                    modelo: '<p>El SSID y la MAC viajan en claro, así que ocultar uno y filtrar la otra no impide que se descubran ni se copien. WPA3 sustituye el intercambio por SAE, que impide probar contraseñas fuera de línea, y hace obligatorio proteger las tramas de gestión (PMF). El punto débil de WPA2-Personal es que el apretón de manos capturado permite un ataque de fuerza bruta sin conexión: todo depende de que la contraseña sea larga y aleatoria.</p>',
+                    rubrica: [
+                        'Explico que SSID y MAC viajan en claro',
+                        'Menciono SAE y/o PMF como mejora de WPA3',
+                        'Identifico la fuerza bruta fuera de línea contra una contraseña débil como el punto débil de WPA2-Personal'
+                    ]
+                }
+            ]
+        }
+    ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

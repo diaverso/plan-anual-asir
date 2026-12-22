@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 2 — Canales y CSMA/CA</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>Canales y CSMA/CA: cómo se reparte el aire</h1>
+        <p>Semana 12 · Día 2 · canales de 2,4 y 5 GHz, nodo oculto y el acceso al medio de Wi-Fi</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 07 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 60 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 22 min</div>
+        <div class="info-item"><strong>Capa:</strong> 1-2 · Física y enlace</div>
+    </div>
+
+    <div class="content">
+
+        <div id="repaso-fallos"></div>
+
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#bandas">Dos bandas y muchos canales</a></li>
+                <li><a href="#canales24">Los canales de 2,4 GHz y su solapamiento</a></li>
+                <li><a href="#canales5">5 GHz: más canales, menos solapes</a></li>
+                <li><a href="#ancho">El ancho del canal y la velocidad máxima</a></li>
+                <li><a href="#oculto">El problema de compartir aire: el nodo oculto</a></li>
+                <li><a href="#csmaca">CSMA/CA paso a paso</a></li>
+                <li><a href="#rtscts">RTS/CTS: reservar el aire</a></li>
+                <li><a href="#comparar">CSMA/CD frente a CSMA/CA</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
+                <li><a href="#repaso">Repaso con flashcards</a></li>
+            </ol>
+        </div>
+
+        <div class="teoria">
+
+            <div class="aviso">
+                <strong>🟡 Sobre las fuentes de hoy</strong>
+                <p>El libro (apartado 3.3.5) explica la banda de 2,4 GHz, la tabla de canales y por qué dos redes cercanas no
+                deben usar canales contiguos. Cisco ITN (capítulos 4 y 5) enuncia que Wi-Fi usa <strong>CSMA/CA</strong> y
+                que el equipo «envía una notificación de su intención» antes de transmitir. El <strong>procedimiento
+                completo</strong> de CSMA/CA —espacios entre tramas, retroceso, ACK, nodo oculto, RTS/CTS— y los valores
+                numéricos (SIFS, DIFS, ranura, CW) salen de IEEE 802.11 y se marcan con 🟡. La parte de 5 GHz también.</p>
+            </div>
+
+            <h2 id="bandas">1. Dos bandas y muchos canales</h2>
+
+            <p>Una red Wi-Fi no emite en «una frecuencia»: emite en un <strong>canal</strong>, que es un trozo de espectro. Hay
+            dos bandas de uso libre:</p>
+
+            <ul>
+                <li><strong>2,4 GHz</strong>: la de 802.11b/g/n. La usan además microondas, Bluetooth, mandos y los AP de
+                todos los vecinos. Está <strong>saturada</strong>.</li>
+                <li><strong>5 GHz</strong>: la de 802.11a/n/ac/ax. Tiene más canales y menos ruido, pero la señal <strong>llega
+                menos lejos</strong> y atraviesa peor las paredes 🟡.</li>
+            </ul>
+
+            <div class="destacado">
+                <strong>De la Semana 5 y 6:</strong> la atenuación aumenta con la frecuencia. Una onda de 5 GHz se debilita
+                antes y se atasca más en una pared que una de 2,4 GHz. Por eso 5 GHz da más velocidad en una sala y 2,4 GHz
+                llega más lejos al fondo del pasillo.
+            </div>
+
+            <h2 id="canales24">2. Los canales de 2,4 GHz y su solapamiento</h2>
+
+            <p>En Europa hay <strong>13 canales</strong>. Cada uno está <strong>5 MHz</strong> más arriba que el anterior,
+            pero ocupa <strong>22 MHz</strong> de ancho. Por eso los canales vecinos se pisan. Según la tabla del libro, el canal
+            1 está en 2,412 GHz y el 13 en 2,472 GHz:</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Canal</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th><th>10</th><th>11</th><th>12</th><th>13</th></tr></thead>
+                <tbody><tr><td>Frecuencia (GHz)</td><td>2,412</td><td>2,417</td><td>2,422</td><td>2,427</td><td>2,432</td><td>2,437</td><td>2,442</td><td>2,447</td><td>2,452</td><td>2,457</td><td>2,462</td><td>2,467</td><td>2,472</td></tr></tbody>
+            </table>
+            </div>
+
+<figure class="figura">
+    <img src="../../../imagenes/m03_s12_d02_canales_24ghz.png"
+         width="1344" height="756" loading="lazy"
+         alt="Trece canales de 2,4 GHz dibujados como campanas de 22 MHz separadas 5 MHz. Los canales 1, 6 y 11 están resaltados y no se solapan; el resto se solapan entre sí.">
+    <figcaption>Solo 1, 6 y 11 caben sin pisarse en 2,4 GHz.</figcaption>
+</figure>
+
+<pre><code>  Canales de 2,4 GHz: cada «campana» ocupa 22 MHz y los centros distan 5 MHz
+
+    canal 1      ╭────────────╮
+   canal 6                  ╭────────────╮
+   canal 11                              ╭────────────╮
+                 └── no se tocan: 25 MHz entre centros ──┘</code></pre>
+
+            <p><strong>Método</strong> para saber cuánto se solapan dos canales:</p>
+            <ol>
+                <li>Calcula la <strong>separación</strong> entre centros: 5 MHz × (diferencia entre números de canal).</li>
+                <li>Resta esa separación al ancho del canal: <strong>22 − separación</strong>.</li>
+                <li>Si el resultado es 0 o negativo, <strong>no se solapan</strong>; si es positivo, esos MHz se pisan.</li>
+            </ol>
+
+<pre><code>  Ejemplo: canales 3 y 5 (el del libro)
+     separación = 5 × (5 − 3) = 10 MHz
+     solape     = 22 − 10     = 12 MHz   → se interfieren
+
+  Ejemplo: canales 1 y 6
+     separación = 5 × 5 = 25 MHz
+     solape     = 22 − 25 = −3 → 0       → no se interfieren</code></pre>
+
+            <p><strong>Comprobación:</strong> el mismo canal da <strong>22 MHz</strong> de solape (el máximo), y cada canal de
+            diferencia lo reduce 5 MHz.</p>
+
+            <p>De ahí la regla de oro: con tres redes que no se molesten hay que usar el <strong>1, el 6 y el 11</strong>
+            (separados 25 MHz). El libro añade que muchos especialistas aceptan separarse cuatro canales (1, 5, 9 y 13), porque el
+            solape es de solo 2 MHz.</p>
+
+            <div class="destacado">
+                <strong>Lo que no se debe hacer:</strong> elegir el canal 3 «porque nadie lo usa». Pisa al 1 y al 6 a la vez:
+                molesta a más redes que si estuviese en uno de ellos. Mejor <strong>compartir canal</strong> con otra red (que
+                ya cuenta como un solo medio) que <strong>pisar</strong> a varias.
+            </div>
+
+            <div data-checkpoint="0"></div>
+
+            <h2 id="canales5">3. 5 GHz: más canales, menos solapes</h2>
+
+            <p>En 5 GHz los canales son de 20 MHz y están separados 20 MHz, así que <strong>no se solapan</strong> y hay muchos más
+            (36, 40, 44, 48… 🟡). Para ir más rápido se pueden <strong>juntar canales</strong>: 40, 80 o 160 MHz de ancho.</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th></th><th>2,4 GHz</th><th>5 GHz</th></tr></thead>
+                <tbody>
+                    <tr><td>Canales útiles sin solape</td><td><strong>3</strong> (1, 6, 11)</td><td>Muchos más 🟡</td></tr>
+                    <tr><td>Interferencias de otros aparatos</td><td>Muchas: microondas, Bluetooth…</td><td>Pocas</td></tr>
+                    <tr><td>Alcance y paredes</td><td>Mayor alcance, atraviesa mejor</td><td>Menos alcance</td></tr>
+                    <tr><td>Velocidad máxima</td><td>Menor</td><td>Mayor</td></tr>
+                    <tr><td>Equipos compatibles</td><td>Casi todos</td><td>Los recientes</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="ancho">4. El ancho del canal y la velocidad máxima</h2>
+
+            <p>¿Por qué juntar canales da más velocidad? Lo viste en la Semana 5 con la fórmula de Shannon: la capacidad
+            máxima de un canal es <strong>C = B × log₂(1 + S/N)</strong>, con <em>B</em> el ancho de banda en Hz y
+            <em>S/N</em> la relación señal/ruido, <strong>no en dB</strong>. Para una misma señal, <strong>doble ancho es doble
+            capacidad</strong>.</p>
+
+            <p><strong>Método</strong>:</p>
+            <ol>
+                <li>Pasa la relación de dB a veces: <strong>S/N = 10^(dB ÷ 10)</strong> (30 dB = 1 000 veces).</li>
+                <li>Calcula <strong>log₂(1 + S/N)</strong>.</li>
+                <li>Multiplica por el ancho <strong>en Hz</strong> y pasa a Mbps (÷ 1 000 000).</li>
+            </ol>
+
+<pre><code>  Ejemplo: canal de 20 MHz con 30 dB de señal/ruido
+     S/N        = 10^(30 ÷ 10) = 1 000
+     log₂(1001) = 9,97
+     C = 20 000 000 × 9,97 = 199 340 000 bps ≈ 199 Mbps
+
+  Con 40 MHz y la misma relación:  2 × 199 ≈ 399 Mbps</code></pre>
+
+            <p><strong>Comprobación:</strong> más ancho o más señal sobre ruido, más capacidad. Los valores reales son menores:
+            Shannon es el techo teórico.</p>
+
+            <h2 id="oculto">5. El problema de compartir aire: el nodo oculto</h2>
+
+            <p>En Ethernet, CSMA/CD detecta la colisión mientras se transmite. En Wi-Fi <strong>no se puede</strong>, por dos
+            razones:</p>
+
+            <ul>
+                <li><strong>Un adaptador semidúplex no oye mientras habla</strong>: su propia señal es mucho más fuerte que la
+                ajena.</li>
+                <li><strong>Nodo oculto</strong> 🟡: dos equipos situados a ambos lados del AP pueden no <em>oírse entre sí</em>
+                aunque los dos oigan al AP. Cada uno cree que el aire está libre, transmiten a la vez y <strong>chocan en
+                el AP</strong>, que es el único que lo nota.</li>
+            </ul>
+
+<figure class="figura">
+    <img src="../../../imagenes/m03_s12_d02_nodo_oculto.png"
+         width="1344" height="756" loading="lazy"
+         alt="Un punto de acceso en el centro y dos portátiles a los lados. El alcance de cada portátil llega al punto de acceso pero no al otro portátil, así que sus transmisiones chocan en el AP.">
+    <figcaption>Nodo oculto: los dos oyen al AP, pero no se oyen entre sí.</figcaption>
+</figure>
+
+<pre><code>   Portátil A  ·····  ((AP))  ·····  Portátil C
+        │                                  │
+        └──────  no se oyen entre sí  ─────┘
+   Los dos oyen al AP: ambos creen que el aire está libre y chocan en el AP.</code></pre>
+
+            <p>Si no se puede <strong>detectar</strong> la colisión, hay que <strong>evitarla</strong>: ese es el sentido de la
+            «A» de <strong>CSMA/CA</strong> (<em>Collision Avoidance</em>).</p>
+
+            <h2 id="csmaca">6. CSMA/CA paso a paso</h2>
+
+            <p>El procedimiento de IEEE 802.11 (llamado DCF 🟡) es una variante de lo que ya conoces: escuchar antes de hablar,
+            pero con <strong>esperas aleatorias</strong> y <strong>confirmación</strong>:</p>
+
+            <ol>
+                <li><strong>Escucha el medio.</strong> Si está ocupado, espera hasta que se libere.</li>
+                <li>Cuando se libera, <strong>espera un tiempo fijo</strong> (<strong>DIFS</strong>) por si alguien con prioridad
+                necesita hablar.</li>
+                <li>Elige un <strong>contador de retroceso</strong> al azar entre 0 y <strong>CW</strong> y lo <strong>va
+                descontando</strong>, una ranura cada vez, <strong>solo mientras el aire esté libre</strong>. Si alguien
+                transmite, lo congela y espera.</li>
+                <li>Cuando llega a 0, <strong>transmite</strong> la trama.</li>
+                <li>El receptor, si la trama le llega bien, espera un tiempo más corto (<strong>SIFS</strong>) y contesta con
+                un <strong>ACK</strong>.</li>
+                <li>Si no llega el ACK, el emisor <strong>supone que hubo colisión</strong>, <strong>duplica CW</strong> y
+                reintenta desde el paso 1.</li>
+            </ol>
+
+<figure class="figura">
+    <img src="../../../imagenes/m03_s12_d02_linea_csmaca.png"
+         width="1344" height="756" loading="lazy"
+         alt="Línea temporal de una transmisión Wi-Fi: aire ocupado, DIFS, retroceso en ranuras, trama de datos, SIFS y ACK. Sin ACK, se duplica CW y se reintenta.">
+    <figcaption>CSMA/CA: esperar, retroceder, transmitir y confirmar con ACK.</figcaption>
+</figure>
+
+<pre><code>   ocupado ──▶ ·· libre ··  DIFS   [retroceso: n ranuras]   TRAMA   SIFS   ACK
+                            50 µs        n × 20 µs                   10 µs</code></pre>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Valor (802.11b 🟡)</th><th>Cifra</th><th>Para qué</th></tr></thead>
+                <tbody>
+                    <tr><td><strong>Ranura</strong></td><td>20 µs</td><td>Unidad de tiempo del contador de retroceso</td></tr>
+                    <tr><td><strong>SIFS</strong></td><td>10 µs</td><td>Espera más corta: la usa el ACK, que tiene prioridad</td></tr>
+                    <tr><td><strong>DIFS</strong></td><td>50 µs</td><td><strong>SIFS + 2 ranuras</strong>: espera de quien quiere empezar</td></tr>
+                    <tr><td><strong>CW</strong> inicial</td><td>31</td><td>El contador se elige entre 0 y 31</td></tr>
+                    <tr><td><strong>CW</strong> máximo</td><td>1 023</td><td>Tras cada colisión se duplica: 31 → 63 → 127 → … → 1 023</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <p>Cada vez que se duplica CW se hace con la forma <strong>2ⁿ − 1</strong>, igual que el retroceso exponencial
+            de Ethernet de la Semana 10 (0 a 2ⁿ − 1 ranuras). La idea es la misma: <em>tras chocar, esperar más y al
+            azar para no volver a chocar</em>.</p>
+
+            <p><strong>Método</strong> para calcular cuánto espera un equipo antes de transmitir:</p>
+            <ol>
+                <li>Calcula <strong>DIFS = SIFS + 2 × ranura</strong>.</li>
+                <li>Multiplica el contador elegido por la ranura: <strong>contador × 20 µs</strong>.</li>
+                <li>Suma las dos cantidades.</li>
+            </ol>
+
+<pre><code>  Ejemplo: contador elegido = 7 (802.11b)
+     DIFS      = 10 + 2 × 20 = 50 µs
+     retroceso = 7 × 20      = 140 µs
+     espera    = 50 + 140    = 190 µs</code></pre>
+
+            <p><strong>Comprobación:</strong> con contador 0 la espera es solo el DIFS (50 µs). Es el mínimo posible.</p>
+
+            <div class="destacado">
+                <strong>Por qué hay ACK y en Ethernet no:</strong> en el cable, el emisor <em>sabe</em> si hubo colisión porque
+                la detecta. En el aire no lo sabe: la única señal de que la trama llegó es que el receptor lo confirme. Si no
+                hay ACK, se asume que se perdió.
+            </div>
+
+            <div data-checkpoint="1"></div>
+
+            <h2 id="rtscts">7. RTS/CTS: reservar el aire</h2>
+
+            <p>Para el nodo oculto, el estándar ofrece un mecanismo opcional 🟡 que recuerda a lo que dice la presentación de
+            Cisco («el dispositivo envía una notificación de su intención de usar el medio»):</p>
+
+            <ol>
+                <li>El emisor envía una petición corta, <strong>RTS</strong> (<em>Request To Send</em>) al AP.</li>
+                <li>El AP responde con <strong>CTS</strong> (<em>Clear To Send</em>), que <strong>oyen todos</strong>, incluso el
+                nodo oculto.</li>
+                <li>La trama de datos y el ACK van después; el resto se calla durante todo el intercambio.</li>
+            </ol>
+
+            <p>¿Cómo saben cuánto callarse? Por el campo <strong>Duración/ID</strong> de la trama 802.11 (Día 1): cada
+            trama anuncia <em>cuánto tiempo va a ocupar el aire</em>, y los demás lo apuntan en un reloj interno (el
+            <strong>NAV</strong> 🟡) y no transmiten hasta que acaba. RTS/CTS cuesta tiempo y solo compensa con tramas grandes
+            o con muchos nodos ocultos.</p>
+
+            <h2 id="comparar">8. CSMA/CD frente a CSMA/CA</h2>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th></th><th>CSMA/CD (Ethernet)</th><th>CSMA/CA (Wi-Fi)</th></tr></thead>
+                <tbody>
+                    <tr><td>Escucha antes de hablar</td><td>Sí</td><td>Sí</td></tr>
+                    <tr><td>Detecta la colisión mientras habla</td><td><strong>Sí</strong></td><td><strong>No</strong>: no se puede</td></tr>
+                    <tr><td>Cómo trata la colisión</td><td>La detecta, emite JAM y retrocede</td><td>Intenta <strong>evitarla</strong> y deduce el fallo por la falta de ACK</td></tr>
+                    <tr><td>Confirmación</td><td>No hay ACK de enlace</td><td><strong>ACK</strong> para cada trama</td></tr>
+                    <tr><td>Retroceso</td><td>Aleatorio, 0 a 2ⁿ − 1 ranuras</td><td>Aleatorio, 0 a CW, con CW que se duplica</td></tr>
+                    <tr><td>Dúplex</td><td>Con conmutador, completo: ya no hay colisiones</td><td>Siempre semidúplex</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="resumen">9. Resumen y errores frecuentes</h2>
+
+            <div class="dato">
+                <strong>Lo imprescindible</strong>
+                <ul>
+                    <li>2,4 GHz: 13 canales (Europa), centros cada <strong>5 MHz</strong>, <strong>22 MHz</strong> de ancho: solapamiento = 22 − separación.</li>
+                    <li>Sin solape en 2,4 GHz: <strong>1, 6 y 11</strong>. 5 GHz tiene más canales, menos ruido y menos alcance.</li>
+                    <li>Más ancho de banda, más capacidad (Shannon): doble ancho, doble capacidad.</li>
+                    <li>En Wi-Fi no se detecta la colisión (semidúplex, nodo oculto): se <strong>evita</strong>, <strong>CSMA/CA</strong>.</li>
+                    <li>Escucha → DIFS → retroceso aleatorio → trama → SIFS → <strong>ACK</strong>. Sin ACK, CW se duplica y se reintenta.</li>
+                    <li><strong>DIFS = SIFS + 2 ranuras</strong>; en 802.11b: 10 + 40 = 50 µs. CW de 31 a 1 023.</li>
+                    <li>RTS/CTS y el campo Duración/ID reservan el aire y resuelven el nodo oculto.</li>
+                </ul>
+            </div>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error</th><th>Lo correcto</th></tr></thead>
+                <tbody>
+                    <tr><td>«Elijo el canal 3 porque nadie lo usa»</td><td>Pisa al 1 y al 6; mejor 1, 6 u 11</td></tr>
+                    <tr><td>«Los canales 1 y 2 son distintos, no se molestan»</td><td>Solo están 5 MHz separados y ocupan 22: se solapan 17 MHz</td></tr>
+                    <tr><td>«Wi-Fi usa CSMA/CD»</td><td>Usa <strong>CSMA/CA</strong>: no detecta, evita</td></tr>
+                    <tr><td>«El ACK confirma que hay red»</td><td>Confirma que <strong>esa trama</strong> llegó; sin ACK se supone colisión</td></tr>
+                    <tr><td>«5 GHz es siempre mejor»</td><td>Va más rápido, pero llega menos lejos</td></tr>
+                    <tr><td>«El contador de retroceso corre siempre»</td><td>Solo baja <strong>mientras el aire está libre</strong></td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">10. Repaso con flashcards</h2>
+
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio">
+            <h2>Quiz del día</h2>
+            <p>14 preguntas · 22 minutos</p>
+        </div>
+
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="quiz"></div>
+
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a></span>
+        <span><a href="../Dia_01/teoria.html">← Día 1</a> · <a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+
+</div>
+
+<script>
+    const interactivoData = {
+        checkpoints: [
+            {
+                pregunta: 'Un vecino configura su AP en el canal 3 «porque está libre», y otro en el canal 9. Tú tienes el tuyo en el 6. Calcula cuánto se solapa tu canal con cada uno de ellos y explica si te conviene cambiarte.',
+                modelo: 'Con el 3: separación 5 × (6 − 3) = 15 MHz; solape 22 − 15 = 7 MHz, así que se pisan. Con el 9: separación 5 × (9 − 6) = 15 MHz; solape también 7 MHz. Tu canal 6 recibe interferencia de los dos. Además, el vecino del canal 3 molesta también a quien esté en el 1. Lo mejor es que cada uno use 1, 6 u 11: así no se pisan, y si dos coinciden en el mismo canal, al menos comparten el medio con el CSMA/CA en lugar de interferirse.'
+            },
+            {
+                pregunta: 'Dos portátiles están en lados opuestos de una sala con un AP en el centro. Los dos oyen al AP, pero no se oyen entre sí, y sus transmisiones se pierden cada pocos segundos. Explica qué ocurre, por qué CSMA/CA no lo evita por sí solo y qué mecanismo lo arregla.',
+                modelo: 'Es el problema del nodo oculto: cada portátil escucha el aire, no oye al otro y concluye que está libre, así que ambos transmiten a la vez y chocan en el AP, que es el único que lo percibe. CSMA/CA por sí solo no lo evita porque la escucha previa depende de lo que cada equipo oye, y no se oyen. Lo arregla RTS/CTS: el emisor pide permiso con un RTS y el AP contesta con un CTS que oyen los dos; además, el campo Duración/ID hace que todos apunten en su NAV cuánto tiempo estará ocupado el aire.'
+            }
+        ],
+        flashcards: [
+            { frente: 'Canales de 2,4 GHz en Europa', dorso: '<strong>13</strong>, separados <strong>5 MHz</strong>, cada uno de <strong>22 MHz</strong> de ancho.' },
+            { frente: 'Solape entre dos canales', dorso: '<strong>22 − (5 × diferencia)</strong> MHz. Si sale ≤ 0, no se solapan.' },
+            { frente: 'Canales sin solape en 2,4 GHz', dorso: '<strong>1, 6 y 11</strong> (25 MHz entre centros).' },
+            { frente: 'Mismo canal', dorso: 'Solape de <strong>22 MHz</strong>: es el máximo.' },
+            { frente: '5 GHz frente a 2,4 GHz', dorso: 'Más canales y menos ruido, pero <strong>menos alcance</strong>.' },
+            { frente: 'Shannon', dorso: '<strong>C = B · log₂(1 + S/N)</strong>. Doble ancho, doble capacidad.' },
+            { frente: '30 dB en veces', dorso: '10^(30/10) = <strong>1 000</strong> veces.' },
+            { frente: '¿Por qué Wi-Fi no usa CSMA/CD?', dorso: 'Semidúplex: <strong>no oye mientras habla</strong>. Y el nodo oculto.' },
+            { frente: 'Nodo oculto', dorso: 'Dos equipos que oyen al AP pero <strong>no se oyen entre sí</strong>; chocan en el AP.' },
+            { frente: 'CSMA/CA', dorso: 'Acceso por <strong>evitación</strong> de colisiones: escucha, espera, retrocede y espera ACK.' },
+            { frente: 'SIFS, DIFS y ranura (802.11b)', dorso: '<strong>10 µs</strong>, <strong>50 µs</strong> (SIFS + 2 ranuras) y <strong>20 µs</strong>.' },
+            { frente: 'ACK en Wi-Fi', dorso: 'El receptor confirma cada trama tras un <strong>SIFS</strong>. Sin ACK: colisión supuesta.' },
+            { frente: 'CW (ventana de contienda)', dorso: 'Rango del contador al azar: de 31 a 1 023; se <strong>duplica</strong> tras cada colisión.' },
+            { frente: 'RTS/CTS y NAV', dorso: 'Reservan el aire; el <strong>NAV</strong> es el reloj que apunta cuánto callarse.' }
+        ]
+    };
+
+    const quizData = {
+        titulo: 'Quiz del Día 2 — Canales y CSMA/CA',
+        tiempo: '22 minutos',
+        minutos: 22,
+        questions: [
+            {
+                topic: 'Bandas',
+                repaso: '#bandas',
+                text: 'Un administrador debe cubrir el fondo de un pasillo largo con paredes gruesas y un solo AP. ¿Qué banda le conviene priorizar y por qué?',
+                options: {
+                    a: '2,4 GHz, porque la atenuación es menor y la señal llega más lejos',
+                    b: '5 GHz, porque atraviesa mejor las paredes',
+                    c: 'Da igual: las dos bandas llegan lo mismo',
+                    d: '5 GHz, porque tiene menos canales'
+                },
+                answer: 'a',
+                feedback: 'La atenuación aumenta con la frecuencia: 2,4 GHz atraviesa mejor los obstáculos y llega más lejos. 5 GHz da más velocidad cerca, pero se atasca antes en paredes gruesas.'
+            },
+            {
+                topic: 'Bandas',
+                repaso: '#bandas',
+                text: 'Una oficina está en un edificio con veinte redes Wi-Fi vecinas y muchos microondas. ¿Qué cambio reduce más las interferencias?',
+                options: {
+                    a: 'Subir la potencia del AP al máximo',
+                    b: 'Cambiar el SSID',
+                    c: 'Mover a los equipos compatibles a 5 GHz, menos saturada',
+                    d: 'Añadir un repetidor en 2,4 GHz'
+                },
+                answer: 'c',
+                feedback: 'En 2,4 GHz compiten los vecinos, los microondas y Bluetooth. En 5 GHz hay más canales, menos aparatos y menos interferencias, aunque con menos alcance.'
+            },
+            {
+                topic: 'Canales 2,4 GHz',
+                repaso: '#canales24',
+                text: 'Dos AP cercanos usan los canales 4 y 8. ¿Cuánto se solapan?',
+                options: {
+                    a: '22 MHz',
+                    b: '2 MHz',
+                    c: '12 MHz',
+                    d: 'No se solapan: 20 MHz de separación es suficiente'
+                },
+                answer: 'b',
+                feedback: 'Separación 5 × (8 − 4) = 20 MHz; solape 22 − 20 = 2 MHz. Es el caso que el libro considera tolerable (canales a cuatro de distancia).'
+            },
+            {
+                topic: 'Canales 2,4 GHz',
+                repaso: '#canales24',
+                text: 'Un técnico decide poner sus tres AP en los canales 1, 4 y 7 para «repartirlos». ¿Qué problema tiene?',
+                options: {
+                    a: 'Ninguno: están a tres canales de distancia',
+                    b: 'Que los AP se interferirán entre sí: la separación es de 15 MHz y cada canal ocupa 22',
+                    c: 'Que 7 no existe en Europa',
+                    d: 'Que el canal 4 está reservado'
+                },
+                answer: 'b',
+                feedback: 'Con 15 MHz entre centros, el solape es de 7 MHz entre cada par. Los tres AP de la misma red se pisan y se frenan. Lo correcto es 1, 6 y 11.'
+            },
+            {
+                topic: 'Canales 2,4 GHz',
+                repaso: '#canales24',
+                text: 'Una red de vecinos ocupa los canales 1 y 11, y una tercera usa el 6. Una cuarta red tendrá que elegir canal. ¿Qué es lo más razonable?',
+                options: {
+                    a: 'Compartir uno de los tres canales (1, 6 u 11), el que tenga menos tráfico',
+                    b: 'Ponerse en el canal 3, que está «vacío»',
+                    c: 'Ponerse en el 8, entre el 6 y el 11',
+                    d: 'Cambiar de banda sin decir nada a nadie'
+                },
+                answer: 'a',
+                feedback: 'Un canal «intermedio» como el 3 u 8 pisa a dos redes y las degrada a las dos. Compartir canal con otra red permite que CSMA/CA reparta el aire de forma ordenada.'
+            },
+            {
+                topic: 'Ancho de canal',
+                repaso: '#ancho',
+                text: 'Un AP usa canales de 20 MHz y alcanza como máximo 200 Mbps con una cierta relación señal/ruido. Si pasa a 40 MHz con la misma señal sobre ruido, ¿qué capacidad teórica cabe esperar?',
+                options: {
+                    a: 'La misma, porque el ruido no cambia',
+                    b: 'Unos 100 Mbps: más ancho, más ruido',
+                    c: 'Unos 800 Mbps, porque la capacidad crece al cuadrado',
+                    d: 'Unos 400 Mbps: la capacidad es proporcional al ancho'
+                },
+                answer: 'd',
+                feedback: 'En la fórmula de Shannon, C es proporcional a B. Doble ancho, doble capacidad. En la práctica, además, el ruido que entra también crece, y por eso los valores reales son menores.'
+            },
+            {
+                topic: 'Nodo oculto',
+                repaso: '#oculto',
+                text: '¿Por qué el CSMA/CD de Ethernet no sirve en una red Wi-Fi?',
+                options: {
+                    a: 'Porque Wi-Fi no tiene direcciones MAC',
+                    b: 'Porque el adaptador semidúplex no oye el medio mientras transmite y no detecta la colisión',
+                    c: 'Porque Wi-Fi usa fibra óptica',
+                    d: 'Porque Ethernet es más lento'
+                },
+                answer: 'b',
+                feedback: 'Detectar una colisión exige escuchar mientras se habla. Un adaptador inalámbrico no puede: su propia señal tapa la ajena. Por eso se evita en lugar de detectarse.'
+            },
+            {
+                topic: 'Nodo oculto',
+                repaso: '#oculto',
+                text: 'En una nave, dos carretillas con Wi-Fi están a extremos opuestos y ambas oyen bien al AP del centro, pero se pierden tramas de las dos. ¿Qué diagnóstico encaja?',
+                options: {
+                    a: 'Nodo oculto: no se oyen entre sí y chocan en el AP',
+                    b: 'Falta de cifrado',
+                    c: 'Un canal mal configurado',
+                    d: 'Un bucle de capa 2'
+                },
+                answer: 'a',
+                feedback: 'Dos equipos fuera del alcance mutuo pero dentro del alcance del AP transmiten creyendo que el aire está libre. RTS/CTS es la solución típica.'
+            },
+            {
+                topic: 'CSMA/CA',
+                repaso: '#csmaca',
+                text: 'Un equipo ha elegido un contador de retroceso de 12. Mientras lo va descontando, otro equipo empieza a transmitir. ¿Qué hace el primero?',
+                options: {
+                    a: 'Sigue descontando y transmite igualmente al llegar a 0',
+                    b: 'Reinicia el contador desde 0',
+                    c: 'Transmite de inmediato para no perder su turno',
+                    d: 'Congela el contador y espera a que el aire quede libre para reanudarlo'
+                },
+                answer: 'd',
+                feedback: 'El contador solo baja mientras el aire está libre. Si alguien transmite, se congela y continúa donde estaba cuando el medio vuelve a quedar libre (tras otro DIFS).'
+            },
+            {
+                topic: 'CSMA/CA',
+                repaso: '#csmaca',
+                text: 'Un equipo transmite una trama y no recibe el ACK. ¿Qué concluye y qué hace?',
+                options: {
+                    a: 'Que la trama llegó bien; sigue con la siguiente',
+                    b: 'Que probablemente hubo una colisión; duplica CW y reintenta tras un nuevo retroceso',
+                    c: 'Que el AP está apagado, y se desconecta',
+                    d: 'Que el medio es lento; baja a 1 Mbps para siempre'
+                },
+                answer: 'b',
+                feedback: 'Como no puede detectar la colisión, la deduce por la falta de ACK. Duplica la ventana de contienda para repartir más los contadores y reduce la probabilidad de volver a chocar.'
+            },
+            {
+                topic: 'CSMA/CA',
+                repaso: '#csmaca',
+                text: 'En 802.11b, SIFS = 10 µs y la ranura = 20 µs. Un equipo elige un contador de 5. ¿Cuánto espera antes de transmitir, si el aire está libre?',
+                options: {
+                    a: '100 µs',
+                    b: '60 µs',
+                    c: '110 µs',
+                    d: '150 µs'
+                },
+                answer: 'd',
+                feedback: 'DIFS = 10 + 2 × 20 = 50 µs. Retroceso = 5 × 20 = 100 µs. Total = 50 + 100 = 150 µs.'
+            },
+            {
+                topic: 'CSMA/CA',
+                repaso: '#csmaca',
+                text: 'En 802.11b, CW inicial es 31 y se duplica tras cada colisión según 2ⁿ − 1. ¿Cuál es su valor tras la tercera colisión seguida?',
+                options: {
+                    a: '127',
+                    b: '63',
+                    c: '255',
+                    d: '1 023'
+                },
+                answer: 'c',
+                feedback: '31 → 63 (1.ª) → 127 (2.ª) → 255 (3.ª). El máximo es 1 023 y se alcanza en la quinta colisión.'
+            },
+            {
+                topic: 'RTS/CTS',
+                repaso: '#rtscts',
+                text: '¿Qué función tiene el campo Duración/ID de la trama 802.11 en el reparto del aire?',
+                options: {
+                    a: 'Indica la velocidad de transmisión',
+                    b: 'Identifica el canal usado',
+                    c: 'Indica cuánto tiempo va a ocupar el aire el intercambio, para que los demás se callen durante ese tiempo',
+                    d: 'Guarda el CRC de la trama'
+                },
+                answer: 'c',
+                feedback: 'Cada equipo que lo oye anota en su NAV el tiempo anunciado y no transmite hasta que pase, aunque no oiga al emisor. Así RTS/CTS cubre también al nodo oculto.'
+            },
+            {
+                topic: 'Comparación',
+                repaso: '#comparar',
+                text: 'Compara Ethernet y Wi-Fi: ¿qué ocurre cuando se pierde una trama por colisión?',
+                options: {
+                    a: 'En Ethernet la tarjeta la detecta y retrocede; en Wi-Fi lo deduce porque no llega el ACK',
+                    b: 'En ambos se emite JAM',
+                    c: 'En Wi-Fi la detecta de inmediato y en Ethernet espera un ACK',
+                    d: 'En ambos se espera siempre un ACK'
+                },
+                answer: 'a',
+                feedback: 'En Ethernet, la colisión se detecta durante la emisión (JAM y retroceso). En Wi-Fi no se puede detectar: la ausencia de ACK es la señal de que algo falló.'
+            }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

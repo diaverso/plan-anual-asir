@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 1 — Ejercicios</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>Ejercicios — Fundamentos de las redes inalámbricas</h1>
+        <p>Semana 12 · Día 1 · vocabulario, estándares, tiempos de transmisión y la trama 802.11</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Tiempo:</strong> 62 min</div>
+        <div class="info-item"><strong>Ejercicios:</strong> 6</div>
+    </div>
+
+    <div class="content">
+
+        <div class="aviso">
+            <strong>Antes de empezar</strong>
+            <p>Hoy hay vocabulario (SSID, BSSID, BSS, ESS), una comparación con Ethernet, la tabla de estándares, un cálculo
+            de tiempos y la lectura de las <strong>tres direcciones</strong> de la trama 802.11. Ten a mano la teoría del día.</p>
+        </div>
+
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="ejercicios"></div>
+
+        <div class="buttons">
+            <button onclick="corregirTodo()">Corregir todo</button>
+            <button onclick="reiniciar()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a> · <a href="laboratorio.html">Laboratorio</a></span>
+        <span><a href="../Dia_02/README.md">Día 2 →</a></span>
+    </div>
+
+</div>
+
+<script>
+const ejerciciosData = {
+    ejercicios: [
+        {
+            titulo: 'EJERCICIO 1: El vocabulario de una red inalámbrica',
+            tiempo: '8 min',
+            enunciado: '<p>Términos de las secciones 3 y 4 de la teoría.</p>',
+            items: [
+                {
+                    tipo: 'relacionar',
+                    pregunta: '<strong>a)</strong> Empareja cada término con lo que identifica.',
+                    izquierda: ['SSID', 'BSSID', 'BSS', 'ESS'],
+                    pares: {
+                        'SSID': 'El nombre de la red',
+                        'BSSID': 'La MAC de un punto de acceso concreto',
+                        'BSS': 'Un AP con los equipos asociados a él',
+                        'ESS': 'Varios AP con el mismo SSID unidos por cable'
+                    },
+                    explicacion: 'El SSID es el nombre humano y puede repetirse; el BSSID es la MAC del AP y no se repite. Un BSS es una celda de radio; un ESS junta varias celdas con el mismo nombre para cubrir un edificio.'
+                },
+                {
+                    tipo: 'huecos',
+                    pregunta: '<strong>b)</strong> Completa.',
+                    frase: 'En modo {{0}} los equipos hablan directamente entre sí; en modo {{1}} hay uno o más puntos de acceso.',
+                    respuestas: [
+                        ['ad hoc', 'adhoc', 'ad-hoc'],
+                        ['infraestructura']
+                    ],
+                    explicacion: 'Ad hoc no tiene AP y no amplía el alcance. Infraestructura usa AP, da más seguridad y permite ampliar la cobertura.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>c)</strong> En casa tienes un único aparato que da Wi-Fi, tiene cuatro puertos Ethernet, reparte direcciones IP y sale a internet. ¿Cuál es la descripción correcta?',
+                    opciones: {
+                        a: 'Es solo un punto de acceso',
+                        b: 'Es un AP, un conmutador, un router y un servidor DHCP en un mismo aparato',
+                        c: 'Es un concentrador con antena',
+                        d: 'Es un módem sin más funciones'
+                    },
+                    respuesta: 'b',
+                    explicacion: 'El «router wifi» doméstico junta cuatro funciones. En una empresa suelen estar en aparatos separados, y el AP es solo la parte de radio.'
+                }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 2: Cable o aire',
+            tiempo: '8 min',
+            enunciado: '<p>Escribe <em>cable</em> si la característica es propia de Ethernet o <em>aire</em> si es propia de Wi-Fi.</p>',
+            items: [
+                {
+                    tipo: 'tabla',
+                    pregunta: '<strong>a)</strong> Escribe <em>cable</em> o <em>aire</em>.',
+                    esquina: 'Característica',
+                    cabecera: ['Medio'],
+                    filas: [
+                        { etiqueta: 'Cualquiera en el radio de alcance puede oír la trama', celdas: [{ respuestas: ['aire'] }] },
+                        { etiqueta: 'Puede funcionar en dúplex completo con un conmutador', celdas: [{ respuestas: ['cable'] }] },
+                        { etiqueta: 'La velocidad cambia según la distancia y la señal', celdas: [{ respuestas: ['aire'] }] },
+                        { etiqueta: 'Se detectan las colisiones mientras se transmite (CSMA/CD)', celdas: [{ respuestas: ['cable'] }] },
+                        { etiqueta: 'Los microondas y otras redes pueden interferir', celdas: [{ respuestas: ['aire'] }] }
+                    ],
+                    explicacion: 'En el cable la señal va guiada: solo la oye quien está conectado, y con conmutador se puede transmitir y recibir a la vez. En el aire el medio es compartido, semidúplex, variable y expuesto a interferencias.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>b)</strong> ¿Por qué no se usa CSMA/CD en Wi-Fi?',
+                    opciones: {
+                        a: 'Porque Wi-Fi es más rápido que Ethernet',
+                        b: 'Porque un adaptador semidúplex no puede oír el medio mientras transmite, así que no detecta la colisión',
+                        c: 'Porque Wi-Fi no tiene direcciones MAC',
+                        d: 'Porque el aire no admite más de un equipo'
+                    },
+                    respuesta: 'b',
+                    explicacion: 'Con semidúplex no se puede emitir y escuchar a la vez, y la señal propia ahoga a la ajena. Wi-Fi recurre a CSMA/CA: evitar la colisión en lugar de detectarla (Día 2).'
+                }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 3: Los estándares',
+            tiempo: '10 min',
+            enunciado: '<p>Usa la tabla de la sección 5. Escribe <em>2,4</em>, <em>5</em> o <em>ambas</em>.</p>',
+            items: [
+                {
+                    tipo: 'tabla',
+                    pregunta: '<strong>a)</strong> ¿En qué banda (GHz) trabaja cada estándar?',
+                    esquina: 'Estándar',
+                    cabecera: ['Banda'],
+                    filas: [
+                        { etiqueta: '802.11b', celdas: [{ respuestas: ['2,4', '2.4'] }] },
+                        { etiqueta: '802.11a', celdas: [{ respuestas: ['5'] }] },
+                        { etiqueta: '802.11g', celdas: [{ respuestas: ['2,4', '2.4'] }] },
+                        { etiqueta: '802.11n', celdas: [{ respuestas: ['ambas', 'las dos', 'ambos'] }] },
+                        { etiqueta: '802.11ac', celdas: [{ respuestas: ['5'] }] }
+                    ],
+                    explicacion: 'b y g viven en 2,4 GHz; a y ac, en 5 GHz; n puede usar las dos. El 5,5 GHz que aparece en una diapositiva de Cisco para ac es una errata.',
+                    pistas: ['Los que acaban en b y g son los de la banda saturada.']
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>b)</strong> Un portátil de 2009 solo tiene 802.11g. ¿Con cuál de estas redes se puede conectar?',
+                    opciones: {
+                        a: 'Una red 802.11ac solo en 5 GHz',
+                        b: 'Una red 802.11a solo en 5 GHz',
+                        c: 'Una red 802.11n en 2,4 GHz',
+                        d: 'Ninguna de las anteriores'
+                    },
+                    respuesta: 'c',
+                    explicacion: 'El portátil solo tiene la banda de 2,4 GHz. Una red n en 2,4 GHz acepta equipos g; las redes solo de 5 GHz le son invisibles.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>c)</strong> Una oficina instala un AP 802.11n. Un único equipo antiguo 802.11b se conecta a él. ¿Qué ocurre, en general?',
+                    opciones: {
+                        a: 'Nada: cada equipo usa su propia velocidad sin afectar a los demás',
+                        b: 'La red se apaga hasta que el equipo se desconecta',
+                        c: 'Solo el equipo antiguo ve la red',
+                        d: 'Las transmisiones lentas del equipo antiguo ocupan más tiempo el aire y frenan a los demás'
+                    },
+                    respuesta: 'd',
+                    explicacion: 'El aire es compartido: una trama a 11 Mbps ocupa muchísimo más tiempo que una a 300 Mbps, y mientras tanto los demás esperan. Por eso a veces se desactivan los estándares antiguos.'
+                }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 4: Cuánto tarda en salir una trama',
+            tiempo: '14 min',
+            enunciado: '<p><strong>Método</strong> para calcular el tiempo de transmisión:</p>' +
+                       '<ol><li>Pasa el tamaño a <strong>bits</strong>: bytes × 8.</li>' +
+                       '<li>Pasa la velocidad a <strong>bits por segundo</strong>: 1 Mbps = 1 000 000 bps.</li>' +
+                       '<li>Divide: <strong>tiempo (s) = bits ÷ velocidad</strong>.</li>' +
+                       '<li>Convierte a <strong>µs</strong>: 1 s = 1 000 ms = 1 000 000 µs.</li></ol>' +
+                       '<pre><code>Ejemplo: 1 000 bytes a 20 Mbps\n1 000 × 8 = 8 000 bits\n8 000 ÷ 20 000 000 = 0,0004 s\n0,0004 s × 1 000 000 = 400 µs</code></pre>' +
+                       '<p><strong>Comprobación:</strong> a más velocidad, menos tiempo. Si te sale al revés, has invertido la división.</p>',
+            items: [
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>a)</strong> Una trama de 1 500 bytes a <strong>54 Mbps</strong>. ¿Cuántos µs? (un decimal)',
+                    respuesta: 222.2,
+                    tolerancia: 0.2,
+                    unidad: 'µs',
+                    explicacion: '1 500 × 8 = 12 000 bits; 12 000 ÷ 54 000 000 = 0,0002222 s = <strong>222,2 µs</strong>.',
+                    pistas: ['12 000 bits entre 54 millones de bits por segundo.']
+                },
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>b)</strong> La misma trama a <strong>6 Mbps</strong>, porque el equipo está lejos. (µs)',
+                    respuesta: 2000,
+                    tolerancia: 1,
+                    unidad: 'µs',
+                    explicacion: '12 000 ÷ 6 000 000 = 0,002 s = <strong>2 000 µs</strong>. Es 9 veces más que a 54 Mbps.'
+                },
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>c)</strong> La misma trama a <strong>11 Mbps</strong> (802.11b). (µs, un decimal)',
+                    respuesta: 1090.9,
+                    tolerancia: 0.3,
+                    unidad: 'µs',
+                    explicacion: '12 000 ÷ 11 000 000 = 0,0010909 s = <strong>1 090,9 µs</strong>.'
+                },
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>d)</strong> Diez equipos lejanos envían, cada uno, una trama de 1 500 bytes a 6 Mbps, uno detrás de otro. ¿Cuántos <strong>ms</strong> tiene el aire ocupado en total?',
+                    respuesta: 20,
+                    tolerancia: 0.05,
+                    unidad: 'ms',
+                    explicacion: 'Cada trama ocupa 2 000 µs = 2 ms; diez tramas son <strong>20 ms</strong>. A 54 Mbps serían solo 2,2 ms.',
+                    pistas: ['Cada trama son 2 ms; multiplica por diez.']
+                }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 5: Las tres direcciones',
+            tiempo: '12 min',
+            enunciado: '<p>Un portátil (<strong>P</strong>) envía una trama a un servidor cableado (<strong>S</strong>) a través de un punto de acceso (<strong>AP</strong>, cuyo BSSID es su MAC). Responde con <em>P</em>, <em>AP</em> o <em>S</em>.</p>',
+            items: [
+                {
+                    tipo: 'tabla',
+                    pregunta: '<strong>a)</strong> Trama <strong>P → AP</strong> (el portátil la envía por radio). ¿Qué MAC lleva cada dirección?',
+                    esquina: 'Dirección',
+                    cabecera: ['Contenido'],
+                    filas: [
+                        { etiqueta: 'Dirección 1 (receptor)', celdas: [{ respuestas: ['AP', 'ap', 'BSSID', 'bssid'] }] },
+                        { etiqueta: 'Dirección 2 (transmisor)', celdas: [{ respuestas: ['P', 'p', 'portatil', 'portátil'] }] },
+                        { etiqueta: 'Dirección 3 (destino final)', celdas: [{ respuestas: ['S', 's', 'servidor'] }] }
+                    ],
+                    explicacion: 'El receptor inmediato es el AP (su BSSID), el transmisor es el portátil, y el destino final, que el AP conocerá por la tercera dirección, es el servidor.'
+                },
+                {
+                    tipo: 'tabla',
+                    pregunta: '<strong>b)</strong> Trama de respuesta <strong>AP → P</strong> con la contestación del servidor.',
+                    esquina: 'Dirección',
+                    cabecera: ['Contenido'],
+                    filas: [
+                        { etiqueta: 'Dirección 1 (receptor)', celdas: [{ respuestas: ['P', 'p', 'portatil', 'portátil'] }] },
+                        { etiqueta: 'Dirección 2 (transmisor)', celdas: [{ respuestas: ['AP', 'ap', 'BSSID', 'bssid'] }] },
+                        { etiqueta: 'Dirección 3 (origen real)', celdas: [{ respuestas: ['S', 's', 'servidor'] }] }
+                    ],
+                    explicacion: 'En sentido contrario cambian las dos primeras: ahora el receptor es el portátil y el transmisor es el AP. La tercera sigue siendo el servidor, que es el origen real.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>c)</strong> Cuando el AP reenvía esa trama por el cable hacia el servidor, ¿cuántas direcciones MAC lleva la trama que sale por el puerto Ethernet?',
+                    opciones: {
+                        a: 'Tres, igual que la de radio',
+                        b: 'Cuatro',
+                        c: 'Ninguna, porque el cable usa IP',
+                        d: 'Dos: origen y destino, como cualquier trama Ethernet'
+                    },
+                    respuesta: 'd',
+                    explicacion: 'El AP traduce entre formatos: la trama Ethernet que sale al cable es la de siempre, con MAC de destino (servidor) y de origen (portátil). Por eso se dice que el AP es un puente entre 802.11 y 802.3.'
+                }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 6: Una oficina con tres plantas',
+            tiempo: '10 min',
+            enunciado: '<p>Una empresa tiene tres plantas. Cada una tiene un AP conectado por cable al conmutador de su planta, y los tres comparten el nombre «Oficina». Los empleados se mueven por el edificio con el portátil.</p>',
+            items: [
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>a)</strong> ¿Cómo se llama el conjunto formado por los tres AP con el mismo SSID unidos por la red cableada?',
+                    opciones: {
+                        a: 'IBSS (ad hoc)',
+                        b: 'BSSID',
+                        c: 'ESS',
+                        d: 'Un solo BSS'
+                    },
+                    respuesta: 'c',
+                    explicacion: 'Cada AP con sus equipos es un BSS; el conjunto de varios BSS con el mismo SSID unidos por cable es un ESS. Permite pasar de una planta a otra sin cambiar de red.'
+                },
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>b)</strong> ¿Cuántos BSSID distintos verá un portátil en una planta si recibe los tres AP?',
+                    respuesta: 3,
+                    tolerancia: 0,
+                    explicacion: 'Cada AP tiene su MAC, es decir, su BSSID. El SSID es el mismo («Oficina»), pero hay tres BSSID.'
+                },
+                {
+                    tipo: 'desarrollo',
+                    pregunta: '<strong>c)</strong> Un empleado dice: «Aquí el Wi-Fi va a 20 Mbps y en la otra planta a 80, pero el cable va a 1 Gbps en las dos. ¿Por qué cambia, si el AP es el mismo modelo?». Da dos causas posibles relacionadas con lo que has aprendido hoy.',
+                    modelo: '<p>Dos causas son la <strong>distancia y los obstáculos</strong>, que debilitan la señal y hacen bajar la velocidad por la <strong>tasa adaptativa</strong>; y el <strong>medio compartido</strong>: si en esa planta hay más equipos, o alguno antiguo y lento (por ejemplo 802.11b o uno lejano a 6 Mbps), ocupan el aire más tiempo y frenan a todos.</p><p>También pueden influir las interferencias (otras redes, microondas) y la banda: 2,4 GHz está más saturada que 5 GHz. El cable no sufre nada de esto: es un medio guiado y, con un conmutador, dúplex completo.</p>',
+                    rubrica: [
+                        'Menciono la distancia o los obstáculos y la tasa adaptativa',
+                        'Menciono que el aire es compartido y los equipos lentos frenan a los demás',
+                        'Contrasto con el cable, que es guiado y no sufre estas variaciones'
+                    ]
+                }
+            ]
+        }
+    ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

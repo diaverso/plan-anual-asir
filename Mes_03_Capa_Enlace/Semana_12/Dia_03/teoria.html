@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 3 — Seguridad en redes inalámbricas</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>Seguridad inalámbrica: de WEP a WPA3</h1>
+        <p>Semana 12 · Día 3 · cifrado, autenticación y los ataques más habituales al Wi-Fi</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 02 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 60 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 22 min</div>
+        <div class="info-item"><strong>Capa:</strong> 2 · Enlace</div>
+    </div>
+
+    <div class="content">
+
+        <div id="repaso-fallos"></div>
+
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#aire">El aire lo oye cualquiera</a></li>
+                <li><a href="#falsas">Lo que parece seguridad y no lo es</a></li>
+                <li><a href="#wep">WEP: cómo no hacerlo</a></li>
+                <li><a href="#wpa2">WPA, WPA2 y las dos formas de autenticarse</a></li>
+                <li><a href="#fuerza">Cuánto aguanta una contraseña</a></li>
+                <li><a href="#wpa3">WPA3: qué cambia</a></li>
+                <li><a href="#ataques">Los ataques más habituales</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
+                <li><a href="#repaso">Repaso con flashcards</a></li>
+            </ol>
+        </div>
+
+        <div class="teoria">
+
+            <div class="aviso">
+                <strong>🟡 Sobre las fuentes de hoy</strong>
+                <p>El libro (apartados 4.1.5, 6.2 y 8.4) plantea los dos mecanismos de protección —<strong>cifrar la comunicación</strong>
+                y mantener una <strong>lista de equipos autorizados</strong>— y distingue WEP de WPA. Los valores de claves que cita
+                (32, 64, 128 y 256 bits) y su ejemplo de Packet Tracer con <strong>WEP</strong> son de una época anterior: WEP está roto. La guía
+                general del proyecto menciona WPA2 y WPA3 sin detalle. Todo lo que explica <strong>cómo</strong> funcionan WPA2 y WPA3,
+                el apretón de manos, 802.1X y los ataques sale de IEEE 802.11i, IEEE 802.11w, la Wi-Fi Alliance y RFC 8110, y se marca con 🟡.</p>
+            </div>
+
+            <h2 id="aire">1. El aire lo oye cualquiera</h2>
+
+            <p>En Ethernet, para oír una conversación hay que enchufarse al cable. En Wi-Fi basta con <strong>estar dentro del
+            radio de alcance</strong> con un adaptador. Por eso una red inalámbrica necesita garantizar tres cosas que en el cable
+            se dan casi por hechas:</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Propiedad</th><th>Qué garantiza</th><th>Qué pasa si falta</th></tr></thead>
+                <tbody>
+                    <tr><td><strong>Confidencialidad</strong></td><td>Solo el destinatario puede leer el contenido (cifrado)</td><td>Cualquiera con una antena lee tus datos</td></tr>
+                    <tr><td><strong>Autenticación</strong></td><td>Solo se conecta quien debe, y se conecta a la red correcta</td><td>Intrusos en la red, o tú en una red falsa</td></tr>
+                    <tr><td><strong>Integridad</strong></td><td>La trama no se modifica por el camino</td><td>Alguien puede alterar o inyectar tráfico</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <p>El libro lo resume en dos mecanismos: el <strong>cifrado de la comunicación</strong> y la <strong>lista de equipos
+            autorizados</strong>. Hoy veremos que el primero es esencial y el segundo, casi decorativo.</p>
+
+            <h2 id="falsas">2. Lo que parece seguridad y no lo es</h2>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Medida</th><th>Por qué parece útil</th><th>Por qué no protege</th></tr></thead>
+                <tbody>
+                    <tr><td><strong>Ocultar el SSID</strong></td><td>La red «desaparece» de la lista</td><td>El SSID viaja en <strong>claro</strong> en las tramas de los equipos que se conectan: cualquier analizador lo ve en segundos</td></tr>
+                    <tr><td><strong>Filtro de direcciones MAC</strong> (el libro lo recomienda)</td><td>Solo entran las MAC de la lista</td><td>La MAC viaja <strong>sin cifrar</strong> en cada trama y se puede <strong>cambiar</strong> con un comando (Semana 2). Se copia la de un equipo autorizado</td></tr>
+                    <tr><td><strong>Bajar la potencia</strong></td><td>La señal no sale del edificio</td><td>Una antena direccional capta señales muy débiles desde lejos</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <div class="destacado">
+                <strong>El filtro MAC es un complemento, no una protección.</strong> Sirve para tener un inventario ordenado y para
+                molestar al curioso, pero no detiene a quien sabe. Es la misma idea que la <em>seguridad de puerto</em> de la
+                Semana 11: útil contra el despiste, inútil contra un atacante decidido que clona una MAC. La defensa real es el cifrado
+                con una buena autenticación.
+            </div>
+
+            <h2 id="wep">3. WEP: cómo no hacerlo</h2>
+
+            <p><strong>WEP</strong> (<em>Wired Equivalent Privacy</em>) fue el primer cifrado de 802.11 (1997). Usa el algoritmo de cifrado
+            <strong>RC4</strong> con una clave de 40 o 104 bits <strong>más un vector de inicialización (IV) de 24 bits</strong> que se
+            envía <strong>en claro</strong> en cada trama 🟡. De ahí vienen las cifras de «64 y 128 bits» que ves en equipos antiguos: 40 + 24 y 104 + 24.</p>
+
+            <p>El problema es el IV: 24 bits dan solo <strong>2²⁴ = 16 777 216</strong> valores. Cuando el IV se repite, dos tramas
+            se cifran con la misma «secuencia» y un atacante puede deducir la clave.</p>
+
+            <p><strong>Método</strong> para saber cuándo se agotan los IV:</p>
+            <ol>
+                <li>Calcula el número de IV posibles: <strong>2²⁴ = 16 777 216</strong>.</li>
+                <li>Divide entre las <strong>tramas por segundo</strong> de la red: da <strong>segundos</strong>.</li>
+                <li>Pasa a horas dividiendo entre 3 600.</li>
+            </ol>
+
+<pre><code>  Ejemplo: una red que envía 1 000 tramas por segundo
+     16 777 216 ÷ 1 000 = 16 777 s
+     16 777 ÷ 3 600     ≈ 4,7 horas</code></pre>
+
+            <p><strong>Comprobación:</strong> más tráfico, menos horas. Y eso es el máximo; por una paradoja similar a la del
+            cumpleaños, la <em>primera repetición</em> aparece mucho antes, con apenas unos miles de tramas.</p>
+
+            <div class="aviso">
+                <strong>⚠️ El ejemplo del libro usa WEP</strong>
+                <p>El ejemplo 8.6 del libro configura dos AP con WEP y la clave «abcdef1234». Hoy WEP se rompe en <strong>minutos</strong> con herramientas
+                gratuitas 🟡. En el Día 4 repetiremos esa misma práctica con <strong>WPA2</strong>.</p>
+            </div>
+
+            <div data-checkpoint="0"></div>
+
+            <h2 id="wpa2">4. WPA, WPA2 y las dos formas de autenticarse</h2>
+<figure class="figura">
+    <img src="../../../imagenes/m03_s12_d03_evolucion_seguridad.png"
+         width="1344" height="756" loading="lazy"
+         alt="Línea temporal de la seguridad Wi-Fi: WEP (RC4, IV de 24 bits, roto), WPA (TKIP, transición), WPA2 (AES-CCMP, estándar actual) y WPA3 (SAE y PMF, el más seguro).">
+    <figcaption>De WEP a WPA3: cada generación corrige a la anterior.</figcaption>
+</figure>
+
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Versión</th><th>Año 🟡</th><th>Cifrado</th><th>Estado</th></tr></thead>
+                <tbody>
+                    <tr><td><strong>WEP</strong></td><td>1997</td><td>RC4, IV de 24 bits</td><td>Roto. No usar</td></tr>
+                    <tr><td><strong>WPA</strong></td><td>2003</td><td>RC4 con claves que <strong>cambian</strong> por trama (<strong>TKIP</strong>)</td><td>Obsoleto: parche para el hardware antiguo</td></tr>
+                    <tr><td><strong>WPA2</strong></td><td>2004</td><td><strong>AES-CCMP</strong></td><td>Estándar durante años: sigue siendo válido si la contraseña es buena</td></tr>
+                    <tr><td><strong>WPA3</strong></td><td>2018</td><td>AES-CCMP/GCMP, con SAE</td><td>El actual</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <p>El libro describe WPA como «clave compartida que cambia con el tiempo»: es la idea de <strong>TKIP</strong>, que mezcla la clave
+            con un contador para que cada trama use una clave distinta. WPA2 sustituyó TKIP por <strong>AES</strong>, un cifrado mucho más sólido.</p>
+
+            <p>WPA y WPA2 tienen <strong>dos formas</strong> de autenticar a los usuarios 🟡:</p>
+
+<figure class="figura">
+    <img src="../../../imagenes/m03_s12_d03_personal_enterprise.png"
+         width="1344" height="756" loading="lazy"
+         alt="A la izquierda, WPA Personal: varios portátiles con una clave compartida frente a un AP. A la derecha, Enterprise 802.1X: el portátil (solicitante), el AP (autenticador) y un servidor RADIUS que valida las credenciales de usuario.">
+    <figcaption>Personal comparte una clave; Enterprise valida a cada usuario contra RADIUS.</figcaption>
+</figure>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th></th><th>Personal (PSK)</th><th>Enterprise (802.1X)</th></tr></thead>
+                <tbody>
+                    <tr><td>Cómo se entra</td><td>Todos usan la <strong>misma contraseña</strong></td><td>Cada usuario con <strong>su</strong> usuario y contraseña (o certificado)</td></tr>
+                    <tr><td>Quién autentica</td><td>El propio AP</td><td>Un servidor <strong>RADIUS</strong>, con el AP como intermediario</td></tr>
+                    <tr><td>Dar de baja a alguien</td><td>Cambiar la contraseña <strong>en todos</strong> los equipos</td><td>Borrar su cuenta</td></tr>
+                    <tr><td>Uso típico</td><td>Casa y pequeña oficina</td><td>Empresas y universidades</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <p><strong>Cómo funciona PSK</strong> 🟡. La contraseña (de 8 a 63 caracteres) y el SSID se mezclan con una función de derivación
+            (<strong>PBKDF2</strong>, 4 096 iteraciones) y dan una <strong>clave maestra de 256 bits</strong> (la PMK). Cuando un equipo se conecta,
+            AP y equipo hacen un intercambio de cuatro mensajes, el <strong>apretón de manos de cuatro vías</strong>, del que sale una
+            <strong>clave de sesión distinta</strong> para esa conexión, sin enviar nunca la contraseña por el aire.</p>
+
+            <div class="destacado">
+                <strong>El SSID forma parte del cálculo.</strong> La misma contraseña con otro nombre de red da otra clave maestra. Por eso
+                «linksys» o «WLAN_XXXX» como nombre de red es mala idea: hay tablas ya calculadas para los nombres más comunes. Lo harás en el laboratorio.
+            </div>
+
+            <h2 id="fuerza">5. Cuánto aguanta una contraseña</h2>
+
+            <p>El apretón de manos de WPA2-Personal se puede <strong>capturar con una antena</strong>. Con esa captura, un atacante puede probar
+            contraseñas en su propio ordenador, <strong>sin conectarse a la red ni dejar rastro</strong>: es un ataque <strong>de fuerza bruta
+            fuera de línea</strong> 🟡. La defensa es una contraseña <strong>larga y aleatoria</strong>.</p>
+
+            <p><strong>Método</strong> para estimar el tiempo de fuerza bruta:</p>
+            <ol>
+                <li><strong>Combinaciones</strong> = (tamaño del alfabeto) elevado a (longitud).</li>
+                <li><strong>Segundos</strong> = combinaciones ÷ intentos por segundo.</li>
+                <li>Pasa a días dividiendo entre 86 400 (y a años entre 365).</li>
+            </ol>
+
+<pre><code>  Ejemplo: 8 dígitos (alfabeto 10) a 1 000 000 de intentos por segundo
+     combinaciones = 10⁸ = 100 000 000
+     segundos      = 100 000 000 ÷ 1 000 000 = 100 s</code></pre>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Contraseña</th><th>Combinaciones</th><th>A 1 000 000 intentos/s</th></tr></thead>
+                <tbody>
+                    <tr><td>8 dígitos</td><td>10⁸ = 100 millones</td><td><strong>100 segundos</strong></td></tr>
+                    <tr><td>8 minúsculas</td><td>26⁸ ≈ 2,1 × 10¹¹</td><td>≈ 2,4 días</td></tr>
+                    <tr><td>8 letras y dígitos mezclados (62)</td><td>62⁸ ≈ 2,2 × 10¹⁴</td><td>≈ 6,9 años</td></tr>
+                    <tr><td>12 letras y dígitos mezclados</td><td>62¹² ≈ 3,2 × 10²¹</td><td>≈ 100 millones de años</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <p><strong>Comprobación:</strong> cada carácter más multiplica el tiempo por el tamaño del alfabeto. Largo vale más que raro.
+            Y esto <strong>supone una contraseña aleatoria</strong>: si es una palabra del diccionario, el ataque va por una lista corta y
+            tarda segundos, sea cual sea su longitud.</p>
+
+            <h2 id="wpa3">6. WPA3: qué cambia</h2>
+
+            <ul>
+                <li><strong>SAE</strong> (<em>Simultaneous Authentication of Equals</em>) 🟡 reemplaza al intercambio de WPA2-Personal. Aunque un atacante capture el
+                apretón de manos, <strong>no puede probar contraseñas fuera de línea</strong>: cada intento exige hablar con el AP. Además, si un día
+                se descubre la contraseña, <strong>las capturas antiguas no se pueden descifrar</strong> (secreto hacia delante).</li>
+                <li><strong>PMF</strong> (<em>Protected Management Frames</em>, IEEE 802.11w): las tramas de gestión van protegidas y es <strong>obligatorio</strong>. Es la
+                respuesta a los ataques de desautenticación (sección siguiente).</li>
+                <li><strong>OWE</strong> (<em>Opportunistic Wireless Encryption</em>, RFC 8110): cifra las redes <strong>abiertas</strong> (cafeterías, aeropuertos) sin contraseña,
+                para que al menos nadie lea el tráfico de otros.</li>
+                <li><strong>WPA3-Enterprise de 192 bits</strong>: algoritmos más fuertes (GCMP-256) para redes de alta seguridad.</li>
+            </ul>
+
+            <div class="destacado">
+                <strong>En tu propio equipo.</strong> El comando <code>netsh wlan show drivers</code> de ayer lista las combinaciones que admite tu
+                adaptador: <em>WPA2-Personal con CCMP</em>, <em>WPA3-Personal</em>, <em>OWE</em>, <em>WPA3-Enterprise 192 bits con GCMP-256</em>… Es la tabla de arriba, en vivo.
+            </div>
+
+            <h2 id="ataques">7. Los ataques más habituales</h2>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Ataque 🟡</th><th>Qué hace</th><th>Defensa</th></tr></thead>
+                <tbody>
+                    <tr><td><strong>Escucha en red abierta</strong></td><td>Lee el tráfico de una red sin cifrar</td><td>No usar redes abiertas; HTTPS y VPN; OWE si la red lo ofrece</td></tr>
+                    <tr><td><strong>Gemelo malvado</strong> (<em>evil twin</em>)</td><td>Un AP del atacante copia el SSID de la red legítima, con más señal, para que te conectes a él</td><td>WPA2/3-Enterprise validando el certificado del servidor; VPN; desconfiar de una red conocida que pide datos de nuevo</td></tr>
+                    <tr><td><strong>Desautenticación</strong></td><td>Envía tramas falsas «sal de la red» en nombre del AP; el equipo se desconecta y, al reconectar, deja capturar el apretón de manos</td><td><strong>PMF</strong> (802.11w), obligatorio en WPA3</td></tr>
+                    <tr><td><strong>Fuerza bruta fuera de línea</strong></td><td>Prueba contraseñas contra un apretón de manos capturado</td><td>Contraseña larga y aleatoria; <strong>WPA3-SAE</strong></td></tr>
+                    <tr><td><strong>Ataque a WPS</strong></td><td>El PIN de 8 dígitos se comprueba en dos mitades: solo 10⁴ + 10³ = <strong>11 000</strong> intentos</td><td><strong>Desactivar WPS</strong></td></tr>
+                    <tr><td><strong>Un usuario más de la red</strong></td><td>Con la contraseña común, otro usuario de WPA2-Personal puede espiar a los demás o hacer ARP spoofing (Semana 9)</td><td>WPA3, aislamiento de clientes, 802.1X</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <p>Fíjate en un patrón: casi todos los ataques se defienden con <strong>(1)</strong> cifrado moderno, <strong>(2)</strong> una
+            autenticación que no dependa de una contraseña compartida y <strong>(3)</strong> no fiarse de que «la red se llama igual».</p>
+
+            <div data-checkpoint="1"></div>
+
+            <h2 id="resumen">8. Resumen y errores frecuentes</h2>
+
+            <div class="dato">
+                <strong>Lo imprescindible</strong>
+                <ul>
+                    <li>El aire lo oye cualquiera: hacen falta <strong>confidencialidad, autenticación e integridad</strong>.</li>
+                    <li>Ocultar el SSID y filtrar MAC <strong>no son seguridad</strong>: el SSID y la MAC viajan en claro.</li>
+                    <li><strong>WEP</strong> (RC4, IV de 24 bits) está roto. <strong>WPA</strong> (TKIP) está obsoleto. <strong>WPA2</strong> (AES-CCMP) es válido con buena contraseña. <strong>WPA3</strong> es el actual.</li>
+                    <li><strong>Personal</strong>: misma contraseña para todos. <strong>Enterprise</strong>: 802.1X con servidor RADIUS y credenciales por usuario.</li>
+                    <li>WPA2-Personal permite fuerza bruta <strong>fuera de línea</strong>; WPA3 usa <strong>SAE</strong> para evitarlo.</li>
+                    <li><strong>PMF</strong> (802.11w) frena la desautenticación; <strong>desactiva WPS</strong>.</li>
+                </ul>
+            </div>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error</th><th>Lo correcto</th></tr></thead>
+                <tbody>
+                    <tr><td>«Con el SSID oculto, nadie me encuentra»</td><td>El SSID viaja en claro cuando alguien se conecta</td></tr>
+                    <tr><td>«El filtro MAC me protege»</td><td>Se puede copiar una MAC permitida; es un complemento</td></tr>
+                    <tr><td>«WPA2 y WPA3 son lo mismo con otro número»</td><td>WPA3 cambia el intercambio (SAE), obliga a PMF y evita la fuerza bruta fuera de línea</td></tr>
+                    <tr><td>«Una contraseña de 8 caracteres es suficiente»</td><td>Depende de si es aleatoria; larga vale más que rara</td></tr>
+                    <tr><td>«Si la red tiene candado, es segura»</td><td>Una red WEP también tiene candado; importa el tipo de cifrado</td></tr>
+                    <tr><td>«El apretón de manos envía la contraseña cifrada»</td><td>Nunca se envía la contraseña: se demuestra que se conoce</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">9. Repaso con flashcards</h2>
+
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio">
+            <h2>Quiz del día</h2>
+            <p>14 preguntas · 22 minutos</p>
+        </div>
+
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="quiz"></div>
+
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a></span>
+        <span><a href="../Dia_02/teoria.html">← Día 2</a> · <a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+
+</div>
+
+<script>
+    const interactivoData = {
+        checkpoints: [
+            {
+                pregunta: 'Una empresa quiere «asegurar» su Wi-Fi ocultando el SSID y activando un filtro de direcciones MAC, y deja la red sin cifrar. Explica por qué eso no la protege y qué debería hacer en su lugar.',
+                modelo: 'El SSID oculto no desaparece: viaja en claro en las tramas de los equipos que se conectan, y un analizador de tráfico lo obtiene en segundos. El filtro MAC tampoco protege: la dirección MAC de cada equipo autorizado va sin cifrar en cada trama, y se puede copiar y reutilizar con un comando. Con la red sin cifrar, además, cualquiera dentro del alcance lee todo el tráfico. Lo que debe hacer es activar WPA2 (con AES-CCMP) o, mejor, WPA3, con una contraseña larga y aleatoria (o 802.1X si hay muchos usuarios), y dejar el filtro MAC como mucho como complemento de inventario.'
+            },
+            {
+                pregunta: 'Alguien captura el apretón de manos de tu red WPA2-Personal con una antena desde la calle, sin conectarse. Explica qué puede hacer con esa captura, por qué es difícil detectarlo y por qué WPA3 lo evita.',
+                modelo: 'Con la captura puede probar contraseñas en su propio ordenador y comprobar cada una contra el apretón de manos, sin hablar más con tu red: es un ataque de fuerza bruta fuera de línea, y por eso no deja rastro ni salta ninguna alarma. Si tu contraseña es corta o está en un diccionario, la encontrará. WPA3 lo evita porque su intercambio, SAE, obliga a que cada intento se haga hablando con el AP: capturar la conversación no sirve para probar contraseñas por fuera. Además, aunque se descubra la contraseña más adelante, no permite descifrar las capturas antiguas.'
+            }
+        ],
+        flashcards: [
+            { frente: 'Tres propiedades de seguridad', dorso: '<strong>Confidencialidad</strong>, <strong>autenticación</strong> e <strong>integridad</strong>.' },
+            { frente: 'SSID oculto', dorso: 'No protege: el SSID viaja <strong>en claro</strong> al conectarse un equipo.' },
+            { frente: 'Filtro MAC', dorso: 'Complemento, no protección: la MAC viaja en claro y <strong>se puede clonar</strong>.' },
+            { frente: 'WEP', dorso: 'RC4 con <strong>IV de 24 bits</strong>. Roto en minutos. No usar.' },
+            { frente: 'IV de WEP: valores posibles', dorso: '2²⁴ = <strong>16 777 216</strong>.' },
+            { frente: 'WPA / TKIP', dorso: 'Parche sobre RC4 con <strong>claves que cambian por trama</strong>. Obsoleto.' },
+            { frente: 'WPA2', dorso: 'Cifrado <strong>AES-CCMP</strong>. Válido con una buena contraseña.' },
+            { frente: 'WPA3', dorso: '<strong>SAE</strong> + <strong>PMF obligatorio</strong>. Evita la fuerza bruta fuera de línea.' },
+            { frente: 'Personal (PSK)', dorso: '<strong>Una contraseña compartida</strong> por todos.' },
+            { frente: 'Enterprise (802.1X)', dorso: 'Usuario y contraseña por persona, con servidor <strong>RADIUS</strong>.' },
+            { frente: 'Apretón de manos de 4 vías', dorso: 'Deriva una <strong>clave de sesión</strong> sin enviar la contraseña.' },
+            { frente: 'Combinaciones de una contraseña', dorso: '<strong>alfabeto ^ longitud</strong>. Largo vale más que raro.' },
+            { frente: 'Desautenticación', dorso: 'Tramas falsas «sal de la red». Se frena con <strong>PMF (802.11w)</strong>.' },
+            { frente: 'Gemelo malvado', dorso: 'AP falso con <strong>el mismo SSID</strong> para que te conectes a él.' }
+        ]
+    };
+
+    const quizData = {
+        titulo: 'Quiz del Día 3 — Seguridad en redes inalámbricas',
+        tiempo: '22 minutos',
+        minutos: 22,
+        questions: [
+            {
+                topic: 'El problema',
+                repaso: '#aire',
+                text: 'Un administrador piensa: «Mi AP está en el despacho; para espiar mis datos habría que entrar al edificio». ¿Qué error comete?',
+                options: {
+                    a: 'Ninguno: la señal no sale de las paredes',
+                    b: 'Que olvida que el Wi-Fi funciona por cable',
+                    c: 'Que la señal de radio sale del edificio y se puede captar desde fuera con una antena',
+                    d: 'Que el Wi-Fi solo se puede espiar con acceso físico al AP'
+                },
+                answer: 'c',
+                feedback: 'El aire es un medio compartido: cualquiera dentro del alcance, que puede ser la calle de enfrente, puede captar las tramas. Por eso la confidencialidad depende del cifrado, no de la ubicación.'
+            },
+            {
+                topic: 'El problema',
+                repaso: '#aire',
+                text: 'Un equipo se conecta a una red Wi-Fi que usa el nombre correcto, pero es un AP falso del atacante. ¿Qué propiedad ha fallado?',
+                options: {
+                    a: 'La autenticación: no se comprobó que el AP fuera el legítimo',
+                    b: 'La integridad de las tramas del cable',
+                    c: 'La velocidad adaptativa',
+                    d: 'La capacidad del canal'
+                },
+                answer: 'a',
+                feedback: 'El equipo se fía de que «la red se llama igual». Autenticar bien implica comprobar también al AP (por ejemplo, validar un certificado en 802.1X), no solo al usuario.'
+            },
+            {
+                topic: 'Falsa seguridad',
+                repaso: '#falsas',
+                text: 'Una pequeña empresa oculta el SSID de su red y deja la clave por defecto del router. Un técnico dice que «ahora nadie la verá». ¿Cuál es la afirmación correcta?',
+                options: {
+                    a: 'Tiene razón: sin SSID no se puede conectar nadie',
+                    b: 'El SSID oculto solo funciona en 5 GHz',
+                    c: 'Ocultarlo cifra el tráfico',
+                    d: 'Los equipos autorizados envían el SSID en claro al conectarse, así que cualquiera con un analizador lo descubre'
+                },
+                answer: 'd',
+                feedback: 'Ocultar el SSID solo evita que aparezca en la lista, pero se transmite en claro cuando un equipo se asocia. No añade cifrado ni autenticación.'
+            },
+            {
+                topic: 'Falsa seguridad',
+                repaso: '#falsas',
+                text: 'Un atacante observa que el equipo «PC-Contabilidad», cuya MAC está permitida en el filtro de un AP, está conectado. ¿Qué puede hacer para entrar?',
+                options: {
+                    a: 'Nada: la MAC no se puede ver',
+                    b: 'Leer su MAC en las tramas, que van sin cifrar, y configurar la suya con el mismo valor',
+                    c: 'Pedir al AP que le dé una MAC nueva',
+                    d: 'Cambiar el SSID de la red'
+                },
+                answer: 'b',
+                feedback: 'La MAC de origen va en cada trama, sin cifrar, y se puede cambiar por software. Por eso el filtro MAC detiene al curioso pero no a un atacante con conocimientos.'
+            },
+            {
+                topic: 'WEP',
+                repaso: '#wep',
+                text: 'Una auditoría descubre una red de un almacén que usa WEP «porque funciona con los lectores antiguos». ¿Qué debe concluir el auditor?',
+                options: {
+                    a: 'Es aceptable si la clave es de 128 bits',
+                    b: 'La clave de WEP se puede recuperar en minutos; hay que sustituirla por WPA2/WPA3 o aislarla',
+                    c: 'Es segura mientras el SSID esté oculto',
+                    d: 'Solo es insegura si hay más de diez equipos'
+                },
+                answer: 'b',
+                feedback: 'WEP tiene un fallo de diseño (IV de 24 bits que se repiten y viajan en claro), no de longitud de clave. Se rompe en minutos con herramientas públicas, así que debe sustituirse o aislarse del resto de la red.'
+            },
+            {
+                topic: 'WEP',
+                repaso: '#wep',
+                text: 'Una red WEP envía unas 2 000 tramas por segundo. ¿Cuánto tarda, como máximo, en agotarse el espacio de 2²⁴ valores del IV?',
+                options: {
+                    a: 'Unos 16 777 segundos',
+                    b: 'Unas 9,3 horas',
+                    c: 'Unas 2,3 horas',
+                    d: 'Unas 46 horas'
+                },
+                answer: 'c',
+                feedback: '16 777 216 ÷ 2 000 = 8 388 s; ÷ 3 600 ≈ 2,3 horas. Con más tráfico se agota antes, y la primera repetición aparece mucho antes del máximo.'
+            },
+            {
+                topic: 'WPA y WPA2',
+                repaso: '#wpa2',
+                text: 'Un cliente tiene equipos que solo soportan WPA con TKIP y pregunta si le sirve. ¿Qué le recomiendas?',
+                options: {
+                    a: 'Que lo mantenga: TKIP es el más moderno',
+                    b: 'Que planifique sustituir esos equipos o aislarlos: TKIP es un parche obsoleto, y lo que se recomienda es AES-CCMP (WPA2) o WPA3',
+                    c: 'Que lo pase a WEP, que es más rápido',
+                    d: 'Que lo mantenga si pone una contraseña corta'
+                },
+                answer: 'b',
+                feedback: 'TKIP se diseñó como parche para hardware WEP y está obsoleto. WPA2 usa AES-CCMP, y WPA3 mejora aún el intercambio de claves.'
+            },
+            {
+                topic: 'WPA y WPA2',
+                repaso: '#wpa2',
+                text: 'Una universidad con miles de usuarios quiere que cada alumno acceda con su cuenta y poder dar de baja a uno sin tocar a los demás. ¿Qué modo elige?',
+                options: {
+                    a: 'WPA2-Personal con una contraseña única en todos los equipos',
+                    b: 'Una red abierta con un portal web',
+                    c: 'WPA2-Enterprise con 802.1X y un servidor RADIUS',
+                    d: 'WEP con una clave distinta por aula'
+                },
+                answer: 'c',
+                feedback: 'Enterprise autentica a cada usuario con sus credenciales contra un servidor RADIUS, así que se puede dar de baja a uno solo. Con Personal habría que cambiar la clave en todos los equipos.'
+            },
+            {
+                topic: 'WPA y WPA2',
+                repaso: '#wpa2',
+                text: 'En el apretón de manos de cuatro vías de WPA2-Personal, ¿se envía la contraseña por el aire?',
+                options: {
+                    a: 'No: ambos demuestran que la conocen y derivan una clave de sesión sin enviarla',
+                    b: 'Sí, pero cifrada con la clave de sesión',
+                    c: 'Sí, en el primer mensaje',
+                    d: 'Solo si el equipo es antiguo'
+                },
+                answer: 'a',
+                feedback: 'La contraseña no viaja nunca. AP y equipo parten de la misma clave maestra, derivada de la contraseña y el SSID, y comprueban que la conocen mutuamente. El problema es que lo capturado permite probar contraseñas fuera de línea.'
+            },
+            {
+                topic: 'Contraseñas',
+                repaso: '#fuerza',
+                text: 'Una contraseña de 8 caracteres aleatorios entre 62 posibles (letras y dígitos), con un atacante que prueba un millón por segundo. ¿Qué orden de magnitud de tiempo supone?',
+                options: {
+                    a: 'Segundos',
+                    b: 'Años: 62⁸ ≈ 2,2 × 10¹⁴ combinaciones, unos 7 años',
+                    c: 'Horas',
+                    d: 'Siglos de siglos'
+                },
+                answer: 'b',
+                feedback: '62⁸ ≈ 2,18 × 10¹⁴; ÷ 10⁶ = 2,18 × 10⁸ s ≈ 6,9 años. Pero con hardware especializado (miles de veces más rápido) pasaría a días: por eso conviene alargarla.'
+            },
+            {
+                topic: 'Contraseñas',
+                repaso: '#fuerza',
+                text: 'Un usuario cambia su contraseña de 8 a 9 caracteres aleatorios entre 62 posibles. ¿Cuánto aumenta la dificultad de la fuerza bruta?',
+                options: {
+                    a: 'Se multiplica por 62',
+                    b: 'Un 11 %, proporcional a 9 ÷ 8',
+                    c: 'No cambia',
+                    d: 'Se multiplica por 9'
+                },
+                answer: 'a',
+                feedback: 'Cada carácter más multiplica las combinaciones por el tamaño del alfabeto: 62⁹ = 62 × 62⁸. Por eso la longitud pesa mucho más que añadir símbolos raros.'
+            },
+            {
+                topic: 'WPA3',
+                repaso: '#wpa3',
+                text: '¿Qué ventaja concreta ofrece el intercambio SAE de WPA3-Personal frente al de WPA2-Personal?',
+                options: {
+                    a: 'Permite usar contraseñas más cortas sin riesgo',
+                    b: 'Elimina la necesidad de cifrar',
+                    c: 'Hace que el AP cubra más distancia',
+                    d: 'Un atacante que capture el apretón de manos no puede probar contraseñas fuera de línea'
+                },
+                answer: 'd',
+                feedback: 'Con SAE, cada intento de contraseña exige interactuar con el AP en directo: la captura pasiva no sirve para probar claves. Además aporta secreto hacia delante.'
+            },
+            {
+                topic: 'Ataques',
+                repaso: '#ataques',
+                text: 'Un empleado ve que su portátil se desconecta de la red de la empresa cada pocos minutos y, al reconectar, se asocia a un AP con el mismo nombre pero otra MAC. ¿Qué ataque es el más probable?',
+                options: {
+                    a: 'Un fallo del canal 13',
+                    b: 'Un bucle de capa 2',
+                    c: 'Una tormenta de difusión',
+                    d: 'Desautenticación para forzar la reconexión, y un gemelo malvado que lo recibe'
+                },
+                answer: 'd',
+                feedback: 'Las tramas falsas de desautenticación echan al equipo de la red, y un AP con el mismo SSID y más señal lo recoge. PMF frena la desautenticación; Enterprise con validación del certificado frena al gemelo.'
+            },
+            {
+                topic: 'Ataques',
+                repaso: '#ataques',
+                text: 'El router de una oficina tiene WPS activo con PIN de 8 dígitos. ¿Qué riesgo tiene?',
+                options: {
+                    a: 'Que el PIN se verifica en dos mitades y bastan unos 11 000 intentos: se recomienda desactivar WPS',
+                    b: 'Ninguno: el PIN es inviolable',
+                    c: 'Que se pueden probar 100 millones de PIN, es decir, años',
+                    d: 'Que solo funciona en 5 GHz'
+                },
+                answer: 'a',
+                feedback: 'El último dígito es un control y las dos mitades se validan por separado: 10⁴ + 10³ = 11 000 intentos como máximo. Con eso, la contraseña fuerte no sirve de nada, así que se desactiva WPS.'
+            }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

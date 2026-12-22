@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 1 — Laboratorio: tu adaptador Wi-Fi</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>Laboratorio — Tu adaptador Wi-Fi y las redes que ves</h1>
+        <p>Semana 12 · Día 1 · 62 minutos · estándares, bandas, conexión y lectura de redes</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Tiempo:</strong> 62 min</div>
+        <div class="info-item"><strong>Partes:</strong> 4</div>
+        <div class="info-item"><strong>Herramienta:</strong> terminal del sistema</div>
+    </div>
+
+    <div class="content">
+
+        <div class="destacado">
+            <strong>Qué vas a hacer</strong>
+            <p>Mirar <strong>tu propio adaptador Wi-Fi</strong> con las herramientas del sistema: qué estándares y bandas soporta, a qué red
+            está conectado, con qué velocidad y con qué señal. Después usarás esos datos para repetir el cálculo del tiempo de transmisión.</p>
+        </div>
+
+        <div class="aviso">
+            <strong>Antes de empezar</strong>
+            <ul>
+                <li>No necesitas instalar nada: usas el terminal de tu sistema.</li>
+                <li>Los datos son <strong>los de tu equipo</strong>, así que cada uno tendrá cifras distintas. La página comprueba que
+                tengan la forma correcta (una MAC, un número...), no que coincidan con las de otro.</li>
+                <li>⚠️ <strong>Sobre la verificación.</strong> En el equipo de desarrollo, <code>netsh wlan show drivers</code> y
+                <code>netsh wlan show interfaces</code> se ejecutaron. Los datos de una <strong>conexión activa</strong> (SSID, canal, señal) no
+                se pudieron comprobar porque el Wi-Fi de ese equipo estaba desactivado: los nombres de campo salen de la documentación de
+                Windows. Los comandos de <strong>Linux</strong> no se han ejecutado.</li>
+                <li>Si tu equipo es de sobremesa <strong>sin Wi-Fi</strong>, usa la salida de ejemplo de la Parte 2 (inventada).</li>
+                <li><strong>Privacidad:</strong> no pegues en ningún sitio público el nombre de tu red ni tu BSSID.</li>
+            </ul>
+        </div>
+
+        <div class="teoria">
+
+            <h2>Parte 1 — Qué sabe hacer tu adaptador (16 min)</h2>
+
+            <p>Los controladores del adaptador declaran qué tipos de radio, bandas y modos de seguridad soportan.</p>
+
+            <div class="so-tabs" data-grupo="drv">
+                <button type="button" class="so-tab activa" data-so="win">Windows</button>
+                <button type="button" class="so-tab" data-so="nix">Linux / macOS</button>
+            </div>
+            <div class="so-panel activo" data-grupo="drv" data-so="win">
+                <div class="comando"><pre><code>netsh wlan show drivers</code></pre></div>
+                <p>Busca las líneas <em>Tipos de radio admitidos</em> y <em>Número de bandas admitidas</em>.</p>
+            </div>
+            <div class="so-panel" data-grupo="drv" data-so="nix">
+                <div class="comando"><pre><code>iw list</code></pre></div>
+                <p>Busca <code>Supported interface modes</code> y las bandas (<code>Band 1</code> = 2,4 GHz, <code>Band 2</code> = 5 GHz).
+                (No ejecutado: depende del paquete <code>iw</code>.)</p>
+            </div>
+
+            <h2>Parte 2 — Tu conexión actual (16 min)</h2>
+
+            <div class="so-tabs" data-grupo="con">
+                <button type="button" class="so-tab activa" data-so="win">Windows</button>
+                <button type="button" class="so-tab" data-so="nix">Linux / macOS</button>
+            </div>
+            <div class="so-panel activo" data-grupo="con" data-so="win">
+                <div class="comando"><pre><code>netsh wlan show interfaces</code></pre></div>
+            </div>
+            <div class="so-panel" data-grupo="con" data-so="nix">
+                <div class="comando"><pre><code>nmcli -f IN-USE,SSID,BSSID,CHAN,RATE,SIGNAL dev wifi</code></pre></div>
+            </div>
+
+            <p>Si no tienes Wi-Fi activo, trabaja con esta salida de <strong>ejemplo inventada</strong> (no es de ningún equipo real):</p>
+            <div class="comando"><pre><code>    Nombre                 : Wi-Fi
+    Dirección física       : 00:11:22:33:44:55
+    Estado                 : conectado
+    SSID                   : Oficina
+    BSSID                  : a4:2b:b0:11:22:33
+    Tipo de red            : Infraestructura
+    Tipo de radio          : 802.11n
+    Autenticación          : WPA2-Personal
+    Cifrado                : CCMP
+    Canal                  : 6
+    Velocidad de recepción (Mbps)   : 130
+    Velocidad de transmisión (Mbps) : 130
+    Señal                  : 72%</code></pre></div>
+
+            <h2>Parte 3 — El cálculo con tus datos (14 min)</h2>
+            <p>Con tu velocidad de transmisión (o la de ejemplo) repites el método del Día 1: cuánto tarda una trama de 1 500 bytes y cuánto
+            sería si el equipo estuviese lejos y bajase a 6 Mbps.</p>
+
+            <h2>Parte 4 — Leer varias redes a la vez (16 min)</h2>
+            <p>Salida <strong>inventada</strong> de <code>netsh wlan show networks mode=bssid</code> (se simplifica para leerla mejor):</p>
+            <div class="comando"><pre><code>SSID 1 : Oficina
+    Autenticación          : WPA2-Personal
+    BSSID 1                : a4:2b:b0:11:22:33   Canal : 1    Señal : 85%
+    BSSID 2                : a4:2b:b0:11:22:77   Canal : 6    Señal : 60%
+    BSSID 3                : a4:2b:b0:11:22:aa   Canal : 11   Señal : 30%
+
+SSID 2 : Cafeteria_Gratis
+    Autenticación          : Abierta
+    BSSID 1                : 5c:96:9d:00:00:01   Canal : 6    Señal : 55%
+
+SSID 3 : Vecino_5G
+    Autenticación          : WPA3-Personal
+    BSSID 1                : 9c:a2:f4:aa:bb:cc   Canal : 36   Señal : 40%</code></pre></div>
+
+        </div>
+
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="ejercicios"></div>
+
+        <div class="buttons">
+            <button onclick="corregirTodo()">Corregir todo</button>
+            <button onclick="reiniciar()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+
+        <div class="dato">
+            <strong>Criterios de finalización</strong>
+            <ul>
+                <li>Sabes qué estándares y bandas soporta tu adaptador.</li>
+                <li>Sabes leer SSID, BSSID, canal y velocidad de una conexión.</li>
+                <li>Has calculado cuánto más ocupa el aire una transmisión lenta.</li>
+                <li>Identificas un ESS y una red abierta en una lista de redes.</li>
+            </ul>
+        </div>
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a> · <a href="ejercicios.html">Ejercicios</a></span>
+        <span><a href="../Dia_02/README.md">Día 2 →</a></span>
+    </div>
+
+</div>
+
+<script>
+const ejerciciosData = {
+    ejercicios: [
+        {
+            titulo: 'PARTE 1: Qué sabe hacer tu adaptador',
+            tiempo: '16 min',
+            enunciado: '<p>Ejecuta el comando de la Parte 1 y responde con tus datos.</p>',
+            items: [
+                {
+                    tipo: 'validado',
+                    validador: 'salida',
+                    multilinea: true,
+                    filas: 3,
+                    minimo: 10,
+                    debe: [['802.11']],
+                    placeholder: 'Pega aquí la línea «Tipos de radio admitidos» (o los modos de tu adaptador)',
+                    pregunta: '<strong>a)</strong> Pega la línea con los tipos de radio que admite tu adaptador.',
+                    explicacion: 'Debe contener letras de estándar, por ejemplo <code>802.11b 802.11g 802.11n 802.11a 802.11ac 802.11ax</code>. Cuantas más haya, más reciente es el adaptador.'
+                },
+                {
+                    tipo: 'validado',
+                    validador: 'entero_positivo',
+                    pregunta: '<strong>b)</strong> ¿Cuántas bandas admite tu adaptador? (<em>Número de bandas admitidas</em>: 1 o 2)',
+                    explicacion: 'Un adaptador de doble banda entiende 2,4 y 5 GHz y muestra un 2. Si solo muestra 1, solo ve redes de 2,4 GHz (o solo de 5).'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>c)</strong> Tu adaptador solo tiene 802.11b/g/n en 2,4 GHz. ¿Podrá conectarse a una red 802.11ac que emita solo en 5 GHz?',
+                    opciones: {
+                        a: 'Sí, porque ac es compatible hacia atrás',
+                        b: 'Solo si baja la velocidad',
+                        c: 'Sí, si el AP se lo pide',
+                        d: 'No: ni siquiera verá esa red, porque no tiene la banda de 5 GHz'
+                    },
+                    respuesta: 'd',
+                    explicacion: 'La compatibilidad hacia atrás solo sirve dentro de la misma banda. Si el adaptador no tiene radio en 5 GHz, esa red no existe para él.'
+                }
+            ]
+        },
+        {
+            titulo: 'PARTE 2: Tu conexión actual',
+            tiempo: '16 min',
+            enunciado: '<p>Copia estos datos de tu salida (o de la de ejemplo).</p>',
+            items: [
+                {
+                    tipo: 'validado',
+                    validador: 'mac',
+                    pregunta: '<strong>a)</strong> La <strong>dirección física</strong> (MAC) de tu adaptador inalámbrico.',
+                    explicacion: 'Seis pares hexadecimales. Es la MAC de tu tarjeta, no la del AP. En Windows moderno puede ser aleatoria por red si activas esa opción.'
+                },
+                {
+                    tipo: 'validado',
+                    validador: 'mac',
+                    pregunta: '<strong>b)</strong> El <strong>BSSID</strong> al que estás conectado.',
+                    explicacion: 'Es la MAC del punto de acceso, es decir, de la <em>celda</em> concreta. Si hay varios AP con el mismo nombre, el BSSID dice en cuál estás.'
+                },
+                {
+                    tipo: 'validado',
+                    validador: 'entero_positivo',
+                    pregunta: '<strong>c)</strong> El <strong>canal</strong> en el que estás.',
+                    explicacion: 'De 1 a 13 son canales de 2,4 GHz; 36 o más, de 5 GHz. El canal te dice la banda aunque no la nombre.'
+                },
+                {
+                    tipo: 'validado',
+                    validador: 'numero',
+                    pregunta: '<strong>d)</strong> La <strong>velocidad de transmisión</strong> en Mbps.',
+                    explicacion: 'Es la velocidad a la que tu equipo envía ahora al AP. No es la velocidad de internet: es el ritmo del enlace de radio, y cambia con la señal.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>e)</strong> Con el canal que has anotado, ¿en qué banda estás?',
+                    opciones: {
+                        a: 'En 2,4 GHz si el canal está entre 1 y 13; en 5 GHz si es 36 o mayor',
+                        b: 'Siempre en 5 GHz',
+                        c: 'Siempre en 2,4 GHz',
+                        d: 'No se puede saber por el canal'
+                    },
+                    respuesta: 'a',
+                    explicacion: 'Los canales 1 a 13 se numeran en la banda de 2,4 GHz y los de 36 en adelante en la de 5 GHz. Es una forma rápida de saberlo.'
+                }
+            ]
+        },
+        {
+            titulo: 'PARTE 3: El cálculo con tus datos',
+            tiempo: '14 min',
+            enunciado: '<p><strong>Método</strong> (el del Ejercicio 4): bits = bytes × 8; tiempo en µs = bits ÷ (velocidad en Mbps).</p>' +
+                       '<pre><code>Ejemplo: 1 500 bytes a 20 Mbps\n12 000 bits ÷ 20 = 600 µs</code></pre>' +
+                       '<p>Truco: con la velocidad en <em>Mbps</em> y los bits en unidades, el resultado sale directamente en <em>µs</em>.</p>',
+            items: [
+                {
+                    tipo: 'validado',
+                    validador: 'numero',
+                    pregunta: '<strong>a)</strong> Tiempo, en µs, de una trama de 1 500 bytes a <strong>tu</strong> velocidad de transmisión (la de la Parte 2d).',
+                    explicacion: '12 000 ÷ tu velocidad en Mbps. Si tu velocidad es 130 Mbps, sale 92,3 µs. Sale un número bajo porque 1 500 bytes son pocos bits para una velocidad así.'
+                },
+                {
+                    tipo: 'validado',
+                    validador: 'numero',
+                    pregunta: '<strong>b)</strong> ¿Cuántas veces más tardaría a 6 Mbps? (6 → resultado = tu velocidad ÷ 6)',
+                    explicacion: 'Divide tu velocidad entre 6. Con 130 Mbps son unas 21,7 veces más. Eso explica por qué un solo equipo lejano frena a la celda entera.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>c)</strong> El resultado de la parte anterior, ¿qué demuestra?',
+                    opciones: {
+                        a: 'Que 6 Mbps es más rápido que tu velocidad',
+                        b: 'Que el cable es siempre más lento que el aire',
+                        c: 'Que una transmisión a baja velocidad ocupa el aire muchas veces más tiempo, y esperan los demás',
+                        d: 'Que el tiempo de transmisión no depende de la velocidad'
+                    },
+                    respuesta: 'c',
+                    explicacion: 'El aire es compartido y semidúplex: mientras un equipo lento emite, los demás esperan. Por eso los equipos antiguos pueden degradar toda la red.'
+                }
+            ]
+        },
+        {
+            titulo: 'PARTE 4: Leer varias redes a la vez',
+            tiempo: '16 min',
+            enunciado: '<p>Usa la salida inventada de la Parte 4.</p>',
+            items: [
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>a)</strong> ¿Cuántas redes distintas (SSID) hay?',
+                    respuesta: 3,
+                    tolerancia: 0,
+                    explicacion: 'Oficina, Cafeteria_Gratis y Vecino_5G.'
+                },
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>b)</strong> ¿Cuántos puntos de acceso (BSSID) hay en total?',
+                    respuesta: 5,
+                    tolerancia: 0,
+                    explicacion: 'Tres de Oficina, uno de Cafeteria_Gratis y uno de Vecino_5G: 3 + 1 + 1 = 5.'
+                },
+                {
+                    tipo: 'texto',
+                    pregunta: '<strong>c)</strong> ¿Cuál de las redes es un ESS (varios AP con el mismo SSID)?',
+                    respuestas: ['Oficina', 'oficina'],
+                    explicacion: 'Oficina tiene tres BSSID con el mismo nombre, uno por cada AP. Es el caso típico de un edificio con cobertura repartida.'
+                },
+                {
+                    tipo: 'texto',
+                    pregunta: '<strong>d)</strong> ¿Cuál de las redes no usa cifrado? (escribe el SSID)',
+                    respuestas: ['Cafeteria_Gratis', 'cafeteria_gratis', 'Cafeteria'],
+                    explicacion: 'La autenticación «Abierta» significa que no hay cifrado ni contraseña: cualquiera en el radio puede leer lo que envías. Lo verás en el Día 3.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>e)</strong> ¿En qué banda está la red Vecino_5G y cómo lo sabes?',
+                    opciones: {
+                        a: 'En 2,4 GHz, porque tiene señal baja',
+                        b: 'En 5 GHz, porque su canal es el 36',
+                        c: 'En 2,4 GHz, porque es WPA3',
+                        d: 'No se puede saber'
+                    },
+                    respuesta: 'b',
+                    explicacion: 'Los canales 1 a 13 son de 2,4 GHz; el 36 es de 5 GHz. El nombre «5G» ayuda, pero lo fiable es el canal.'
+                },
+                {
+                    tipo: 'desarrollo',
+                    pregunta: '<strong>f)</strong> Fíjate en los canales de los tres AP de «Oficina» (1, 6 y 11) y en el de Cafeteria_Gratis (6). ¿Qué problema puede haber y por qué crees que los tres AP de la misma red usan canales distintos?',
+                    modelo: '<p>La cafetería está en el canal 6, el mismo que el segundo AP de «Oficina»: si están a la vista, <strong>comparten el aire</strong> y se frenan mutuamente (se verá en el Día 2).</p><p>Los tres AP de «Oficina» usan canales distintos (1, 6 y 11) para <strong>no interferirse entre sí</strong>: si dos AP vecinos de la misma red usasen el mismo canal, competirían por el mismo medio y la red sería más lenta que con uno solo. Los canales 1, 6 y 11 no se solapan en 2,4 GHz.</p>',
+                    rubrica: [
+                        'Detecto que Cafeteria_Gratis y el segundo AP de Oficina comparten el canal 6',
+                        'Explico que dos redes en el mismo canal comparten el medio y se frenan',
+                        'Justifico que los AP de la misma red usan canales distintos para no competir'
+                    ]
+                }
+            ]
+        }
+    ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

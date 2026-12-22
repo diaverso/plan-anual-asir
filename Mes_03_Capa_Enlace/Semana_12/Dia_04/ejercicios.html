@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 4 — Ejercicios</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>Ejercicios — Configurar y diagnosticar una WLAN</h1>
+        <p>Semana 12 · Día 4 · parámetros, reparto de canales, dBm, diagnóstico y diseño</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Tiempo:</strong> 84 min</div>
+        <div class="info-item"><strong>Ejercicios:</strong> 7</div>
+    </div>
+
+    <div class="content">
+
+        <div class="aviso">
+            <strong>Antes de empezar</strong>
+            <p>Hoy se <strong>diseña, calcula y diagnostica</strong>: parámetros de un AP, reparto de canales por celdas, conversión de señal a dBm y casos de fallos.
+            Tienes la teoría del día a mano; el ejercicio de dBm trae su método.</p>
+        </div>
+
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="ejercicios"></div>
+
+        <div class="buttons">
+            <button onclick="corregirTodo()">Corregir todo</button>
+            <button onclick="reiniciar()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a> · <a href="laboratorio.html">Laboratorio</a></span>
+        <span><a href="../Dia_05/README.md">Día 5 →</a></span>
+    </div>
+
+</div>
+
+<script>
+const ejerciciosData = {
+    ejercicios: [
+        {
+            titulo: 'EJERCICIO 1: Parámetros de un punto de acceso',
+            tiempo: '10 min',
+            enunciado: '<p>Parámetros de la sección 1 de la teoría.</p>',
+            items: [
+                {
+                    tipo: 'relacionar',
+                    pregunta: '<strong>a)</strong> Empareja cada parámetro con lo que decide.',
+                    izquierda: ['SSID', 'Canal', 'Seguridad', 'IP de gestión'],
+                    pares: {
+                        'SSID': 'El nombre de la red',
+                        'Canal': 'El trozo de espectro que usa',
+                        'Seguridad': 'El cifrado y la autenticación',
+                        'IP de gestión': 'La dirección con la que se administra el AP'
+                    },
+                    explicacion: 'Cuatro de los parámetros que se configuran en cualquier AP. El AP funciona sin IP (capa 2); la IP solo sirve para administrarlo.'
+                },
+                {
+                    tipo: 'huecos',
+                    pregunta: '<strong>b)</strong> Completa con lo que dice el libro.',
+                    frase: 'El punto de acceso se configura a través de ventanas y menús, no con {{0}}; y conviene hacerlo por la conexión {{1}}, porque si se hace por Wi-Fi la conexión se puede {{2}}.',
+                    respuestas: [
+                        ['comandos', 'ordenes', 'órdenes'],
+                        ['ethernet', 'cableada', 'por cable'],
+                        ['perder', 'cortar', 'cortarse']
+                    ],
+                    explicacion: 'Al aplicar un cambio de canal o de clave, el portátil conectado por radio queda con los valores antiguos y se desconecta.'
+                }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 2: El ejemplo del libro, paso a paso',
+            tiempo: '10 min',
+            enunciado: '<p>El ejemplo 8.6 con dos AP y dos portátiles, ahora con WPA2.</p>',
+            items: [
+                {
+                    tipo: 'ordenar',
+                    pregunta: '<strong>a)</strong> Ordena el procedimiento.',
+                    elementos: ['Comprobar con ping entre los dos portátiles', 'Configurar el AP de la derecha: canal 6', 'Poner un módulo inalámbrico a cada portátil', 'Dar una IP distinta a cada portátil', 'Configurar el AP de la izquierda: canal 1 y WPA2-PSK'],
+                    orden: ['Configurar el AP de la izquierda: canal 1 y WPA2-PSK', 'Configurar el AP de la derecha: canal 6', 'Poner un módulo inalámbrico a cada portátil', 'Dar una IP distinta a cada portátil', 'Comprobar con ping entre los dos portátiles'],
+                    explicacion: 'Primero la infraestructura (los dos AP), después los clientes (módulo Wi-Fi, SSID y clave, IP) y al final la comprobación. El ping es la prueba de que todo funciona de extremo a extremo.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>b)</strong> En el ejemplo, los dos AP tienen el mismo SSID, «Mired», pero canales 1 y 6. ¿Qué forman?',
+                    opciones: {
+                        a: 'Dos redes independientes sin relación',
+                        b: 'Un ESS',
+                        c: 'Una red ad hoc',
+                        d: 'Una red WEP'
+                    },
+                    respuesta: 'b',
+                    explicacion: 'Mismo SSID y seguridad en varios AP unidos por una red cableada es un ESS. El canal distinto evita que se interfieran.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>c)</strong> El libro usaba WEP con la clave «abcdef1234». ¿Qué se cambia hoy en ese ejemplo?',
+                    opciones: {
+                        a: 'Nada: WEP sigue siendo válido',
+                        b: 'Solo el SSID',
+                        c: 'La autenticación pasa a WPA2-PSK con cifrado AES y una contraseña larga',
+                        d: 'Se sustituye el AP por un concentrador'
+                    },
+                    respuesta: 'c',
+                    explicacion: 'WEP se rompe en minutos. El resto del ejemplo (canales, SSID, IP) no cambia.'
+                }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 3: Repartir canales por celdas',
+            tiempo: '12 min',
+            enunciado: '<p>Una planta tiene <strong>seis AP en fila</strong> (AP1 a AP6) del mismo ESS. <strong>Regla</strong>: dos AP del mismo canal deben estar a tres o más posiciones de distancia, es decir, <strong>ninguno de los dos AP anteriores</strong> puede usar su mismo canal. Solo se usan 1, 6 y 11. Ya están puestos AP1 = 1 y AP2 = 6.</p>',
+            items: [
+                {
+                    tipo: 'tabla',
+                    pregunta: '<strong>a)</strong> Escribe el canal de cada AP restante.',
+                    esquina: 'AP',
+                    cabecera: ['Canal'],
+                    filas: [
+                        { etiqueta: 'AP3', celdas: [{ respuestas: ['11'] }] },
+                        { etiqueta: 'AP4', celdas: [{ respuestas: ['1'] }] },
+                        { etiqueta: 'AP5', celdas: [{ respuestas: ['6'] }] },
+                        { etiqueta: 'AP6', celdas: [{ respuestas: ['11'] }] }
+                    ],
+                    explicacion: 'AP3 no puede ser 1 (AP1) ni 6 (AP2): es 11. AP4 no puede ser 6 ni 11: es 1. AP5 no puede ser 11 ni 1: es 6. AP6 no puede ser 1 ni 6: es 11. El patrón 1-6-11 se repite.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>b)</strong> ¿Por qué no basta con poner distinto canal solo al AP vecino, y por qué se pide distancia de tres celdas?',
+                    opciones: {
+                        a: 'Porque con solo dos canales distintos no alcanza para el edificio',
+                        b: 'Porque cada AP oye al vecino y también al siguiente; dos AP del mismo canal a poca distancia competirían por el mismo aire',
+                        c: 'Porque el SSID debe ser distinto',
+                        d: 'Porque el canal 6 solo se puede usar una vez'
+                    },
+                    respuesta: 'b',
+                    explicacion: 'La señal de un AP atraviesa más de una celda. Si dos AP próximos usan el mismo canal, comparten el aire con CSMA/CA y la velocidad cae.'
+                },
+                {
+                    tipo: 'desarrollo',
+                    pregunta: '<strong>c)</strong> El técnico quiere un canal distinto por AP y propone 1, 2, 3, 4, 5 y 6 «porque así todos son distintos». ¿Qué le dirías?',
+                    modelo: '<p>Que «distintos» no basta: tienen que ser <strong>no solapados</strong>. Los canales consecutivos están separados solo 5 MHz y cada uno ocupa 22 MHz, así que entre el 1 y el 2 hay 17 MHz de solape, entre el 1 y el 3, 12 MHz, etc. Los seis AP se pisarían más que si compartieran canal.</p><p>Lo correcto es usar solo <strong>1, 6 y 11</strong> y repetirlos con la distancia necesaria entre AP del mismo canal.</p>',
+                    rubrica: [
+                        'Digo que distinto no es lo mismo que no solapado',
+                        'Doy cifras: 5 MHz de separación frente a 22 MHz de ancho',
+                        'Propongo 1, 6 y 11 repetidos con distancia'
+                    ]
+                }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 4: De porcentaje a dBm',
+            tiempo: '14 min',
+            enunciado: '<p><strong>Método</strong> (aproximación habitual de Windows):</p>' +
+                       '<ol><li>Divide el porcentaje entre 2.</li>' +
+                       '<li>Resta 100: <strong>dBm = % ÷ 2 − 100</strong>.</li>' +
+                       '<li>Interpreta con la tabla: −30 a −50 excelente; −50 a −67 buena; −67 a −75 aceptable; −75 a −85 mala.</li></ol>' +
+                       '<pre><code>Ejemplo: señal de 70 %\n70 ÷ 2 = 35\n35 − 100 = −65 dBm  (buena)</code></pre>' +
+                       '<p><strong>Comprobación:</strong> 100 % = −50 dBm; 0 % = −100 dBm. Si te sale positivo, falta restar los 100. <strong>Regla de dB</strong>: −3 dB = mitad de potencia; −10 dB = una décima.</p>',
+            items: [
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>a)</strong> Señal de <strong>80 %</strong>. ¿Cuántos dBm?',
+                    respuesta: -60,
+                    tolerancia: 0,
+                    unidad: 'dBm',
+                    explicacion: '80 ÷ 2 = 40; 40 − 100 = <strong>−60 dBm</strong> (buena).'
+                },
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>b)</strong> Señal de <strong>50 %</strong>. (dBm)',
+                    respuesta: -75,
+                    tolerancia: 0,
+                    unidad: 'dBm',
+                    explicacion: '50 ÷ 2 = 25; 25 − 100 = <strong>−75 dBm</strong>: en el límite entre aceptable y mala.'
+                },
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>c)</strong> Señal de <strong>30 %</strong>. (dBm)',
+                    respuesta: -85,
+                    tolerancia: 0,
+                    unidad: 'dBm',
+                    explicacion: '30 ÷ 2 = 15; 15 − 100 = <strong>−85 dBm</strong>: inutilizable casi.'
+                },
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>d)</strong> ¿Qué <strong>porcentaje</strong> corresponde a −67 dBm, el mínimo para vídeo? (despeja: % = (dBm + 100) × 2)',
+                    respuesta: 66,
+                    tolerancia: 0,
+                    unidad: '%',
+                    explicacion: '(−67 + 100) × 2 = 33 × 2 = <strong>66 %</strong>. Por debajo de ese porcentaje, el vídeo empieza a sufrir.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>e)</strong> Un equipo pasa de −50 dBm a −70 dBm al alejarse. ¿Cuánto cambia la potencia recibida?',
+                    opciones: {
+                        a: 'Baja 20 veces',
+                        b: 'Baja a la mitad',
+                        c: 'Baja unas 100 veces: dos pasos de −10 dB, cada uno ÷ 10',
+                        d: 'Baja un 20 %'
+                    },
+                    respuesta: 'c',
+                    explicacion: '−20 dB son dos veces −10 dB: dividir entre 10 y otra vez entre 10 da una centésima parte. Una diferencia de 20 dB es enorme.'
+                }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 5: ¿Dónde está el fallo?',
+            tiempo: '14 min',
+            enunciado: '<p>Para cada síntoma, indica el <strong>nivel</strong> del diagnóstico por capas: <em>radio</em>, <em>asociación</em>, <em>red</em> o <em>rendimiento</em>.</p>',
+            items: [
+                {
+                    tipo: 'tabla',
+                    pregunta: '<strong>a)</strong> Nivel donde está el problema.',
+                    esquina: 'Síntoma',
+                    cabecera: ['Nivel'],
+                    filas: [
+                        { etiqueta: 'El portátil no ve la red «Oficina» en ninguna banda', celdas: [{ respuestas: ['radio'] }] },
+                        { etiqueta: 'Ve la red, pero dice «contraseña incorrecta» con la clave bien escrita (el AP solo admite WPA3 y el equipo solo WPA2)', celdas: [{ respuestas: ['asociacion', 'asociación'] }] },
+                        { etiqueta: 'Está conectado con 169.254.4.8 y no navega', celdas: [{ respuestas: ['red'] }] },
+                        { etiqueta: 'Todo funciona pero va muy lento: siete redes en el mismo canal', celdas: [{ respuestas: ['rendimiento'] }] },
+                        { etiqueta: 'La señal es de 15 % (−92 dBm) en el despacho del fondo', celdas: [{ respuestas: ['radio'] }] }
+                    ],
+                    explicacion: 'Sin ver la red o con señal pésima el fallo es de <strong>radio</strong>. Si ve la red pero no se une, es de <strong>asociación</strong> (clave, seguridad, filtro). Con IP 169.254 el Wi-Fi está bien y falla el DHCP, un problema de <strong>red</strong>. Lo que va lento pero funciona es de <strong>rendimiento</strong>.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>b)</strong> Un usuario dice «no tengo internet» y está conectado al Wi-Fi con señal buena. El primer comando a ejecutar es…',
+                    opciones: {
+                        a: 'Cambiar el canal del AP',
+                        b: 'Reiniciar el AP sin mirar nada',
+                        c: 'Subir la potencia',
+                        d: 'ipconfig, para ver qué IP y qué puerta de enlace tiene'
+                    },
+                    respuesta: 'd',
+                    explicacion: 'Si la señal es buena, la radio y la asociación funcionan. Lo siguiente es la capa de red: la IP, la máscara y la puerta de enlace.'
+                }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 6: Endurecer un router',
+            tiempo: '12 min',
+            enunciado: '<p>Lista de medidas de la sección 3. Indica si cada una es una <strong>buena medida</strong> (<em>sí</em>) o <strong>no</strong>.</p>',
+            items: [
+                {
+                    tipo: 'tabla',
+                    pregunta: '<strong>a)</strong> ¿Es una buena medida?',
+                    esquina: 'Medida',
+                    cabecera: ['¿Buena?'],
+                    filas: [
+                        { etiqueta: 'Dejar la contraseña de administración de fábrica «admin»', celdas: [{ respuestas: ['no'] }] },
+                        { etiqueta: 'Poner una red de invitados con aislamiento de clientes', celdas: [{ respuestas: ['si', 'sí'] }] },
+                        { etiqueta: 'Mantener WPS activado «por comodidad»', celdas: [{ respuestas: ['no'] }] },
+                        { etiqueta: 'Actualizar el firmware', celdas: [{ respuestas: ['si', 'sí'] }] },
+                        { etiqueta: 'Poner el nombre de la empresa y el modelo del router en el SSID', celdas: [{ respuestas: ['no'] }] }
+                    ],
+                    explicacion: 'La contraseña de fábrica y WPS son riesgos conocidos. Un SSID con la marca da pistas al atacante. La red de invitados y el firmware actualizado son buenas prácticas.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>b)</strong> Un equipo de impresión antiguo solo soporta WEP. ¿Qué es lo más prudente?',
+                    opciones: {
+                        a: 'Bajar la seguridad de toda la red a WEP para que funcione',
+                        b: 'Poner la red principal sin cifrado',
+                        c: 'Ocultar el SSID',
+                        d: 'Aislar el equipo en una red separada, o sustituirlo; no bajar la seguridad de todos'
+                    },
+                    respuesta: 'd',
+                    explicacion: 'Bajar la seguridad por un solo equipo expone a todos. Se le aísla en una red propia, o se sustituye por un modelo con WPA2.'
+                }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 7: Diseñar la WLAN de una oficina',
+            tiempo: '12 min',
+            enunciado: '<p>Una oficina ocupa <strong>tres plantas</strong>, con unos 60 equipos en total y sala de reuniones con videollamadas en la planta 2. Hay un conmutador por planta y un router a internet.</p>' +
+                       '<details class="ampliacion"><summary>💡 Ampliación opcional: dibujar el plano con FossFLOW</summary>' +
+                       '<p>Puedes hacer el diseño en <a href="https://fossflow.apps.icarosoft.com/">fossflow.apps.icarosoft.com</a> (código en <a href="https://github.com/victortassinari/FossFLOW">GitHub</a>). ' +
+                       '<strong>Es opcional</strong>: el papel basta. No guarda solo: usa <em>Export File</em>; <strong>no pulses «Server Storage»</strong>, que sube tu diagrama al servidor de un tercero. ' +
+                       'FossFLOW dibuja; Packet Tracer simula.</p></details>',
+            items: [
+                {
+                    tipo: 'desarrollo',
+                    pregunta: '<strong>a)</strong> Propón el diseño: cuántos AP, canales, SSID y seguridad, cómo se conectan y qué harías con los invitados. Justifica cada decisión.',
+                    modelo: '<p><strong>Cobertura</strong>: un AP por planta como mínimo (tres), y uno más en la sala de reuniones de la planta 2, por las videollamadas: cuatro AP. Se conectan por cable al conmutador de su planta.</p><p><strong>SSID y seguridad</strong>: un mismo SSID (por ejemplo «Empresa») en todos, con WPA2-AES o WPA3 y, con 60 usuarios, <strong>802.1X con RADIUS</strong> (Enterprise) para poder dar de baja individualmente; si no es posible, Personal con contraseña larga y aleatoria. Forman un ESS.</p><p><strong>Canales</strong>: 1, 6 y 11 en 2,4 GHz repartidos para que ningún AP de la misma planta comparta canal con otro cercano; las plantas superpuestas en vertical también deben alternarse (planta 1 con 1, planta 2 con 6, planta 3 con 11). Y 5 GHz activado para aprovechar sus canales sin solape.</p><p><strong>Invitados</strong>: una red separada, con aislamiento de clientes y sin acceso a la red interna. Además: contraseñas de administración cambiadas, WPS desactivado, y un estudio de cobertura antes de fijar posiciones.</p>',
+                    rubrica: [
+                        'Propongo AP suficientes y los conecto por cable a los conmutadores',
+                        'Uso un mismo SSID y seguridad adecuada (WPA2/3, mejor Enterprise con 60 usuarios)',
+                        'Reparto canales 1, 6 y 11 de forma que AP cercanos no coincidan',
+                        'Separo una red de invitados aislada'
+                    ]
+                }
+            ]
+        }
+    ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

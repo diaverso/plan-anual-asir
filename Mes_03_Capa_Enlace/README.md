@@ -58,7 +58,9 @@ Del **Mes 2**:
 | **[Semana 9](Semana_09/README.md)** | Capa de enlace: direcciones MAC, tramas y LLC | ✅ Disponible (5 días) |
 | **[Semana 10](Semana_10/README.md)** | Ethernet (IEEE 802.3): CSMA/CD, estándares, Fast y Gigabit | ✅ Disponible (5 días) |
 | **[Semana 11](Semana_11/README.md)** | Switches: funcionamiento, tabla CAM y STP | ✅ Disponible (5 días) |
-| Semana 12 | Redes inalámbricas (IEEE 802.11): Wi-Fi y seguridad WPA2/WPA3 | ⏳ Pendiente |
+| **[Semana 12](Semana_12/README.md)** | Redes inalámbricas (IEEE 802.11): Wi-Fi y seguridad WPA2/WPA3 | ✅ Disponible (5 días) |
+
+Material del mes: [Examen mensual](examen_mensual.html) · [Glosario](glosario.md) · [Recursos](recursos.md)
 
 ---
 
