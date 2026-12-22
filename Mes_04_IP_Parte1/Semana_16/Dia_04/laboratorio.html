@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 4 — Laboratorio en Packet Tracer: averías</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>Laboratorio — Averías de subredes y qué perdona el simulador</h1>
+        <p>Semana 16 · Día 4 · provocar, diagnosticar y reparar fallos de direccionamiento</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Tiempo:</strong> 76 min</div>
+        <div class="info-item"><strong>Partes:</strong> 5</div>
+        <div class="info-item"><strong>Herramienta:</strong> Packet Tracer y Python 3</div>
+    </div>
+
+    <div class="content">
+
+        <div class="aviso">
+            <strong>Antes de empezar</strong>
+            <ul>
+                <li>Usa la red del Día 1 (o abre <code>packet_tracer/s16_subnetting_flsm.pkt</code>). Las salidas de esta página se han ejecutado en Packet Tracer 9.2 sobre esa red.</li>
+                <li>Hoy <strong>provocas averías</strong> a propósito y las reparas. Al final de cada parte devuelves la configuración original; si te pierdes, vuelve a abrir el <code>.pkt</code>.</li>
+                <li>Los programas de Python se han ejecutado y su salida coincide. Los comandos de Linux, no.</li>
+                <li>Packet Tracer <strong>simula</strong>: donde se desvía de un equipo real, se avisa.</li>
+            </ul>
+        </div>
+
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="ejercicios"></div>
+
+        <div class="buttons">
+            <button onclick="corregirTodo()">Corregir todo</button>
+            <button onclick="reiniciar()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+
+        <div class="dato">
+            <strong>Criterios de finalización</strong>
+            <ul>
+                <li>Has provocado y reparado las dos averías y has explicado qué ve el usuario en cada una.</li>
+                <li>Has comprobado que Packet Tracer perdona errores que un equipo real no perdona.</li>
+                <li>Has usado el programa que decide si dos IP están en la misma subred.</li>
+                <li>Has dejado la red como estaba al empezar.</li>
+            </ul>
+        </div>
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a> · <a href="ejercicios.html">Ejercicios</a></span>
+        <span><a href="../Dia_05/README.md">Día 5 →</a></span>
+    </div>
+
+</div>
+
+<script>
+const ejerciciosData = {
+  "ejercicios": [
+    {
+      "titulo": "PARTE 1: El plan de la red",
+      "tiempo": "10 min",
+      "enunciado": "<p>Tabla de direccionamiento de la red del laboratorio (cuatro subredes /26 de <code>192.168.20.0/24</code>):</p><table><tr><th>Subred</th><th>Red</th><th>Puerta de enlace</th><th>Equipos</th></tr><tr><td>1 Ventas</td><td>192.168.20.0/26</td><td>192.168.20.1 (R1)</td><td>PC1 .10, PC2 .20</td></tr><tr><td>2 Administración</td><td>192.168.20.64/26</td><td>192.168.20.65 (R1)</td><td>PC3 .70</td></tr><tr><td>3 Técnicos</td><td>192.168.20.128/26</td><td>192.168.20.129 (R2)</td><td>PC4 .140</td></tr><tr><td>4 Enlace</td><td>192.168.20.192/26</td><td>—</td><td>R1 .193, R2 .194</td></tr></table><p>En PC1 haz <code>tracert 192.168.20.140</code>. Salida real: <code>1  192.168.20.1</code>, <code>2  192.168.20.194</code>, <code>3  192.168.20.140</code>.</p>",
+      "items": [
+        {
+          "tipo": "texto",
+          "ancho": "260px",
+          "pregunta": "<strong>a)</strong> ¿Cuántos saltos intermedios (routers) hay entre PC1 y PC4? (solo el número)",
+          "respuestas": [
+            "2"
+          ],
+          "explicacion": "Los saltos 1 y 2 son R1 y R2; el 3 es el destino."
+        },
+        {
+          "tipo": "texto",
+          "ancho": "260px",
+          "pregunta": "<strong>b)</strong> ¿Qué dirección tiene el segundo salto y qué router es? Escribe la dirección.",
+          "respuestas": [
+            "192.168.20.194"
+          ],
+          "explicacion": "Es R2, en el enlace de la subred 4."
+        },
+        {
+          "tipo": "opcion",
+          "pregunta": "<strong>c)</strong> ¿Por qué PC1 y PC2 se hablan directamente y PC1 y PC4 pasan por un router?",
+          "opciones": {
+            "a": "PC1 y PC2 están en la misma subred; PC4 está en otra",
+            "b": "Porque PC2 tiene mejor tarjeta",
+            "c": "Porque PC4 tiene otra clase de IP",
+            "d": "Porque la máscara de PC4 es distinta"
+          },
+          "respuesta": "a",
+          "explicacion": "192.168.20.10 y .20 dan 192.168.20.0/26; .140 da 192.168.20.128/26."
+        }
+      ]
+    },
+    {
+      "titulo": "PARTE 2: Avería 1 — una IP de otra subred",
+      "tiempo": "18 min",
+      "enunciado": "<p>En PC4 (<em>Desktop → IP Configuration</em>) cambia solo la IP a <code>192.168.20.100</code> (máscara y puerta sin tocar). Haz <code>ping 192.168.20.129</code> (su puerta), <code>ping 192.168.20.70</code> (PC3) y, desde PC1, <code>ping 192.168.20.100</code>. Resultado real: los tres dan <strong>100 % de pérdida</strong> (<code>Request timed out</code>).</p>",
+      "items": [
+        {
+          "tipo": "texto",
+          "ancho": "260px",
+          "pregunta": "<strong>a)</strong> ¿A qué subred pertenece la IP 192.168.20.100/26? Escribe su dirección de red.",
+          "respuestas": [
+            "192.168.20.64"
+          ],
+          "explicacion": "100 está en el bloque 64-127: subred 2 (Administración)."
+        },
+        {
+          "tipo": "opcion",
+          "pregunta": "<strong>b)</strong> ¿Por qué PC4 no llega ni a su puerta de enlace?",
+          "opciones": {
+            "a": "Porque el cable está roto",
+            "b": "Su IP es de la subred 2 pero está conectado a la LAN de la subred 3",
+            "c": "Porque falta una ruta en R2",
+            "d": "Porque la máscara es /26"
+          },
+          "respuesta": "b",
+          "explicacion": "El router de esa LAN solo atiende direcciones de su propia subred."
+        },
+        {
+          "tipo": "desarrollo",
+          "pregunta": "<strong>c)</strong> Explica cómo se repara y cómo se evita en el futuro.",
+          "modelo": "<p>Se repara devolviendo a PC4 una IP de su subred (<code>192.168.20.140</code>). Para evitarlo se documenta la tabla de direccionamiento y, al asignar una IP, se comprueba que al aplicar la máscara da la red de la LAN a la que está conectado el equipo (o se usa DHCP por subred).</p>",
+          "rubrica": [
+            "Indico la IP correcta de su subred",
+            "Digo que hay que comprobar la red resultante al aplicar la máscara",
+            "Menciono documentar la tabla o usar DHCP"
+          ]
+        }
+      ]
+    },
+    {
+      "titulo": "PARTE 3: Avería 2 — falta una ruta",
+      "tiempo": "18 min",
+      "enunciado": "<p>Restaura primero PC4 (<code>192.168.20.140</code>). En R2 ejecuta:</p><div class=\"comando\"><pre><code>enable\nconfigure terminal\nno ip route 192.168.20.0 255.255.255.192 192.168.20.193\nend</code></pre></div><p>Desde PC4: <code>ping 192.168.20.10</code> (PC1) y <code>ping 192.168.20.70</code> (PC3). Resultados reales: el primero responde cuatro veces <code>Reply from 192.168.20.129: Destination host unreachable.</code> y el segundo funciona con TTL=126. Para reparar: <code>ip route 192.168.20.0 255.255.255.192 192.168.20.193</code>.</p>",
+      "items": [
+        {
+          "tipo": "opcion",
+          "pregunta": "<strong>a)</strong> ¿Quién envía el mensaje «Destination host unreachable»?",
+          "opciones": {
+            "a": "PC1",
+            "b": "R1",
+            "c": "El router R2, la puerta de enlace de PC4",
+            "d": "El switch SW3"
+          },
+          "respuesta": "c",
+          "explicacion": "La respuesta viene de 192.168.20.129, la interfaz de R2 en la subred de PC4."
+        },
+        {
+          "tipo": "opcion",
+          "pregunta": "<strong>b)</strong> ¿Por qué sigue funcionando el ping a PC3?",
+          "opciones": {
+            "a": "Porque PC3 está en la subred de PC4",
+            "b": "Porque PC3 es un router",
+            "c": "Porque el ping a PC3 no pasa por R2",
+            "d": "R2 tiene una ruta hacia la subred 2 (192.168.20.64/26)"
+          },
+          "respuesta": "d",
+          "explicacion": "Solo se eliminó la ruta de la subred 1; la de la subred 2 sigue en R2."
+        },
+        {
+          "tipo": "texto",
+          "ancho": "260px",
+          "pregunta": "<strong>c)</strong> ¿Qué subred ha dejado de ser alcanzable desde la subred 3? Escribe su dirección de red.",
+          "respuestas": [
+            "192.168.20.0"
+          ],
+          "explicacion": "Es la subred 1 (Ventas), la de PC1 y PC2."
+        }
+      ]
+    },
+    {
+      "titulo": "PARTE 4: Lo que Packet Tracer perdona",
+      "tiempo": "14 min",
+      "enunciado": "<p>En PC3 cambia la máscara a <code>255.255.255.128</code> (/25), dejando IP <code>192.168.20.70</code> y puerta <code>192.168.20.65</code>, y haz <code>ping 192.168.20.10</code>. Resultado real: <strong>responde con TTL=127</strong>. Después, devuelve la máscara a <code>255.255.255.192</code>, pon la puerta de enlace <code>192.168.20.1</code> (de otra subred) y repite el ping a PC1: también responde con TTL=127. Restaura la configuración (<code>/26</code>, puerta <code>.65</code>).</p>",
+      "items": [
+        {
+          "tipo": "opcion",
+          "pregunta": "<strong>a)</strong> Con la máscara /25, PC3 cree que 192.168.20.10 está en su misma red. ¿Qué lo delata en el resultado?",
+          "opciones": {
+            "a": "El TTL: 127 en lugar de 128, porque la respuesta atraviesa el router",
+            "b": "El tiempo de respuesta",
+            "c": "El número de paquetes perdidos",
+            "d": "El nombre del equipo"
+          },
+          "respuesta": "a",
+          "explicacion": "Un destino realmente local contesta con TTL 128 (sin pasar por routers)."
+        },
+        {
+          "tipo": "opcion",
+          "pregunta": "<strong>b)</strong> ¿Funcionaría igual con un PC real y una puerta de enlace de otra subred?",
+          "opciones": {
+            "a": "Sí, siempre",
+            "b": "No: un equipo real no puede alcanzar una puerta que no está en su subred",
+            "c": "Solo con Windows",
+            "d": "Solo si es de clase B"
+          },
+          "respuesta": "b",
+          "explicacion": "El PC no sabe cómo llegar a una dirección fuera de su subred sin usar la puerta; si la puerta no es local, no hay camino."
+        },
+        {
+          "tipo": "desarrollo",
+          "pregunta": "<strong>c)</strong> Escribe una advertencia, para un compañero que prueba en Packet Tracer, sobre fiarse de que «funciona en el simulador».",
+          "modelo": "<p>El simulador es más tolerante que un equipo real: acepta IP de red o de difusión, perdona máscaras equivocadas gracias al proxy ARP y deja usar puertas de enlace fuera de la subred. Una configuración que «funciona» en Packet Tracer puede fallar en una red real, por lo que conviene <strong>verificar el plan en papel</strong> (aplicando la máscara) y no solo con ping.</p>",
+          "rubrica": [
+            "Digo que el simulador perdona errores",
+            "Menciono proxy ARP o IP no válidas aceptadas",
+            "Recomiendo comprobar el plan aplicando la máscara"
+          ]
+        }
+      ]
+    },
+    {
+      "titulo": "PARTE 5: Un programa que compara subredes",
+      "tiempo": "16 min",
+      "enunciado": "<p>Guarda como <code>misma.py</code>:</p><div class=\"comando\"><pre><code>import sys\n\n\ndef a_num(ip):\n    o = [int(x) for x in ip.split(\".\")]\n    return (o[0] &lt;&lt; 24) | (o[1] &lt;&lt; 16) | (o[2] &lt;&lt; 8) | o[3]\n\n\ndef a_ip(n):\n    return \".\".join(str((n &gt;&gt; s) & 255) for s in (24, 16, 8, 0))\n\n\npref = int(sys.argv[3])\nmascara = (0xFFFFFFFF &lt;&lt; (32 - pref)) & 0xFFFFFFFF\nr1 = a_num(sys.argv[1]) & mascara\nr2 = a_num(sys.argv[2]) & mascara\n\nprint(sys.argv[1], \"-&gt;\", a_ip(r1) + \"/\" + str(pref))\nprint(sys.argv[2], \"-&gt;\", a_ip(r2) + \"/\" + str(pref))\nprint(\"Misma subred\" if r1 == r2 else \"Subredes distintas: hace falta un router\")</code></pre></div><p>Argumentos: dos IP y el prefijo. Salida esperada:</p><div class=\"comando\"><pre><code>python misma.py 174.25.129.45 174.25.190.33 18</code></pre></div><div class=\"comando\"><pre><code>174.25.129.45 -> 174.25.128.0/18\n174.25.190.33 -> 174.25.128.0/18\nMisma subred</code></pre></div><div class=\"comando\"><pre><code>python misma.py 192.168.20.10 192.168.20.140 26</code></pre></div><div class=\"comando\"><pre><code>192.168.20.10 -> 192.168.20.0/26\n192.168.20.140 -> 192.168.20.128/26\nSubredes distintas: hace falta un router</code></pre></div>",
+      "items": [
+        {
+          "tipo": "validado",
+          "validador": "salida",
+          "multilinea": true,
+          "filas": 5,
+          "minimo": 30,
+          "debe": [
+            [
+              "192.168.20.64"
+            ],
+            [
+              "Misma subred"
+            ]
+          ],
+          "placeholder": "Pega aquí la salida",
+          "pregunta": "<strong>a)</strong> Pega la salida de <code>python misma.py 192.168.20.70 192.168.20.100 26</code>.",
+          "explicacion": "Con /26 el 70 y el 100 caen en el bloque 64-127: misma subred, 192.168.20.64/26."
+        },
+        {
+          "tipo": "validado",
+          "validador": "salida",
+          "multilinea": true,
+          "filas": 5,
+          "minimo": 30,
+          "debe": [
+            [
+              "172.16.4.0"
+            ],
+            [
+              "172.16.8.0"
+            ],
+            [
+              "router"
+            ]
+          ],
+          "placeholder": "Pega aquí la salida",
+          "pregunta": "<strong>b)</strong> Pega la salida de <code>python misma.py 172.16.4.1 172.16.8.1 22</code>.",
+          "explicacion": "Con /22 el bloque es 4 en el 3.er octeto: 4 y 8 son redes distintas, hace falta un router."
+        },
+        {
+          "tipo": "desarrollo",
+          "pregunta": "<strong>c)</strong> Explica con tus palabras qué hace la línea <code>mascara = (0xFFFFFFFF << (32 - pref)) & 0xFFFFFFFF</code>.",
+          "modelo": "<p>Construye la máscara como un número de 32 bits: toma 32 unos y los desplaza a la izquierda tantas posiciones como bits de host (<code>32 − pref</code>), lo que deja <code>pref</code> unos seguidos y ceros a la derecha. El AND con <code>0xFFFFFFFF</code> recorta el resultado a 32 bits.</p>",
+          "rubrica": [
+            "Digo que crea la máscara en binario",
+            "Relaciono el desplazamiento con los bits de host",
+            "Menciono que el AND recorta a 32 bits"
+          ]
+        }
+      ]
+    }
+  ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

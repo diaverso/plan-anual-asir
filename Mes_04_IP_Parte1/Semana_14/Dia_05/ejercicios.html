@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 5 — Recuperación de la semana</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>Recuperación — Semana 14</h1>
+        <p>Semana 14 · Día 5 · un bloque por día, con números nuevos</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Tiempo:</strong> 70 min</div>
+        <div class="info-item"><strong>Ejercicios:</strong> 11</div>
+    </div>
+
+    <div class="content">
+
+        <div class="aviso">
+            <strong>Cómo usar esta hoja</strong>
+            <p>Es la hoja de <strong>recuperación</strong>: un bloque por día, con números nuevos. Empieza por el bloque del día en que más fallaste en el test semanal. Recuerda: la clase la da el <strong>primer octeto</strong>, la máscara por defecto sale de la clase, y el AND con la máscara da la red.</p>
+        </div>
+
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="ejercicios"></div>
+
+        <div class="buttons">
+            <button onclick="corregirTodo()">Corregir todo</button>
+            <button onclick="reiniciar()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a></span>
+        <span><a href="README.md">Plan del día →</a></span>
+    </div>
+
+</div>
+
+<script>
+const ejerciciosData = {
+    ejercicios: [
+        {
+            titulo: 'BLOQUE 1 (Día 1): Clases',
+            tiempo: '15 min',
+            enunciado: '<p>Clasifica cada dirección.</p>' + `<div class="destacado"><strong>Método (clase de una IP)</strong>
+<ol><li>Mira solo el primer octeto.</li><li>1-126 → A · 128-191 → B · 192-223 → C · 224-239 → D · 240-255 → E. El 127 está reservado.</li><li>Máscara por defecto: A = 255.0.0.0, B = 255.255.0.0, C = 255.255.255.0.</li></ol>
+<pre><code>Ejemplo: 150.3.4.5 → primer octeto 150 → entre 128 y 191 → clase B → 255.255.0.0</code></pre>
+<strong>Cordura:</strong> los valores 127 y 128 no son de la misma clase: el 127 no es de ninguna.</div>`,
+            items: [
+                {
+                    tipo: 'tabla',
+                    pregunta: '<strong>a)</strong> Escribe la letra de la clase (A, B, C, D, E) o <code>ninguna</code> si no pertenece a ninguna.',
+                    esquina: 'IP',
+                    cabecera: ['Clase'],
+                    filas: [
+                        { etiqueta: '9.4.1.1', celdas: [{ respuestas: ['A'] }] },
+                        { etiqueta: '191.255.0.1', celdas: [{ respuestas: ['B'] }] },
+                        { etiqueta: '199.0.1.2', celdas: [{ respuestas: ['C'] }] },
+                        { etiqueta: '230.1.1.1', celdas: [{ respuestas: ['D'] }] },
+                        { etiqueta: '127.9.9.9', celdas: [{ respuestas: ['ninguna', 'ninguna (reservada)', 'reservada'] }] }
+                    ],
+                    explicacion: '9 → A. 191 es el último valor de la B. 199 → C. 230 está entre 224 y 239 → D. El 127 queda fuera de las clases: es el bucle local.'
+                },
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>b)</strong> ¿Cuántos hosts utilizables tiene una red de clase B con su máscara por defecto?',
+                    respuesta: 65534,
+                    explicacion: '16 bits de host → 2¹⁶ = 65 536 direcciones, menos 2 (red y difusión) = 65 534.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>c)</strong> Un equipo tiene la IP 140.20.30.40. ¿Qué máscara por defecto le corresponde?',
+                    opciones: {
+                        a: '255.0.0.0',
+                        b: '255.255.255.0',
+                        c: '255.255.0.0',
+                        d: '255.255.255.255'
+                    },
+                    respuesta: 'c',
+                    explicacion: '140 está entre 128 y 191: clase B, y su máscara por defecto es 255.255.0.0.'
+                }
+            ]
+        },
+        {
+            titulo: 'BLOQUE 2 (Día 2): Red, difusión y rango',
+            tiempo: '20 min',
+            enunciado: '<p>Completa la ficha de cada equipo con la máscara por defecto de su clase.</p>' + `<div class="destacado"><strong>Método (ficha con máscara por defecto)</strong>
+<ol><li>Clase y máscara por defecto.</li><li>Red: pon a 0 los octetos de host.</li><li>Difusión: pon a 255 los octetos de host.</li><li>Primer host = red + 1 (último octeto a 1). Último host = difusión − 1 (último octeto a 254).</li></ol>
+<pre><code>Ejemplo: 100.8.9.10 → clase A (255.0.0.0)
+  red 100.0.0.0 · difusión 100.255.255.255 · primero 100.0.0.1 · último 100.255.255.254</code></pre>
+<strong>Cordura:</strong> la red y la difusión nunca se asignan a un equipo.</div>`,
+            items: [
+                {
+                    tipo: 'tabla',
+                    pregunta: '<strong>a)</strong> Equipo <code>172.20.14.9</code>.',
+                    esquina: 'Campo',
+                    cabecera: ['Valor'],
+                    filas: [
+                        { etiqueta: 'Clase', celdas: [{ respuestas: ['B'] }] },
+                        { etiqueta: 'Dirección de red', celdas: [{ respuestas: ['172.20.0.0'] }] },
+                        { etiqueta: 'Difusión', celdas: [{ respuestas: ['172.20.255.255'] }] },
+                        { etiqueta: 'Primer host', celdas: [{ respuestas: ['172.20.0.1'] }] },
+                        { etiqueta: 'Último host', celdas: [{ respuestas: ['172.20.255.254'] }] }
+                    ],
+                    explicacion: 'Clase B → 255.255.0.0: los dos últimos octetos son de host. Red 172.20.0.0, difusión 172.20.255.255, primer host …0.1 y último …255.254.'
+                },
+                {
+                    tipo: 'tabla',
+                    pregunta: '<strong>b)</strong> Equipo <code>193.77.8.130</code>.',
+                    esquina: 'Campo',
+                    cabecera: ['Valor'],
+                    filas: [
+                        { etiqueta: 'Clase', celdas: [{ respuestas: ['C'] }] },
+                        { etiqueta: 'Dirección de red', celdas: [{ respuestas: ['193.77.8.0'] }] },
+                        { etiqueta: 'Difusión', celdas: [{ respuestas: ['193.77.8.255'] }] },
+                        { etiqueta: 'Último host', celdas: [{ respuestas: ['193.77.8.254'] }] }
+                    ],
+                    explicacion: '193 → clase C, máscara 255.255.255.0: solo el último octeto es de host. Red 193.77.8.0, difusión 193.77.8.255, último host 193.77.8.254.'
+                },
+                {
+                    tipo: 'desarrollo',
+                    pregunta: '<strong>c)</strong> Alguien asigna <code>45.0.0.0</code> a un PC. ¿Por qué no funciona?',
+                    modelo: '<p>45.0.0.0 es clase A (255.0.0.0) y sus tres octetos de host están a 0: es la <strong>dirección de la red</strong>, no la de un equipo. Identifica a toda la red y no se puede asignar. El primer host válido sería 45.0.0.1.</p>',
+                    rubrica: [
+                        'Identifico la clase A y su máscara 255.0.0.0',
+                        'Veo que la parte de host está toda a 0',
+                        'Concluyo que es la dirección de red y propongo 45.0.0.1 u otra válida'
+                    ]
+                }
+            ]
+        },
+        {
+            titulo: 'BLOQUE 3 (Día 3): Direcciones especiales',
+            tiempo: '15 min',
+            enunciado: '<p>Decide qué tipo de dirección es cada una.</p>' + `<div class="destacado"><strong>Método (tipo de dirección)</strong>
+<ol><li>127.x.x.x → bucle local. 169.254.x.x → autoconfigurada (link-local). 255.255.255.255 → difusión limitada.</li><li>Privadas: 10.0.0.0/8, 172.16.0.0 a 172.31.255.255 y 192.168.0.0/16.</li><li>Cualquier otra unidifusión → pública.</li></ol>
+<pre><code>Ejemplo: 172.15.0.1 → está justo por debajo de 172.16 → pública
+         172.20.0.1 → entre 172.16 y 172.31 → privada</code></pre>
+<strong>Cordura:</strong> en las 172, el segundo octeto decide: 16 a 31 son privadas.</div>`,
+            items: [
+                {
+                    tipo: 'relacionar',
+                    pregunta: '<strong>a)</strong> Empareja cada IP con su tipo.',
+                    izquierda: ['127.8.8.8', '169.254.7.7', '10.200.3.4', '172.32.0.1', '255.255.255.255'],
+                    pares: {
+                        '127.8.8.8': 'Bucle local (loopback)',
+                        '169.254.7.7': 'Autoconfigurada (link-local)',
+                        '10.200.3.4': 'Privada',
+                        '172.32.0.1': 'Pública',
+                        '255.255.255.255': 'Difusión limitada'
+                    },
+                    explicacion: 'Todo el 127.x.x.x es bucle local. 169.254/16 es la que se autoasigna si falla DHCP. 10/8 es privada. 172.32 queda fuera del rango privado 172.16-172.31, así que es pública.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>b)</strong> Un PC muestra la IP 169.254.33.8 tras arrancar. ¿Qué indica?',
+                    opciones: {
+                        a: 'Que está conectado directamente a internet',
+                        b: 'Que tiene una IP privada asignada por el router',
+                        c: 'Que es el servidor DNS',
+                        d: 'Que no ha obtenido IP por DHCP y se ha autoasignado una'
+                    },
+                    respuesta: 'd',
+                    explicacion: 'El rango 169.254.0.0/16 lo usa el propio sistema cuando no encuentra servidor DHCP. Esa IP no llega a otras redes.'
+                },
+                {
+                    tipo: 'huecos',
+                    pregunta: '<strong>c)</strong> Completa.',
+                    frase: 'Las direcciones privadas de clase C son 192.168.0.0 a {{0}}, y no se enrutan por {{1}}.',
+                    respuestas: [['192.168.255.255'], ['internet', 'Internet']],
+                    explicacion: 'El bloque privado de clase C es 192.168.0.0/16 (hasta 192.168.255.255). Los routers de internet no las enrutan: hace falta NAT.'
+                }
+            ]
+        },
+        {
+            titulo: 'BLOQUE 4 (Día 4): Configurar y decidir',
+            tiempo: '20 min',
+            enunciado: '<p>Para cada destino, escribe <code>directo</code> o <code>puerta de enlace</code>.</p>' + `<div class="destacado"><strong>Método (¿directo o por la puerta de enlace?)</strong>
+<ol><li>Calcula tu red: tu IP AND tu máscara.</li><li>Calcula la red del destino con tu <em>misma</em> máscara.</li><li>Iguales → <strong>directo</strong>. Distintas → <strong>puerta de enlace</strong>.</li></ol>
+<pre><code>Ejemplo: yo 10.5.6.7 / 255.255.0.0, destino 10.6.6.7
+  mi red 10.5.0.0 · red destino 10.6.0.0 → distintas → puerta de enlace</code></pre>
+<strong>Cordura:</strong> con máscara de dos octetos, basta que difiera uno de los dos primeros.</div>`,
+            items: [
+                {
+                    tipo: 'tabla',
+                    pregunta: '<strong>a)</strong> Origen <code>192.168.10.20</code>, máscara <code>255.255.255.0</code>.',
+                    esquina: 'Destino',
+                    cabecera: ['Envío'],
+                    filas: [
+                        { etiqueta: '192.168.10.200', celdas: [{ respuestas: ['directo'] }] },
+                        { etiqueta: '192.168.11.20', celdas: [{ respuestas: ['puerta de enlace', 'puerta'] }] },
+                        { etiqueta: '8.8.8.8', celdas: [{ respuestas: ['puerta de enlace', 'puerta'] }] }
+                    ],
+                    explicacion: 'Mi red es 192.168.10.0. El primero está en ella → directo. El segundo está en 192.168.11.0 y el tercero en 8.8.8.0 → puerta de enlace.'
+                },
+                {
+                    tipo: 'tabla',
+                    pregunta: '<strong>b)</strong> Origen <code>172.16.5.5</code>, máscara <code>255.255.0.0</code>.',
+                    esquina: 'Destino',
+                    cabecera: ['Envío'],
+                    filas: [
+                        { etiqueta: '172.16.200.1', celdas: [{ respuestas: ['directo'] }] },
+                        { etiqueta: '172.17.5.5', celdas: [{ respuestas: ['puerta de enlace', 'puerta'] }] }
+                    ],
+                    explicacion: 'Mi red es 172.16.0.0. 172.16.200.1 está en ella → directo. 172.17.5.5 pertenece a 172.17.0.0 → puerta de enlace.'
+                },
+                {
+                    tipo: 'desarrollo',
+                    pregunta: '<strong>c)</strong> Un PC hace ping a otro de su red y a su router, pero no a internet. Indica el orden del diagnóstico y la causa más probable.',
+                    modelo: '<p>Orden: 1) ping a 127.0.0.1 (pila TCP/IP), 2) ping a la propia IP, 3) ping a la puerta de enlace, 4) ping a una IP pública, 5) ping a un nombre (DNS). Si responde la puerta de enlace pero no una IP pública, el fallo está <strong>más allá del router</strong> (su salida o ruta por defecto). Si la IP pública responde y el nombre no, es el <strong>DNS</strong>.</p>',
+                    rubrica: [
+                        'Voy de lo más cercano a lo más lejano',
+                        'Incluyo la puerta de enlace y una IP pública',
+                        'Diferencio fallo de salida (router) de fallo de DNS'
+                    ]
+                }
+            ]
+        }
+    ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

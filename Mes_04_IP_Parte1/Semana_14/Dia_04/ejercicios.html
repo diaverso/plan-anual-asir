@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 4 — Ejercicios</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>Ejercicios — Configurar un equipo y diagnosticar</h1>
+        <p>Semana 14 · Día 4 · directo o router, puerta de enlace, tabla del equipo y diagnóstico</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Tiempo:</strong> 70 min</div>
+        <div class="info-item"><strong>Ejercicios:</strong> 7</div>
+    </div>
+
+    <div class="content">
+
+        <div class="aviso">
+            <strong>Antes de empezar</strong>
+            <p>Hoy se decide, para cada destino, si el equipo lo envía <strong>directo</strong> o a la <strong>puerta de enlace</strong>. La herramienta es siempre la misma: el <strong>AND con la máscara</strong> de tu IP y de la del destino. Escribe las direcciones con sus cuatro octetos.</p>
+        </div>
+
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="ejercicios"></div>
+
+        <div class="buttons">
+            <button onclick="corregirTodo()">Corregir todo</button>
+            <button onclick="reiniciar()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a> · <a href="laboratorio.html">Laboratorio</a></span>
+        <span><a href="laboratorio.html">Laboratorio →</a></span>
+    </div>
+
+</div>
+
+<script>
+const ejerciciosData = {
+    ejercicios: [
+        {
+            titulo: 'EJERCICIO 1: Conceptos',
+            tiempo: '8 min',
+            enunciado: '<p>Repasa el vocabulario del día.</p>',
+            items: [
+                {
+                    tipo: 'relacionar',
+                    pregunta: '<strong>a)</strong> Empareja.',
+                    izquierda: ['Dirección IP', 'Máscara de red', 'Puerta de enlace', 'Ruta por defecto', 'Interfaz del router'],
+                    pares: {
+                        'Dirección IP': 'Identifica al equipo: su red y su host',
+                        'Máscara de red': 'Dice qué parte de la IP es la red, y qué es local',
+                        'Puerta de enlace': 'El router al que se envía lo que no es local',
+                        'Ruta por defecto': 'La fila 0.0.0.0 / 0.0.0.0 de la tabla',
+                        'Interfaz del router': 'Una por cada red que conecta, con una IP de esa red'
+                    },
+                    explicacion: 'IP + máscara + puerta de enlace es la configuración mínima. La ruta por defecto envía a la puerta de enlace todo lo que no coincide con otra fila.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>b)</strong> ¿Qué ocurre si un equipo no tiene puerta de enlace configurada?',
+                    opciones: {
+                        a: 'No puede hacer nada, ni con su red',
+                        b: 'Habla con los equipos de su red, pero no sale a otras redes',
+                        c: 'Sale a internet pero no ve a su red',
+                        d: 'Usa la difusión para llegar a cualquier red'
+                    },
+                    respuesta: 'b',
+                    explicacion: 'La puerta de enlace solo hace falta para lo que no es local.'
+                }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 2: ¿Directo o por la puerta de enlace?',
+            tiempo: '15 min',
+            enunciado: '<p>Para cada caso, escribe <strong>directo</strong> o <strong>router</strong> (puerta de enlace). La máscara es la que se indica.</p>' + `<div class="destacado"><strong>Método (¿directo o por la puerta de enlace?)</strong>
+<ol><li>Calcula tu red: tu IP AND tu máscara.</li><li>Calcula la red del destino: IP de destino AND tu <em>misma</em> máscara.</li><li>Si son iguales → <strong>directo</strong>. Si no → <strong>puerta de enlace</strong>.</li></ol>
+<pre><code>Ejemplo: yo 10.5.6.7 / 255.255.0.0, destino 10.6.6.7
+  mi red 10.5.0.0  ·  red destino 10.6.0.0  →  distintas  →  puerta de enlace</code></pre>
+<strong>Cordura:</strong> con una máscara de dos octetos de red, un solo octeto distinto entre los dos primeros basta para estar en redes distintas.</div>`,
+            items: [
+                {
+                    tipo: 'tabla',
+                    pregunta: '<strong>a)</strong> Decide.',
+                    esquina: 'Origen · máscara · destino',
+                    cabecera: ['Decisión'],
+                    filas: [
+                        { etiqueta: '192.168.1.10 / 255.255.255.0 → 192.168.1.77', celdas: [{ respuestas: ['directo'] }] },
+                        { etiqueta: '192.168.1.10 / 255.255.255.0 → 192.168.3.10', celdas: [{ respuestas: ['router', 'puerta de enlace'] }] },
+                        { etiqueta: '172.16.8.20 / 255.255.0.0 → 172.16.200.9', celdas: [{ respuestas: ['directo'] }] },
+                        { etiqueta: '172.16.8.20 / 255.255.0.0 → 172.17.8.20', celdas: [{ respuestas: ['router', 'puerta de enlace'] }] },
+                        { etiqueta: '10.1.1.5 / 255.0.0.0 → 10.200.3.4', celdas: [{ respuestas: ['directo'] }] },
+                        { etiqueta: '10.1.1.5 / 255.0.0.0 → 11.1.1.5', celdas: [{ respuestas: ['router', 'puerta de enlace'] }] }
+                    ],
+                    explicacion: 'Con /24 cuentan tres octetos; con /16, dos; con /8, uno. 192.168.1/192.168.3 difieren en el tercero; 172.16/172.17 en el segundo; 10 y 11 en el primero.'
+                },
+                {
+                    tipo: 'texto',
+                    ancho: '260px',
+                    pregunta: '<strong>b)</strong> Para el caso <code>172.16.8.20 / 255.255.0.0 → 172.17.8.20</code>, ¿de qué dirección hace ARP el equipo, del destino o de la puerta de enlace? Escribe una de las dos palabras.',
+                    respuestas: ['puerta de enlace', 'router', 'la puerta de enlace', 'gateway'],
+                    explicacion: 'El destino no está en su red: entrega el paquete al router, y para eso necesita su MAC.'
+                }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 3: Puerta de enlace correcta',
+            tiempo: '10 min',
+            enunciado: '<p>La puerta de enlace de un equipo debe estar <strong>en su misma red</strong>. Aplica la máscara por defecto de la clase de cada equipo.</p>',
+            items: [
+                {
+                    tipo: 'tabla',
+                    pregunta: '<strong>a)</strong> ¿Es válida la puerta de enlace? Escribe <strong>sí</strong> o <strong>no</strong>.',
+                    esquina: 'Equipo · puerta de enlace',
+                    cabecera: ['¿Válida?'],
+                    filas: [
+                        { etiqueta: '192.168.1.50 → 192.168.1.1', celdas: [{ respuestas: ['sí', 'si'] }] },
+                        { etiqueta: '192.168.1.50 → 192.168.2.1', celdas: [{ respuestas: ['no'] }] },
+                        { etiqueta: '172.16.30.4 → 172.16.0.1', celdas: [{ respuestas: ['sí', 'si'] }] },
+                        { etiqueta: '172.16.30.4 → 172.17.0.1', celdas: [{ respuestas: ['no'] }] },
+                        { etiqueta: '10.9.9.9 → 10.0.0.1', celdas: [{ respuestas: ['sí', 'si'] }] }
+                    ],
+                    explicacion: 'Con máscara por defecto, la puerta de enlace debe tener la misma red que el equipo: 192.168.1, 172.16 y 10 respectivamente. 192.168.2.1 y 172.17.0.1 están en otra red.'
+                }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 4: El router y sus redes',
+            tiempo: '10 min',
+            enunciado: '<p>Un router conecta las redes <code>216.89.3.0</code> y <code>198.64.126.0</code>, ambas de clase C. Sus interfaces son <code>216.89.3.1</code> y <code>198.64.126.1</code>.</p>',
+            items: [
+                {
+                    tipo: 'tabla',
+                    pregunta: '<strong>a)</strong> Puerta de enlace que debe configurar cada equipo.',
+                    esquina: 'Equipo',
+                    cabecera: ['Puerta de enlace'],
+                    filas: [
+                        { etiqueta: '216.89.3.3', celdas: [{ respuestas: ['216.89.3.1'] }] },
+                        { etiqueta: '216.89.3.4', celdas: [{ respuestas: ['216.89.3.1'] }] },
+                        { etiqueta: '198.64.126.31', celdas: [{ respuestas: ['198.64.126.1'] }] }
+                    ],
+                    explicacion: 'La puerta de enlace es la interfaz del router que está en la misma red que el equipo.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>b)</strong> El administrador configura el PC 216.89.3.3 con la puerta de enlace 198.64.126.1. ¿Qué pasa?',
+                    opciones: {
+                        a: 'Funciona igual: el router es el mismo',
+                        b: 'El PC no puede alcanzar esa dirección: no está en su red',
+                        c: 'El PC hace difusión',
+                        d: 'El router cambia la IP del PC'
+                    },
+                    respuesta: 'b',
+                    explicacion: 'Aunque el router sea el mismo, la IP 198.64.126.1 pertenece a otra red; el PC no puede resolverla con ARP en su LAN.'
+                }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 5: La tabla de un equipo',
+            tiempo: '12 min',
+            enunciado: '<p>La tabla del equipo 216.89.3.3 (máscara 255.255.255.0, puerta de enlace 216.89.3.1) es:</p><pre><code>Red destino     Máscara          Siguiente      Saltos\n216.89.3.0      255.255.255.0    — (directo)    0\n198.64.126.0    255.255.255.0    216.89.3.1     1\n0.0.0.0         0.0.0.0          216.89.3.1     1</code></pre>',
+            items: [
+                {
+                    tipo: 'tabla',
+                    pregunta: '<strong>a)</strong> ¿Qué fila usa para cada destino? Escribe 1, 2 o 3.',
+                    esquina: 'Destino',
+                    cabecera: ['Fila'],
+                    filas: [
+                        { etiqueta: '216.89.3.77', celdas: [{ respuestas: ['1'] }] },
+                        { etiqueta: '198.64.126.9', celdas: [{ respuestas: ['2'] }] },
+                        { etiqueta: '8.8.8.8', celdas: [{ respuestas: ['3'] }] }
+                    ],
+                    explicacion: '216.89.3.77 coincide con la red 216.89.3.0 (fila 1, directo). 198.64.126.9 coincide con la fila 2. Cualquier otra, como 8.8.8.8, solo coincide con la ruta por defecto (fila 3).'
+                },
+                {
+                    tipo: 'desarrollo',
+                    pregunta: '<strong>b)</strong> Si se borrara la fila 3 (ruta por defecto), ¿qué dejaría de poder hacer este equipo? Razónalo.',
+                    modelo: '<p>Sin la ruta por defecto, el equipo solo sabría llegar a las redes de las filas 1 y 2: la suya y la 198.64.126.0. Para cualquier otra dirección, como un servidor de internet, <strong>no tendría ninguna fila que coincida</strong> y no sabría adónde enviar el paquete. Perdería el acceso a internet, aunque seguiría hablando con su red y con la 198.64.126.0.</p>',
+                    rubrica: [
+                        'Digo que sin ruta por defecto solo llega a las redes de las otras filas',
+                        'Explico que para el resto no hay fila que coincida',
+                        'Concluyo que pierde el acceso a internet'
+                    ]
+                }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 6: Diagnóstico',
+            tiempo: '12 min',
+            enunciado: '<p>Un técnico ejecuta los pasos de diagnóstico en un equipo y anota qué responde. Elige la causa más probable.</p>',
+            items: [
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>a)</strong> Responden ping 127.0.0.1 y ping a su propia IP; <strong>no</strong> responde ping a la puerta de enlace (misma red).',
+                    opciones: {
+                        a: 'El DNS',
+                        b: 'La pila TCP/IP',
+                        c: 'El enlace o la configuración: cable/Wi-Fi, puerta de enlace o máscara',
+                        d: 'La IP de internet está caída'
+                    },
+                    respuesta: 'c',
+                    explicacion: 'El equipo funciona; el fallo está entre él y el router.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>b)</strong> Responde ping a la puerta de enlace y a una IP de internet; <strong>no</strong> responde ping a «ejemplo.com».',
+                    opciones: {
+                        a: 'Falla el DNS',
+                        b: 'Falla el cable',
+                        c: 'Falla la máscara',
+                        d: 'Falla la puerta de enlace'
+                    },
+                    respuesta: 'a',
+                    explicacion: 'Las IP responden, así que hay camino. Falla la traducción del nombre.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>c)</strong> Responde ping a la puerta de enlace, pero no a ninguna IP de internet.',
+                    opciones: {
+                        a: 'La pila TCP/IP está rota',
+                        b: 'La tarjeta de red no funciona',
+                        c: 'La máscara es 255.255.255.255',
+                        d: 'El problema está más allá del router (salida a internet) o en su ruta por defecto'
+                    },
+                    respuesta: 'd',
+                    explicacion: 'Llegas hasta el router, así que tu equipo y la red local funcionan. El fallo está a partir de él.'
+                }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 7: Plan de direccionamiento',
+            tiempo: '12 min',
+            enunciado: '<p>Una oficina usa la red privada <code>192.168.40.0</code> (clase C).</p>',
+            items: [
+                {
+                    tipo: 'tabla',
+                    pregunta: '<strong>a)</strong> Rellena el plan.',
+                    esquina: 'Dato',
+                    cabecera: ['Valor'],
+                    filas: [
+                        { etiqueta: 'Máscara', celdas: [{ respuestas: ['255.255.255.0'] }] },
+                        { etiqueta: 'Difusión', celdas: [{ respuestas: ['192.168.40.255'] }] },
+                        { etiqueta: 'Primer host (para el router)', celdas: [{ respuestas: ['192.168.40.1'] }] },
+                        { etiqueta: 'Último host', celdas: [{ respuestas: ['192.168.40.254'] }] },
+                        { etiqueta: 'Nº máximo de equipos', celdas: [{ respuestas: ['254'] }] }
+                    ],
+                    explicacion: 'Clase C: máscara 255.255.255.0, difusión con host a 255, primer host red + 1, último difusión − 1, y 2⁸ − 2 = 254 equipos.'
+                },
+                {
+                    tipo: 'desarrollo',
+                    pregunta: '<strong>b)</strong> Propón un reparto: puerta de enlace, un servidor y un rango para 50 PCs. Indica qué direcciones no puedes usar.',
+                    modelo: '<p>Ejemplo: puerta de enlace <code>192.168.40.1</code>, servidor <code>192.168.40.10</code> y PCs de <code>192.168.40.100</code> a <code>192.168.40.149</code> (50 equipos). Son todas direcciones de host válidas y únicas. No puedo usar la <code>192.168.40.0</code> (dirección de la red) ni la <code>192.168.40.255</code> (difusión).</p>',
+                    rubrica: [
+                        'Asigno la puerta de enlace, el servidor y un rango de 50 PC dentro de 192.168.40.1-254',
+                        'No repito ninguna dirección',
+                        'Cito la .0 y la .255 como las no asignables'
+                    ]
+                }
+            ]
+        }
+    ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

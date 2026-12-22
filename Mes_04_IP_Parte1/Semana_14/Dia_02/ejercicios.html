@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 2 — Ejercicios</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>Ejercicios — Máscara, red, difusión y rango de hosts</h1>
+        <p>Semana 14 · Día 2 · ficha completa de una dirección con clase</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Tiempo:</strong> 80 min</div>
+        <div class="info-item"><strong>Ejercicios:</strong> 8</div>
+    </div>
+
+    <div class="content">
+
+        <div class="aviso">
+            <strong>Antes de empezar</strong>
+            <p>Hoy todo se resuelve con el mismo orden: <strong>clase → máscara → red → difusión → primer y último host</strong>. Escribe las direcciones con sus cuatro octetos y sin espacios. Si dudas con el AND, pásalo a binario.</p>
+        </div>
+
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="ejercicios"></div>
+
+        <div class="buttons">
+            <button onclick="corregirTodo()">Corregir todo</button>
+            <button onclick="reiniciar()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a> · <a href="laboratorio.html">Laboratorio</a></span>
+        <span><a href="laboratorio.html">Laboratorio →</a></span>
+    </div>
+
+</div>
+
+<script>
+const ejerciciosData = {
+    ejercicios: [
+        {
+            titulo: 'EJERCICIO 1: Clase y máscara por defecto',
+            tiempo: '10 min',
+            enunciado: '<p>Para cada dirección, escribe la clase y su máscara por defecto.</p>',
+            items: [
+                {
+                    tipo: 'tabla',
+                    pregunta: '<strong>a)</strong> Completa.',
+                    esquina: 'Dirección',
+                    cabecera: ['Clase', 'Máscara por defecto'],
+                    filas: [
+                        { etiqueta: '45.1.2.3', celdas: [{ respuestas: ['A'] }, { respuestas: ['255.0.0.0'] }] },
+                        { etiqueta: '180.9.9.9', celdas: [{ respuestas: ['B'] }, { respuestas: ['255.255.0.0'] }] },
+                        { etiqueta: '209.5.5.77', celdas: [{ respuestas: ['C'] }, { respuestas: ['255.255.255.0'] }] },
+                        { etiqueta: '128.0.0.1', celdas: [{ respuestas: ['B'] }, { respuestas: ['255.255.0.0'] }] }
+                    ],
+                    explicacion: '45 es A; 180 está entre 128 y 191 (B); 209 está entre 192 y 223 (C); 128 es el primer octeto más bajo de la clase B.'
+                },
+                {
+                    tipo: 'tabla',
+                    pregunta: '<strong>b)</strong> Pasa cada máscara de binario a decimal y a prefijo.',
+                    esquina: 'Máscara en binario',
+                    cabecera: ['Decimal', 'Prefijo'],
+                    filas: [
+                        { etiqueta: '11111111.00000000.00000000.00000000', celdas: [{ respuestas: ['255.0.0.0'] }, { respuestas: ['/8'] }] },
+                        { etiqueta: '11111111.11111111.00000000.00000000', celdas: [{ respuestas: ['255.255.0.0'] }, { respuestas: ['/16'] }] },
+                        { etiqueta: '11111111.11111111.11111111.00000000', celdas: [{ respuestas: ['255.255.255.0'] }, { respuestas: ['/24'] }] }
+                    ],
+                    explicacion: 'Cada octeto de unos vale 255 y cada octeto de ceros vale 0. El prefijo es el número de unos: 8, 16 y 24.'
+                }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 2: La dirección de red',
+            tiempo: '12 min',
+            enunciado: '<p>Haz el AND de cada IP con la máscara por defecto de su clase.</p>' + `<div class="destacado"><strong>Método (dirección de red y difusión con clase)</strong>
+<ol><li>Reconoce la clase por el primer octeto y su máscara: A 255.0.0.0, B 255.255.0.0, C 255.255.255.0.</li><li>Red: conserva los octetos con 255 y pon 0 en los demás.</li><li>Difusión: conserva los octetos con 255 y pon 255 en los demás.</li><li>Primer host: red + 1. Último host: difusión − 1.</li></ol>
+<pre><code>Ejemplo: 172.20.9.5
+  clase B, máscara 255.255.0.0
+  red 172.20.0.0 · difusión 172.20.255.255
+  primer host 172.20.0.1 · último host 172.20.255.254</code></pre>
+<strong>Cordura:</strong> la red siempre es menor que la IP y la difusión mayor (o igual).</div>`,
+            items: [
+                {
+                    tipo: 'tabla',
+                    pregunta: '<strong>a)</strong> Dirección de red.',
+                    esquina: 'Dirección',
+                    cabecera: ['Red'],
+                    filas: [
+                        { etiqueta: '145.88.201.7', celdas: [{ respuestas: ['145.88.0.0'] }] },
+                        { etiqueta: '100.50.7.9', celdas: [{ respuestas: ['100.0.0.0'] }] },
+                        { etiqueta: '198.64.126.31', celdas: [{ respuestas: ['198.64.126.0'] }] },
+                        { etiqueta: '150.100.20.5', celdas: [{ respuestas: ['150.100.0.0'] }] }
+                    ],
+                    explicacion: '145 es B (dos octetos de red); 100 es A (uno); 198 es C (tres); 150 es B (dos).'
+                }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 3: Difusión y rango de hosts',
+            tiempo: '15 min',
+            enunciado: '<p>Para cada dirección, completa difusión, primer host y último host.</p>' + `<div class="destacado"><strong>Método (dirección de red y difusión con clase)</strong>
+<ol><li>Reconoce la clase por el primer octeto y su máscara: A 255.0.0.0, B 255.255.0.0, C 255.255.255.0.</li><li>Red: conserva los octetos con 255 y pon 0 en los demás.</li><li>Difusión: conserva los octetos con 255 y pon 255 en los demás.</li><li>Primer host: red + 1. Último host: difusión − 1.</li></ol>
+<pre><code>Ejemplo: 172.20.9.5
+  clase B, máscara 255.255.0.0
+  red 172.20.0.0 · difusión 172.20.255.255
+  primer host 172.20.0.1 · último host 172.20.255.254</code></pre>
+<strong>Cordura:</strong> la red siempre es menor que la IP y la difusión mayor (o igual).</div>`,
+            items: [
+                {
+                    tipo: 'tabla',
+                    pregunta: '<strong>a)</strong> Completa.',
+                    esquina: 'Dirección',
+                    cabecera: ['Difusión', 'Primer host', 'Último host'],
+                    filas: [
+                        { etiqueta: '145.88.201.7', celdas: [{ respuestas: ['145.88.255.255'] }, { respuestas: ['145.88.0.1'] }, { respuestas: ['145.88.255.254'] }] },
+                        { etiqueta: '100.50.7.9', celdas: [{ respuestas: ['100.255.255.255'] }, { respuestas: ['100.0.0.1'] }, { respuestas: ['100.255.255.254'] }] },
+                        { etiqueta: '198.64.126.31', celdas: [{ respuestas: ['198.64.126.255'] }, { respuestas: ['198.64.126.1'] }, { respuestas: ['198.64.126.254'] }] }
+                    ],
+                    explicacion: 'Difusión: host a 255. Primer host: red + 1. Último host: difusión − 1. Las tres se calculan sobre la red de cada una (145.88.0.0, 100.0.0.0 y 198.64.126.0).'
+                },
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>b)</strong> ¿Cuántos hosts caben en la red de <code>145.88.201.7</code>?',
+                    respuesta: 65534,
+                    tolerancia: 0,
+                    explicacion: 'Clase B: 2¹⁶ − 2 = 65 534.'
+                }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 4: Difusión con lógica binaria',
+            tiempo: '12 min',
+            enunciado: '<p>La difusión también se obtiene como <strong>red OR (NOT máscara)</strong>. Trabaja octeto a octeto.</p>' + `<div class="destacado"><strong>Método</strong>
+<ol><li>Calcula el NOT de cada octeto de la máscara: 255 − octeto.</li><li>Haz el OR de la red con ese NOT, en binario.</li><li>Pasa el resultado a decimal.</li></ol>
+<pre><code>Ejemplo: red 172.20.0.0, máscara 255.255.0.0
+  NOT máscara  = 0.0.255.255
+  172.20.0.0 OR 0.0.255.255 = 172.20.255.255</code></pre>
+<strong>Cordura:</strong> el OR con 255 siempre da 255; el OR con 0 deja el octeto igual.</div>`,
+            items: [
+                {
+                    tipo: 'texto',
+                    ancho: '260px',
+                    pregunta: '<strong>a)</strong> ¿Cuál es el NOT de la máscara 255.255.255.0?',
+                    respuestas: ['0.0.0.255'],
+                    explicacion: '255 − 255 = 0 en los tres primeros octetos y 255 − 0 = 255 en el último.'
+                },
+                {
+                    tipo: 'texto',
+                    ancho: '260px',
+                    pregunta: '<strong>b)</strong> Red 192.168.7.0 y máscara 255.255.255.0: ¿cuál es la difusión por red OR NOT máscara?',
+                    respuestas: ['192.168.7.255'],
+                    explicacion: '192.168.7.0 OR 0.0.0.255 = 192.168.7.255.'
+                },
+                {
+                    tipo: 'texto',
+                    ancho: '260px',
+                    pregunta: '<strong>c)</strong> Red 10.0.0.0 y máscara 255.0.0.0: ¿cuál es la difusión?',
+                    respuestas: ['10.255.255.255'],
+                    explicacion: 'NOT 255.0.0.0 = 0.255.255.255. 10.0.0.0 OR 0.255.255.255 = 10.255.255.255.'
+                }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 5: ¿Misma red?',
+            tiempo: '12 min',
+            enunciado: '<p>Aplica la máscara por defecto a cada dirección y compara las redes. Escribe <strong>Sí</strong> o <strong>No</strong>.</p>',
+            items: [
+                {
+                    tipo: 'tabla',
+                    pregunta: '<strong>a)</strong> ¿Están en la misma red?',
+                    esquina: 'Equipos',
+                    cabecera: ['¿Misma red?'],
+                    filas: [
+                        { etiqueta: '192.168.1.10 y 192.168.1.200', celdas: [{ respuestas: ['Sí', 'Si'] }] },
+                        { etiqueta: '192.168.1.10 y 192.168.2.10', celdas: [{ respuestas: ['No'] }] },
+                        { etiqueta: '172.16.5.9 y 172.16.200.3', celdas: [{ respuestas: ['Sí', 'Si'] }] },
+                        { etiqueta: '172.16.5.9 y 172.17.5.9', celdas: [{ respuestas: ['No'] }] },
+                        { etiqueta: '10.1.1.1 y 10.250.250.250', celdas: [{ respuestas: ['Sí', 'Si'] }] }
+                    ],
+                    explicacion: 'Clase C: tres octetos de red. Clase B: dos. Clase A: uno. Solo cuentan los octetos de red: 192.168.1/192.168.2 difieren en el tercero; 172.16/172.17 en el segundo.'
+                },
+                {
+                    tipo: 'desarrollo',
+                    pregunta: '<strong>b)</strong> Un PC con IP 192.168.1.10 quiere enviar un paquete a 192.168.2.55. Explica qué decide el PC al aplicar la máscara y adónde acaba enviando el paquete.',
+                    modelo: '<p>El PC aplica la máscara por defecto de clase C (255.255.255.0) a su IP y a la del destino: obtiene <strong>192.168.1.0</strong> y <strong>192.168.2.0</strong>. Son <strong>distintas</strong>, así que el destino no está en su red local. El PC no hace ARP del destino: envía el paquete al <strong>router (puerta de enlace)</strong>, cuya MAC resuelve con ARP, y el router lo encamina.</p>',
+                    rubrica: [
+                        'Aplico la máscara a las dos IP y obtengo 192.168.1.0 y 192.168.2.0',
+                        'Concluyo que están en redes distintas',
+                        'Digo que el paquete se envía a la puerta de enlace (router)'
+                    ]
+                }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 6: Detecta el error',
+            tiempo: '10 min',
+            enunciado: '<p>Cada afirmación contiene un error. Elige la corrección.</p>',
+            items: [
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>a)</strong> «La red de 172.30.1.33 es 172.30.1.0 con la máscara por defecto.»',
+                    opciones: { a: 'Es correcto', b: 'Es 172.0.0.0', c: 'Es 172.30.0.0: la clase B solo conserva dos octetos', d: 'Es 172.30.1.33' },
+                    respuesta: 'c',
+                    explicacion: '172 es clase B y su máscara 255.255.0.0 borra los dos últimos octetos.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>b)</strong> «La difusión de la red 192.168.1.0 es 192.168.1.1.»',
+                    opciones: { a: 'Es 192.168.1.255: el host va todo a 1', b: 'Es correcto', c: 'Es 255.255.255.255', d: 'Es 192.168.0.255' },
+                    respuesta: 'a',
+                    explicacion: 'La .1 es el primer host. La difusión tiene el último octeto a 255.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>c)</strong> «El último host de 10.0.0.0 es 10.255.255.255.»',
+                    opciones: { a: 'Es correcto, es el último de la red', b: 'Es 10.0.0.255', c: 'Es 10.255.255.255 pero con máscara /24', d: 'Es 10.255.255.254: la .255 es la difusión' },
+                    respuesta: 'd',
+                    explicacion: 'Último host = difusión − 1.'
+                }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 7: Diseño de una red con clase',
+            tiempo: '12 min',
+            enunciado: '<p>Una empresa recibe la dirección <code>150.100.20.5</code> y debe numerar sus equipos.</p>',
+            items: [
+                {
+                    tipo: 'tabla',
+                    pregunta: '<strong>a)</strong> Rellena la ficha.',
+                    esquina: 'Dato',
+                    cabecera: ['Valor'],
+                    filas: [
+                        { etiqueta: 'Clase', celdas: [{ respuestas: ['B'] }] },
+                        { etiqueta: 'Máscara', celdas: [{ respuestas: ['255.255.0.0'] }] },
+                        { etiqueta: 'Red', celdas: [{ respuestas: ['150.100.0.0'] }] },
+                        { etiqueta: 'Difusión', celdas: [{ respuestas: ['150.100.255.255'] }] },
+                        { etiqueta: 'Primer host', celdas: [{ respuestas: ['150.100.0.1'] }] },
+                        { etiqueta: 'Último host', celdas: [{ respuestas: ['150.100.255.254'] }] },
+                        { etiqueta: 'Nº de hosts', celdas: [{ respuestas: ['65534'] }] }
+                    ],
+                    explicacion: '150 es clase B. Máscara 255.255.0.0, red 150.100.0.0, difusión 150.100.255.255, primer host red + 1 y último host difusión − 1. 2¹⁶ − 2 = 65 534.'
+                },
+                {
+                    tipo: 'desarrollo',
+                    pregunta: '<strong>b)</strong> La empresa solo tiene 300 equipos. ¿Qué ventaja y qué problema tiene usar esta red de clase B?',
+                    modelo: '<p><strong>Ventaja:</strong> hay sitio de sobra para que la red crezca (65 534 direcciones frente a 300) y no hace falta renumerar. <strong>Problema:</strong> se desperdician unas 65 000 direcciones que nadie más puede usar, y las direcciones IPv4 son escasas. Una clase C (254) no bastaría, y por eso en las Semanas 15 y 16 verás cómo dividir una red en subredes ajustadas.</p>',
+                    rubrica: [
+                        'Menciono que la clase B da cabida a los 300 equipos con mucho margen',
+                        'Señalo el desperdicio de direcciones (65 534 frente a 300)',
+                        'Relaciono el problema con el subnetting o con el agotamiento de IPv4'
+                    ]
+                }
+            ]
+        },
+        {
+            titulo: 'EJERCICIO 8: Integración con la Semana 13',
+            tiempo: '10 min',
+            enunciado: '<p>Aquí se junta el binario con la red. Escribe el resultado.</p>',
+            items: [
+                {
+                    tipo: 'texto',
+                    ancho: '280px',
+                    pregunta: '<strong>a)</strong> Haz en binario el AND de <code>172</code> con <code>255</code> y el de <code>30</code> con <code>0</code>. Escribe los dos resultados en decimal, separados por una coma.',
+                    respuestas: ['172,0', '172, 0'],
+                    explicacion: '172 AND 255 = 172 (255 conserva). 30 AND 0 = 0 (0 borra).'
+                },
+                {
+                    tipo: 'texto',
+                    ancho: '260px',
+                    pregunta: '<strong>b)</strong> El primer octeto de una IP es <code>11000110</code>. Escribe la clase y la máscara por defecto, separadas por una coma (por ejemplo «A, 255.0.0.0»).',
+                    respuestas: ['C, 255.255.255.0', 'C,255.255.255.0'],
+                    explicacion: '11000110 = 128 + 64 + 4 + 2 = 198: empieza por 110, clase C, máscara 255.255.255.0.'
+                },
+                {
+                    tipo: 'texto',
+                    ancho: '260px',
+                    pregunta: '<strong>c)</strong> La máscara <code>255.255.0.0</code> tiene cuántos unos en binario. Escribe el número.',
+                    respuestas: ['16'],
+                    explicacion: 'Dos octetos de 8 unos cada uno: 16 unos, o sea /16.'
+                }
+            ]
+        }
+    ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 3 — Laboratorio: clasifica tus direcciones</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>Laboratorio — Clasifica tus direcciones</h1>
+        <p>Semana 14 · Día 3 · tu IP, el loopback, un clasificador y tu puerta de enlace</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Tiempo:</strong> 110 min</div>
+        <div class="info-item"><strong>Partes:</strong> 3</div>
+        <div class="info-item"><strong>Herramienta:</strong> terminal y Python 3</div>
+    </div>
+
+    <div class="content">
+
+        <div class="destacado">
+            <strong>Qué vas a hacer</strong>
+            <p>Clasificar <strong>tu propia IP</strong> y la de tu puerta de enlace, probar el <strong>loopback</strong> con <code>ping</code> y programar un clasificador de direcciones que sigue el orden de la teoría.</p>
+        </div>
+
+        <div class="aviso">
+            <strong>Antes de empezar</strong>
+            <ul>
+                <li>Los comandos de <strong>Windows</strong> y el programa de <strong>Python</strong> se han ejecutado y su salida coincide con lo descrito. Los de <strong>Linux</strong> no se han podido ejecutar.</li>
+                <li>El programa clasifica por rangos <strong>fijos</strong> que has estudiado hoy. No conoce todas las reservas de internet (por ejemplo, <code>100.64.0.0/10</code> lo dará como «Pública»).</li>
+                <li>Si tu IP es pública (algunas conexiones directas lo son), escríbela igual. No publiques tu IP en foros.</li>
+                <li>No hace falta tener internet para el <code>ping</code> al loopback: nunca sale del equipo.</li>
+            </ul>
+        </div>
+
+        <div class="teoria">
+
+            <h2>Parte 1 — Tu IP y el loopback (22 min)</h2>
+
+            <div class="so-tabs" data-grupo="esp">
+                <button type="button" class="so-tab activa" data-so="win">Windows</button>
+                <button type="button" class="so-tab" data-so="nix">Linux / macOS</button>
+            </div>
+            <div class="so-panel activo" data-grupo="esp" data-so="win">
+                <div class="comando"><pre><code>ipconfig
+ping -n 1 127.0.0.1
+ping -n 1 127.5.5.5</code></pre></div>
+                <p>El <code>ping</code> responde con «Respuesta desde 127.0.0.1: bytes=32 tiempo&lt;1m TTL=128». Fíjate: <strong>también responde</strong> la 127.5.5.5, porque todo el 127.0.0.0/8 es el propio equipo.</p>
+            </div>
+            <div class="so-panel" data-grupo="esp" data-so="nix">
+                <div class="comando"><pre><code>ip -4 addr show
+ping -c 1 127.0.0.1
+ping -c 1 127.5.5.5</code></pre></div>
+                <p>(No ejecutado en este equipo.)</p>
+            </div>
+
+            <h2>Parte 2 — Un clasificador de direcciones (25 min)</h2>
+
+            <p>Guarda este programa como <code>tipo_ip.py</code>. Sigue el mismo orden de comprobaciones que la teoría.</p>
+
+            <div class="comando"><pre><code>import sys
+
+ip = [int(x) for x in sys.argv[1].split(".")]
+a, b = ip[0], ip[1]
+
+if ip == [255, 255, 255, 255]:
+    tipo = "Difusión limitada: todos los equipos de la red local"
+elif a == 0:
+    tipo = "Esta red / sin dirección"
+elif a == 127:
+    tipo = "Loopback: el propio equipo"
+elif a == 169 and b == 254:
+    tipo = "Enlace local: DHCP no ha respondido"
+elif a == 10 or (a == 172 and 16 <= b <= 31) or (a == 192 and b == 168):
+    tipo = "Privada: no se encamina en internet"
+elif ip[:3] == [192, 0, 2]:
+    tipo = "TEST-NET: documentación"
+elif 224 <= a <= 239:
+    tipo = "Multicast (clase D)"
+elif a >= 240:
+    tipo = "Reservada (clase E)"
+else:
+    tipo = "Pública"
+
+print(sys.argv[1], "→", tipo)</code></pre></div>
+
+            <div class="comando"><pre><code>python tipo_ip.py 172.20.3.4</code></pre></div>
+
+            <p>Salida esperada:</p>
+            <div class="comando"><pre><code>172.20.3.4 → Privada: no se encamina en internet</code></pre></div>
+
+            <h2>Parte 3 — Privada, NAT y tu puerta de enlace (18 min)</h2>
+
+            <div class="so-tabs" data-grupo="gw">
+                <button type="button" class="so-tab activa" data-so="win">Windows</button>
+                <button type="button" class="so-tab" data-so="nix">Linux / macOS</button>
+            </div>
+            <div class="so-panel activo" data-grupo="gw" data-so="win">
+                <div class="comando"><pre><code>ipconfig /all</code></pre></div>
+                <p>Apunta la <em>Puerta de enlace predeterminada</em> (puede aparecer también como IPv6, <code>fe80::…</code>; usa la IPv4) y, si existe, el <em>Servidor DHCP</em>.</p>
+            </div>
+            <div class="so-panel" data-grupo="gw" data-so="nix">
+                <div class="comando"><pre><code>ip route</code></pre></div>
+                <p>La línea <code>default via 192.168.1.1</code> es la puerta de enlace. (No ejecutado en este equipo.)</p>
+            </div>
+
+        </div>
+
+
+        <div class="teoria">
+            <h2>Escenario en Packet Tracer</h2>
+            <p>Segunda parte del laboratorio (45 min): lo mismo, pero sobre una red simulada. Sus apartados aparecen al final como «PT · PARTE n».</p>
+        </div>
+
+        <div class="destacado">
+            <strong>Qué vas a hacer</strong>
+            <p>Observar el <strong>loopback</strong>, la diferencia entre redes <strong>privadas</strong> y públicas, y qué pasa cuando un equipo no obtiene dirección.</p>
+        </div>
+
+        <div class="aviso">
+            <strong>Antes de empezar</strong>
+            <ul>
+                <li>Usa la red que montaste en el Día 1, o abre <code>packet_tracer/s14_clases_abc.pkt</code> (raíz del proyecto), que ya está cableada y configurada.</li>
+                <li>Los comandos y las salidas de esta página se han <strong>ejecutado en Packet Tracer 9.2</strong> sobre esa topología.</li>
+                <li>Packet Tracer <strong>simula</strong>: algunas cosas se comportan distinto a un equipo real (se indican donde ocurre).</li>
+            </ul>
+        </div>
+
+        <div class="teoria">
+            <h2>La topología</h2>
+            <div class="comando"><pre><code>PC1 10.1.1.10/8 ─┐                                            ┌─ PC3 172.16.0.10/16
+                 SW1 ─ R1 Gi0/1 10.1.1.1/8                R2 Gi0/1 172.16.0.1/16 ─ SW2
+PC2 10.1.1.20/8 ─┘       R1 Gi0/0 192.168.12.1/24 ═══ 192.168.12.2/24 R2 Gi0/0      └─ PC4 172.16.0.20/16</code></pre></div>
+            <p>Tres clases en una misma red: LAN de PC1/PC2 en <strong>clase A</strong>, LAN de PC3/PC4 en <strong>clase B</strong> y enlace entre routers en <strong>clase C</strong>. Cada router tiene una ruta estática hacia la LAN del otro.</p>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="ejercicios"></div>
+
+        <div class="buttons">
+            <button onclick="corregirTodo()">Corregir todo</button>
+            <button onclick="reiniciar()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+
+        <div class="dato">
+            <strong>Criterios de finalización</strong>
+            <ul>
+                <li>Has clasificado tu IP y la de tu puerta de enlace con el orden de la teoría.</li>
+                <li>Has comprobado que todo el 127.0.0.0/8 responde en tu equipo.</li>
+                <li>Has ejecutado el clasificador y sabes qué le falta.</li>
+                <li>Sabes explicar cómo una IP privada llega a internet.</li>
+            </ul>
+        </div>
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a> · <a href="ejercicios.html">Ejercicios</a></span>
+        <span><a href="../Dia_04/README.md">Día 4 →</a></span>
+    </div>
+
+</div>
+
+<script>
+const ejerciciosData = {
+    ejercicios: [
+        {
+            titulo: 'PARTE 1: Tu IP y el loopback',
+            tiempo: '22 min',
+            enunciado: '<p>Trabaja con los datos de <strong>tu equipo</strong>.</p>',
+            items: [
+                {
+                    tipo: 'validado',
+                    validador: 'ipv4',
+                    pregunta: '<strong>a)</strong> Tu dirección IPv4.',
+                    explicacion: 'Cuatro octetos de 0 a 255.'
+                },
+                {
+                    tipo: 'desarrollo',
+                    pregunta: '<strong>b)</strong> Clasifica tu IP siguiendo el orden de la teoría: ¿difusión, loopback, enlace local, privada, multicast, clase E o pública? Justifícalo con el rango.',
+                    modelo: '<p>Ejemplo: «Mi IP es 192.168.1.34. No es 255.255.255.255, ni empieza por 0 ni por 127, ni por 169.254. Está en el bloque privado 192.168.0.0/16, así que es <strong>privada</strong>.» Si la tuya empieza por 169.254, DHCP no ha respondido; si es de otro bloque y no entra en ninguno de los reservados, es pública.</p>',
+                    rubrica: [
+                        'Recorro los casos en orden',
+                        'Cito el rango que cumple mi IP',
+                        'Concluyo el tipo (privada, pública…)'
+                    ]
+                },
+                {
+                    tipo: 'validado',
+                    validador: 'salida',
+                    multilinea: true,
+                    filas: 5,
+                    minimo: 30,
+                    debe: [['127.0.0.1'], ['bytes=32', 'bytes from'], ['ttl']],
+                    placeholder: 'Pega aquí la salida de: ping -n 1 127.0.0.1',
+                    pregunta: '<strong>c)</strong> Pega la salida de <code>ping -n 1 127.0.0.1</code> (en Linux, <code>ping -c 1 127.0.0.1</code>).',
+                    explicacion: 'Debe verse «Respuesta desde 127.0.0.1» (o «64 bytes from 127.0.0.1» en Linux) con bytes y TTL. Es el equipo hablando consigo mismo.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>d)</strong> ¿Responde <code>ping 127.5.5.5</code> en tu equipo?',
+                    opciones: {
+                        a: 'Sí: todo el 127.0.0.0/8 es loopback',
+                        b: 'No: solo existe la 127.0.0.1',
+                        c: 'Sí, pero solo si tienes internet',
+                        d: 'No: es una dirección de clase E'
+                    },
+                    respuesta: 'a',
+                    explicacion: 'Probado: en Windows responde. Toda la clase A 127.0.0.0/8 está reservada para el propio equipo, aunque normalmente solo se usa la 127.0.0.1.'
+                }
+            ]
+        },
+        {
+            titulo: 'PARTE 2: Un clasificador de direcciones',
+            tiempo: '25 min',
+            enunciado: '<p>Guarda <code>tipo_ip.py</code> y ejecútalo. Antes de cada ejecución, decide tú el tipo y compáralo.</p>',
+            items: [
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>a)</strong> Ejecuta <code>python tipo_ip.py 172.15.0.1</code>. ¿Qué tipo da?',
+                    opciones: { a: 'Privada', b: 'Pública', c: 'Loopback', d: 'Multicast' },
+                    respuesta: 'b',
+                    explicacion: 'La 172.15 queda justo fuera del 172.16 – 172.31.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>b)</strong> Ejecuta <code>python tipo_ip.py 169.254.77.8</code>. ¿Qué tipo da?',
+                    opciones: { a: 'Pública', b: 'Reservada (clase E)', c: 'Enlace local: DHCP no ha respondido', d: 'Loopback' },
+                    respuesta: 'c',
+                    explicacion: 'La 169.254.0.0/16 es la de enlace local.'
+                },
+                {
+                    tipo: 'texto',
+                    ancho: '260px',
+                    pregunta: '<strong>c)</strong> Ejecuta <code>python tipo_ip.py 239.1.1.1</code>. ¿Qué clase menciona el resultado entre paréntesis? (Una letra.)',
+                    respuestas: ['D'],
+                    explicacion: 'Multicast (clase D).'
+                },
+                {
+                    tipo: 'validado',
+                    validador: 'salida',
+                    multilinea: true,
+                    filas: 3,
+                    minimo: 15,
+                    debe: [['127.5.5.5'], ['Loopback']],
+                    placeholder: 'Pega aquí la salida de: python tipo_ip.py 127.5.5.5',
+                    pregunta: '<strong>d)</strong> Pega la salida de <code>python tipo_ip.py 127.5.5.5</code>.',
+                    explicacion: 'Debe verse «127.5.5.5 → Loopback: el propio equipo».'
+                },
+                {
+                    tipo: 'desarrollo',
+                    pregunta: '<strong>e)</strong> El programa clasifica 100.64.0.1 como «Pública». ¿Es del todo correcto? ¿Qué le falta al programa?',
+                    modelo: '<p>No es del todo correcto. La <code>100.64.0.0/10</code> es el espacio compartido de algunos operadores (CGNAT) y <strong>no es pública ni privada normal</strong>. El programa solo conoce los rangos estudiados hoy; para clasificar bien habría que añadir más rangos reservados. Es una limitación de cualquier clasificador por tablas fijas.</p>',
+                    rubrica: [
+                        'Reconozco que 100.64.0.0/10 no es pública normal',
+                        'Explico que el programa solo conoce los rangos vistos hoy',
+                        'Propongo añadir más rangos a la comprobación'
+                    ]
+                }
+            ]
+        },
+        {
+            titulo: 'PARTE 3: Privada, NAT y tu puerta de enlace',
+            tiempo: '18 min',
+            enunciado: '<p>Con la salida de <code>ipconfig /all</code> (o <code>ip route</code>) delante.</p>',
+            items: [
+                {
+                    tipo: 'validado',
+                    validador: 'ipv4',
+                    pregunta: '<strong>a)</strong> La <strong>puerta de enlace</strong> (IPv4) de tu adaptador.',
+                    explicacion: 'Suele terminar en .1 o .254. Si solo ves una dirección que empieza por fe80, es la IPv6: busca la IPv4 en otra línea.'
+                },
+                {
+                    tipo: 'validado',
+                    validador: 'ipv4_privada',
+                    pregunta: '<strong>b)</strong> Vuelve a escribir la puerta de enlace: la página comprueba que sea <strong>privada</strong>.',
+                    explicacion: 'Tu router está en tu red local y usa una IP privada (10.x, 172.16-31.x o 192.168.x).'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>c)</strong> Si tu equipo y tu router tienen IP privadas, ¿cómo llegan tus paquetes a un servidor de internet?',
+                    opciones: {
+                        a: 'No llegan: las privadas no pueden navegar',
+                        b: 'Cambiando tu IP por una pública cada vez que el router los cambia de red',
+                        c: 'Porque los routers de internet entienden las privadas',
+                        d: 'El router sustituye tu IP privada por una pública (NAT) y deshace el cambio a la vuelta'
+                    },
+                    respuesta: 'd',
+                    explicacion: 'Eso es la traducción de direcciones (NAT): una IP pública representa a toda la red privada. Se estudia en el Mes 11.'
+                },
+                {
+                    tipo: 'desarrollo',
+                    pregunta: '<strong>d)</strong> Explica por qué dos casas distintas pueden usar la misma red 192.168.1.0/24 sin que haya conflicto.',
+                    modelo: '<p>Las direcciones privadas <strong>no se encaminan en internet</strong>: los routers de los proveedores no las reenvían, así que no existe una «192.168.1.34 de internet». Cada casa reutiliza el mismo bloque dentro de su red, y su router (con NAT) sale a internet con su <strong>propia IP pública</strong>, que sí es única. Por eso no chocan.</p>',
+                    rubrica: [
+                        'Digo que las privadas no se encaminan en internet',
+                        'Explico que cada red sale con su IP pública única mediante NAT',
+                        'Concluyo que el bloque privado se puede reutilizar sin conflicto'
+                    ]
+                }
+            ]
+        }
+    ]
+};
+ejerciciosData.ejercicios.push(...[
+  {
+    "titulo": "PT · PARTE 1: Loopback y direcciones especiales",
+    "tiempo": "15 min",
+    "enunciado": "<p>En <strong>PC1</strong> (Command Prompt) ejecuta:</p><div class=\"comando\"><pre><code>ping 127.0.0.1</code></pre></div><p>Salida real:</p><div class=\"comando\"><pre><code>Reply from 127.0.0.1: bytes=32 time<1ms TTL=128\nPing statistics for 127.0.0.1:\n    Packets: Sent = 4, Received = 4, Lost = 0 (0% loss)</code></pre></div><p><strong>Particularidad de Packet Tracer:</strong> el <code>ping 127.0.0.1</code> en un <em>router</em> da 0 % (0/5). Solo funciona en los PC. En un router real sí responde.</p>",
+    "items": [
+      {
+        "tipo": "opcion",
+        "pregunta": "<strong>a)</strong> ¿Qué ha comprobado el ping a 127.0.0.1 desde PC1?",
+        "opciones": {
+          "a": "Que la pila TCP/IP del propio PC funciona",
+          "b": "Que hay internet",
+          "c": "Que el router responde",
+          "d": "Que el DNS funciona"
+        },
+        "respuesta": "a",
+        "explicacion": "El loopback no sale de la máquina: prueba solo el software de red local."
+      },
+      {
+        "tipo": "texto",
+        "ancho": "260px",
+        "pregunta": "<strong>b)</strong> ¿Qué TTL inicial tienen las respuestas de un PC de Packet Tracer?",
+        "respuestas": [
+          "128"
+        ],
+        "explicacion": "Valor típico de Windows; PT lo imita."
+      },
+      {
+        "tipo": "opcion",
+        "pregunta": "<strong>c)</strong> En un router de PT, ¿qué ocurre con <code>ping 127.0.0.1</code>?",
+        "opciones": {
+          "a": "Responde al 100 %",
+          "b": "Da 0 % (limitación de PT)",
+          "c": "Da error de sintaxis",
+          "d": "Responde con otra IP"
+        },
+        "respuesta": "b",
+        "explicacion": "Limitación del simulador, no del direccionamiento."
+      },
+      {
+        "tipo": "validado",
+        "validador": "salida",
+        "multilinea": true,
+        "filas": 6,
+        "minimo": 30,
+        "debe": [
+          [
+            "reply from 127.0.0.1"
+          ],
+          [
+            "ttl"
+          ]
+        ],
+        "placeholder": "Pega aquí la salida",
+        "pregunta": "<strong>d)</strong> Pega la salida de <code>ping 127.0.0.1</code> en PC1.",
+        "explicacion": "Debe verse «Reply from 127.0.0.1» con TTL."
+      }
+    ]
+  },
+  {
+    "titulo": "PT · PARTE 2: Privadas frente a públicas",
+    "tiempo": "15 min",
+    "enunciado": "<p>En <strong>PC1</strong> ejecuta <code>ping 8.8.8.8</code>. Salida real:</p><div class=\"comando\"><pre><code>Reply from 10.1.1.1: Destination host unreachable.\nReply from 10.1.1.1: Destination host unreachable.\nReply from 10.1.1.1: Destination host unreachable.\nReply from 10.1.1.1: Destination host unreachable.\n\nPackets: Sent = 4, Received = 0, Lost = 4 (100% loss)</code></pre></div>",
+    "items": [
+      {
+        "tipo": "texto",
+        "ancho": "260px",
+        "pregunta": "<strong>a)</strong> ¿Quién contesta «Destination host unreachable»? (IP)",
+        "respuestas": [
+          "10.1.1.1"
+        ],
+        "explicacion": "La puerta de enlace: R1 no tiene ruta hacia 8.8.8.8."
+      },
+      {
+        "tipo": "opcion",
+        "pregunta": "<strong>b)</strong> ¿Por qué no hay ruta?",
+        "opciones": {
+          "a": "8.8.8.8 es privada",
+          "b": "El PC no tiene máscara",
+          "c": "La topología no tiene salida a internet ni ruta por defecto",
+          "d": "Porque 8.8.8.8 es de clase C"
+        },
+        "respuesta": "c",
+        "explicacion": "Solo hay rutas a las dos LAN y al enlace. Una ruta por defecto (0.0.0.0/0) lo arreglaría."
+      },
+      {
+        "tipo": "opcion",
+        "pregunta": "<strong>c)</strong> ¿Cuáles de las tres redes de esta topología son privadas?",
+        "opciones": {
+          "a": "Solo la 10.0.0.0/8",
+          "b": "Solo la 192.168.12.0/24",
+          "c": "Ninguna",
+          "d": "Las tres: 10.0.0.0/8, 172.16.0.0/16 y 192.168.12.0/24"
+        },
+        "respuesta": "d",
+        "explicacion": "10/8, 172.16/12 (incluye 172.16.0.0/16) y 192.168/16 son los rangos privados (RFC 1918)."
+      },
+      {
+        "tipo": "opcion",
+        "pregunta": "<strong>d)</strong> Si estas redes saliesen a internet con esas IP, ¿qué haría falta en el router de salida?",
+        "opciones": {
+          "a": "NAT",
+          "b": "Nada",
+          "c": "Cambiar a clase D",
+          "d": "Ponerlas a /32"
+        },
+        "respuesta": "a",
+        "explicacion": "Las privadas no se enrutan por internet: se traducen a una pública con NAT."
+      }
+    ]
+  },
+  {
+    "titulo": "PT · PARTE 3: Un PC sin servidor DHCP",
+    "tiempo": "15 min",
+    "enunciado": "<p>En <strong>PC4</strong>: Desktop → IP Configuration → <em>DHCP</em>. No hay servidor DHCP en esta topología. Espera unos segundos. Después vuelve a <em>Static</em> con <code>172.16.0.20</code> / <code>255.255.0.0</code> / puerta <code>172.16.0.1</code>.</p><p><strong>Particularidad de Packet Tracer:</strong> en lo medido aquí, PC4 se queda en <code>0.0.0.0</code>; <strong>no</strong> se autoasigna una 169.254.x.x como haría Windows (APIPA).</p>",
+    "items": [
+      {
+        "tipo": "texto",
+        "ancho": "260px",
+        "pregunta": "<strong>a)</strong> ¿Qué IP muestra PC4 sin respuesta DHCP en Packet Tracer?",
+        "respuestas": [
+          "0.0.0.0"
+        ],
+        "explicacion": "Medido en PT 9.2."
+      },
+      {
+        "tipo": "opcion",
+        "pregunta": "<strong>b)</strong> En un Windows real sin DHCP, ¿qué rango se autoasigna?",
+        "opciones": {
+          "a": "10.0.0.0/8",
+          "b": "169.254.0.0/16",
+          "c": "192.168.0.0/16",
+          "d": "127.0.0.0/8"
+        },
+        "respuesta": "b",
+        "explicacion": "APIPA: 169.254.0.0/16, dirección de enlace local."
+      },
+      {
+        "tipo": "opcion",
+        "pregunta": "<strong>c)</strong> ¿Con una IP 169.254.x.x se puede salir a otras redes?",
+        "opciones": {
+          "a": "Sí, siempre",
+          "b": "Sí, con NAT",
+          "c": "No: es de enlace local y no se enruta",
+          "d": "Solo en clase B"
+        },
+        "respuesta": "c",
+        "explicacion": "Sirve solo dentro de la red local."
+      }
+    ]
+  }
+]);
+
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 3 — Laboratorio en Packet Tracer: red, difusión y rango</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>Laboratorio — La ficha de red en Packet Tracer</h1>
+        <p>Semana 15 · Día 3 · direcciones reservadas, ficha de las LAN y programa de ficha</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Tiempo:</strong> 60 min</div>
+        <div class="info-item"><strong>Partes:</strong> 4</div>
+        <div class="info-item"><strong>Herramienta:</strong> Packet Tracer y Python 3</div>
+    </div>
+
+    <div class="content">
+
+        <div class="aviso">
+            <strong>Antes de empezar</strong>
+            <ul>
+                <li>Usa la red del <strong>Día 1</strong> (Parte 1 de su laboratorio) o ábrela desde <code>packet_tracer/s15_mascaras.pkt</code> (raíz del proyecto).</li>
+                <li>Las salidas se han ejecutado en Packet Tracer 9.2 y Python 3. Los comandos de <strong>Linux</strong> no.</li>
+                <li>Hoy vas a probar direcciones que <strong>no se deben</strong> asignar. Al final de cada parte, deja la red como estaba.</li>
+            </ul>
+        </div>
+
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="ejercicios"></div>
+
+        <div class="buttons">
+            <button onclick="corregirTodo()">Corregir todo</button>
+            <button onclick="reiniciar()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+
+        <div class="dato">
+            <strong>Criterios de finalización</strong>
+            <ul>
+                <li>Has comprobado que el router rechaza una dirección de red y una de difusión como IP de interfaz.</li>
+                <li>Has calculado la ficha de las dos LAN y la has contrastado con el programa.</li>
+                <li>Has explicado por qué Packet Tracer deja poner una difusión en un PC y un router no.</li>
+            </ul>
+        </div>
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a> · <a href="ejercicios.html">Ejercicios</a></span>
+        <span><a href="../Dia_04/README.md">Día 4 →</a></span>
+    </div>
+
+</div>
+
+<script>
+const ejerciciosData = {
+  "ejercicios": [
+    {
+      "titulo": "PARTE 1: El router no acepta red ni difusión",
+      "tiempo": "15 min",
+      "enunciado": "<p>En R1, interfaz sin uso <code>GigabitEthernet0/2</code>, prueba tres direcciones de una red /26 (la 192.168.50.0/26 va de .0 a .63):</p><div class=\"comando\"><pre><code>configure terminal\ninterface GigabitEthernet0/2\n ip address 192.168.50.63 255.255.255.192\n ip address 192.168.50.0 255.255.255.192\n ip address 192.168.50.1 255.255.255.192\n no ip address\nend</code></pre></div><p><strong>Resultado medido en Packet Tracer:</strong> con <code>.63</code> (difusión) responde <code>Bad mask /26 for address 192.168.50.63</code>; con <code>.0</code> (dirección de red) responde <code>Bad mask /26 for address 192.168.50.0</code>; con <code>.1</code> (un host válido) <strong>no da error</strong>. El último comando deja la interfaz sin dirección.</p>",
+      "items": [
+        {
+          "tipo": "validado",
+          "validador": "salida",
+          "multilinea": true,
+          "filas": 4,
+          "minimo": 20,
+          "debe": [
+            [
+              "bad mask"
+            ],
+            [
+              "/26"
+            ]
+          ],
+          "placeholder": "Pega aquí la salida (la línea de error)",
+          "pregunta": "<strong>a)</strong> Pega la salida de configurar <code>192.168.50.63 255.255.255.192</code> en la interfaz.",
+          "explicacion": "Debe aparecer «Bad mask /26 for address 192.168.50.63»."
+        },
+        {
+          "tipo": "opcion",
+          "pregunta": "<strong>b)</strong> ¿Qué dirección de la red 192.168.50.0/26 es la 192.168.50.63?",
+          "opciones": {
+            "a": "La de difusión",
+            "b": "La de red",
+            "c": "El primer host",
+            "d": "El último host"
+          },
+          "respuesta": "a",
+          "explicacion": "192.168.50.0/26 va de .0 a .63: el último valor es la difusión."
+        },
+        {
+          "tipo": "opcion",
+          "pregunta": "<strong>c)</strong> ¿Qué dirección de esa red acepta el router como IP de la interfaz?",
+          "opciones": {
+            "a": "La .0",
+            "b": "Una de host, entre .1 y .62",
+            "c": "La .63",
+            "d": "Cualquiera"
+          },
+          "respuesta": "b",
+          "explicacion": "La .0 es la red y la .63 la difusión: se rechazan. Se aceptan las de hosts."
+        },
+        {
+          "tipo": "opcion",
+          "pregunta": "<strong>d)</strong> ¿Por qué rechaza el router esas dos direcciones?",
+          "opciones": {
+            "a": "Porque el prefijo es demasiado largo",
+            "b": "Porque falta la puerta de enlace",
+            "c": "Son direcciones reservadas de la red: no identifican a un equipo",
+            "d": "Porque la interfaz no tiene cable"
+          },
+          "respuesta": "c",
+          "explicacion": "La red y la difusión son direcciones de la red, no de un equipo."
+        }
+      ]
+    },
+    {
+      "titulo": "PARTE 2: La ficha de las dos LAN",
+      "tiempo": "15 min",
+      "enunciado": "<p>Con el método de hoy, calcula la ficha de la LAN de PC1 (<code>192.168.10.10/26</code>) y de la LAN de PC3 (<code>192.168.10.70/26</code>).</p>",
+      "items": [
+        {
+          "tipo": "tabla",
+          "pregunta": "<strong>a)</strong> Completa.",
+          "esquina": "LAN",
+          "cabecera": [
+            "Red",
+            "Difusión",
+            "Primer host",
+            "Último host",
+            "Hosts"
+          ],
+          "filas": [
+            {
+              "etiqueta": "192.168.10.10/26",
+              "celdas": [
+                {
+                  "respuestas": [
+                    "192.168.10.0"
+                  ]
+                },
+                {
+                  "respuestas": [
+                    "192.168.10.63"
+                  ]
+                },
+                {
+                  "respuestas": [
+                    "192.168.10.1"
+                  ]
+                },
+                {
+                  "respuestas": [
+                    "192.168.10.62"
+                  ]
+                },
+                {
+                  "respuestas": [
+                    "62"
+                  ]
+                }
+              ]
+            },
+            {
+              "etiqueta": "192.168.10.70/26",
+              "celdas": [
+                {
+                  "respuestas": [
+                    "192.168.10.64"
+                  ]
+                },
+                {
+                  "respuestas": [
+                    "192.168.10.127"
+                  ]
+                },
+                {
+                  "respuestas": [
+                    "192.168.10.65"
+                  ]
+                },
+                {
+                  "respuestas": [
+                    "192.168.10.126"
+                  ]
+                },
+                {
+                  "respuestas": [
+                    "62"
+                  ]
+                }
+              ]
+            }
+          ],
+          "explicacion": "Bloque 64. LAN1: red .0, difusión .63, hosts .1-.62. LAN2: red .64, difusión .127, hosts .65-.126."
+        },
+        {
+          "tipo": "opcion",
+          "pregunta": "<strong>b)</strong> La puerta de enlace de la LAN1 es 192.168.10.1 y la de la LAN2 es 192.168.10.65. ¿Qué tienen en común?",
+          "opciones": {
+            "a": "Las dos son la dirección de red",
+            "b": "Las dos son de difusión",
+            "c": "Son iguales",
+            "d": "Cada una es la primera dirección de host de su red"
+          },
+          "respuesta": "d",
+          "explicacion": ".1 es red .0 + 1; .65 es red .64 + 1."
+        },
+        {
+          "tipo": "validado",
+          "validador": "salida",
+          "multilinea": true,
+          "filas": 6,
+          "minimo": 30,
+          "debe": [
+            [
+              "192.168.10.65"
+            ],
+            [
+              "10.0.0.2"
+            ]
+          ],
+          "placeholder": "Pega aquí la salida",
+          "pregunta": "<strong>c)</strong> Pega la salida de <code>show ip interface brief</code> en R2.",
+          "explicacion": "Gi0/0 con 10.0.0.2 y Gi0/1 con 192.168.10.65, up/up."
+        }
+      ]
+    },
+    {
+      "titulo": "PARTE 3: Un PC acepta una difusión",
+      "tiempo": "10 min",
+      "enunciado": "<p>En <strong>PC2</strong> (Desktop → IP Configuration) cambia solo la IP a <code>192.168.10.63</code> (máscara /26). <strong>Packet Tracer no se queja</strong> en un PC. Restaura <code>192.168.10.20</code> al terminar.</p>",
+      "items": [
+        {
+          "tipo": "opcion",
+          "pregunta": "<strong>a)</strong> ¿Es correcta esa IP para PC2?",
+          "opciones": {
+            "a": "No: es la dirección de difusión de la red 192.168.10.0/26",
+            "b": "Sí: está en su red",
+            "c": "Sí: es el primer host",
+            "d": "No: es la dirección de red"
+          },
+          "respuesta": "a",
+          "explicacion": "Host todo a 1 en la red .0/26 es .63."
+        },
+        {
+          "tipo": "opcion",
+          "pregunta": "<strong>b)</strong> El router rechazó esa clase de dirección y el PC no. ¿Qué enseñanza sacas?",
+          "opciones": {
+            "a": "Que los PC no usan máscara",
+            "b": "Que el simulador no valida todo: debo comprobar yo la ficha de red antes de configurar",
+            "c": "Que la difusión es una IP de host",
+            "d": "Que Packet Tracer calcula las redes por mí"
+          },
+          "respuesta": "b",
+          "explicacion": "Packet Tracer no valida en los PC; un equipo real puede rechazarla o comportarse mal. La ficha la calcula el administrador."
+        }
+      ]
+    },
+    {
+      "titulo": "PARTE 4: Un programa que hace la ficha",
+      "tiempo": "24 min",
+      "enunciado": "<p>Guarda como <code>ficha.py</code>:</p><div class=\"comando\"><pre><code>import sys\n\nip = [int(x) for x in sys.argv[1].split(\".\")]\nn = int(sys.argv[2])\n\nbits = \"1\" * n + \"0\" * (32 - n)\nmascara = [int(bits[i:i + 8], 2) for i in range(0, 32, 8)]\nred = [a & m for a, m in zip(ip, mascara)]\ndifusion = [r | (255 - m) for r, m in zip(red, mascara)]\n\nprimero = red[:3] + [red[3] + 1]\nultimo = difusion[:3] + [difusion[3] - 1]\n\ndef t(x):\n    return \".\".join(map(str, x))\n\nprint(\"Máscara      \" + t(mascara))\nprint(\"Red          \" + t(red))\nprint(\"Difusión     \" + t(difusion))\nprint(\"Primer host  \" + t(primero))\nprint(\"Último host  \" + t(ultimo))\nprint(\"Hosts        \" + str(2 ** (32 - n) - 2))</code></pre></div><div class=\"comando\"><pre><code>python ficha.py 192.168.10.70 26</code></pre></div><p>Salida esperada:</p><div class=\"comando\"><pre><code>Máscara      255.255.255.192\nRed          192.168.10.64\nDifusión     192.168.10.127\nPrimer host  192.168.10.65\nÚltimo host  192.168.10.126\nHosts        62</code></pre></div><p><code>255 - m</code> es el NOT de la máscara octeto a octeto, y <code>r | …</code> es el OR: exactamente <strong>red OR NOT máscara</strong>.</p>",
+      "items": [
+        {
+          "tipo": "validado",
+          "validador": "salida",
+          "multilinea": true,
+          "filas": 7,
+          "minimo": 60,
+          "debe": [
+            [
+              "172.16.47.255"
+            ],
+            [
+              "172.16.32.1"
+            ],
+            [
+              "4094"
+            ]
+          ],
+          "placeholder": "Pega aquí la salida",
+          "pregunta": "<strong>a)</strong> Pega la salida de <code>python ficha.py 172.16.45.9 20</code>.",
+          "explicacion": "Con /20: red 172.16.32.0, difusión 172.16.47.255, hosts 4094."
+        },
+        {
+          "tipo": "validado",
+          "validador": "salida",
+          "multilinea": true,
+          "filas": 7,
+          "minimo": 60,
+          "debe": [
+            [
+              "10.1.2.1"
+            ],
+            [
+              "10.1.2.2"
+            ],
+            [
+              "hosts"
+            ]
+          ],
+          "placeholder": "Pega aquí la salida",
+          "pregunta": "<strong>b)</strong> Pega la salida de <code>python ficha.py 10.1.2.3 30</code>.",
+          "explicacion": "Con /30: red 10.1.2.0, hosts .1 y .2, difusión .3, 2 hosts."
+        },
+        {
+          "tipo": "texto",
+          "ancho": "260px",
+          "pregunta": "<strong>c)</strong> Predice sin ejecutar: el último host de <code>192.168.1.50/29</code>.",
+          "respuestas": [
+            "192.168.1.54"
+          ],
+          "explicacion": "Red .48, difusión .55, último host .54."
+        },
+        {
+          "tipo": "desarrollo",
+          "pregunta": "<strong>d)</strong> Explica qué hace la línea <code>difusion = [r | (255 - m) for r, m in zip(red, mascara)]</code>.",
+          "modelo": "<p>Para cada octeto calcula <code>255 − m</code> (el NOT de la máscara: unos en la parte de host) y lo une con el octeto de la red mediante OR. Resultado: la parte de red se conserva y los bits de host quedan a 1, o sea la dirección de difusión.</p>",
+          "rubrica": [
+            "Digo que 255 − m es el NOT de la máscara",
+            "Digo que el OR pone a 1 los bits de host",
+            "Relaciono el resultado con la difusión"
+          ]
+        }
+      ]
+    }
+  ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 3 — Direcciones especiales</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>Direcciones especiales: difusión, multicast, privadas y reservadas</h1>
+        <p>Semana 14 · Día 3 · unicast, difusión, multicast, clases D y E, privadas, loopback y enlace local</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 48 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 66 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 20 min</div>
+        <div class="info-item"><strong>Capa:</strong> Capa de red</div>
+    </div>
+
+    <div class="content">
+
+        <div id="repaso-fallos"></div>
+
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#tres">Tres formas de enviar</a></li>
+                <li><a href="#difusion">Difusión limitada y dirigida</a></li>
+                <li><a href="#de">Las clases D y E</a></li>
+                <li><a href="#privadas">Direcciones privadas</a></li>
+                <li><a href="#reservadas">Direcciones reservadas</a></li>
+                <li><a href="#publicas">Todo lo demás es público</a></li>
+                <li><a href="#agotamiento">Por qué se agotaron</a></li>
+                <li><a href="#clasificar">Cómo clasificar una dirección</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
+                <li><a href="#repaso">Repaso con flashcards</a></li>
+            </ol>
+        </div>
+
+        <div class="teoria">
+
+            <div class="aviso">
+                <strong>📚 Sobre las fuentes de hoy</strong>
+                <p>El libro (apartado 5.2) trata las direcciones reservadas, las privadas y las clases D y E, pero con erratas: la tabla 5.2 escribe el campo de la clase E como «1110» (es <code>1111</code>) y acaba su rango en 247 (acaba en 255), y describe la clase D como «multidifusión o broadcast»
+                (es solo <strong>multicast</strong>). Las direcciones de <strong>enlace local</strong> (169.254.0.0/16) y de <strong>documentación</strong> (192.0.2.0/24), la división en difusión limitada y dirigida y los nombres de los rangos privados salen de la presentación Cisco ITN (capítulo 8) 🟡.
+                Los nombres de los RFC y el espacio 100.64.0.0/10 se citan solo como ampliación 💡.</p>
+            </div>
+
+            <h2 id="tres">1. Tres formas de enviar: unicast, difusión y multicast</h2>
+
+            <p>Hasta ahora has pensado en una IP como la de <em>un</em> equipo. Pero un paquete puede tener uno, varios o todos los destinatarios, y la IP de destino lo indica:</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Tipo</th><th>Quién lo recibe</th><th>Dirección de destino</th><th>Ejemplo</th></tr></thead>
+                <tbody>
+                    <tr><td><strong>Unicast</strong></td><td>Un único host</td><td>Una IP de host</td><td>Tu PC pide una web a un servidor</td></tr>
+                    <tr><td><strong>Broadcast</strong> (difusión)</td><td>Todos los hosts de la red</td><td>Host todo a 1 (o 255.255.255.255)</td><td>Un PC recién encendido busca un servidor DHCP</td></tr>
+                    <tr><td><strong>Multicast</strong></td><td>Un grupo de hosts, posiblemente de redes distintas</td><td>Clase D: 224.0.0.0 – 239.255.255.255</td><td>Dos routers intercambian información de rutas</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="difusion">2. Difusión limitada y difusión dirigida</h2>
+
+            <p>La difusión viene en dos versiones:</p>
+
+            <ul>
+                <li><strong>Limitada:</strong> la dirección <code>255.255.255.255</code>. Llega a todos los equipos <strong>de tu red local</strong>, pero <strong>los routers no la reenvían</strong>. Un equipo la usa cuando aún no sabe en qué red está.</li>
+                <li><strong>Dirigida:</strong> la dirección de difusión <strong>de una red concreta</strong> (host todo a 1), como <code>172.16.255.255</code>, que llega a todos los equipos de la red 172.16.0.0 (clase B).</li>
+            </ul>
+
+            <div class="destacado">
+                <strong>Por qué importa</strong>
+                <p>Cada difusión interrumpe a <strong>todos</strong> los equipos de la red, hasta a los que no les interesa. Por eso una red con demasiada difusión se vuelve lenta, y por eso los routers la detienen: define el borde de lo que se llama <strong>dominio de difusión</strong> (Mes 1, Semana 4).</p>
+            </div>
+
+            <div data-checkpoint="0"></div>
+
+            <h2 id="de">3. Las clases D y E</h2>
+
+            <p>De las cinco clases, las tres primeras sirven para direccionar equipos. Las otras dos no:</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Clase</th><th>Bits iniciales</th><th>Rango del primer octeto</th><th>Uso</th></tr></thead>
+                <tbody>
+                    <tr><td><strong>D</strong></td><td><code>1110</code></td><td><strong>224 – 239</strong></td><td>Multicast: grupos de equipos</td></tr>
+                    <tr><td><strong>E</strong></td><td><code>1111</code></td><td><strong>240 – 255</strong></td><td>Reservada para experimentación</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <p>La clase D <strong>no tiene parte de red ni de host</strong>: los 28 bits que siguen a <code>1110</code> identifican un <em>grupo</em>. Un equipo «se suscribe» a un grupo y recibe lo que se envíe a él. Algunos rangos conocidos:</p>
+
+            <ul>
+                <li><code>224.0.0.0 – 224.0.0.255</code>: de enlace local; no los reenvían los routers (por ejemplo, <code>224.0.0.5</code> lo usan los routers OSPF, Mes 8 🟡).</li>
+                <li><code>224.0.1.0 – 238.255.255.255</code>: de alcance global.</li>
+            </ul>
+
+            <h2 id="privadas">4. Direcciones privadas</h2>
+
+            <p>Quedaban pocas direcciones y miles de redes internas no necesitan ser visibles desde internet. Se reservaron tres bloques que <strong>cualquiera puede usar dentro de su red</strong> y que <strong>los routers de internet no encaminan</strong>:</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Bloque</th><th>Rango</th><th>Clase</th><th>Prefijo</th></tr></thead>
+                <tbody>
+                    <tr><td><strong>10.0.0.0</strong></td><td>10.0.0.0 – 10.255.255.255</td><td>A</td><td>/8</td></tr>
+                    <tr><td><strong>172.16.0.0</strong></td><td>172.16.0.0 – 172.31.255.255</td><td>B (16 redes)</td><td>/12</td></tr>
+                    <tr><td><strong>192.168.0.0</strong></td><td>192.168.0.0 – 192.168.255.255</td><td>C (256 redes)</td><td>/16</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <p>El libro lo describe por clases: la red 10.0.0.0 en la clase A, de la 172.16.0.0 a la 172.31.0.0 en la B, y de la 192.168.0.0 a la 192.168.255.0 en la C. Cisco las escribe con prefijo (/8, /12 y /16), que es como se verán en adelante.</p>
+
+            <div class="aviso">
+                <strong>El error clásico: 172.15 y 172.32 no son privadas</strong>
+                <p>El bloque privado de la clase B <strong>no</strong> es todo el 172: solo del 172.<strong>16</strong> al 172.<strong>31</strong>. La <code>172.15.0.1</code> y la <code>172.32.0.1</code> son <strong>públicas</strong>. En el segundo octeto de las privadas 172 hay que comprobar que está entre 16 y 31.</p>
+            </div>
+
+            <p>¿Cómo sale un equipo privado a internet? Los dispositivos de la frontera sustituyen su dirección privada por una pública única que representa a toda la red: es la <strong>traducción de direcciones (NAT)</strong>, que el libro adelanta en su apartado 11.2 y que se estudia en el Mes 11. Por eso millones de redes pueden reutilizar la misma <code>192.168.1.0</code> sin chocar: están ocultas tras su IP pública.</p>
+
+            <h2 id="reservadas">5. Direcciones reservadas</h2>
+
+            <p>Además de las privadas, hay direcciones con un significado especial que <strong>no se pueden asignar a un equipo normal</strong>:</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Dirección o rango</th><th>Nombre</th><th>Para qué sirve</th></tr></thead>
+                <tbody>
+                    <tr><td><code>0.0.0.0</code></td><td>«Esta red» / sin dirección</td><td>La usa un equipo mientras arranca y aún no tiene IP. En una tabla de rutas, <code>0.0.0.0</code> es la ruta por defecto.</td></tr>
+                    <tr><td><code>127.0.0.0 – 127.255.255.255</code></td><td>Loopback</td><td>El propio equipo. <code>127.0.0.1</code> es la que se usa; un <code>ping 127.0.0.1</code> comprueba que la pila TCP/IP funciona.</td></tr>
+                    <tr><td><code>169.254.0.0 – 169.254.255.255</code></td><td>Enlace local (link-local) 🟡</td><td>Se asigna sola cuando <strong>DHCP no responde</strong>. Si ves una 169.254.x.x, el equipo no ha conseguido una IP de verdad.</td></tr>
+                    <tr><td><code>192.0.2.0 – 192.0.2.255</code></td><td>TEST-NET 🟡</td><td>Reservada para ejemplos y documentación.</td></tr>
+                    <tr><td><code>255.255.255.255</code></td><td>Difusión limitada</td><td>Todos los equipos de la red local.</td></tr>
+                    <tr><td><code>224.0.0.0 – 239.255.255.255</code></td><td>Multicast (clase D)</td><td>Grupos de equipos.</td></tr>
+                    <tr><td><code>240.0.0.0 – 255.255.255.254</code></td><td>Reservada (clase E)</td><td>Experimental.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <div class="destacado">
+                <strong>Diagnóstico rápido: 169.254.x.x</strong>
+                <p>Si <code>ipconfig</code> muestra una IP que empieza por <strong>169.254</strong>, tu equipo <strong>no ha recibido dirección del servidor DHCP</strong> y se ha puesto una al azar. No hay conexión con otros equipos ni con internet. Se mira el cable, el Wi-Fi o el servidor DHCP.</p>
+            </div>
+
+            <div data-checkpoint="1"></div>
+
+            <h2 id="publicas">6. Todo lo demás es público</h2>
+
+            <p>Las direcciones que no son privadas, ni reservadas, ni multicast son <strong>públicas</strong>: únicas en todo internet. Las asigna una autoridad central. El libro la llama NIC (Network Information Center) y reparte la clase y el número de red; cada administrador numera después sus hosts. En la actualidad son organizaciones regionales (para Europa, RIPE NCC 🟡) quienes reparten los bloques a los proveedores.</p>
+
+            <div class="aviso">
+                <strong>💡 Ampliación: el espacio 100.64.0.0/10</strong>
+                <p>Verás direcciones <code>100.64.x.x</code> a <code>100.127.x.x</code>. No son privadas ni públicas «normales»: es el espacio compartido que algunos operadores usan entre sus clientes (<em>CGNAT</em>, RFC 6598) 🟡. No entra en el examen; se cita para que no te sorprenda.</p>
+            </div>
+
+            <h2 id="agotamiento">7. Por qué se agotaron</h2>
+
+            <p>Con 2³² = 4 294 967 296 direcciones se pensó que bastaba. Pero el reparto por clases las desperdiciaba: una empresa con 300 equipos recibía una clase B (65 534) y las demás no se podían reutilizar. Sumado a los millones de dispositivos de hoy, el espacio se agotó. Se atajó de tres maneras:</p>
+
+            <ul>
+                <li><strong>Direcciones privadas y NAT:</strong> muchas redes comparten pocas IP públicas.</li>
+                <li><strong>Direccionamiento sin clase y subnetting:</strong> repartir con precisión, Semanas 15 a 18.</li>
+                <li><strong>IPv6:</strong> 128 bits en lugar de 32, Mes 6.</li>
+            </ul>
+
+            <h2 id="clasificar">8. Cómo clasificar una dirección</h2>
+
+            <p>Para decidir qué es una IP, se comprueban los casos <strong>en este orden</strong>:</p>
+
+<pre><code>  1. ¿255.255.255.255?                      → difusión limitada
+  2. ¿Empieza por 0?                        → «esta red» (0.0.0.0)
+  3. ¿Empieza por 127?                      → loopback
+  4. ¿169.254.x.x?                          → enlace local (DHCP ha fallado)
+  5. ¿10.x · 172.16-31.x · 192.168.x?        → privada
+  6. ¿224 a 239?                            → multicast (clase D)
+  7. ¿240 o más?                            → reservada (clase E)
+  8. Cualquier otra                         → pública (clase A, B o C)</code></pre>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Dirección</th><th>Tipo</th><th>Razón</th></tr></thead>
+                <tbody>
+                    <tr><td><code>8.8.8.8</code></td><td>Pública</td><td>No cae en ningún caso reservado</td></tr>
+                    <tr><td><code>172.20.3.4</code></td><td>Privada</td><td>172.16 – 172.31</td></tr>
+                    <tr><td><code>172.32.0.1</code></td><td>Pública</td><td>El segundo octeto pasa de 31</td></tr>
+                    <tr><td><code>127.5.5.5</code></td><td>Loopback</td><td>Todo el 127.x.x.x es el propio equipo</td></tr>
+                    <tr><td><code>169.254.77.8</code></td><td>Enlace local</td><td>DHCP no respondió</td></tr>
+                    <tr><td><code>239.1.1.1</code></td><td>Multicast</td><td>Clase D</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="resumen">9. Resumen y errores frecuentes</h2>
+
+            <div class="destacado">
+                <strong>Lo que hay que llevarse</strong>
+                <ul>
+                    <li><strong>Unicast</strong> (uno), <strong>difusión</strong> (todos los de la red) y <strong>multicast</strong> (un grupo, clase D).</li>
+                    <li><strong>Privadas:</strong> 10/8, 172.16/12 (172.16 a 172.31) y 192.168/16. No se encaminan en internet.</li>
+                    <li><strong>Loopback:</strong> 127.0.0.0/8. <strong>Enlace local:</strong> 169.254.0.0/16 (DHCP ha fallado). <strong>Difusión limitada:</strong> 255.255.255.255.</li>
+                    <li>La clase D va de 224 a 239 y la E de 240 a 255. Ninguna es para equipos normales.</li>
+                    <li>El resto son públicas, únicas en todo internet.</li>
+                </ul>
+            </div>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
+                <tbody>
+                    <tr><td>Creer que todo el 172.x es privado</td><td>Solo del 172.<strong>16</strong> al 172.<strong>31</strong>.</td></tr>
+                    <tr><td>Pensar que 127.0.0.1 sale por la tarjeta de red</td><td>No sale: el paquete se queda dentro del equipo.</td></tr>
+                    <tr><td>Ignorar una IP 169.254.x.x</td><td>Es el síntoma de que DHCP no ha respondido.</td></tr>
+                    <tr><td>Creer que un router reenvía 255.255.255.255</td><td>No lo hace: la difusión limitada se queda en la red local.</td></tr>
+                    <tr><td>Decir que la clase D es «broadcast»</td><td>Es <strong>multicast</strong>: un grupo, no todos.</td></tr>
+                    <tr><td>Creer que privada significa «insegura» o «sin internet»</td><td>Solo significa que no es única ni encaminable en internet; la NAT la traduce.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">10. Repaso con flashcards</h2>
+
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio">
+            <h2>Quiz del día</h2>
+            <p>14 preguntas · 20 minutos</p>
+        </div>
+
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="quiz"></div>
+
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a></span>
+        <span><a href="../Dia_02/teoria.html">← Día 2</a> · <a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+
+</div>
+
+<script>
+    const interactivoData = {
+        checkpoints: [
+            {
+                pregunta: 'Explica con tus palabras la diferencia entre la difusión limitada (255.255.255.255) y la difusión dirigida (por ejemplo 172.16.255.255). ¿Cuál cruza un router?',
+                modelo: 'La limitada, 255.255.255.255, llega a todos los equipos de la red local y el router no la reenvía: se queda en la red. La dirigida es la dirección de difusión de una red concreta (host todo a 1): 172.16.255.255 llega a todos los equipos de la red 172.16.0.0. Ninguna de las dos tiene por qué cruzar un router de forma normal; la limitada, desde luego, no lo hace.'
+            },
+            {
+                pregunta: 'Un equipo muestra la IP 169.254.31.9. ¿Qué ha ocurrido, qué puede hacer ese equipo y qué revisarías primero?',
+                modelo: 'El equipo no ha recibido dirección de un servidor DHCP y se ha autoasignado una de enlace local (169.254.0.0/16). Solo puede hablar con equipos de su mismo enlace que también tengan una 169.254, y no tiene salida a internet. Revisaría primero el cable o el Wi-Fi, y luego que el servidor DHCP (el router, normalmente) esté activo y accesible.'
+            }
+        ],
+        flashcards: [
+            { frente: 'Unicast', dorso: 'De <strong>un host a un host</strong>.' },
+            { frente: 'Difusión limitada', dorso: '<strong>255.255.255.255</strong>. No cruza routers.' },
+            { frente: 'Multicast', dorso: 'A un <strong>grupo</strong>. Clase D: 224-239.' },
+            { frente: 'Clase E', dorso: '<strong>240-255</strong>, bits 1111, experimental.' },
+            { frente: 'Privadas', dorso: '<strong>10/8</strong> · <strong>172.16/12</strong> · <strong>192.168/16</strong>.' },
+            { frente: 'Rango privado de clase B', dorso: '172.<strong>16</strong> a 172.<strong>31</strong>.' },
+            { frente: 'Loopback', dorso: '<strong>127.0.0.0/8</strong>. El propio equipo.' },
+            { frente: '169.254.x.x', dorso: 'Enlace local: <strong>DHCP no ha respondido</strong>.' },
+            { frente: '0.0.0.0', dorso: '«Esta red» o sin dirección; en rutas, la <strong>ruta por defecto</strong>.' },
+            { frente: 'TEST-NET', dorso: '<strong>192.0.2.0/24</strong>. Documentación.' },
+            { frente: 'NAT', dorso: 'Cambia una IP privada por una <strong>pública</strong>.' },
+            { frente: 'Por qué se agotó IPv4', dorso: 'Reparto por clases con <strong>desperdicio</strong> + millones de dispositivos.' }
+        ]
+    };
+
+    const quizData = {
+        titulo: 'Quiz del Día 3 — Direcciones especiales, privadas y reservadas',
+        tiempo: '20 minutos',
+        minutos: 20,
+        questions: [
+            {
+                topic: 'Tipos de envío',
+                repaso: '#tres',
+                text: 'Un PC recién encendido necesita encontrar un servidor DHCP y aún no tiene IP. ¿Qué tipo de envío usa?',
+                options: { a: 'Difusión: lo envía a todos los equipos de la red', b: 'Unicast al router', c: 'Multicast a un grupo de routers', d: 'Loopback' },
+                answer: 'a',
+                feedback: 'No sabe quién es el servidor, así que pregunta a todos con una difusión limitada (255.255.255.255).'
+            },
+            {
+                topic: 'Difusión',
+                repaso: '#difusion',
+                text: 'Un paquete con destino 255.255.255.255 llega a un router. ¿Qué hace el router?',
+                options: { a: 'Lo reenvía a todas sus interfaces', b: 'No lo reenvía: la difusión limitada se queda en la red local', c: 'Lo envía por la ruta por defecto', d: 'Lo reenvía a internet' },
+                answer: 'b',
+                feedback: 'Los routers no reenvían las difusiones limitadas; por eso delimitan el dominio de difusión.'
+            },
+            {
+                topic: 'Difusión',
+                repaso: '#difusion',
+                text: '¿Qué es 172.16.255.255 con la máscara por defecto de su clase?',
+                options: { a: 'Un host de la red 172.16.255.0', b: 'La dirección de loopback', c: 'La difusión limitada, igual que 255.255.255.255', d: 'La dirección de difusión dirigida de la red 172.16.0.0' },
+                answer: 'd',
+                feedback: 'Clase B: los dos últimos octetos son de host, y todos a 1 es la difusión de la red 172.16.0.0. A diferencia de 255.255.255.255, esta sí se dirige a una red concreta.'
+            },
+            {
+                topic: 'Clases D y E',
+                repaso: '#de',
+                text: '¿A qué clase pertenece la dirección 232.5.5.5 y para qué sirve?',
+                options: { a: 'Clase D, para multicast', b: 'Clase C, para redes pequeñas', c: 'Clase E, para experimentos', d: 'Clase B, para redes medianas' },
+                answer: 'a',
+                feedback: '232 está entre 224 y 239: clase D (bits 1110), multicast.'
+            },
+            {
+                topic: 'Clases D y E',
+                repaso: '#de',
+                text: 'Un primer octeto en binario es 11110010. ¿De qué clase es?',
+                options: { a: 'D', b: 'E', c: 'C', d: 'A' },
+                answer: 'b',
+                feedback: 'Empieza por 1111: clase E (240-255). 11110010 = 242.'
+            },
+            {
+                topic: 'Privadas',
+                repaso: '#privadas',
+                text: '¿Cuál de estas direcciones es privada?',
+                options: { a: '172.20.5.9', b: '172.32.0.9', c: '192.169.1.1', d: '11.0.0.1' },
+                answer: 'a',
+                feedback: 'El bloque privado de clase B va de 172.16 a 172.31: 172.20 lo es. 172.32 y 192.169 están fuera.'
+            },
+            {
+                topic: 'Privadas',
+                repaso: '#privadas',
+                text: '¿Cuál de estas direcciones es pública?',
+                options: { a: '192.168.0.1', b: '10.250.1.1', c: '172.15.0.1', d: '172.31.255.1' },
+                answer: 'c',
+                feedback: 'La 172.15 queda justo por debajo del 172.16: es pública. Las otras tres son privadas.'
+            },
+            {
+                topic: 'Privadas',
+                repaso: '#privadas',
+                text: 'Dos empresas distintas usan la red 192.168.1.0/24 en su interior. ¿Hay conflicto?',
+                options: { a: 'No: son privadas y no se encaminan en internet, y la NAT las oculta tras su IP pública', b: 'Sí: no pueden existir dos redes iguales', c: 'Sí, a menos que sean de clases distintas', d: 'No, porque los routers de internet tienen la misma tabla' },
+                answer: 'a',
+                feedback: 'Las privadas se reutilizan en cada red sin chocar, porque no son visibles en internet.'
+            },
+            {
+                topic: 'Reservadas',
+                repaso: '#reservadas',
+                text: 'Haces ping a 127.0.0.1 y responde. ¿Qué has comprobado?',
+                options: { a: 'Que tienes internet', b: 'Que el router funciona', c: 'Que la pila TCP/IP de tu propio equipo funciona', d: 'Que la tarjeta de red está conectada a un cable' },
+                answer: 'c',
+                feedback: 'El loopback no sale por la tarjeta: se queda en el equipo. Solo prueba la pila TCP/IP local.'
+            },
+            {
+                topic: 'Reservadas',
+                repaso: '#reservadas',
+                text: 'Un portátil muestra la IP 169.254.44.12 y no tiene internet. ¿Qué es lo más probable?',
+                options: { a: 'Tiene una IP pública válida', b: 'Está usando loopback', c: 'La máscara es de clase A', d: 'No ha recibido respuesta de ningún servidor DHCP' },
+                answer: 'd',
+                feedback: 'La 169.254.0.0/16 se autoasigna cuando DHCP no responde.'
+            },
+            {
+                topic: 'Reservadas',
+                repaso: '#reservadas',
+                text: '¿Cuál de estas direcciones NO se puede asignar a un equipo normal de una red?',
+                options: { a: '192.168.1.20', b: '127.0.0.5', c: '10.1.1.1', d: '8.8.8.8' },
+                answer: 'b',
+                feedback: 'Todo el 127.0.0.0/8 es loopback: el propio equipo. Las demás son privadas o públicas de host.'
+            },
+            {
+                topic: 'Agotamiento',
+                repaso: '#agotamiento',
+                text: '¿Qué causó principalmente que las direcciones IPv4 se agotaran?',
+                options: { a: 'Que 32 bits fueran siempre pocos', b: 'Que los routers usaran direcciones públicas', c: 'El reparto por clases con mucho desperdicio y la explosión de dispositivos', d: 'Que la clase D acaparara las direcciones' },
+                answer: 'c',
+                feedback: 'Una empresa de 300 equipos recibía 65 534 direcciones. Sumado a los millones de dispositivos, se agotaron.'
+            },
+            {
+                topic: 'Clasificar',
+                repaso: '#clasificar',
+                text: 'Clasifica 127.55.0.1.',
+                options: { a: 'Pública de clase A', b: 'Privada', c: 'Multicast', d: 'Loopback' },
+                answer: 'd',
+                feedback: 'Todo el rango 127.0.0.0/8 es loopback, no solo 127.0.0.1.'
+            },
+            {
+                topic: 'Clasificar',
+                repaso: '#clasificar',
+                text: 'Clasifica 224.0.0.5.',
+                options: { a: 'Pública de clase C', b: 'Multicast (clase D)', c: 'Privada', d: 'Reservada (clase E)' },
+                answer: 'b',
+                feedback: 'Entre 224 y 239: clase D. Los routers OSPF usan esta dirección.'
+            }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

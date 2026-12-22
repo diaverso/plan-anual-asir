@@ -41,9 +41,11 @@ Al terminar deberías poder:
 | Semana | Tema | Estado |
 |---|---|---|
 | **[Semana 13](Semana_13/README.md)** | Sistemas de numeración: binario, decimal, hexadecimal y lógica | ✅ Disponible (5 días) |
-| Semana 14 | IPv4 y clases: A, B, C, D, E y direcciones especiales | ⏳ Pendiente |
-| Semana 15 | Máscaras de red: red, difusión y hosts | ⏳ Pendiente |
-| Semana 16 | Subnetting básico: FLSM · examen mensual | ⏳ Pendiente |
+| **[Semana 14](Semana_14/README.md)** | IPv4 y clases: A, B, C, D, E y direcciones especiales | ✅ Disponible (5 días) |
+| **[Semana 15](Semana_15/README.md)** | Máscaras de red: prefijo, red, difusión y hosts | ✅ Disponible (5 días) |
+| **[Semana 16](Semana_16/README.md)** | Subnetting básico: FLSM · examen mensual | ✅ Disponible (5 días) |
+
+**Material del mes:** [Examen mensual](examen_mensual.html) · [Glosario](glosario.md) · [Recursos](recursos.md)
 
 ---
 

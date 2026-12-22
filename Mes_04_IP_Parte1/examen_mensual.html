@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Examen Mensual 4 — Direccionamiento IP (parte 1)</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../assets/estudio.css">
+    <style>
+        /* ---- Repaso de fallos del mes: autocontenido en esta página ---- */
+        .repaso-mes {
+            background: var(--info-bg);
+            border-left: 5px solid var(--info-bd);
+            border-radius: 8px;
+            padding: 22px 24px;
+            margin-bottom: 34px;
+        }
+        .repaso-mes h2 {
+            color: var(--info-txt);
+            font-size: 1.35em;
+            margin: 0 0 10px;
+            border: none;
+            padding: 0;
+        }
+        .repaso-mes .intro,
+        .repaso-mes .vacio {
+            color: var(--info-txt);
+            margin-bottom: 16px;
+            line-height: 1.6;
+        }
+        .repaso-mes .aviso-borrado {
+            color: var(--texto-tenue);
+            font-size: 0.86em;
+            margin-top: 14px;
+            line-height: 1.5;
+        }
+        details.repaso-dia {
+            background: var(--superficie);
+            border: 1px solid var(--borde);
+            border-radius: 8px;
+            margin-bottom: 10px;
+            overflow: hidden;
+        }
+        details.repaso-dia > summary {
+            cursor: pointer;
+            padding: 12px 16px;
+            font-weight: 600;
+            color: var(--texto);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            list-style: none;
+        }
+        details.repaso-dia > summary::-webkit-details-marker { display: none; }
+        details.repaso-dia > summary:hover { background: var(--superficie-alt); }
+        details.repaso-dia .cuantas {
+            background: var(--mal-bg);
+            color: var(--mal-txt);
+            border-radius: 12px;
+            padding: 2px 10px;
+            font-size: 0.8em;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        .repaso-item {
+            border-top: 1px solid var(--borde);
+            padding: 14px 16px;
+        }
+        .repaso-item .preg { font-weight: 600; color: var(--texto); margin-bottom: 6px; }
+        .repaso-item .sol { color: var(--ok-txt); background: var(--ok-bg); border-radius: 6px; padding: 6px 10px; margin-bottom: 6px; }
+        .repaso-item .porque { color: var(--texto-suave); font-size: 0.93em; line-height: 1.55; }
+        .repaso-item .volver { display: inline-block; margin-top: 8px; font-size: 0.88em; color: var(--enlace, var(--primario-txt)); }
+
+        /* ---- Parte práctica ---- */
+        .bloque-titulo {
+            margin: 42px 0 18px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid var(--primario);
+            color: var(--texto);
+        }
+        .bloque-titulo h2 { margin: 0 0 4px; font-size: 1.6em; }
+        .bloque-titulo p { margin: 0; color: var(--texto-suave); }
+
+        .rubrica-check { list-style: none; padding: 0; margin: 10px 0 0; }
+        .rubrica-check li {
+            display: flex;
+            gap: 10px;
+            align-items: flex-start;
+            padding: 7px 0;
+            border-bottom: 1px dashed var(--borde);
+            line-height: 1.5;
+        }
+        .rubrica-check li:last-child { border-bottom: none; }
+        .rubrica-check input { margin-top: 4px; flex-shrink: 0; width: 17px; height: 17px; accent-color: var(--primario); }
+        .puntos-ej { font-size: 0.9em; color: var(--texto-suave); margin-top: 10px; }
+
+        .nota-final {
+            margin-top: 34px;
+            background: var(--superficie-alt);
+            border: 2px solid var(--primario);
+            border-radius: 12px;
+            padding: 24px;
+            text-align: center;
+        }
+        .nota-final h2 { margin: 0 0 12px; color: var(--texto); }
+        .nota-final .cifra { font-size: 3em; font-weight: 700; color: var(--primario-txt); }
+        .nota-final .desglose { color: var(--texto-suave); margin-top: 8px; line-height: 1.7; }
+    </style>
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>Examen Mensual 4 — Direccionamiento IP (parte 1)</h1>
+        <p>Semanas 13 a 16 · Sistemas de numeración · IPv4 y clases · Máscaras de red · Subnetting básico (FLSM)</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Test:</strong> 23 preguntas (50 %)</div>
+        <div class="info-item"><strong>Práctica:</strong> 4 ejercicios (50 %)</div>
+        <div class="info-item"><strong>Tiempo:</strong> 120 min</div>
+        <div class="info-item"><strong>Aprobado:</strong> 5/10</div>
+    </div>
+
+    <div class="content">
+
+        <div id="repasoMes"></div>
+
+        <div class="aviso">
+            <strong>Cómo se corrige</strong>
+            El test se corrige solo. La parte práctica se <strong>autoevalúa</strong>: escribes tu respuesta,
+            revelas la solución modelo y marcas en la rúbrica los puntos que realmente habías puesto. Sé honesto:
+            la nota es para ti, no para nadie más.
+        </div>
+
+        <div class="bloque-titulo">
+            <h2>Parte 1 — Test</h2>
+            <p>23 preguntas · vale el 50 % de la nota</p>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="quiz"></div>
+
+        <div class="buttons">
+            <button onclick="corregirTest()">Corregir test</button>
+            <button onclick="reiniciarTest()">Reiniciar test</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultado del test</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">23</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown">
+                <h3>Resultado por semana</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+
+        <div class="bloque-titulo">
+            <h2>Parte 2 — Práctica</h2>
+            <p>4 ejercicios · vale el 50 % de la nota · ninguna solución aparece antes de que escribas la tuya</p>
+        </div>
+
+        <div id="practicas"></div>
+
+        <div class="buttons">
+            <button onclick="calcularNota()">Calcular nota final</button>
+        </div>
+
+        <div class="nota-final" id="notaFinal" style="display:none">
+            <h2>Nota final del Mes 4</h2>
+            <div class="cifra" id="notaCifra">—</div>
+            <div class="desglose" id="notaDesglose"></div>
+        </div>
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Índice del Mes 4</a></span>
+        <span><a href="Semana_16/Dia_05/teoria.html">← Test semanal de la Semana 16</a></span>
+    </div>
+
+</div>
+
+<script src="../assets/progreso.js"></script>
+<script src="../assets/interactivo.js"></script>
+<script>
+/* ==================================================================
+ * EXAMEN MENSUAL DEL MES 4
+ *
+ * Página autocontenida: usa estudio.css y progreso.js, pero lleva su
+ * propio motor porque quiz.js y ejercicios.js comparten los mismos
+ * identificadores del DOM y no pueden convivir en una página.
+ * ================================================================== */
+
+const semanas = {
+    "13": "Sistemas de numeración",
+    "14": "IPv4 y clases",
+    "15": "Máscaras de red",
+    "16": "Subnetting básico (FLSM)"
+};
+
+const preguntas = [
+    {
+        "semana": 13,
+        "text": "¿Cuánto vale en decimal el octeto 10110110?",
+        "options": {
+            "a": "180",
+            "b": "190",
+            "c": "182",
+            "d": "166"
+        },
+        "answer": "c",
+        "feedback": "128 + 32 + 16 + 4 + 2 = 182."
+    },
+    {
+        "semana": 15,
+        "text": "Un administrador quiere la dirección de red de 192.168.10.70 con la máscara 255.255.255.192. En binario, el último octeto es 01000110 y el de la máscara 11000000. ¿Qué resultado da el AND?",
+        "options": {
+            "a": "192.168.10.70",
+            "b": "192.168.10.192",
+            "c": "192.168.10.0",
+            "d": "192.168.10.64"
+        },
+        "answer": "d",
+        "feedback": "01000110 AND 11000000 = 01000000 = 64. El AND con los unos de la máscara conserva los bits de red y borra los de host."
+    },
+    {
+        "semana": 13,
+        "text": "¿Cuántos valores distintos se pueden representar con 10 bits?",
+        "options": {
+            "a": "1 024",
+            "b": "100",
+            "c": "512",
+            "d": "1 000"
+        },
+        "answer": "a",
+        "feedback": "2¹⁰ = 1 024: cada bit duplica los valores posibles."
+    },
+    {
+        "semana": 13,
+        "text": "¿Cuál es el resultado de aplicar NOT (complemento) al octeto 11000000?",
+        "options": {
+            "a": "11000000",
+            "b": "00111111, es decir 63",
+            "c": "00111111, es decir 192",
+            "d": "01000000, es decir 64"
+        },
+        "answer": "b",
+        "feedback": "NOT cambia cada bit: 11000000 → 00111111 = 63. Es la «máscara inversa» del /26."
+    },
+    {
+        "semana": 14,
+        "text": "¿Cuántos hosts utilizables tiene una red de clase C con su máscara por defecto?",
+        "options": {
+            "a": "256",
+            "b": "255",
+            "c": "254",
+            "d": "252"
+        },
+        "answer": "c",
+        "feedback": "8 bits de host: 2⁸ − 2 = 254 (se descartan red y difusión)."
+    },
+    {
+        "semana": 13,
+        "text": "¿Cómo se escribe el octeto 192 en hexadecimal?",
+        "options": {
+            "a": "B0",
+            "b": "C8",
+            "c": "0C",
+            "d": "C0"
+        },
+        "answer": "d",
+        "feedback": "192 = 12 × 16 + 0 → C0. Por eso 192.168.10.70 es C0.A8.0A.46."
+    },
+    {
+        "semana": 14,
+        "text": "¿Qué clase de dirección es 172.20.5.9?",
+        "options": {
+            "a": "Clase B, porque el primer octeto está entre 128 y 191",
+            "b": "Clase A, porque empieza por 17",
+            "c": "Clase C, porque tiene tres puntos",
+            "d": "Clase B, porque empieza por 1 y es privada siempre"
+        },
+        "answer": "a",
+        "feedback": "El primer octeto (172) está en el rango 128-191: clase B, con máscara por defecto /16."
+    },
+    {
+        "semana": 14,
+        "text": "¿Cuál de estas direcciones es privada?",
+        "options": {
+            "a": "172.32.4.4",
+            "b": "172.31.4.4",
+            "c": "192.169.1.1",
+            "d": "11.0.0.1"
+        },
+        "answer": "b",
+        "feedback": "Los rangos privados son 10/8, 172.16.0.0 a 172.31.255.255 y 192.168/16. 172.32.x.x y 192.169.x.x ya son públicas."
+    },
+    {
+        "semana": 14,
+        "text": "Un PC configurado por DHCP no encuentra servidor y muestra 169.254.12.7. ¿Qué significa?",
+        "options": {
+            "a": "Es una dirección pública válida de Internet",
+            "b": "Es una dirección de difusión",
+            "c": "Es una dirección de enlace local autoasignada: solo sirve en su red local",
+            "d": "Es la dirección del servidor DHCP"
+        },
+        "answer": "c",
+        "feedback": "169.254.0.0/16 es el rango de autoconfiguración de enlace local (APIPA). No hay servidor DHCP."
+    },
+    {
+        "semana": 14,
+        "text": "¿Qué comprueba un ping a 127.0.0.1?",
+        "options": {
+            "a": "La conectividad con el router",
+            "b": "La conectividad con Internet",
+            "c": "La tabla ARP del switch",
+            "d": "La pila TCP/IP del propio equipo, sin salir a la red"
+        },
+        "answer": "d",
+        "feedback": "127.0.0.0/8 es el bucle local: el paquete no sale de la tarjeta."
+    },
+    {
+        "semana": 15,
+        "text": "¿Qué máscara en decimal corresponde al prefijo /20?",
+        "options": {
+            "a": "255.255.240.0",
+            "b": "255.255.255.240",
+            "c": "255.255.224.0",
+            "d": "255.240.0.0"
+        },
+        "answer": "a",
+        "feedback": "20 = 8 + 8 + 4: dos octetos completos y cuatro unos en el tercero = 240."
+    },
+    {
+        "semana": 15,
+        "text": "¿Por qué 255.255.255.100 no es una máscara válida?",
+        "options": {
+            "a": "Porque termina en un número menor de 128",
+            "b": "Porque 100 no es unos seguidos y luego ceros: mezcla unos y ceros",
+            "c": "Porque el último octeto debe ser 0",
+            "d": "Porque las máscaras solo tienen tres octetos"
+        },
+        "answer": "b",
+        "feedback": "100 = 01100100: hay un cero antes de unos. Solo valen 0, 128, 192, 224, 240, 248, 252, 254 y 255."
+    },
+    {
+        "semana": 15,
+        "text": "Una oficina tiene 100 equipos y una puerta de enlace. ¿Qué prefijo es el más largo que sirve?",
+        "options": {
+            "a": "/24",
+            "b": "/26",
+            "c": "/25",
+            "d": "/27"
+        },
+        "answer": "c",
+        "feedback": "Hacen falta 101 direcciones: 2⁷ − 2 = 126 ≥ 101 → h = 7 → /25. Con /26 solo caben 62."
+    },
+    {
+        "semana": 15,
+        "text": "¿Cuál es la dirección de difusión de 172.16.45.9/20?",
+        "options": {
+            "a": "172.16.45.255",
+            "b": "172.16.63.255",
+            "c": "172.16.255.255",
+            "d": "172.16.47.255"
+        },
+        "answer": "d",
+        "feedback": "/20: bloque 16 en el tercer octeto; 45 → red 32; difusión 32 + 16 − 1 = 47 y 255 en el cuarto."
+    },
+    {
+        "semana": 16,
+        "text": "Hay que repartir 192.168.1.0/24 en 6 subredes iguales. ¿Qué prefijo se usa?",
+        "options": {
+            "a": "/27",
+            "b": "/26",
+            "c": "/28",
+            "d": "/25"
+        },
+        "answer": "a",
+        "feedback": "2² = 4 < 6; 2³ = 8 ≥ 6 → n = 3 → 24 + 3 = /27."
+    },
+    {
+        "semana": 16,
+        "text": "¿Cuántos hosts utilizables tiene cada subred de ese reparto en /27?",
+        "options": {
+            "a": "32",
+            "b": "30",
+            "c": "27",
+            "d": "62"
+        },
+        "answer": "b",
+        "feedback": "h = 5 → 2⁵ − 2 = 30."
+    },
+    {
+        "semana": 16,
+        "text": "Una clase C partida en 4 subredes /26 da, sumando todas, ¿cuántos hosts utilizables?",
+        "options": {
+            "a": "254",
+            "b": "256",
+            "c": "248",
+            "d": "240"
+        },
+        "answer": "c",
+        "feedback": "4 × 62 = 248: cada subred pierde su dirección de red y su difusión."
+    },
+    {
+        "semana": 16,
+        "text": "192.168.20.0/24: se piden 8 subredes con al menos 25 hosts cada una. ¿Qué ocurre?",
+        "options": {
+            "a": "Sirve /26",
+            "b": "Sirve /28",
+            "c": "No cabe",
+            "d": "Solo sirve /27: da 8 subredes de 30 hosts"
+        },
+        "answer": "d",
+        "feedback": "Por subredes: prefijo ≥ /27; por hosts (30 ≥ 25): prefijo ≤ /27. Solo /27."
+    },
+    {
+        "semana": 16,
+        "text": "5 subredes con 50 hosts cada una dentro de un /24. ¿Qué se concluye?",
+        "options": {
+            "a": "No cabe: hace falta una red de partida mayor",
+            "b": "Cabe con /26",
+            "c": "Cabe con /27",
+            "d": "Cabe con /25"
+        },
+        "answer": "a",
+        "feedback": "Por subredes /27 como mínimo; por hosts /26 como máximo: los límites se cruzan."
+    },
+    {
+        "semana": 16,
+        "text": "¿A qué subred pertenece 172.31.200.10/20?",
+        "options": {
+            "a": "172.31.200.0/20",
+            "b": "172.31.192.0/20",
+            "c": "172.31.128.0/20",
+            "d": "172.31.208.0/20"
+        },
+        "answer": "b",
+        "feedback": "Bloque 16 en el tercer octeto: 200 ÷ 16 = 12 → 12 × 16 = 192."
+    },
+    {
+        "semana": 16,
+        "text": "Desde un PC, el ping a una IP de otra subred devuelve «Destination host unreachable» enviado por su propia puerta de enlace. ¿Qué falla?",
+        "options": {
+            "a": "La máscara del PC destino",
+            "b": "El cable del PC origen",
+            "c": "Falta una ruta hacia esa subred en el router",
+            "d": "El DNS"
+        },
+        "answer": "c",
+        "feedback": "El mensaje lo genera el router: no sabe por dónde encaminar."
+    },
+    {
+        "semana": 16,
+        "text": "¿Qué defecto de FLSM corrige VLSM?",
+        "options": {
+            "a": "Que no admite clases B ni A",
+            "b": "Que usa direcciones públicas",
+            "c": "Que no calcula la dirección de difusión",
+            "d": "Que todas las subredes tienen el mismo tamaño aunque necesiten menos hosts"
+        },
+        "answer": "d",
+        "feedback": "Con una sola máscara la subred más grande decide el tamaño de todas; VLSM adapta cada una."
+    },
+    {
+        "semana": 15,
+        "text": "Un PC tiene IP 192.168.20.70, máscara /26 y puerta de enlace 192.168.20.65. ¿Dónde está la puerta de enlace respecto a su subred?",
+        "options": {
+            "a": "En la misma subred (192.168.20.64/26): es el primer host",
+            "b": "En otra subred",
+            "c": "Es la dirección de red",
+            "d": "Es la dirección de difusión"
+        },
+        "answer": "a",
+        "feedback": "192.168.20.64/26: red .64, hosts .65 a .126, difusión .127. La .65 es el primer host."
+    }
+];
+
+const practicas = [
+    {
+        "semana": 13,
+        "titulo": "Ejercicio 1 — De bits a dirección",
+        "tiempo": "12 min",
+        "enunciado": "<p>Un equipo tiene la dirección IPv4 <code>11000000.10101000.00001010.01000110</code> y la máscara <code>255.255.255.192</code>.</p><ol><li>Escribe la dirección en decimal punteado.</li><li>Escríbela en hexadecimal (un par de dígitos por octeto).</li><li>Calcula la dirección de red con un AND bit a bit.</li></ol><p><strong>Método.</strong> 1) Suma los pesos 128-64-32-16-8-4-2-1 de los unos de cada octeto. 2) Agrupa los bits de 4 en 4 y pasa cada grupo a hexadecimal (0-9, A-F). 3) AND: un bit sale 1 solo si ambos son 1.</p><pre><code>Ejemplo: 00001100 → 8 + 4 = 12 → hex 0C\n01010110 AND 11110000 = 01010000 = 80</code></pre>",
+        "modelo": "<p><strong>1.</strong> 11000000 = 192; 10101000 = 168; 00001010 = 10; 01000110 = 70 → <strong>192.168.10.70</strong>.</p><p><strong>2.</strong> 1100 0000 = C0; 1010 1000 = A8; 0000 1010 = 0A; 0100 0110 = 46 → <strong>C0.A8.0A.46</strong>.</p><p><strong>3.</strong> Último octeto: 01000110 AND 11000000 = 01000000 = 64 → red <strong>192.168.10.64</strong>.</p>",
+        "rubrica": [
+            "Obtuve 192.168.10.70 sumando los pesos",
+            "Agrupé de 4 en 4 y obtuve C0.A8.0A.46",
+            "Hice el AND solo donde la máscara no es 255 ni 0",
+            "Llegué a la red 192.168.10.64"
+        ]
+    },
+    {
+        "semana": 15,
+        "titulo": "Ejercicio 2 — La ficha de una dirección de clase A",
+        "tiempo": "18 min",
+        "enunciado": "<p>Un servidor tiene la dirección <code>10.77.3.4/12</code>.</p><ol><li>¿Es privada o pública? ¿De qué clase es?</li><li>Escribe la máscara en decimal.</li><li>Calcula la dirección de red, la de difusión, el primer y el último host.</li><li>¿Cuántos hosts utilizables tiene la red?</li></ol><p><strong>Método.</strong> 1) Clase por el primer octeto. 2) Prefijo → máscara: /12 = 8 + 4 → 255.<em>240</em>.0.0. 3) Octeto interesante y bloque (256 − máscara); red = múltiplo ≤ valor; difusión = red + bloque − 1, y 255 a la derecha. 4) Hosts = 2<sup>h</sup> − 2.</p><pre><code>Ejemplo: 172.20.99.5/18 → bloque 64 en el 3.º; 99 → 64; red 172.20.64.0; difusión 172.20.127.255</code></pre>",
+        "modelo": "<p><strong>1.</strong> 10.0.0.0/8 es un rango <strong>privado</strong>; clase <strong>A</strong> (primer octeto 10).</p><p><strong>2.</strong> /12 = 8 + 4 → <strong>255.240.0.0</strong>.</p><p><strong>3.</strong> Octeto interesante: el 2.º; bloque 256 − 240 = 16; 77 → 64. Red <strong>10.64.0.0</strong>; difusión 64 + 16 − 1 = 79 → <strong>10.79.255.255</strong>; primer host <strong>10.64.0.1</strong>; último <strong>10.79.255.254</strong>.</p><p><strong>4.</strong> h = 20 → 2²⁰ − 2 = <strong>1 048 574</strong> hosts.</p>",
+        "rubrica": [
+            "Dije que 10.x.x.x es privada y de clase A",
+            "Escribí la máscara 255.240.0.0",
+            "Hallé la red 10.64.0.0 con el bloque 16 en el segundo octeto",
+            "Hallé la difusión 10.79.255.255 y el último host .254",
+            "Calculé 1 048 574 hosts"
+        ]
+    },
+    {
+        "semana": 16,
+        "titulo": "Ejercicio 3 — Repartir una red entre cinco departamentos",
+        "tiempo": "22 min",
+        "enunciado": "<p>Una empresa recibe <code>192.168.100.0/24</code> y quiere una subred por cada uno de sus <strong>5 departamentos</strong>, con <strong>hasta 25 equipos</strong> cada uno (incluida la puerta de enlace).</p><ol><li>¿Cuántos bits prestas, qué prefijo y qué máscara resultan?</li><li>¿Cuántos hosts utilizables tiene cada subred? ¿Cumple lo pedido?</li><li>Escribe la dirección de red y la de difusión de las cinco subredes.</li><li>¿Cuántas subredes quedan libres?</li></ol><p><strong>Método.</strong> 1) <em>n</em> = menor con 2<sup>n</sup> ≥ subredes. 2) Prefijo = 24 + n. 3) Hosts = 2<sup>h</sup> − 2 con h = 32 − prefijo. 4) Salto = 256 − octeto; cada red un salto después de la anterior; difusión = siguiente red − 1.</p><pre><code>Ejemplo: 10.0.0.0/24 en 3 subredes → n = 2, /26, 62 hosts, salto 64\n  .0 (bc .63) · .64 (bc .127) · .128 (bc .191)</code></pre><p><strong>Cordura:</strong> la última difusión no puede pasar de .255.</p>",
+        "modelo": "<p><strong>1.</strong> 2² = 4 &lt; 5; 2³ = 8 ≥ 5 → <strong>n = 3</strong>, prefijo <strong>/27</strong>, máscara <strong>255.255.255.224</strong>.</p><p><strong>2.</strong> h = 5 → 2⁵ − 2 = <strong>30</strong> hosts ≥ 25: sí cumple.</p><p><strong>3.</strong> Salto 256 − 224 = 32:<br>1: 192.168.100.0 / 192.168.100.31<br>2: 192.168.100.32 / 192.168.100.63<br>3: 192.168.100.64 / 192.168.100.95<br>4: 192.168.100.96 / 192.168.100.127<br>5: 192.168.100.128 / 192.168.100.159</p><p><strong>4.</strong> Salen 8 y se usan 5: quedan <strong>3 libres</strong> (.160, .192 y .224).</p>",
+        "rubrica": [
+            "Calculé n = 3 y el prefijo /27 con la máscara 255.255.255.224",
+            "Comprobé que 30 hosts bastan para 25 equipos",
+            "Escribí las cinco redes con salto 32 (.0 .32 .64 .96 .128)",
+            "Obtuve las difusiones .31 .63 .95 .127 .159",
+            "Dije que quedan 3 subredes libres"
+        ]
+    },
+    {
+        "semana": 16,
+        "titulo": "Ejercicio 4 — Una avería en la subred de Ventas",
+        "tiempo": "18 min",
+        "enunciado": "<p>En el plan anterior, <strong>Ventas</strong> es la subred 2 (<code>192.168.100.32/27</code>), con la puerta de enlace en <code>192.168.100.33</code>. Un técnico configura un PC con IP <code>192.168.100.70</code>, máscara <code>255.255.255.224</code> y puerta <code>192.168.100.33</code>, y no consigue ni hacer ping a su puerta de enlace.</p><ol><li>¿A qué subred pertenece realmente la IP 192.168.100.70?</li><li>¿Por qué no llega ni a su puerta de enlace?</li><li>Propón una IP correcta y explica cómo la has elegido.</li><li>Escribe, en orden, tres comprobaciones para diagnosticar este tipo de fallo.</li></ol><p><strong>Método.</strong> Aplica la máscara a la IP (octeto ÷ bloque × bloque) y compara con la red de la subred; los hosts válidos van de red + 1 a difusión − 1.</p><pre><code>Ejemplo: 192.168.100.45/27 → bloque 32; 45 ÷ 32 = 1 → red .32 (subred 2); hosts .33 a .62</code></pre>",
+        "modelo": "<p><strong>1.</strong> Bloque 32; 70 ÷ 32 = 2 → red 64: pertenece a <strong>192.168.100.64/27</strong> (la subred 3), no a la de Ventas.</p><p><strong>2.</strong> Está conectado a la LAN de Ventas, pero su IP es de otra subred: no está en la misma subred que su puerta (.33) y el router solo atiende ARP de equipos de su propia subred. No llega ni a la puerta.</p><p><strong>3.</strong> Una IP de la subred 2 (.32/27): hosts de .33 a .62, sin usar la puerta ni la difusión (.63); por ejemplo <strong>192.168.100.40</strong>.</p><p><strong>4.</strong> (a) Aplicar la máscara a la IP y comprobar que da la red de la LAN; (b) comprobar que la puerta está en esa misma subred; (c) hacer ping a la puerta de enlace antes de probar destinos remotos.</p>",
+        "rubrica": [
+            "Obtuve la subred 192.168.100.64/27 aplicando el bloque 32",
+            "Expliqué que la IP no está en la subred de su puerta de enlace",
+            "Propuse una IP entre .34 y .62 sin repetir la puerta",
+            "Mencioné aplicar la máscara a la IP y comparar con la red",
+            "Mencioné comprobar que la puerta está en la misma subred y hacer ping a ella"
+        ]
+    }
+];
+
+/* ------------------------------------------------------- render del test */
+
+const respuestasCorrectas = {};
+preguntas.forEach((q, i) => { respuestasCorrectas['q' + (i + 1)] = q.answer; });
+
+function escaparTexto(t) {
+    const d = document.createElement('div');
+    d.textContent = t == null ? '' : String(t);
+    return d.innerHTML;
+}
+
+function renderTest() {
+    document.getElementById('quiz').innerHTML = preguntas.map((q, i) => {
+        const n = i + 1;
+        const opciones = Object.keys(q.options).map(letra => `
+                    <div class="option">
+                        <input type="radio" id="q${n}${letra}" name="q${n}" value="${letra}">
+                        <label for="q${n}${letra}">${q.options[letra]}</label>
+                    </div>`).join('');
+        return `
+            <div class="question" data-question="${n}">
+                <div class="question-header">
+                    <span class="question-number">Pregunta ${n}</span>
+                    <span class="question-topic">Semana ${q.semana} · ${semanas[q.semana]}</span>
+                </div>
+                <div class="question-text">${q.text}</div>
+                <div class="options">${opciones}</div>
+                <div class="feedback">${q.feedback}</div>
+            </div>`;
+    }).join('');
+
+    document.getElementById('total').textContent = preguntas.length;
+    document.querySelectorAll('#quiz input[type="radio"]').forEach(inp => {
+        inp.addEventListener('change', actualizarProgreso);
+    });
+}
+
+function actualizarProgreso() {
+    const total = preguntas.length;
+    let hechas = 0;
+    for (let i = 1; i <= total; i++) {
+        if (document.querySelector(`input[name="q${i}"]:checked`)) hechas++;
+    }
+    const pct = Math.round((hechas / total) * 100);
+    document.getElementById('progressBar').style.width = pct + '%';
+    document.getElementById('progressTexto').textContent = pct + '% contestado';
+}
+
+let notaTest = null;
+
+function corregirTest() {
+    const total = preguntas.length;
+    const sinResponder = [];
+    const porSemana = {};
+    Object.keys(semanas).forEach(s => { porSemana[s] = { correct: 0, total: 0 }; });
+    preguntas.forEach(q => { porSemana[q.semana].total++; });
+
+    for (let i = 1; i <= total; i++) {
+        if (!document.querySelector(`input[name="q${i}"]:checked`)) sinResponder.push(i);
+    }
+    if (sinResponder.length) {
+        alert('Faltan preguntas por responder: ' + sinResponder.join(', '));
+        return;
+    }
+
+    let correctas = 0;
+    const fallos = [];
+
+    for (let i = 1; i <= total; i++) {
+        const q = preguntas[i - 1];
+        const elegida = document.querySelector(`input[name="q${i}"]:checked`);
+        const div = document.querySelector(`[data-question="${i}"]`);
+        const feedback = div.querySelector('.feedback');
+        const opciones = div.querySelectorAll('.option');
+        opciones.forEach(o => o.classList.remove('correct', 'incorrect'));
+
+        if (elegida.value === q.answer) {
+            correctas++;
+            porSemana[q.semana].correct++;
+            div.classList.add('correct');
+            div.classList.remove('incorrect');
+            feedback.classList.add('show', 'correct');
+            feedback.classList.remove('incorrect');
+            elegida.parentElement.classList.add('correct');
+        } else {
+            div.classList.add('incorrect');
+            div.classList.remove('correct');
+            feedback.classList.add('show', 'incorrect');
+            feedback.classList.remove('correct');
+            elegida.parentElement.classList.add('incorrect');
+            div.querySelector(`input[value="${q.answer}"]`).parentElement.classList.add('correct');
+            fallos.push({
+                texto: q.text,
+                solucion: q.options[q.answer],
+                porque: q.feedback,
+                tema: 'Semana ' + q.semana + ' — ' + semanas[q.semana],
+                repaso: '',
+                titulo: 'Examen mensual del Mes 4'
+            });
+        }
+    }
+
+    const pct = Math.round((correctas / total) * 100);
+    notaTest = correctas / total;
+
+    document.getElementById('score').textContent = pct + '%';
+    document.getElementById('correct').textContent = correctas;
+    document.getElementById('incorrect').textContent = total - correctas;
+
+    const veredicto = document.getElementById('verdict');
+    if (pct >= 90)      veredicto.innerHTML = '<strong>Excelente.</strong> El mes está dominado.';
+    else if (pct >= 70) veredicto.innerHTML = '<strong>Muy bien.</strong> Puedes pasar al Mes 5.';
+    else if (pct >= 50) veredicto.innerHTML = '<strong>Aprobado.</strong> Repasa las semanas que marque el desglose antes de continuar.';
+    else                veredicto.innerHTML = '<strong>Suspenso.</strong> Rehaz los tests semanales de las semanas flojas y repite el examen.';
+
+    document.getElementById('breakdownRows').innerHTML = Object.keys(semanas).map(s => {
+        const d = porSemana[s];
+        const p = Math.round((d.correct / d.total) * 100);
+        const aviso = p < 50 ? ' — repasar' : '';
+        return `<div class="breakdown-row">
+                    <span>Semana ${s}: ${semanas[s]}</span>
+                    <span><strong>${d.correct}/${d.total}</strong> (${p}%)${aviso}</span>
+                </div>`;
+    }).join('');
+
+    if (typeof PARProgreso !== 'undefined') {
+        PARProgreso.registrar(correctas, total, fallos);
+    }
+
+    document.getElementById('results').classList.add('show');
+    document.getElementById('progressBar').style.width = pct + '%';
+    document.getElementById('progressTexto').textContent = pct + '% de aciertos';
+    document.getElementById('results').scrollIntoView({ behavior: 'smooth' });
+}
+
+function reiniciarTest() {
+    document.querySelectorAll('#quiz input[type="radio"]').forEach(i => { i.checked = false; });
+    document.querySelectorAll('#quiz .question').forEach(q => q.classList.remove('correct', 'incorrect'));
+    document.querySelectorAll('#quiz .option').forEach(o => o.classList.remove('correct', 'incorrect'));
+    document.querySelectorAll('#quiz .feedback').forEach(f => f.classList.remove('show', 'correct', 'incorrect'));
+    document.getElementById('results').classList.remove('show');
+    document.getElementById('breakdownRows').innerHTML = '';
+    document.getElementById('progressBar').style.width = '0%';
+    document.getElementById('progressTexto').textContent = '';
+    notaTest = null;
+    document.getElementById('quiz').scrollIntoView({ behavior: 'smooth' });
+}
+
+/* -------------------------------------------------- render de la práctica */
+
+function renderPracticas() {
+    document.getElementById('practicas').innerHTML = practicas.map((p, i) => {
+        const rub = p.rubrica.map((r, j) => `
+                    <li><input type="checkbox" id="r${i}_${j}" data-ej="${i}">
+                        <label for="r${i}_${j}">${r}</label></li>`).join('');
+        return `
+        <div class="ejercicio" data-ej="${i}">
+            <div class="ejercicio-header">
+                <h2>${p.titulo}</h2>
+                <span class="tiempo-ej">⏱️ ${p.tiempo} · Semana ${p.semana}</span>
+            </div>
+            <div class="enunciado">${p.enunciado}</div>
+            <div class="item-ej">
+                <div class="pregunta-ej"><p>Escribe aquí tu respuesta. Hasta que no escribas algo,
+                    el botón de la solución modelo no se activa.</p></div>
+                <textarea class="resp-desarrollo" id="resp${i}" rows="9"
+                          placeholder="Tu razonamiento, con los cálculos si los hay..."></textarea>
+                <div class="ejercicio-acciones">
+                    <button type="button" class="btn-solucion" id="btnSol${i}" disabled
+                            onclick="verModelo(${i})">Ver solución modelo</button>
+                </div>
+            </div>
+            <div class="feedback-ej modelo" id="modelo${i}">
+                <strong>Solución modelo</strong>
+                ${p.modelo}
+                <p style="margin-top:14px"><strong>Marca lo que realmente habías puesto:</strong></p>
+                <ul class="rubrica-check">${rub}</ul>
+                <p class="puntos-ej" id="puntos${i}">0 de ${p.rubrica.length} puntos marcados.</p>
+            </div>
+        </div>`;
+    }).join('');
+
+    practicas.forEach((p, i) => {
+        const ta = document.getElementById('resp' + i);
+        ta.addEventListener('input', () => {
+            document.getElementById('btnSol' + i).disabled = ta.value.trim().length < 15;
+        });
+        document.querySelectorAll(`input[data-ej="${i}"]`).forEach(chk => {
+            chk.addEventListener('change', () => contarPuntos(i));
+        });
+    });
+}
+
+function verModelo(i) {
+    document.getElementById('modelo' + i).classList.add('show');
+    document.getElementById('btnSol' + i).disabled = true;
+    document.getElementById('btnSol' + i).textContent = 'Solución mostrada';
+}
+
+function contarPuntos(i) {
+    const marcados = document.querySelectorAll(`input[data-ej="${i}"]:checked`).length;
+    const total = practicas[i].rubrica.length;
+    document.getElementById('puntos' + i).textContent =
+        marcados + ' de ' + total + ' puntos marcados.';
+}
+
+/* ------------------------------------------------------------ nota final */
+
+function calcularNota() {
+    if (notaTest === null) {
+        alert('Corrige primero el test: su resultado es la mitad de la nota.');
+        document.getElementById('quiz').scrollIntoView({ behavior: 'smooth' });
+        return;
+    }
+
+    let marcados = 0, puntosTotales = 0;
+    const detalle = practicas.map((p, i) => {
+        const m = document.querySelectorAll(`input[data-ej="${i}"]:checked`).length;
+        marcados += m;
+        puntosTotales += p.rubrica.length;
+        return `<div>${p.titulo}: <strong>${m}/${p.rubrica.length}</strong></div>`;
+    }).join('');
+
+    const notaPractica = puntosTotales ? marcados / puntosTotales : 0;
+    const final = (notaTest * 0.5 + notaPractica * 0.5) * 10;
+
+    document.getElementById('notaCifra').textContent = final.toFixed(1) + ' / 10';
+    document.getElementById('notaDesglose').innerHTML =
+        `<p><strong>Test:</strong> ${(notaTest * 10).toFixed(1)}/10 · pesa el 50 %</p>` +
+        `<p><strong>Práctica:</strong> ${(notaPractica * 10).toFixed(1)}/10 (${marcados} de ${puntosTotales} puntos de rúbrica) · pesa el 50 %</p>` +
+        detalle +
+        `<p style="margin-top:12px"><strong>${final >= 5 ? '✅ Aprobado.' : '❌ Suspenso.'}</strong> ` +
+        (final >= 7
+            ? 'Adelante con el Mes 4.'
+            : final >= 5
+                ? 'Repasa las semanas que marque el desglose del test antes de continuar.'
+                : 'Rehaz los tests semanales de las semanas flojas y vuelve a este examen.') + '</p>';
+
+    document.getElementById('notaFinal').style.display = 'block';
+    document.getElementById('notaFinal').scrollIntoView({ behavior: 'smooth' });
+}
+
+/* ============================================================
+ * REPASO DE LO FALLADO DURANTE EL MES
+ * Se construye con lo que progreso.js ha ido guardando en los
+ * quizzes diarios y los tests semanales de las semanas 9 a 12.
+ * ============================================================ */
+
+const MES_DE_ESTE_EXAMEN = 4;
+
+function nombreActividad(a) {
+    const tipo = a.archivo === 'teoria' ? 'Quiz' : a.archivo;
+    if (!a.semana) return tipo;
+    if (!a.dia) return 'Semana ' + a.semana + ' — ' + tipo;
+    return 'Semana ' + a.semana + ' · Día ' + a.dia;
+}
+
+// Las rutas de repaso se guardaron relativas a la página del día;
+// este examen vive en Mes_04_IP_Parte1/, así que hay que rehacerlas.
+function enlaceRepaso(clave, repaso) {
+    if (!repaso) return '';
+    const dir = clave.split('/').slice(1, -1).join('/');   // Semana_0X/Dia_0Y
+    if (!dir) return '';
+    if (repaso.charAt(0) === '#') return dir + '/teoria.html' + repaso;
+    const base = dir.split('/');
+    const partes = repaso.split('/');
+    while (partes.length && partes[0] === '..') { partes.shift(); base.pop(); }
+    return base.concat(partes).join('/');
+}
+
+function pintarRepasoMes() {
+    const cont = document.getElementById('repasoMes');
+    if (!cont || typeof PARProgreso === 'undefined') return;
+
+    let actividades = [];
+    try { actividades = PARProgreso.fallosDelMes(MES_DE_ESTE_EXAMEN, 60) || []; }
+    catch (e) { return; }
+
+    // Este examen también guarda sus fallos; no tiene sentido que aparezcan
+    // en su propio repaso al repetirlo.
+    actividades = actividades.filter(a => a.archivo !== 'examen_mensual');
+
+    const total = actividades.reduce((n, a) => n + a.fallos.length, 0);
+
+    if (!total) {
+        cont.innerHTML =
+            '<div class="repaso-mes">' +
+            '<h2>🧠 Repaso de lo que fallaste este mes</h2>' +
+            '<p class="vacio">No hay nada guardado todavía. Este apartado se rellena solo con las preguntas ' +
+            'que falles en los <strong>quizzes diarios y los tests semanales</strong> de las semanas 9 a 12. ' +
+            'Si haces el examen en otro navegador, o después de borrar los datos de navegación, aparecerá ' +
+            'vacío aunque hayas hecho los quizzes.</p>' +
+            '</div>';
+        return;
+    }
+
+    const bloques = actividades.map(function (a) {
+        const items = a.fallos.map(function (f) {
+            const destino = enlaceRepaso(a.clave, f.repaso);
+            return '<div class="repaso-item">' +
+                '<div class="preg">' + escaparTexto(f.texto) + '</div>' +
+                '<div class="sol">✔ ' + escaparTexto(f.solucion) + '</div>' +
+                (f.porque ? '<div class="porque">' + f.porque + '</div>' : '') +
+                (destino ? '<a class="volver" href="' + destino + '">→ Repasar este apartado</a>' : '') +
+                '</div>';
+        }).join('');
+
+        return '<details class="repaso-dia">' +
+            '<summary>' + escaparTexto(nombreActividad(a)) +
+            '<span class="cuantas">' + a.fallos.length +
+            (a.fallos.length === 1 ? ' fallo' : ' fallos') + '</span></summary>' +
+            items + '</details>';
+    }).join('');
+
+    cont.innerHTML =
+        '<div class="repaso-mes">' +
+        '<h2>🧠 Repaso de lo que fallaste este mes</h2>' +
+        '<p class="intro">Antes de empezar, repasa las <strong>' + total + '</strong> preguntas que fallaste ' +
+        'en los quizzes y tests del Mes 4. Están ordenadas por semana y por día, siguiendo el orden del ' +
+        'temario. Pulsa en cada bloque para desplegarlo.</p>' +
+        bloques +
+        '<p class="aviso-borrado">Este repaso se genera con el progreso guardado en este navegador. Al ' +
+        'repetir un quiz, sus fallos sustituyen a los de la vez anterior. Solo se registran fallos de quiz ' +
+        'y test: el motor de ejercicios guarda la nota, no qué apartado se falló.</p>' +
+        '</div>';
+}
+
+renderTest();
+renderPracticas();
+pintarRepasoMes();
+</script>
+</body>
+</html>

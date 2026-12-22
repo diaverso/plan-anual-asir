@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 5 — Síntesis y test semanal</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>Síntesis y test semanal: subnetting básico (FLSM)</h1>
+        <p>Semana 16 · Día 5 · Viernes de evaluación y examen mensual</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 3 h 52 min</div>
+        <div class="info-item"><strong>Síntesis:</strong> 25 min</div>
+        <div class="info-item"><strong>Flashcards:</strong> 15 min</div>
+        <div class="info-item"><strong>Test:</strong> 35 min</div>
+    </div>
+
+    <div class="content">
+
+        <div id="repaso-fallos"></div>
+
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#mapa">Mapa de la semana</a></li>
+                <li><a href="#d1">Día 1 — Por qué y cómo se divide</a></li>
+                <li><a href="#d2">Día 2 — FLSM por subredes</a></li>
+                <li><a href="#d3">Día 3 — FLSM por hosts</a></li>
+                <li><a href="#d4">Día 4 — Subred de una IP y diagnóstico</a></li>
+                <li><a href="#cifras">Cifras que hay que saber</a></li>
+                <li><a href="#errores">Errores frecuentes</a></li>
+                <li><a href="#repaso">Flashcards de la semana</a></li>
+                <li><a href="#quiz-inicio">Test semanal</a></li>
+            </ol>
+        </div>
+
+        <div class="teoria">
+
+            <div class="aviso">
+                <strong>📚 Hoy se evalúa</strong>
+                <p>No hay contenido nuevo. Repasa el mapa, haz los puntos de escritura, repasa las flashcards y haz el test semanal. Después, la hoja de recuperación y el <strong>examen mensual del Mes 4</strong> (<a href="../../examen_mensual.html">abrir el examen</a>). Todo lo de esta página sale de los cuatro días anteriores; las fuentes están indicadas en cada uno.</p>
+            </div>
+
+            <h2 id="mapa">1. El mapa de la semana</h2>
+
+            <p>La Semana 15 enseñó a <strong>leer</strong> una máscara. Esta semana se usa para <strong>repartir</strong> una red: se toman bits prestados de la parte de host, y de ahí salen las subredes, sus máscaras y sus tablas.</p>
+
+<pre><code>  Día 1  Por qué y cómo se divide   3 niveles · bits prestados · 2ⁿ subredes · coste de partir
+  Día 2  FLSM por subredes          n → máscara → hosts → salto → tabla (clases C, B y A)
+  Día 3  FLSM por hosts             h → prefijo · subredes y hosts a la vez · defecto de FLSM
+  Día 4  Subred de una IP           octeto ÷ bloque · misma subred · router · diagnóstico</code></pre>
+
+            <h2 id="d1">2. Día 1 — Por qué y cómo se divide una red</h2>
+
+            <ul>
+                <li>Se divide para reducir la <strong>difusión</strong>, ganar <strong>seguridad</strong> y facilitar la <strong>administración</strong>.</li>
+                <li>Tres niveles: <strong>red · subred · host</strong>. Red + subred = prefijo extendido.</li>
+                <li>Prestar <code>n</code> bits da <strong>2<sup>n</sup> subredes</strong> y sube el prefijo n; hosts por subred = <strong>2<sup>h</sup> − 2</strong>.</li>
+                <li>Cada subred <strong>pierde 2 direcciones</strong>; deben quedar al menos 2 bits de host (/30).</li>
+            </ul>
+
+            <h2 id="d2">3. Día 2 — FLSM por número de subredes</h2>
+
+            <ul>
+                <li>Cinco pasos: <strong>n</strong> (2<sup>n</sup> ≥ subredes) → <strong>máscara</strong> → <strong>hosts</strong> → <strong>salto</strong> (256 − octeto) → <strong>tabla</strong>.</li>
+                <li>Cada subred empieza un salto después; <strong>difusión = siguiente red − 1</strong>.</li>
+                <li>Con clase B o A el salto se cuenta en el 3.º o 2.º octeto.</li>
+                <li>Las subredes que sobran son <strong>reserva</strong> para crecer.</li>
+            </ul>
+
+            <div data-checkpoint="0"></div>
+
+            <h2 id="d3">4. Día 3 — FLSM por número de hosts</h2>
+
+            <ul>
+                <li><strong>h</strong> = menor con 2<sup>h</sup> − 2 ≥ hosts (contando la puerta de enlace); prefijo = 32 − h.</li>
+                <li>Subredes que salen: <strong>2<sup>(prefijo − original)</sup></strong>.</li>
+                <li>Con los dos requisitos: prefijo <strong>≥ original + n</strong> y <strong>≤ 32 − h</strong>; si se cruzan, no cabe.</li>
+                <li>FLSM da el <strong>mismo tamaño</strong> a todas las subredes: el mayor decide; VLSM lo corrige (Semana 17).</li>
+            </ul>
+
+            <h2 id="d4">5. Día 4 — Subred de una IP, router y diagnóstico</h2>
+
+            <ul>
+                <li>Subred de una IP: <strong>octeto ÷ bloque</strong> (entera) × bloque = red. Misma subred ⇔ misma red con la misma máscara.</li>
+                <li>Entre subredes siempre un <strong>router</strong>; su interfaz es la <strong>puerta de enlace</strong> y está en la propia subred.</li>
+                <li>Las subredes <strong>no se solapan</strong>; la tabla de direccionamiento las documenta.</li>
+                <li>Diagnóstico: IP → máscara → puerta → ping local → ping remoto. Packet Tracer <strong>perdona</strong> errores que un equipo real no.</li>
+            </ul>
+
+            <div data-checkpoint="1"></div>
+
+            <h2 id="cifras">6. Cifras que hay que saber</h2>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Prefijo</th><th>Máscara</th><th>Salto</th><th>Hosts</th><th>Subredes de una C</th></tr></thead>
+                <tbody>
+                    <tr><td>/25</td><td>255.255.255.128</td><td>128</td><td>126</td><td>2</td></tr>
+                    <tr><td>/26</td><td>255.255.255.192</td><td>64</td><td>62</td><td>4</td></tr>
+                    <tr><td>/27</td><td>255.255.255.224</td><td>32</td><td>30</td><td>8</td></tr>
+                    <tr><td>/28</td><td>255.255.255.240</td><td>16</td><td>14</td><td>16</td></tr>
+                    <tr><td>/29</td><td>255.255.255.248</td><td>8</td><td>6</td><td>32</td></tr>
+                    <tr><td>/30</td><td>255.255.255.252</td><td>4</td><td>2</td><td>64</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="errores">7. Errores frecuentes de la semana</h2>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error</th><th>Realidad</th></tr></thead>
+                <tbody>
+                    <tr><td>Usar 2<sup>n</sup> &gt; subredes (estricto)</td><td>Es <strong>≥</strong>.</td></tr>
+                    <tr><td>Dar 32 hosts a una /27</td><td>Son <strong>30</strong>: se restan red y difusión.</td></tr>
+                    <tr><td>Aplicar el salto al octeto equivocado</td><td>Siempre al <strong>octeto interesante</strong>.</td></tr>
+                    <tr><td>Olvidar la puerta de enlace al contar hosts</td><td>Es un host más de la subred.</td></tr>
+                    <tr><td>Pensar que una petición siempre cabe</td><td>Si los dos límites se cruzan, <strong>no cabe</strong>.</td></tr>
+                    <tr><td>Fiarse de «funciona en Packet Tracer»</td><td>El simulador perdona errores de máscara y de puerta de enlace.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">8. Flashcards de la semana</h2>
+
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio">
+            <h2>Test semanal — Semana 16</h2>
+            <p>24 preguntas · 35 minutos · cinco por día más cuatro de <strong>integración</strong></p>
+            <p style="margin-top:6px; font-size:0.92em">Al corregir verás el <strong>desglose por día</strong>,
+            con un enlace directo al apartado que conviene repasar.</p>
+        </div>
+
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="quiz"></div>
+
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a></span>
+        <span><a href="../Dia_04/teoria.html">← Día 4</a> · <a href="ejercicios.html">Recuperación →</a> · <a href="../../examen_mensual.html">Examen mensual →</a></span>
+    </div>
+
+</div>
+
+<script>
+    const interactivoData = {
+  "checkpoints": [
+    {
+      "pregunta": "Sin mirar nada: reparte 192.168.40.0/24 en 6 subredes. Escribe n, la máscara, los hosts por subred, el salto y la red de la subred 4.",
+      "modelo": "2² = 4 < 6; 2³ = 8 ≥ 6 → n = 3. /27 = 255.255.255.224. h = 5 → 30 hosts. Salto 32. Subred 4 = (4 − 1) × 32 = 96 → 192.168.40.96."
+    },
+    {
+      "pregunta": "Una sede necesita 8 subredes de al menos 40 hosts cada una dentro de un /24. Razona si cabe.",
+      "modelo": "Por subredes: 2³ = 8 → prefijo ≥ /27. Por hosts: 2⁶ − 2 = 62 ≥ 40 → prefijo ≤ /26. /27 > /26: los límites se cruzan y no cabe. Hace falta una red mayor, por ejemplo un /23 con 3 bits prestados (/26)."
+    }
+  ],
+  "flashcards": [
+    {
+      "frente": "Subnetting",
+      "dorso": "Partir una red tomando <strong>bits prestados</strong> de la parte de host."
+    },
+    {
+      "frente": "Los tres niveles",
+      "dorso": "<strong>Red · subred · host</strong>."
+    },
+    {
+      "frente": "n bits prestados",
+      "dorso": "<strong>2<sup>n</sup> subredes</strong>; prefijo + n."
+    },
+    {
+      "frente": "Método por subredes",
+      "dorso": "<strong>n → máscara → hosts → salto → tabla</strong>."
+    },
+    {
+      "frente": "Método por hosts",
+      "dorso": "<strong>h</strong> con 2<sup>h</sup> − 2 ≥ hosts; prefijo = 32 − h."
+    },
+    {
+      "frente": "Difusión de una subred",
+      "dorso": "<strong>Siguiente red − 1</strong>."
+    },
+    {
+      "frente": "Subredes y hosts a la vez",
+      "dorso": "Prefijo <strong>≥ original + n</strong> y <strong>≤ 32 − h</strong>; si se cruzan, no cabe."
+    },
+    {
+      "frente": "/26",
+      "dorso": "255.255.255.192 · 62 hosts · salto 64 · 4 subredes de una C."
+    },
+    {
+      "frente": "/27",
+      "dorso": "255.255.255.224 · 30 hosts · salto 32 · 8 subredes de una C."
+    },
+    {
+      "frente": "Defecto de FLSM",
+      "dorso": "Todas las subredes <strong>del mismo tamaño</strong> (el mayor decide)."
+    },
+    {
+      "frente": "Solución al defecto",
+      "dorso": "<strong>VLSM</strong> (Semana 17)."
+    },
+    {
+      "frente": "Subred de una IP",
+      "dorso": "Octeto ÷ bloque (entera) × bloque = <strong>red</strong>."
+    },
+    {
+      "frente": "Entre subredes",
+      "dorso": "Un <strong>router</strong>; puerta de enlace en la propia subred."
+    },
+    {
+      "frente": "Subredes solapadas",
+      "dorso": "El router lo rechaza: <strong>«overlaps with…»</strong>."
+    },
+    {
+      "frente": "Falta la ruta de vuelta",
+      "dorso": "<strong>Destination host unreachable</strong> desde la puerta."
+    },
+    {
+      "frente": "Packet Tracer perdona",
+      "dorso": "Proxy ARP, puerta de otra subred, IP de red o difusión."
+    }
+  ]
+};
+
+    const quizData = {
+  "titulo": "Test semanal — Semana 16",
+  "tiempo": "35 minutos",
+  "minutos": 35,
+  "questions": [
+    {
+      "topic": "Día 1 — Por qué se divide una red",
+      "repaso": "../Dia_01/teoria.html#prestar",
+      "text": "Se piden prestados 5 bits a una clase C. ¿Cuántas subredes y qué prefijo resultan?",
+      "options": {
+        "a": "32 subredes y /29",
+        "b": "16 subredes y /28",
+        "c": "32 subredes y /27",
+        "d": "30 subredes y /29"
+      },
+      "answer": "a",
+      "feedback": "2⁵ = 32 subredes; 24 + 5 = /29 (6 hosts por subred)."
+    },
+    {
+      "topic": "Día 1 — Por qué se divide una red",
+      "repaso": "../Dia_01/teoria.html#por-que",
+      "text": "Una universidad quiere que el tráfico de difusión de una sala no afecte a las demás. ¿Qué ventaja del subnetting aprovecha?",
+      "options": {
+        "a": "Cada subred tiene más direcciones públicas",
+        "b": "Cada subred es su propio dominio de difusión",
+        "c": "Se elimina la necesidad de routers",
+        "d": "Las direcciones pasan a ser de otra clase"
+      },
+      "answer": "b",
+      "feedback": "El router no reenvía la difusión: se queda en la subred."
+    },
+    {
+      "topic": "Día 1 — Por qué se divide una red",
+      "repaso": "../Dia_01/teoria.html#tres",
+      "text": "Con subredes, una dirección tiene…",
+      "options": {
+        "a": "Dos partes y 33 bits",
+        "b": "Cuatro partes: clase, red, subred y host",
+        "c": "Tres partes: red, subred y host, sin cambiar los 32 bits",
+        "d": "Una sola parte de host"
+      },
+      "answer": "c",
+      "feedback": "La parte de subred se toma de la de host."
+    },
+    {
+      "topic": "Día 1 — Por qué se divide una red",
+      "repaso": "../Dia_01/teoria.html#prestar",
+      "text": "Una clase C partida en 4 subredes /26 tiene, sumando todas, ¿cuántos hosts utilizables?",
+      "options": {
+        "a": "254",
+        "b": "256",
+        "c": "252",
+        "d": "248"
+      },
+      "answer": "d",
+      "feedback": "4 × 62 = 248: cada subred pierde su red y su difusión."
+    },
+    {
+      "topic": "Día 1 — Por qué se divide una red",
+      "repaso": "../Dia_01/teoria.html#limites",
+      "text": "¿Cuál es el prefijo más largo útil para una LAN de una clase C?",
+      "options": {
+        "a": "/30",
+        "b": "/31",
+        "c": "/29",
+        "d": "/32"
+      },
+      "answer": "a",
+      "feedback": "Quedan 2 bits de host: 2 hosts (enlaces entre routers)."
+    },
+    {
+      "topic": "Día 2 — FLSM por subredes",
+      "repaso": "../Dia_02/teoria.html#metodo",
+      "text": "Necesitas exactamente 8 subredes. ¿Cuántos bits prestas?",
+      "options": {
+        "a": "4",
+        "b": "3",
+        "c": "2",
+        "d": "8"
+      },
+      "answer": "b",
+      "feedback": "2³ = 8 ≥ 8: n = 3."
+    },
+    {
+      "topic": "Día 2 — FLSM por subredes",
+      "repaso": "../Dia_02/teoria.html#metodo",
+      "text": "192.168.1.0/24 en 5 subredes. ¿Cuál es el salto entre subredes?",
+      "options": {
+        "a": "30",
+        "b": "64",
+        "c": "32",
+        "d": "224"
+      },
+      "answer": "c",
+      "feedback": "n = 3 → /27 = 224 → 256 − 224 = 32."
+    },
+    {
+      "topic": "Día 2 — FLSM por subredes",
+      "repaso": "../Dia_02/teoria.html#tabla",
+      "text": "192.168.1.0/27. ¿Cuál es el rango de hosts de la subred que empieza en .96?",
+      "options": {
+        "a": "192.168.1.96 a 192.168.1.127",
+        "b": "192.168.1.97 a 192.168.1.127",
+        "c": "192.168.1.96 a 192.168.1.126",
+        "d": "192.168.1.97 a 192.168.1.126"
+      },
+      "answer": "d",
+      "feedback": "Red .96, difusión .127: hosts de .97 a .126."
+    },
+    {
+      "topic": "Día 2 — FLSM por subredes",
+      "repaso": "../Dia_02/teoria.html#octeto",
+      "text": "180.10.0.0/16 en 6 subredes: ¿qué máscara resulta?",
+      "options": {
+        "a": "255.255.224.0",
+        "b": "255.255.255.224",
+        "c": "255.255.192.0",
+        "d": "255.224.0.0"
+      },
+      "answer": "a",
+      "feedback": "n = 3 → /19 → tercer octeto 224."
+    },
+    {
+      "topic": "Día 2 — FLSM por subredes",
+      "repaso": "../Dia_02/teoria.html#octeto",
+      "text": "10.0.0.0/8 en 100 subredes. ¿Qué prefijo resulta?",
+      "options": {
+        "a": "/14",
+        "b": "/15",
+        "c": "/16",
+        "d": "/18"
+      },
+      "answer": "b",
+      "feedback": "2⁷ = 128 ≥ 100 → 8 + 7 = 15."
+    },
+    {
+      "topic": "Día 3 — FLSM por hosts",
+      "repaso": "../Dia_03/teoria.html#hosts",
+      "text": "Una subred debe admitir 50 equipos. ¿Qué prefijo se elige?",
+      "options": {
+        "a": "/27",
+        "b": "/25",
+        "c": "/26",
+        "d": "/28"
+      },
+      "answer": "c",
+      "feedback": "2⁶ − 2 = 62 ≥ 50 → h = 6 → /26."
+    },
+    {
+      "topic": "Día 3 — FLSM por hosts",
+      "repaso": "../Dia_03/teoria.html#combinar",
+      "text": "192.168.20.0/24: 8 subredes con al menos 25 hosts cada una. ¿Qué prefijo se usa?",
+      "options": {
+        "a": "/26",
+        "b": "/28",
+        "c": "/25",
+        "d": "/27"
+      },
+      "answer": "d",
+      "feedback": "Subredes: ≥ /27. Hosts: ≤ /27 (30). Solo /27."
+    },
+    {
+      "topic": "Día 3 — FLSM por hosts",
+      "repaso": "../Dia_03/teoria.html#combinar",
+      "text": "¿Cuántos hosts asignables tiene cada subred /27?",
+      "options": {
+        "a": "30",
+        "b": "32",
+        "c": "31",
+        "d": "27"
+      },
+      "answer": "a",
+      "feedback": "2⁵ − 2 = 30."
+    },
+    {
+      "topic": "Día 3 — FLSM por hosts",
+      "repaso": "../Dia_03/teoria.html#combinar",
+      "text": "5 subredes con 50 hosts cada una dentro de un /24. ¿Qué ocurre?",
+      "options": {
+        "a": "Cabe con /26",
+        "b": "No cabe: hacen falta al menos /27 por las subredes y como máximo /26 por los hosts",
+        "c": "Cabe con /27",
+        "d": "Cabe con /25"
+      },
+      "answer": "b",
+      "feedback": "Los límites se cruzan: hace falta una red mayor."
+    },
+    {
+      "topic": "Día 3 — FLSM por hosts",
+      "repaso": "../Dia_03/teoria.html#desperdicio",
+      "text": "¿Cuál es el defecto de FLSM que corrige VLSM?",
+      "options": {
+        "a": "Que usa subredes de ceros",
+        "b": "Que no admite clases B ni A",
+        "c": "Todas las subredes tienen el mismo tamaño, aunque necesiten menos hosts",
+        "d": "Que no permite enrutar entre subredes"
+      },
+      "answer": "c",
+      "feedback": "Con una sola máscara el segmento mayor decide y el resto desperdicia direcciones."
+    },
+    {
+      "topic": "Día 4 — Subred de una IP y diagnóstico",
+      "repaso": "../Dia_04/teoria.html#pertenece",
+      "text": "¿A qué subred pertenece 199.134.3.72/27?",
+      "options": {
+        "a": "199.134.3.32/27",
+        "b": "199.134.3.72/27",
+        "c": "199.134.3.96/27",
+        "d": "199.134.3.64/27"
+      },
+      "answer": "d",
+      "feedback": "Bloque 32: 72 ÷ 32 = 2 → 64."
+    },
+    {
+      "topic": "Día 4 — Subred de una IP y diagnóstico",
+      "repaso": "../Dia_04/teoria.html#misma",
+      "text": "¿Están 174.25.129.45/18 y 174.25.190.33/18 en la misma subred?",
+      "options": {
+        "a": "Sí: las dos dan 174.25.128.0/18",
+        "b": "No: los terceros octetos son distintos",
+        "c": "No: son de clases distintas",
+        "d": "Sí, pero solo si se usa /16"
+      },
+      "answer": "a",
+      "feedback": "Bloque 64 en el 3.er octeto: 129 y 190 caen en el que empieza en 128."
+    },
+    {
+      "topic": "Día 4 — Subred de una IP y diagnóstico",
+      "repaso": "../Dia_04/teoria.html#router",
+      "text": "Un PC tiene la IP 192.168.20.100/26 y la puerta 192.168.20.129. ¿Qué pasa?",
+      "options": {
+        "a": "Todo funciona con normalidad",
+        "b": "No alcanza su puerta: la IP y la puerta están en subredes distintas",
+        "c": "Funciona solo hacia dentro de su subred",
+        "d": "El router lo corrige automáticamente"
+      },
+      "answer": "b",
+      "feedback": "Con /26, 100 está en la subred .64 y la puerta .129 en la .128."
+    },
+    {
+      "topic": "Día 4 — Subred de una IP y diagnóstico",
+      "repaso": "../Dia_04/teoria.html#averias",
+      "text": "Desde PC4 el ping a otra subred da «Destination host unreachable» enviado por su puerta de enlace. ¿Qué falla?",
+      "options": {
+        "a": "La tarjeta de PC4",
+        "b": "La máscara de PC4",
+        "c": "Falta una ruta en el router hacia esa subred",
+        "d": "El cable cruzado"
+      },
+      "answer": "c",
+      "feedback": "El mensaje lo genera el router porque no tiene ruta."
+    },
+    {
+      "topic": "Día 4 — Subred de una IP y diagnóstico",
+      "repaso": "../Dia_04/teoria.html#averias",
+      "text": "Un router rechaza una interfaz con «overlaps with GigabitEthernet0/1». ¿Qué ocurre?",
+      "options": {
+        "a": "Que falta el no shutdown",
+        "b": "Que la máscara no es contigua",
+        "c": "Que la IP es de difusión",
+        "d": "Que la subred nueva se solapa con una ya configurada"
+      },
+      "answer": "d",
+      "feedback": "Dos subredes de una misma red no pueden compartir direcciones."
+    },
+    {
+      "topic": "Integración",
+      "repaso": "../Dia_02/teoria.html#metodo",
+      "text": "Una empresa recibe 172.16.0.0/16 y necesita 20 subredes. Calcula el prefijo, el salto en el 3.er octeto y la red de la subred 5.",
+      "options": {
+        "a": "/21, salto 8, 172.16.32.0",
+        "b": "/20, salto 16, 172.16.64.0",
+        "c": "/21, salto 8, 172.16.40.0",
+        "d": "/22, salto 4, 172.16.16.0"
+      },
+      "answer": "a",
+      "feedback": "2⁵ = 32 ≥ 20 → /21 = 255.255.248.0; salto 8; subred 5 = 4 × 8 = 32."
+    },
+    {
+      "topic": "Integración",
+      "repaso": "../Dia_03/teoria.html#combinar",
+      "text": "192.168.20.0/24 se parte en 4 subredes /26. El enlace entre dos routers usa una de ellas. ¿Cuántas direcciones utilizables quedan sin usar en ese enlace?",
+      "options": {
+        "a": "62",
+        "b": "60",
+        "c": "2",
+        "d": "0"
+      },
+      "answer": "b",
+      "feedback": "62 utilizables − 2 usadas = 60."
+    },
+    {
+      "topic": "Integración",
+      "repaso": "../Dia_04/teoria.html#misma",
+      "text": "192.168.20.10/26 y 192.168.20.100/26 de la red de la empresa. ¿Se comunican directamente?",
+      "options": {
+        "a": "Sí: ambos son 192.168.20.x",
+        "b": "Sí: la máscara es la misma",
+        "c": "No: están en subredes distintas (.0/26 y .64/26) y necesitan un router",
+        "d": "No: 192.168.20.100 no es válida"
+      },
+      "answer": "c",
+      "feedback": "Bloque 64: 10 → red 0; 100 → red 64."
+    },
+    {
+      "topic": "Integración",
+      "repaso": "../Dia_01/teoria.html#prestar",
+      "text": "Un técnico dice: «dividir una red en muchas subredes no cuesta nada». ¿Qué le respondes?",
+      "options": {
+        "a": "Tiene razón: la suma de hosts no cambia",
+        "b": "Solo cuesta si la clase es A",
+        "c": "Solo cuesta en las subredes de ceros",
+        "d": "Cada subred pierde su red y su difusión, y más subredes dan menos hosts por subred"
+      },
+      "answer": "d",
+      "feedback": "Una clase C da 254 hosts; en 64 subredes /30 solo quedan 128."
+    }
+  ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

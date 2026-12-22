@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 2 — Máscara, red, difusión y rango</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>Calcular una red con clase: máscara, red, difusión y rango</h1>
+        <p>Semana 14 · Día 2 · máscara por defecto, red, difusión, primer y último host</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 29 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 60 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 20 min</div>
+        <div class="info-item"><strong>Capa:</strong> Capa de red</div>
+    </div>
+
+    <div class="content">
+
+        <div id="repaso-fallos"></div>
+
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#ayer">Lo de ayer, convertido en método</a></li>
+                <li><a href="#clase">Paso 1: la clase</a></li>
+                <li><a href="#mascara">Paso 2: la máscara por defecto</a></li>
+                <li><a href="#red">Paso 3: la dirección de red</a></li>
+                <li><a href="#broadcast">Paso 4: la difusión</a></li>
+                <li><a href="#rango">Paso 5: primer y último host</a></li>
+                <li><a href="#ficha">La ficha completa</a></li>
+                <li><a href="#misma">¿Están en la misma red?</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
+                <li><a href="#repaso">Repaso con flashcards</a></li>
+            </ol>
+        </div>
+
+        <div class="teoria">
+
+            <div class="aviso">
+                <strong>📚 Sobre las fuentes de hoy</strong>
+                <p>Las máscaras por defecto y su uso para obtener la dirección de red salen del libro (apartados 5.2.1 y 5.2.2, ejemplo 5.5) y del material de clase de direccionamiento. Calcular la <strong>difusión como «red OR NOT máscara»</strong> y el <strong>primer y último host</strong>
+                lo desarrollan el material de clase y la presentación Cisco ITN (capítulo 8) 🟡. No hay nada nuevo que memorizar: hoy se <strong>aplica</strong> el AND, el OR y el NOT de la Semana 13.</p>
+            </div>
+
+            <h2 id="ayer">1. Lo de ayer, convertido en método</h2>
+
+            <p>Ayer aprendiste las piezas: clase, bits de red, bits de host, red y difusión. Hoy se ordenan en un procedimiento que sirve para <strong>cualquier</strong> dirección con clase. Dado solo <code>172.30.1.33</code>, vas a poder
+            rellenar esta ficha en dos minutos:</p>
+
+<pre><code>  Dirección             172.30.1.33
+  Clase                 ?
+  Máscara por defecto   ?
+  Dirección de red      ?
+  Dirección de difusión ?
+  Primer host           ?
+  Último host           ?
+  Hosts por red         ?</code></pre>
+
+            <h2 id="clase">2. Paso 1: la clase</h2>
+
+            <p>Se mira el primer octeto, como ayer: menor de 128 → A; de 128 a 191 → B; de 192 a 223 → C. En <code>172.30.1.33</code>, el primer octeto es 172: <strong>clase B</strong>. Se puede comprobar en binario: 172 = <code>10101100</code> empieza por <code>10</code>.</p>
+
+            <h2 id="mascara">3. Paso 2: la máscara por defecto</h2>
+
+            <p>La <strong>máscara de red</strong> es una dirección de 32 bits con <strong>unos en la parte de red y ceros en la de host</strong>. Sirve para quedarse con la red de una IP. La máscara por defecto de cada clase sale directamente de sus bits de red:</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Clase</th><th>Bits de red</th><th>Máscara en binario</th><th>Máscara en decimal</th><th>Prefijo</th></tr></thead>
+                <tbody>
+                    <tr><td><strong>A</strong></td><td>8</td><td><code>11111111.00000000.00000000.00000000</code></td><td><strong>255.0.0.0</strong></td><td>/8</td></tr>
+                    <tr><td><strong>B</strong></td><td>16</td><td><code>11111111.11111111.00000000.00000000</code></td><td><strong>255.255.0.0</strong></td><td>/16</td></tr>
+                    <tr><td><strong>C</strong></td><td>24</td><td><code>11111111.11111111.11111111.00000000</code></td><td><strong>255.255.255.0</strong></td><td>/24</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <p>Fíjate: cada octeto de la máscara es <strong>255</strong> (todo unos) si es de red o <strong>0</strong> (todo ceros) si es de host. Con las máscaras por defecto no hay octetos intermedios; eso llegará con el subnetting.</p>
+
+            <div data-checkpoint="0"></div>
+
+            <h2 id="red">4. Paso 3: la dirección de red</h2>
+
+            <p>Se obtiene con el <strong>AND</strong> de la IP con la máscara, octeto a octeto. Lo viste el jueves pasado; hoy es una aplicación directa.</p>
+
+<pre><code>  IP        172 . 30 . 1 . 33        10101100.00011110.00000001.00100001
+  Máscara   255 . 255 . 0 . 0       11111111.11111111.00000000.00000000
+            ─────────────────────   ─────────────────────────────────────
+  AND       172 . 30 . 0 . 0        10101100.00011110.00000000.00000000</code></pre>
+
+            <p>Como los octetos son 255 o 0, no hace falta pasar a binario: <strong>255 conserva y 0 borra</strong>. La red es <code>172.30.0.0</code>. Es lo mismo que decir «pon a 0 los bits de host», que es lo que hace el router
+            al recibir un paquete (libro, apartado 5.2.2).</p>
+
+            <h2 id="broadcast">5. Paso 4: la dirección de difusión</h2>
+
+            <p>La difusión tiene <strong>todos los bits de host a 1</strong>. Con las máscaras por defecto es inmediato: se conservan los octetos de red y los de host se ponen a <strong>255</strong>.</p>
+
+            <div class="destacado">
+                <strong>Y con lógica binaria (🟡 Cisco ITN)</strong>
+                <p>Es la operación <strong>red OR (NOT máscara)</strong>. El NOT de la máscara tiene unos justo en la parte de host, y el OR los pone en la red:</p>
+<pre><code>  red        172.30.0.0    10101100.00011110.00000000.00000000
+  NOT máscara  0.0.255.255   00000000.00000000.11111111.11111111
+  OR         172.30.255.255  10101100.00011110.11111111.11111111   ← difusión</code></pre>
+                <p>Hoy usarás el atajo (host a 255); la fórmula te hará falta en la Semana 15, cuando la máscara tenga octetos que no sean ni 255 ni 0.</p>
+            </div>
+
+            <h2 id="rango">6. Paso 5: primer y último host</h2>
+
+            <p>Los equipos van entre la red y la difusión, sin incluirlas:</p>
+
+            <ul>
+                <li><strong>Primer host</strong> = dirección de red + 1 (el último octeto pasa de 0 a 1).</li>
+                <li><strong>Último host</strong> = difusión − 1 (el último octeto pasa de 255 a 254).</li>
+            </ul>
+
+            <p>Para <code>172.30.1.33</code>: primer host <code>172.30.0.1</code>, último host <code>172.30.255.254</code>. Número de hosts: 2¹⁶ − 2 = <strong>65 534</strong>.</p>
+
+            <div data-checkpoint="1"></div>
+
+            <h2 id="ficha">7. La ficha completa, en tres direcciones</h2>
+
+            <p>Aquí está el procedimiento aplicado a una dirección de cada clase.</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Dato</th><th>Clase A</th><th>Clase B</th><th>Clase C</th></tr></thead>
+                <tbody>
+                    <tr><td>Dirección</td><td><code>10.200.3.1</code></td><td><code>172.30.1.33</code></td><td><code>200.15.7.130</code></td></tr>
+                    <tr><td>Clase</td><td>A (10 &lt; 128)</td><td>B (172)</td><td>C (200)</td></tr>
+                    <tr><td>Máscara</td><td>255.0.0.0</td><td>255.255.0.0</td><td>255.255.255.0</td></tr>
+                    <tr><td>Red</td><td>10.0.0.0</td><td>172.30.0.0</td><td>200.15.7.0</td></tr>
+                    <tr><td>Difusión</td><td>10.255.255.255</td><td>172.30.255.255</td><td>200.15.7.255</td></tr>
+                    <tr><td>Primer host</td><td>10.0.0.1</td><td>172.30.0.1</td><td>200.15.7.1</td></tr>
+                    <tr><td>Último host</td><td>10.255.255.254</td><td>172.30.255.254</td><td>200.15.7.254</td></tr>
+                    <tr><td>Hosts</td><td>16 777 214</td><td>65 534</td><td>254</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="misma">8. ¿Están en la misma red?</h2>
+
+            <p>La utilidad real de todo esto: <strong>dos direcciones están en la misma red si su dirección de red es la misma</strong>. Es exactamente lo que hace el equipo antes de enviar un paquete: aplica la máscara a su IP y a la del destino y compara.</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Equipo 1</th><th>Equipo 2</th><th>Clase / máscara</th><th>Red 1</th><th>Red 2</th><th>¿Misma red?</th></tr></thead>
+                <tbody>
+                    <tr><td><code>192.168.1.10</code></td><td><code>192.168.1.200</code></td><td>C · 255.255.255.0</td><td>192.168.1.0</td><td>192.168.1.0</td><td><strong>Sí</strong></td></tr>
+                    <tr><td><code>172.16.5.9</code></td><td><code>172.17.5.9</code></td><td>B · 255.255.0.0</td><td>172.16.0.0</td><td>172.17.0.0</td><td><strong>No</strong></td></tr>
+                    <tr><td><code>10.4.7.9</code></td><td><code>10.200.3.1</code></td><td>A · 255.0.0.0</td><td>10.0.0.0</td><td>10.0.0.0</td><td><strong>Sí</strong></td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <p>Si es la misma red, el paquete va directo (con ARP, Semana 9). Si no, va al router. Los equipos de <code>172.16.5.9</code> y <code>172.17.5.9</code> se parecen mucho pero están en redes distintas: la máscara /16 conserva <em>dos</em> octetos, y el segundo difiere.</p>
+
+            <h2 id="resumen">9. Resumen y errores frecuentes</h2>
+
+            <div class="destacado">
+                <strong>Lo que hay que llevarse</strong>
+                <ul>
+                    <li>Procedimiento: <strong>clase → máscara → red → difusión → primer y último host → hosts</strong>.</li>
+                    <li>Máscaras por defecto: A <code>255.0.0.0</code>, B <code>255.255.0.0</code>, C <code>255.255.255.0</code>.</li>
+                    <li>Red = IP AND máscara (host a 0). Difusión = red OR NOT máscara (host a 255).</li>
+                    <li>Primer host = red + 1. Último host = difusión − 1.</li>
+                    <li>Misma red ⇔ misma dirección de red al aplicar la máscara.</li>
+                </ul>
+            </div>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
+                <tbody>
+                    <tr><td>Poner a 0 los octetos de red en vez de los de host</td><td>La red <strong>conserva</strong> la parte de red y borra la de host.</td></tr>
+                    <tr><td>Confundir 0 y 255 al calcular la difusión</td><td>Red: host a <strong>0</strong>. Difusión: host a <strong>255</strong>.</td></tr>
+                    <tr><td>Decir que el primer host es la red</td><td>El primer host es la red <strong>más uno</strong>.</td></tr>
+                    <tr><td>Creer que 172.16.5.9 y 172.17.5.9 están juntas «porque empiezan igual»</td><td>Con /16 el segundo octeto también es de red: 16 ≠ 17.</td></tr>
+                    <tr><td>Usar la máscara de otra clase</td><td>Clase A → 255.0.0.0; no se usa la 255.255.255.0.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">10. Repaso con flashcards</h2>
+
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio">
+            <h2>Quiz del día</h2>
+            <p>14 preguntas · 20 minutos</p>
+        </div>
+
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="quiz"></div>
+
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a></span>
+        <span><a href="../Dia_01/teoria.html">← Día 1</a> · <a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+
+</div>
+
+<script>
+    const interactivoData = {
+        checkpoints: [
+            {
+                pregunta: 'Calcula, con la máscara por defecto de su clase, la dirección de red de 145.88.201.7. Escribe la clase, la máscara y el AND octeto a octeto.',
+                modelo: '145 está entre 128 y 191: clase B, máscara 255.255.0.0. AND octeto a octeto: 145 AND 255 = 145; 88 AND 255 = 88; 201 AND 0 = 0; 7 AND 0 = 0. La red es 145.88.0.0.'
+            },
+            {
+                pregunta: 'Para la red 192.168.50.0 (clase C), escribe la dirección de difusión, el primer host, el último host y cuántos hosts caben. Explica de dónde salen.',
+                modelo: 'Clase C: 8 bits de host. Difusión: host todo a 1 → 192.168.50.255. Primer host = red + 1 → 192.168.50.1. Último host = difusión − 1 → 192.168.50.254. Hosts: 2⁸ − 2 = 254 (se descartan la .0 y la .255).'
+            }
+        ],
+        flashcards: [
+            { frente: 'Máscara por defecto de la clase A', dorso: '<strong>255.0.0.0</strong> (/8).' },
+            { frente: 'Máscara por defecto de la clase B', dorso: '<strong>255.255.0.0</strong> (/16).' },
+            { frente: 'Máscara por defecto de la clase C', dorso: '<strong>255.255.255.0</strong> (/24).' },
+            { frente: 'Qué contiene una máscara', dorso: '<strong>Unos</strong> en la parte de red y <strong>ceros</strong> en la de host.' },
+            { frente: 'Dirección de red', dorso: 'IP <strong>AND</strong> máscara (host a 0).' },
+            { frente: 'Dirección de difusión', dorso: 'Host <strong>a 1</strong>: red OR NOT máscara.' },
+            { frente: 'Primer host', dorso: 'Red <strong>+ 1</strong>.' },
+            { frente: 'Último host', dorso: 'Difusión <strong>− 1</strong>.' },
+            { frente: '¿Misma red?', dorso: 'Si la <strong>dirección de red</strong> de las dos IP coincide.' },
+            { frente: '172.30.1.33: red', dorso: '<strong>172.30.0.0</strong> (clase B).' },
+            { frente: '255 en la máscara', dorso: '<strong>Conserva</strong> el octeto de la IP.' },
+            { frente: '0 en la máscara', dorso: '<strong>Borra</strong> el octeto de la IP.' }
+        ]
+    };
+
+    const quizData = {
+        titulo: 'Quiz del Día 2 — Máscara, red, difusión y rango de hosts',
+        tiempo: '20 minutos',
+        minutos: 20,
+        questions: [
+            {
+                topic: 'Máscara por defecto',
+                repaso: '#mascara',
+                text: '¿Cuál es la máscara por defecto de la dirección 130.45.2.9?',
+                options: { a: '255.255.0.0', b: '255.0.0.0', c: '255.255.255.0', d: '255.255.255.255' },
+                answer: 'a',
+                feedback: '130 está entre 128 y 191: clase B, con 16 bits de red.'
+            },
+            {
+                topic: 'Máscara por defecto',
+                repaso: '#mascara',
+                text: 'Una máscara en binario es 11111111.00000000.00000000.00000000. ¿Qué indica?',
+                options: { a: 'Clase C, host de 8 bits', b: 'Clase B, red de 16 bits', c: 'Que no hay parte de red', d: 'Clase A, red de 8 bits y host de 24' },
+                answer: 'd',
+                feedback: 'Un octeto de unos y tres de ceros: 8 bits de red = /8 = clase A.'
+            },
+            {
+                topic: 'Dirección de red',
+                repaso: '#red',
+                text: '¿Cuál es la dirección de red de 200.15.7.130 con la máscara por defecto?',
+                options: { a: '200.15.7.0', b: '200.0.0.0', c: '200.15.0.0', d: '200.15.7.130' },
+                answer: 'a',
+                feedback: 'Clase C (200): se conservan tres octetos y se borra el último.'
+            },
+            {
+                topic: 'Dirección de red',
+                repaso: '#red',
+                text: 'Se hace el AND de 10.200.3.1 con 255.0.0.0. ¿Qué resultado sale?',
+                options: { a: '10.200.0.0', b: '10.0.0.0', c: '0.200.3.1', d: '255.0.0.0' },
+                answer: 'b',
+                feedback: '255 conserva el primer octeto (10) y los tres 0 borran los demás.'
+            },
+            {
+                topic: 'Difusión',
+                repaso: '#broadcast',
+                text: '¿Cuál es la dirección de difusión de la red 172.30.0.0 (clase B)?',
+                options: { a: '172.30.0.255', b: '172.255.255.255', c: '172.30.255.255', d: '255.255.255.255' },
+                answer: 'c',
+                feedback: 'Los dos octetos de host pasan a 255: 172.30.255.255.'
+            },
+            {
+                topic: 'Difusión',
+                repaso: '#broadcast',
+                text: 'La máscara por defecto de una clase B es 255.255.0.0. ¿Cuál es su NOT, octeto a octeto?',
+                options: { a: '255.255.255.255', b: '0.0.0.0', c: '255.255.0.0', d: '0.0.255.255' },
+                answer: 'd',
+                feedback: 'NOT de 255 es 0 y NOT de 0 es 255 (255 − n). Ese resultado, hecho OR con la red, da la difusión.'
+            },
+            {
+                topic: 'Rango de hosts',
+                repaso: '#rango',
+                text: '¿Cuál es el último host asignable de la red 192.168.50.0 (clase C)?',
+                options: { a: '192.168.50.255', b: '192.168.50.253', c: '192.168.50.254', d: '192.168.51.1' },
+                answer: 'c',
+                feedback: 'La .255 es la difusión: el último host es la .254.'
+            },
+            {
+                topic: 'Rango de hosts',
+                repaso: '#rango',
+                text: '¿Cuál es el primer host asignable de la red 10.0.0.0 (clase A)?',
+                options: { a: '10.0.0.0', b: '10.0.0.1', c: '10.1.0.0', d: '10.0.0.255' },
+                answer: 'b',
+                feedback: 'Red + 1: 10.0.0.1. La 10.0.0.0 es la dirección de la red.'
+            },
+            {
+                topic: 'Hosts por red',
+                repaso: '#rango',
+                text: 'Para la dirección 150.20.3.7 con su máscara por defecto, ¿cuántos hosts caben en su red?',
+                options: { a: '254', b: '65 534', c: '65 536', d: '16 777 214' },
+                answer: 'b',
+                feedback: 'Clase B, 16 bits de host: 2¹⁶ − 2 = 65 534.'
+            },
+            {
+                topic: 'Misma red',
+                repaso: '#misma',
+                text: '¿Están 192.168.1.10 y 192.168.2.10 en la misma red con la máscara por defecto?',
+                options: { a: 'Sí, empiezan igual', b: 'Sí, solo difiere el tercer octeto', c: 'Depende de las MAC', d: 'No: sus redes son 192.168.1.0 y 192.168.2.0' },
+                answer: 'd',
+                feedback: 'Clase C: tres octetos de red. El tercero difiere (1 y 2), así que son redes distintas.'
+            },
+            {
+                topic: 'Misma red',
+                repaso: '#misma',
+                text: '¿Están 172.16.5.9 y 172.16.200.3 en la misma red con la máscara por defecto?',
+                options: { a: 'Sí: las dos dan 172.16.0.0', b: 'No: el tercer octeto difiere', c: 'No: son de clase C', d: 'Solo si usan el mismo switch' },
+                answer: 'a',
+                feedback: 'Clase B: la máscara 255.255.0.0 conserva solo 172.16. Los octetos de host (5.9 y 200.3) no cuentan.'
+            },
+            {
+                topic: 'Razonamiento',
+                repaso: '#red',
+                text: 'Un alumno calcula la red de 172.30.1.33 y obtiene 0.0.1.33. ¿Qué error ha cometido?',
+                options: { a: 'Ha usado el NOT de la máscara en vez de la máscara', b: 'Ha sumado en vez de hacer el AND', c: 'Ha confundido la clase', d: 'Ninguno: es correcto' },
+                answer: 'a',
+                feedback: 'Con el NOT de la máscara (0.0.255.255) el AND conserva los octetos de host y borra los de red: justo lo contrario.'
+            },
+            {
+                topic: 'Razonamiento',
+                repaso: '#ficha',
+                text: 'Un equipo tiene la IP 192.168.1.255 en una red de clase C. ¿Qué pasa?',
+                options: { a: 'Funciona como cualquier otro host', b: 'Es la dirección de red', c: 'Es la dirección de difusión: no debe asignarse a un equipo', d: 'Es de clase D' },
+                answer: 'c',
+                feedback: 'Con el host todo a 1 es la de difusión de la red 192.168.1.0.'
+            },
+            {
+                topic: 'Razonamiento',
+                repaso: '#clase',
+                text: 'Quieres rellenar la ficha de la IP 100.50.7.9. ¿Cuál de estas filas es correcta?',
+                options: { a: 'Clase B, máscara 255.255.0.0, red 100.50.0.0', b: 'Clase A, máscara 255.0.0.0, red 100.0.0.0', c: 'Clase C, máscara 255.255.255.0, red 100.50.7.0', d: 'Clase A, máscara 255.255.255.0, red 100.50.7.0' },
+                answer: 'b',
+                feedback: '100 es menor de 128: clase A. Máscara 255.0.0.0 y red 100.0.0.0.'
+            }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

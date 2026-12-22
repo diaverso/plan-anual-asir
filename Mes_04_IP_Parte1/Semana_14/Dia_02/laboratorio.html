@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 2 — Laboratorio: tu ficha de red</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>Laboratorio — La ficha de tu red</h1>
+        <p>Semana 14 · Día 2 · tu IP, su ficha completa y tu tabla de rutas</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Tiempo:</strong> 117 min</div>
+        <div class="info-item"><strong>Partes:</strong> 3</div>
+        <div class="info-item"><strong>Herramienta:</strong> terminal y Python 3</div>
+    </div>
+
+    <div class="content">
+
+        <div class="destacado">
+            <strong>Qué vas a hacer</strong>
+            <p>Rellenar la <strong>ficha completa de tu IP</strong> con el sistema de clases, comprobarla con un programa y localizar tu red en la <strong>tabla de rutas</strong> de tu propio equipo.</p>
+        </div>
+
+        <div class="aviso">
+            <strong>Antes de empezar</strong>
+            <ul>
+                <li>Si tu IP no es de clase C, tu red real puede usar una máscara distinta de la de la clase. Hoy calculas con la máscara <strong>por defecto</strong>; en la Parte 3 ves la real.</li>
+                <li>Los comandos de <strong>Windows</strong> y el programa de <strong>Python</strong> se han ejecutado y su salida coincide con lo descrito. Los de <strong>Linux</strong> no se han podido ejecutar.</li>
+                <li><code>route print</code> muestra además las interfaces virtuales (VirtualBox, VPN, WSL…) que tengas. Centra la mirada en la línea de <strong>tu</strong> adaptador con salida a internet.</li>
+                <li>No publiques tu IP ni tu tabla de rutas en foros.</li>
+            </ul>
+        </div>
+
+        <div class="teoria">
+
+            <h2>Parte 1 — La ficha de tu IP (20 min)</h2>
+
+            <div class="so-tabs" data-grupo="fch">
+                <button type="button" class="so-tab activa" data-so="win">Windows</button>
+                <button type="button" class="so-tab" data-so="nix">Linux / macOS</button>
+            </div>
+            <div class="so-panel activo" data-grupo="fch" data-so="win">
+                <div class="comando"><pre><code>ipconfig</code></pre></div>
+            </div>
+            <div class="so-panel" data-grupo="fch" data-so="nix">
+                <div class="comando"><pre><code>ip -4 addr show</code></pre></div>
+                <p>(No ejecutado en este equipo.)</p>
+            </div>
+
+            <p>Con tu IPv4 y siguiendo el método del Día 2, rellena <strong>a mano</strong> la clase, la red, la difusión, el primer host y el último host con la máscara por defecto.</p>
+
+            <h2>Parte 2 — Un programa que rellena la ficha (22 min)</h2>
+
+            <p>Guarda este programa como <code>ficha_ip.py</code>. Calcula la red como <strong>IP AND máscara</strong> y la difusión como <strong>red OR NOT máscara</strong>, igual que has hecho a mano.</p>
+
+            <div class="comando"><pre><code>import sys
+
+ip = [int(x) for x in sys.argv[1].split(".")]
+p = ip[0]
+
+if p < 128:
+    clase, n = "A", 1
+elif p < 192:
+    clase, n = "B", 2
+elif p < 224:
+    clase, n = "C", 3
+else:
+    print("Clase D o E: no tiene parte de red ni de host")
+    sys.exit()
+
+mascara = [255] * n + [0] * (4 - n)
+red = [a & m for a, m in zip(ip, mascara)]            # IP AND máscara
+no_mascara = [255 - m for m in mascara]               # NOT de la máscara
+difusion = [r | h for r, h in zip(red, no_mascara)]   # red OR NOT máscara
+primero = red[:3] + [red[3] + 1]
+ultimo = difusion[:3] + [difusion[3] - 1]
+hosts = 2 ** (8 * (4 - n)) - 2
+
+def txt(o):
+    return ".".join(map(str, o))
+
+print("Clase            ", clase)
+print("Máscara          ", txt(mascara))
+print("Dirección de red ", txt(red))
+print("Difusión         ", txt(difusion))
+print("Primer host      ", txt(primero))
+print("Último host      ", txt(ultimo))
+print("Hosts            ", hosts)</code></pre></div>
+
+            <div class="comando"><pre><code>python ficha_ip.py 200.15.7.130</code></pre></div>
+
+            <p>Salida esperada:</p>
+            <div class="comando"><pre><code>Clase             C
+Máscara           255.255.255.0
+Dirección de red  200.15.7.0
+Difusión          200.15.7.255
+Primer host       200.15.7.1
+Último host       200.15.7.254
+Hosts             254</code></pre></div>
+
+            <h2>Parte 3 — Tu red en la tabla de rutas (20 min)</h2>
+
+            <div class="so-tabs" data-grupo="rt">
+                <button type="button" class="so-tab activa" data-so="win">Windows</button>
+                <button type="button" class="so-tab" data-so="nix">Linux / macOS</button>
+            </div>
+            <div class="so-panel activo" data-grupo="rt" data-so="win">
+                <div class="comando"><pre><code>route print -4</code></pre></div>
+                <p>Busca las líneas con <em>En vínculo</em> cuya interfaz sea tu IP: aparecen tu <strong>red</strong> (con su máscara), tu <strong>propia dirección</strong> (máscara 255.255.255.255) y tu <strong>difusión</strong> (máscara 255.255.255.255). La línea <code>0.0.0.0</code> con máscara <code>0.0.0.0</code> es la ruta por defecto, hacia tu puerta de enlace.</p>
+            </div>
+            <div class="so-panel" data-grupo="rt" data-so="nix">
+                <div class="comando"><pre><code>ip route</code></pre></div>
+                <p>Aparece tu red como <code>192.168.1.0/24 dev eth0</code> y la ruta por defecto como <code>default via 192.168.1.1</code>. (No ejecutado en este equipo.)</p>
+            </div>
+
+        </div>
+
+
+        <div class="teoria">
+            <h2>Escenario en Packet Tracer</h2>
+            <p>Segunda parte del laboratorio (55 min): lo mismo, pero sobre una red simulada. Sus apartados aparecen al final como «PT · PARTE n».</p>
+        </div>
+
+        <div class="destacado">
+            <strong>Qué vas a hacer</strong>
+            <p>Calcular <strong>red, difusión y rango de hosts</strong> de las interfaces de los routers y verificarlos con comandos reales.</p>
+        </div>
+
+        <div class="aviso">
+            <strong>Antes de empezar</strong>
+            <ul>
+                <li>Usa la red que montaste en el Día 1, o abre <code>packet_tracer/s14_clases_abc.pkt</code> (raíz del proyecto), que ya está cableada y configurada.</li>
+                <li>Los comandos y las salidas de esta página se han <strong>ejecutado en Packet Tracer 9.2</strong> sobre esa topología.</li>
+                <li>Packet Tracer <strong>simula</strong>: algunas cosas se comportan distinto a un equipo real (se indican donde ocurre).</li>
+            </ul>
+        </div>
+
+        <div class="teoria">
+            <h2>La topología</h2>
+            <div class="comando"><pre><code>PC1 10.1.1.10/8 ─┐                                            ┌─ PC3 172.16.0.10/16
+                 SW1 ─ R1 Gi0/1 10.1.1.1/8                R2 Gi0/1 172.16.0.1/16 ─ SW2
+PC2 10.1.1.20/8 ─┘       R1 Gi0/0 192.168.12.1/24 ═══ 192.168.12.2/24 R2 Gi0/0      └─ PC4 172.16.0.20/16</code></pre></div>
+            <p>Tres clases en una misma red: LAN de PC1/PC2 en <strong>clase A</strong>, LAN de PC3/PC4 en <strong>clase B</strong> y enlace entre routers en <strong>clase C</strong>. Cada router tiene una ruta estática hacia la LAN del otro.</p>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="ejercicios"></div>
+
+        <div class="buttons">
+            <button onclick="corregirTodo()">Corregir todo</button>
+            <button onclick="reiniciar()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+
+        <div class="dato">
+            <strong>Criterios de finalización</strong>
+            <ul>
+                <li>Has rellenado a mano la ficha de tu IP y el programa la confirma.</li>
+                <li>Has localizado tu red y tu puerta de enlace en la tabla de rutas.</li>
+                <li>Sabes explicar por qué la puerta de enlace debe estar en tu misma red.</li>
+            </ul>
+        </div>
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a> · <a href="ejercicios.html">Ejercicios</a></span>
+        <span><a href="../Dia_03/README.md">Día 3 →</a></span>
+    </div>
+
+</div>
+
+<script>
+const ejerciciosData = {
+    ejercicios: [
+        {
+            titulo: 'PARTE 1: La ficha de tu IP',
+            tiempo: '20 min',
+            enunciado: '<p>Trabaja con tus datos. Las respuestas se comprueban contra la IP que escribas en el primer campo. Usa la máscara <strong>por defecto de la clase</strong>.</p>',
+            items: [
+                {
+                    tipo: 'validado',
+                    validador: 'ipv4',
+                    pregunta: '<strong>a)</strong> Tu dirección IPv4.',
+                    explicacion: 'Cuatro octetos de 0 a 255.'
+                },
+                {
+                    tipo: 'validado',
+                    validador: 'clase_de',
+                    de: 'e0i0',
+                    ancho: '120px',
+                    placeholder: 'A, B o C',
+                    pregunta: '<strong>b)</strong> Su clase.',
+                    explicacion: 'Primer octeto menor de 128: A; 128-191: B; 192-223: C.'
+                },
+                {
+                    tipo: 'validado',
+                    validador: 'ipv4_clasica',
+                    modo: 'red',
+                    de: 'e0i0',
+                    ancho: '260px',
+                    placeholder: 'Dirección de red',
+                    pregunta: '<strong>c)</strong> La dirección de red.',
+                    explicacion: 'Host a 0.'
+                },
+                {
+                    tipo: 'validado',
+                    validador: 'ipv4_clasica',
+                    modo: 'broadcast',
+                    de: 'e0i0',
+                    ancho: '260px',
+                    placeholder: 'Difusión',
+                    pregunta: '<strong>d)</strong> La dirección de difusión.',
+                    explicacion: 'Host a 255.'
+                },
+                {
+                    tipo: 'validado',
+                    validador: 'ipv4_clasica',
+                    modo: 'primero',
+                    de: 'e0i0',
+                    ancho: '260px',
+                    placeholder: 'Primer host',
+                    pregunta: '<strong>e)</strong> El primer host asignable.',
+                    explicacion: 'Red + 1: la red con el último octeto a 1.'
+                },
+                {
+                    tipo: 'validado',
+                    validador: 'ipv4_clasica',
+                    modo: 'ultimo',
+                    de: 'e0i0',
+                    ancho: '260px',
+                    placeholder: 'Último host',
+                    pregunta: '<strong>f)</strong> El último host asignable.',
+                    explicacion: 'Difusión − 1: la difusión con el último octeto a 254.'
+                }
+            ]
+        },
+        {
+            titulo: 'PARTE 2: Un programa que rellena la ficha',
+            tiempo: '22 min',
+            enunciado: '<p>Guarda <code>ficha_ip.py</code> y ejecútalo. Calcula a mano antes de comparar.</p>',
+            items: [
+                {
+                    tipo: 'texto',
+                    ancho: '260px',
+                    pregunta: '<strong>a)</strong> Ejecuta <code>python ficha_ip.py 145.88.201.7</code>. ¿Qué sale en «Último host»?',
+                    respuestas: ['145.88.255.254'],
+                    explicacion: 'Clase B: difusión 145.88.255.255; el último host es la difusión − 1.'
+                },
+                {
+                    tipo: 'texto',
+                    ancho: '260px',
+                    pregunta: '<strong>b)</strong> Ejecuta <code>python ficha_ip.py 100.50.7.9</code>. ¿Qué sale en «Primer host»?',
+                    respuestas: ['100.0.0.1'],
+                    explicacion: 'Clase A: red 100.0.0.0; el primer host es 100.0.0.1.'
+                },
+                {
+                    tipo: 'numero',
+                    pregunta: '<strong>c)</strong> Ejecuta <code>python ficha_ip.py 198.64.126.31</code>. ¿Qué número sale en «Hosts»?',
+                    respuesta: 254,
+                    tolerancia: 0,
+                    explicacion: 'Clase C: 2⁸ − 2 = 254.'
+                },
+                {
+                    tipo: 'validado',
+                    validador: 'salida',
+                    multilinea: true,
+                    filas: 8,
+                    minimo: 80,
+                    debe: [['Clase'], ['Máscara'], ['Difusión'], ['Primer host'], ['Último host'], ['172.30.0.0']],
+                    placeholder: 'Pega aquí la salida de: python ficha_ip.py 172.30.1.33',
+                    pregunta: '<strong>d)</strong> Pega la salida completa de <code>python ficha_ip.py 172.30.1.33</code>.',
+                    explicacion: 'Siete líneas: clase B, máscara 255.255.0.0, red 172.30.0.0, difusión 172.30.255.255, primer host 172.30.0.1, último 172.30.255.254 y 65534 hosts.'
+                },
+                {
+                    tipo: 'desarrollo',
+                    pregunta: '<strong>e)</strong> En el programa, ¿qué línea calcula la difusión y qué dos operaciones lógicas combina? Explica por qué da el resultado correcto.',
+                    modelo: '<p>La línea <code>difusion = [r | h for r, h in zip(red, no_mascara)]</code> calcula la difusión combinando un <strong>NOT</strong> (el <code>no_mascara</code> = 255 − máscara, que tiene unos justo en la parte de host) y un <strong>OR</strong> con la red. El OR conserva los bits de red y pone a 1 todos los de host, que es la definición de difusión (host todo a 1).</p>',
+                    rubrica: [
+                        'Identifico la línea de difusion y la de no_mascara',
+                        'Nombro las operaciones NOT y OR',
+                        'Explico que el NOT de la máscara tiene unos en el host y el OR los pone a 1'
+                    ]
+                }
+            ]
+        },
+        {
+            titulo: 'PARTE 3: Tu red en la tabla de rutas',
+            tiempo: '20 min',
+            enunciado: '<p>Con la salida de <code>route print -4</code> (o <code>ip route</code>) delante.</p>',
+            items: [
+                {
+                    tipo: 'validado',
+                    validador: 'ipv4',
+                    pregunta: '<strong>a)</strong> El <strong>destino de red</strong> de la línea «En vínculo» que corresponde a tu red (la de tu adaptador).',
+                    explicacion: 'Es la dirección de tu red, con host a 0.'
+                },
+                {
+                    tipo: 'validado',
+                    validador: 'mascara',
+                    pregunta: '<strong>b)</strong> La <strong>máscara</strong> de esa misma línea.',
+                    explicacion: 'Suele coincidir con la de <code>ipconfig</code>.'
+                },
+                {
+                    tipo: 'validado',
+                    validador: 'ipv4_and',
+                    de: 'e0i0',
+                    mascara_de: 'e2i1',
+                    ancho: '260px',
+                    placeholder: 'Tu IP AND esa máscara',
+                    pregunta: '<strong>c)</strong> Haz el AND de <strong>tu IP</strong> (la de la Parte 1) con la máscara que acabas de escribir. ¿Qué dirección sale?',
+                    explicacion: 'Debe coincidir con el destino de red de la línea: es la prueba de que tu equipo ve su red como tú la calculas. Si no coincide, mira si has mezclado dos adaptadores.'
+                },
+                {
+                    tipo: 'validado',
+                    validador: 'ipv4',
+                    pregunta: '<strong>d)</strong> La <strong>puerta de enlace</strong> de la línea con destino 0.0.0.0 y máscara 0.0.0.0 (ruta por defecto).',
+                    explicacion: 'Es el router al que se envía todo lo que no está en tu red. En una red doméstica suele terminar en .1.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>e)</strong> ¿Por qué la puerta de enlace tiene que estar en tu misma red?',
+                    opciones: {
+                        a: 'Porque el router es de clase C',
+                        b: 'Porque el equipo solo puede enviar directamente a direcciones de su red, y el router es el primer salto',
+                        c: 'Porque si no, la IP no funcionaría en internet',
+                        d: 'Porque lo exige la máscara 0.0.0.0'
+                    },
+                    respuesta: 'b',
+                    explicacion: 'El equipo resuelve con ARP la MAC del router (Semana 9), que solo es posible si el router está en su red local. Desde ahí, el router encamina el resto.'
+                }
+            ]
+        }
+    ]
+};
+ejerciciosData.ejercicios.push(...[
+  {
+    "titulo": "PT · PARTE 1: Calcular y comprobar en los routers",
+    "tiempo": "20 min",
+    "enunciado": "<p>Para cada interfaz de router, calcula <strong>red, difusión y rango de hosts</strong> con la máscara por defecto de su clase y compruébalo con <code>show ip interface GigabitEthernet0/1</code>.</p><p><strong>Método:</strong> 1) clase y máscara por defecto; 2) octetos de red intactos y de host a 0 → red; 3) octetos de host a 255 → difusión; 4) primer host = red + 1, último = difusión − 1.</p><pre><code>Ejemplo (192.168.5.77): clase C, 255.255.255.0\nRed 192.168.5.0 · Difusión 192.168.5.255 · Hosts .1 a .254 (254)</code></pre>",
+    "items": [
+      {
+        "tipo": "texto",
+        "ancho": "260px",
+        "pregunta": "<strong>a)</strong> Dirección de red de R1 Gi0/1 (10.1.1.1).",
+        "respuestas": [
+          "10.0.0.0"
+        ],
+        "explicacion": "Clase A: se conserva el primer octeto."
+      },
+      {
+        "tipo": "texto",
+        "ancho": "260px",
+        "pregunta": "<strong>b)</strong> Difusión de esa red.",
+        "respuestas": [
+          "10.255.255.255"
+        ],
+        "explicacion": "Los tres octetos de host a 255."
+      },
+      {
+        "tipo": "texto",
+        "ancho": "260px",
+        "pregunta": "<strong>c)</strong> Último host de esa red.",
+        "respuestas": [
+          "10.255.255.254"
+        ],
+        "explicacion": "Difusión − 1."
+      },
+      {
+        "tipo": "texto",
+        "ancho": "260px",
+        "pregunta": "<strong>d)</strong> Dirección de red de R2 Gi0/1 (172.16.0.1).",
+        "respuestas": [
+          "172.16.0.0"
+        ],
+        "explicacion": "Clase B: dos octetos de red."
+      },
+      {
+        "tipo": "texto",
+        "ancho": "260px",
+        "pregunta": "<strong>e)</strong> Difusión de esa red.",
+        "respuestas": [
+          "172.16.255.255"
+        ],
+        "explicacion": "Los dos octetos de host a 255."
+      },
+      {
+        "tipo": "texto",
+        "ancho": "260px",
+        "pregunta": "<strong>f)</strong> Difusión del enlace entre routers (192.168.12.0/24).",
+        "respuestas": [
+          "192.168.12.255"
+        ],
+        "explicacion": "Clase C: solo el último octeto es de host."
+      }
+    ]
+  },
+  {
+    "titulo": "PT · PARTE 2: Lo que dice el router",
+    "tiempo": "15 min",
+    "enunciado": "<p>En R1 ejecuta <code>show ip interface GigabitEthernet0/1</code>. Salida real (primeras líneas):</p><div class=\"comando\"><pre><code>GigabitEthernet0/1 is up, line protocol is up (connected)\n  Internet address is 10.1.1.1/8\n  Broadcast address is 255.255.255.255</code></pre></div><p><strong>Ojo, es una particularidad de Packet Tracer:</strong> muestra <code>Broadcast address is 255.255.255.255</code>. Un router real muestra esa línea igual (es la difusión que <em>escucha</em> la interfaz), no la difusión dirigida de la red.</p>",
+    "items": [
+      {
+        "tipo": "opcion",
+        "pregunta": "<strong>a)</strong> ¿Qué prefijo muestra el router para la dirección de Gi0/1?",
+        "opciones": {
+          "a": "/8",
+          "b": "/16",
+          "c": "/24",
+          "d": "/30"
+        },
+        "respuesta": "a",
+        "explicacion": "10.1.1.1/8: clase A."
+      },
+      {
+        "tipo": "opcion",
+        "pregunta": "<strong>b)</strong> La línea «Broadcast address is 255.255.255.255» ¿es la difusión de la red 10.0.0.0/8?",
+        "opciones": {
+          "a": "Sí, es 10.255.255.255",
+          "b": "No: es la difusión limitada; la dirigida de la red es 10.255.255.255",
+          "c": "Sí, siempre es 255.255.255.255",
+          "d": "No existe difusión en clase A"
+        },
+        "respuesta": "b",
+        "explicacion": "255.255.255.255 llega a todos los equipos de la red local y no cruza routers; 10.255.255.255 es la difusión dirigida de esa red."
+      },
+      {
+        "tipo": "validado",
+        "validador": "salida",
+        "multilinea": true,
+        "filas": 6,
+        "minimo": 30,
+        "debe": [
+          [
+            "172.16.0.1/16"
+          ],
+          [
+            "gigabitethernet0/1"
+          ]
+        ],
+        "placeholder": "Pega aquí la salida (basta con las primeras líneas)",
+        "pregunta": "<strong>c)</strong> Pega la salida de <code>show ip interface GigabitEthernet0/1</code> en R2.",
+        "explicacion": "Debe aparecer 172.16.0.1/16."
+      }
+    ]
+  },
+  {
+    "titulo": "PT · PARTE 3: Cambia y comprueba",
+    "tiempo": "20 min",
+    "enunciado": "<p>En <strong>PC2</strong> (Desktop → IP Configuration) cambia la IP a <code>10.255.255.255</code> y pulsa fuera para aplicar. Packet Tracer <strong>no se queja</strong>: el simulador acepta la dirección sin validarla. Un sistema operativo real sí la rechazaría.</p><p>Luego restaura <code>10.1.1.20</code>, máscara <code>255.0.0.0</code>, puerta <code>10.1.1.1</code>.</p>",
+    "items": [
+      {
+        "tipo": "opcion",
+        "pregunta": "<strong>a)</strong> ¿Por qué no es una dirección válida para un equipo?",
+        "opciones": {
+          "a": "Porque 255 está prohibido",
+          "b": "Porque es de clase B",
+          "c": "Es la dirección de difusión de la red 10.0.0.0/8",
+          "d": "Porque es de clase D"
+        },
+        "respuesta": "c",
+        "explicacion": "Todos los bits de host a 1 = difusión: no se asigna a ningún equipo."
+      },
+      {
+        "tipo": "opcion",
+        "pregunta": "<strong>b)</strong> ¿Y 10.0.0.0?",
+        "opciones": {
+          "a": "Es válida",
+          "b": "Es de clase B",
+          "c": "Es privada solo en clase C",
+          "d": "Es la dirección de red: tampoco se asigna"
+        },
+        "respuesta": "d",
+        "explicacion": "Todos los bits de host a 0 = identificador de la red."
+      },
+      {
+        "tipo": "texto",
+        "ancho": "260px",
+        "pregunta": "<strong>c)</strong> ¿Cuántos hosts caben en la LAN de PC1 y PC2?",
+        "respuestas": [
+          "16777214"
+        ],
+        "explicacion": "2^24 − 2."
+      }
+    ]
+  }
+]);
+
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

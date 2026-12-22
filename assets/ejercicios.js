@@ -160,6 +160,33 @@ const VALIDADORES = {
         },
         error: 'No es el resultado del AND octeto a octeto de tu IPv4 con la máscara indicada. Hazlo en binario y vuelve a decimal.'
     },
+    // Letra de la clase (A-E) de la IPv4 escrita en el campo `de`, según su primer octeto.
+    clase_de: {
+        prueba: (v, item) => {
+            const el = item && item.de ? document.getElementById(item.de) : null;
+            const a = el ? el.value.trim().split('.').map(Number) : null;
+            if (!a || a.length !== 4 || a.some(x => isNaN(x) || x < 0 || x > 255)) return false;
+            const c = a[0] < 128 ? 'A' : a[0] < 192 ? 'B' : a[0] < 224 ? 'C' : a[0] < 240 ? 'D' : 'E';
+            return v.trim().toUpperCase() === c;
+        },
+        error: 'No coincide con la clase de tu IP. Mira el primer octeto: 1-126 A, 128-191 B, 192-223 C, 224-239 D, 240-255 E.'
+    },
+    // Dirección de red (`modo: "red"`), de difusión (`"broadcast"`), primer host (`"primero"`) o último host (`"ultimo"`) con la máscara por defecto de la clase de la IP en `de`.
+    ipv4_clasica: {
+        prueba: (v, item) => {
+            const el = item && item.de ? document.getElementById(item.de) : null;
+            const a = el ? el.value.trim().split('.').map(Number) : null;
+            if (!a || a.length !== 4 || a.some(x => isNaN(x) || x < 0 || x > 255)) return false;
+            if (!/^(\d{1,3}\.){3}\d{1,3}$/.test(v.trim())) return false;
+            const n = a[0] < 128 ? 1 : a[0] < 192 ? 2 : a[0] < 224 ? 3 : 0;
+            if (!n) return false;
+            const r = a.map((x, i) => i < n ? x : (item.modo === 'broadcast' || item.modo === 'ultimo' ? 255 : 0));
+            if (item.modo === 'primero') r[3] = 1;
+            if (item.modo === 'ultimo') r[3] = 254;
+            return v.trim() === r.join('.');
+        },
+        error: 'No coincide. Conserva los octetos de red de tu clase (1 en A, 2 en B, 3 en C) y pon a 0 (red) o a 255 (difusión) los de host.'
+    },
     mac: {
         prueba: v => /^([0-9a-f]{2}[:-]){5}[0-9a-f]{2}$/i.test(v.trim()),
         error: 'No es una MAC válida. Son 6 pares hexadecimales separados por dos puntos o guiones, por ejemplo 00:1B:44:11:3A:B7.'

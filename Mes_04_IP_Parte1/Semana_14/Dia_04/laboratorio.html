@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 4 — Laboratorio: tu configuración y el diagnóstico</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>Laboratorio — Tu configuración y el diagnóstico</h1>
+        <p>Semana 14 · Día 4 · puerta de enlace en tu red, ping en orden y decisión directo o router</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Tiempo:</strong> 115 min</div>
+        <div class="info-item"><strong>Partes:</strong> 3</div>
+        <div class="info-item"><strong>Herramienta:</strong> terminal y Python 3</div>
+    </div>
+
+    <div class="content">
+
+        <div class="destacado">
+            <strong>Qué vas a hacer</strong>
+            <p>Comprobar que <strong>tu puerta de enlace está en tu red</strong>, probar la conectividad en el orden de diagnóstico (de lo más cercano a lo más lejano) y programar la decisión «directo o router» de un equipo.</p>
+        </div>
+
+        <div class="aviso">
+            <strong>Antes de empezar</strong>
+            <ul>
+                <li>Los comandos de <strong>Windows</strong> y el programa de <strong>Python</strong> se han ejecutado y su salida coincide con lo descrito. Los de <strong>Linux</strong> no se han podido ejecutar.</li>
+                <li>Usa los datos del adaptador con salida a internet. Si <code>ipconfig</code> muestra varios (VPN, VirtualBox…), ignora los virtuales.</li>
+                <li>El <code>ping</code> a una IP de internet envía paquetes a un servidor externo. Si no quieres hacerlo, usa solo los pasos locales; el resto se puede razonar sin ejecutar.</li>
+                <li>No publiques tu IP ni la de tu router en foros.</li>
+            </ul>
+        </div>
+
+        <div class="teoria">
+
+            <h2>Parte 1 — Tu configuración (12 min)</h2>
+
+            <div class="so-tabs" data-grupo="cfg4">
+                <button type="button" class="so-tab activa" data-so="win">Windows</button>
+                <button type="button" class="so-tab" data-so="nix">Linux / macOS</button>
+            </div>
+            <div class="so-panel activo" data-grupo="cfg4" data-so="win">
+                <div class="comando"><pre><code>ipconfig</code></pre></div>
+                <p>Apunta <em>Dirección IPv4</em>, <em>Máscara de subred</em> y <em>Puerta de enlace predeterminada</em>. Si la puerta de enlace aparece como <code>fe80::…</code>, es la IPv6: busca la IPv4 en la línea siguiente.</p>
+            </div>
+            <div class="so-panel" data-grupo="cfg4" data-so="nix">
+                <div class="comando"><pre><code>ip -4 addr show
+ip route</code></pre></div>
+                <p>La puerta de enlace es la línea <code>default via …</code>. (No ejecutado en este equipo.)</p>
+            </div>
+
+            <h2>Parte 2 — El orden de diagnóstico (13 min)</h2>
+
+            <div class="so-tabs" data-grupo="dg4">
+                <button type="button" class="so-tab activa" data-so="win">Windows</button>
+                <button type="button" class="so-tab" data-so="nix">Linux / macOS</button>
+            </div>
+            <div class="so-panel activo" data-grupo="dg4" data-so="win">
+                <div class="comando"><pre><code>ping -n 2 127.0.0.1
+ping -n 2 TU_PUERTA_DE_ENLACE</code></pre></div>
+            </div>
+            <div class="so-panel" data-grupo="dg4" data-so="nix">
+                <div class="comando"><pre><code>ping -c 2 127.0.0.1
+ping -c 2 TU_PUERTA_DE_ENLACE</code></pre></div>
+                <p>(No ejecutado en este equipo.)</p>
+            </div>
+
+            <p>Sustituye <code>TU_PUERTA_DE_ENLACE</code> por la dirección que has anotado. Si responde, estás por detrás del router y funcionando.</p>
+
+            <h2>Parte 3 — La decisión «directo o router» (20 min)</h2>
+
+            <p>Guarda este programa como <code>decide.py</code>. Recibe tu IP, tu máscara y un destino, y hace lo mismo que tu equipo antes de enviar un paquete.</p>
+
+            <div class="comando"><pre><code>import sys
+
+def octetos(texto):
+    return [int(x) for x in texto.split(".")]
+
+ip = octetos(sys.argv[1])
+mascara = octetos(sys.argv[2])
+destino = octetos(sys.argv[3])
+
+mi_red = [a & m for a, m in zip(ip, mascara)]
+red_destino = [a & m for a, m in zip(destino, mascara)]
+
+print("Mi red       ", ".".join(map(str, mi_red)))
+print("Red destino  ", ".".join(map(str, red_destino)))
+if mi_red == red_destino:
+    print("Decisión      directo (ARP del destino)")
+else:
+    print("Decisión      puerta de enlace (ARP del router)")</code></pre></div>
+
+            <div class="comando"><pre><code>python decide.py 192.168.1.10 255.255.255.0 192.168.2.10</code></pre></div>
+
+            <p>Salida esperada:</p>
+            <div class="comando"><pre><code>Mi red        192.168.1.0
+Red destino   192.168.2.0
+Decisión      puerta de enlace (ARP del router)</code></pre></div>
+
+        </div>
+
+
+        <div class="teoria">
+            <h2>Escenario en Packet Tracer</h2>
+            <p>Segunda parte del laboratorio (70 min): lo mismo, pero sobre una red simulada. Sus apartados aparecen al final como «PT · PARTE n».</p>
+        </div>
+
+        <div class="destacado">
+            <strong>Qué vas a hacer</strong>
+            <p>Leer la configuración de un PC, aplicar el <strong>orden de diagnóstico</strong> y provocar y reparar averías típicas de puerta de enlace y rutas.</p>
+        </div>
+
+        <div class="aviso">
+            <strong>Antes de empezar</strong>
+            <ul>
+                <li>Usa la red que montaste en el Día 1, o abre <code>packet_tracer/s14_clases_abc.pkt</code> (raíz del proyecto), que ya está cableada y configurada.</li>
+                <li>Los comandos y las salidas de esta página se han <strong>ejecutado en Packet Tracer 9.2</strong> sobre esa topología.</li>
+                <li>Packet Tracer <strong>simula</strong>: algunas cosas se comportan distinto a un equipo real (se indican donde ocurre).</li>
+            </ul>
+        </div>
+
+        <div class="teoria">
+            <h2>La topología</h2>
+            <div class="comando"><pre><code>PC1 10.1.1.10/8 ─┐                                            ┌─ PC3 172.16.0.10/16
+                 SW1 ─ R1 Gi0/1 10.1.1.1/8                R2 Gi0/1 172.16.0.1/16 ─ SW2
+PC2 10.1.1.20/8 ─┘       R1 Gi0/0 192.168.12.1/24 ═══ 192.168.12.2/24 R2 Gi0/0      └─ PC4 172.16.0.20/16</code></pre></div>
+            <p>Tres clases en una misma red: LAN de PC1/PC2 en <strong>clase A</strong>, LAN de PC3/PC4 en <strong>clase B</strong> y enlace entre routers en <strong>clase C</strong>. Cada router tiene una ruta estática hacia la LAN del otro.</p>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="ejercicios"></div>
+
+        <div class="buttons">
+            <button onclick="corregirTodo()">Corregir todo</button>
+            <button onclick="reiniciar()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+
+        <div class="dato">
+            <strong>Criterios de finalización</strong>
+            <ul>
+                <li>Has comprobado que tu puerta de enlace está en tu red.</li>
+                <li>Has ejecutado el diagnóstico en orden: loopback y puerta de enlace.</li>
+                <li>Has ejecutado un programa que decide «directo» o «router» y lo has explicado.</li>
+            </ul>
+        </div>
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a> · <a href="ejercicios.html">Ejercicios</a></span>
+        <span><a href="../Dia_05/README.md">Día 5 →</a></span>
+    </div>
+
+</div>
+
+<script>
+const ejerciciosData = {
+    ejercicios: [
+        {
+            titulo: 'PARTE 1: Tu configuración',
+            tiempo: '12 min',
+            enunciado: '<p>Trabaja con los datos de <strong>tu equipo</strong>. La página comprueba la coherencia entre lo que escribas.</p>',
+            items: [
+                {
+                    tipo: 'validado',
+                    validador: 'ipv4',
+                    pregunta: '<strong>a)</strong> Tu dirección IPv4.',
+                    explicacion: 'Cuatro octetos de 0 a 255.'
+                },
+                {
+                    tipo: 'validado',
+                    validador: 'mascara',
+                    pregunta: '<strong>b)</strong> Tu máscara de subred.',
+                    explicacion: 'Unos seguidos de ceros: 255.255.255.0, 255.255.0.0…'
+                },
+                {
+                    tipo: 'validado',
+                    validador: 'ipv4',
+                    pregunta: '<strong>c)</strong> Tu puerta de enlace (IPv4).',
+                    explicacion: 'Suele terminar en .1 o .254.'
+                },
+                {
+                    tipo: 'validado',
+                    validador: 'ipv4_and',
+                    de: 'e0i0',
+                    mascara_de: 'e0i1',
+                    ancho: '260px',
+                    placeholder: 'Tu red',
+                    pregunta: '<strong>d)</strong> <strong>Tu red</strong>: tu IP AND tu máscara.',
+                    explicacion: 'Octetos con 255 conservan; con 0 borran; si no, operar en binario.'
+                },
+                {
+                    tipo: 'validado',
+                    validador: 'ipv4_and',
+                    de: 'e0i2',
+                    mascara_de: 'e0i1',
+                    ancho: '260px',
+                    placeholder: 'Red de tu puerta de enlace',
+                    pregunta: '<strong>e)</strong> <strong>La red de tu puerta de enlace</strong>: su IP AND tu máscara.',
+                    explicacion: 'Debe dar el mismo resultado que el apartado anterior: la puerta de enlace tiene que estar en tu red.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>f)</strong> Si el resultado de d) y e) es el mismo, ¿qué demuestra?',
+                    opciones: {
+                        a: 'Que tu puerta de enlace está en tu propia red, como debe ser',
+                        b: 'Que tienes internet',
+                        c: 'Que tu IP y la del router son iguales',
+                        d: 'Que tu máscara es 255.255.255.255'
+                    },
+                    respuesta: 'a',
+                    explicacion: 'Si no coincidieran, tu equipo no podría llegar a su puerta de enlace y no saldría de la red.'
+                }
+            ]
+        },
+        {
+            titulo: 'PARTE 2: El orden de diagnóstico',
+            tiempo: '13 min',
+            enunciado: '<p>Ejecuta los dos <code>ping</code> y pega su salida.</p>',
+            items: [
+                {
+                    tipo: 'validado',
+                    validador: 'salida',
+                    multilinea: true,
+                    filas: 5,
+                    minimo: 30,
+                    debe: [['127.0.0.1'], ['bytes=32', 'bytes from'], ['ttl']],
+                    placeholder: 'Pega aquí la salida de: ping -n 2 127.0.0.1',
+                    pregunta: '<strong>a)</strong> Pega la salida de <code>ping -n 2 127.0.0.1</code> (Linux: <code>ping -c 2 127.0.0.1</code>).',
+                    explicacion: 'Debe verse la respuesta desde 127.0.0.1 con bytes y TTL.'
+                },
+                {
+                    tipo: 'validado',
+                    validador: 'salida',
+                    multilinea: true,
+                    filas: 5,
+                    minimo: 30,
+                    debe: [['bytes=32', 'bytes from'], ['ttl']],
+                    placeholder: 'Pega aquí la salida de ping a tu puerta de enlace',
+                    pregunta: '<strong>b)</strong> Pega la salida de <code>ping -n 2 TU_PUERTA_DE_ENLACE</code>.',
+                    explicacion: 'Si ves «Respuesta desde…», hay camino hasta el router. Si pone «Tiempo de espera agotado», el problema está entre tu equipo y el router.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>c)</strong> Si responde el loopback y tu puerta de enlace, ¿qué sabes?',
+                    opciones: {
+                        a: 'Que tienes internet',
+                        b: 'Que tu equipo funciona y llega a su router; aún no has probado más allá',
+                        c: 'Que el DNS funciona',
+                        d: 'Que tu IP es pública'
+                    },
+                    respuesta: 'b',
+                    explicacion: 'Llegar al router es solo el cuarto paso del diagnóstico. Faltan internet y el DNS.'
+                },
+                {
+                    tipo: 'desarrollo',
+                    pregunta: '<strong>d)</strong> Imagina que el ping a la puerta de enlace falla. Escribe, en orden, qué tres cosas revisarías.',
+                    modelo: '<p>1) Que el equipo esté conectado: cable, o Wi-Fi asociado a la red correcta. 2) Que la <strong>IP, la máscara y la puerta de enlace</strong> sean coherentes (que la puerta esté en mi red, con <code>ipconfig</code>). 3) Que el router esté encendido y accesible, y que no haya otra IP duplicada. Solo después de eso miraría más lejos.</p>',
+                    rubrica: [
+                        'Reviso la conexión física o Wi-Fi',
+                        'Reviso la configuración IP/máscara/puerta de enlace',
+                        'Reviso el router o un conflicto de IP'
+                    ]
+                }
+            ]
+        },
+        {
+            titulo: 'PARTE 3: La decisión «directo o router»',
+            tiempo: '20 min',
+            enunciado: '<p>Guarda <code>decide.py</code> y ejecútalo. Antes de cada ejecución, haz tú el AND y compara.</p>',
+            items: [
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>a)</strong> <code>python decide.py 192.168.1.10 255.255.255.0 192.168.1.200</code>. ¿Qué decisión da?',
+                    opciones: { a: 'Puerta de enlace', b: 'Error', c: 'Directo', d: 'Difusión' },
+                    respuesta: 'c',
+                    explicacion: 'Las dos IP dan la red 192.168.1.0.'
+                },
+                {
+                    tipo: 'opcion',
+                    pregunta: '<strong>b)</strong> <code>python decide.py 172.16.8.20 255.255.0.0 172.17.8.20</code>. ¿Qué decisión da?',
+                    opciones: { a: 'Puerta de enlace', b: 'Directo', c: 'Error', d: 'Difusión' },
+                    respuesta: 'a',
+                    explicacion: '172.16.0.0 frente a 172.17.0.0: son redes distintas aunque las IP se parezcan.'
+                },
+                {
+                    tipo: 'texto',
+                    ancho: '260px',
+                    pregunta: '<strong>c)</strong> <code>python decide.py 10.1.1.5 255.0.0.0 10.200.3.4</code>. ¿Qué red de destino aparece en «Red destino»?',
+                    respuestas: ['10.0.0.0'],
+                    explicacion: 'Con 255.0.0.0 solo se conserva el primer octeto.'
+                },
+                {
+                    tipo: 'validado',
+                    validador: 'salida',
+                    multilinea: true,
+                    filas: 4,
+                    minimo: 50,
+                    debe: [['Mi red'], ['Red destino'], ['Decisión']],
+                    placeholder: 'Pega aquí la salida de: python decide.py 172.30.1.33 255.255.0.0 172.30.9.9',
+                    pregunta: '<strong>d)</strong> Pega la salida de <code>python decide.py 172.30.1.33 255.255.0.0 172.30.9.9</code>.',
+                    explicacion: 'Debe verse «Mi red 172.30.0.0», «Red destino 172.30.0.0» y la decisión «directo».'
+                },
+                {
+                    tipo: 'desarrollo',
+                    pregunta: '<strong>e)</strong> Ejecuta el programa con <strong>tu</strong> IP, <strong>tu</strong> máscara y la IP de un vecino de tu red (o una inventada de la misma red). Después, otra vez con un destino de otra red. Explica las dos decisiones.',
+                    modelo: '<p>Con un destino de mi propia red (mismas redes tras el AND) el programa dice <strong>directo</strong>: mi equipo hace ARP del destino y le envía la trama. Con un destino de otra red, las redes son distintas y dice <strong>puerta de enlace</strong>: mi equipo hace ARP del router y le entrega el paquete para que lo encamine. El resultado depende solo de mi máscara.</p>',
+                    rubrica: [
+                        'Ejecuto el programa con mi IP y máscara',
+                        'Obtengo «directo» para un destino de mi red y «puerta de enlace» para otro',
+                        'Relaciono cada decisión con el ARP del destino o del router'
+                    ]
+                }
+            ]
+        }
+    ]
+};
+ejerciciosData.ejercicios.push(...[
+  {
+    "titulo": "PT · PARTE 1: Tu configuración en un PC de PT",
+    "tiempo": "10 min",
+    "enunciado": "<p>En <strong>PC1</strong> (Command Prompt) ejecuta <code>ipconfig</code>. Salida real:</p><div class=\"comando\"><pre><code>FastEthernet0 Connection:(default port)\n   IPv4 Address....................: 10.1.1.10\n   Subnet Mask.....................: 255.0.0.0\n   Default Gateway.................: ::\n                                     10.1.1.1</code></pre></div><p><strong>Aviso:</strong> como en Windows real, la puerta de enlace aparece primero como <code>::</code> (IPv6) y la IPv4 en la línea siguiente.</p>",
+    "items": [
+      {
+        "tipo": "validado",
+        "validador": "ipv4",
+        "pregunta": "<strong>a)</strong> IPv4 de PC1.",
+        "explicacion": "10.1.1.10."
+      },
+      {
+        "tipo": "validado",
+        "validador": "mascara",
+        "pregunta": "<strong>b)</strong> Máscara de PC1.",
+        "explicacion": "255.0.0.0."
+      },
+      {
+        "tipo": "validado",
+        "validador": "ipv4",
+        "pregunta": "<strong>c)</strong> Puerta de enlace IPv4 de PC1.",
+        "explicacion": "10.1.1.1."
+      },
+      {
+        "tipo": "texto",
+        "ancho": "260px",
+        "pregunta": "<strong>d)</strong> ¿Está la puerta de enlace en la misma red que PC1? (sí/no)",
+        "respuestas": [
+          "si",
+          "sí"
+        ],
+        "explicacion": "10.1.1.1 AND 255.0.0.0 = 10.0.0.0, igual que 10.1.1.10 AND 255.0.0.0."
+      }
+    ]
+  },
+  {
+    "titulo": "PT · PARTE 2: El orden de diagnóstico",
+    "tiempo": "20 min",
+    "enunciado": "<p>Desde <strong>PC1</strong>, en este orden: loopback, puerta de enlace, otro PC de otra LAN.</p><div class=\"comando\"><pre><code>ping 127.0.0.1\nping 10.1.1.1\nping 172.16.0.10\narp -a</code></pre></div><p>Salida real del <code>arp -a</code> tras esos ping:</p><div class=\"comando\"><pre><code>  Internet Address      Physical Address      Type\n  10.1.1.1              0010.112b.7502        dynamic</code></pre></div><p>La MAC puede ser distinta en tu copia del archivo.</p>",
+    "items": [
+      {
+        "tipo": "opcion",
+        "pregunta": "<strong>a)</strong> ¿Qué entrada hay en la tabla ARP de PC1 tras hablar con PC3?",
+        "opciones": {
+          "a": "La MAC de PC3",
+          "b": "La MAC de R2",
+          "c": "Ninguna",
+          "d": "La MAC de la puerta de enlace 10.1.1.1"
+        },
+        "respuesta": "d",
+        "explicacion": "Para otra red, PC1 hace ARP del router, no del destino."
+      },
+      {
+        "tipo": "opcion",
+        "pregunta": "<strong>b)</strong> Si PC1 pingueara a PC2 (10.1.1.20), ¿ARP de quién haría?",
+        "opciones": {
+          "a": "De PC2, directamente",
+          "b": "De R1",
+          "c": "De R2",
+          "d": "De la difusión de red"
+        },
+        "respuesta": "a",
+        "explicacion": "Misma red → resuelve la MAC del destino."
+      },
+      {
+        "tipo": "validado",
+        "validador": "salida",
+        "multilinea": true,
+        "filas": 6,
+        "minimo": 30,
+        "debe": [
+          [
+            "internet address"
+          ],
+          [
+            "10.1.1.1"
+          ]
+        ],
+        "placeholder": "Pega aquí la salida de arp -a",
+        "pregunta": "<strong>c)</strong> Pega la salida de <code>arp -a</code> en PC1.",
+        "explicacion": "Debe aparecer 10.1.1.1 con su MAC."
+      },
+      {
+        "tipo": "opcion",
+        "pregunta": "<strong>d)</strong> Si el ping a la puerta de enlace funciona pero el de 172.16.0.10 no, ¿dónde mirarías primero?",
+        "opciones": {
+          "a": "La tarjeta de red de PC1",
+          "b": "Las rutas de R1 y R2",
+          "c": "El cable de PC1",
+          "d": "El loopback"
+        },
+        "respuesta": "b",
+        "explicacion": "El tramo local ya funciona; falla algo más allá del primer router."
+      }
+    ]
+  },
+  {
+    "titulo": "PT · PARTE 3: Averías",
+    "tiempo": "25 min",
+    "enunciado": "<p>Provoca cada avería, comprueba el síntoma con el ping indicado y <strong>restaura</strong> el valor correcto antes de pasar a la siguiente.</p>",
+    "items": [
+      {
+        "tipo": "opcion",
+        "pregunta": "<strong>a)</strong> En PC2 pon la puerta de enlace <code>10.1.1.99</code>. <code>ping 172.16.0.20</code> desde PC2. ¿Resultado?",
+        "opciones": {
+          "a": "Funciona",
+          "b": "Respuesta con TTL bajo",
+          "c": "Pérdida total: no hay router en esa dirección",
+          "d": "Falla solo el primer paquete"
+        },
+        "respuesta": "c",
+        "explicacion": "Medido en PT: 100 % de pérdida. La puerta de enlace no existe."
+      },
+      {
+        "tipo": "opcion",
+        "pregunta": "<strong>b)</strong> Con esa misma avería, ¿puede PC2 hablar con PC1?",
+        "opciones": {
+          "a": "No",
+          "b": "Solo con ARP manual",
+          "c": "Depende del TTL",
+          "d": "Sí, están en la misma red"
+        },
+        "respuesta": "d",
+        "explicacion": "Misma red: no necesita puerta de enlace."
+      },
+      {
+        "tipo": "opcion",
+        "pregunta": "<strong>c)</strong> En R2 ejecuta <code>no ip route 10.0.0.0 255.0.0.0 192.168.12.1</code> y haz <code>ping 172.16.0.10</code> → <code>ping 10.1.1.10</code> desde PC3. Síntoma esperado:",
+        "opciones": {
+          "a": "PC3 llega a su router, pero no a 10.1.1.10 (falta ruta de vuelta)",
+          "b": "Todo funciona",
+          "c": "PC3 no llega ni a su router",
+          "d": "R2 se apaga"
+        },
+        "respuesta": "a",
+        "explicacion": "Sin ruta hacia 10.0.0.0/8, R2 no sabe responder a esa red. Restaura con <code>ip route 10.0.0.0 255.0.0.0 192.168.12.1</code>."
+      },
+      {
+        "tipo": "desarrollo",
+        "pregunta": "<strong>d)</strong> Escribe el procedimiento que seguirías ante «PC1 no llega a PC3», en el orden de menor a mayor alcance.",
+        "modelo": "<p>1) <code>ipconfig</code> en PC1: IP, máscara, puerta de enlace coherentes. 2) <code>ping 127.0.0.1</code>. 3) <code>ping</code> a la puerta de enlace. 4) <code>ping</code> a la IP del router remoto (192.168.12.2) para comprobar el enlace entre routers. 5) <code>ping</code> a PC3. 6) <code>show ip route</code> en R1 y R2 para ver si cada uno tiene ruta a la LAN contraria. 7) <code>tracert</code> para ver hasta dónde llega.</p>",
+        "rubrica": [
+          "Empiezo por la configuración local y el loopback",
+          "Compruebo la puerta de enlace",
+          "Compruebo el enlace entre routers y las rutas",
+          "Uso tracert o show ip route para localizar el corte"
+        ]
+      }
+    ]
+  }
+]);
+
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 2 — La dirección de red con cualquier máscara</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>La dirección de red con cualquier máscara</h1>
+        <p>Semana 15 · Día 2 · octeto interesante, tamaño del bloque y ¿misma red?</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 47 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 66 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 20 min</div>
+        <div class="info-item"><strong>Capa:</strong> Capa de red</div>
+    </div>
+
+    <div class="content">
+
+        <div id="repaso-fallos"></div>
+
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#problema">El problema nuevo</a></li>
+                <li><a href="#and">El AND del octeto interesante</a></li>
+                <li><a href="#bloque">El atajo: el tamaño del bloque</a></li>
+                <li><a href="#dos">Cuando la frontera cae en otro octeto</a></li>
+                <li><a href="#ejemplo">Un ejemplo de los apuntes</a></li>
+                <li><a href="#misma">¿Están en la misma red?</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
+                <li><a href="#repaso">Repaso con flashcards</a></li>
+            </ol>
+        </div>
+
+        <div class="teoria">
+
+            <div class="aviso">
+                <strong>📚 Sobre las fuentes de hoy</strong>
+                <p>Obtener la red con un AND de la IP y la máscara sale del libro (apartado 5.2.2) y de los apuntes de subredes de clase, que traen el ejemplo <code>199.134.3.72</code> con máscara /27 y el ejercicio de las direcciones <code>174.25.129.45/18</code> y <code>174.25.190.33/18</code> (los dos se resuelven hoy). El <strong>método del tamaño de bloque</strong> (256 menos el octeto de la máscara) es un atajo habitual en los cursos Cisco 🟡: no lo desarrollan literalmente ni el libro ni los apuntes, pero equivale a hacer el AND en binario, y así se comprueba.</p>
+            </div>
+
+            <h2 id="problema">1. El problema nuevo</h2>
+
+            <p>Con las máscaras de clase el AND era trivial: <strong>255 conserva</strong> el octeto y <strong>0 lo borra</strong>. Hoy aparece un octeto que no es ni lo uno ni lo otro, por ejemplo el <code>192</code> de <code>255.255.255.192</code>. ¿Qué hace un 192 con un 70?</p>
+
+            <p>No se puede decir «conserva» ni «borra»: hay que mirar <strong>bit a bit</strong>. Pero no hace falta hacerlo siempre: el AND se aplica octeto a octeto, así que los octetos 255 y 0 siguen siendo los de siempre. <strong>Solo el octeto intermedio da trabajo</strong>. A ese lo llamaremos el <em>octeto interesante</em>.</p>
+
+            <h2 id="and">2. El AND en binario del octeto interesante</h2>
+
+            <p>Calcula la red de <code>192.168.10.70</code> con la máscara <code>255.255.255.192</code> (/26). Los tres primeros octetos son 255, así que se conservan: <code>192.168.10</code>. El último es el interesante:</p>
+
+<pre><code>  IP (último octeto)   70    01000110
+  Máscara (último)    192    11000000
+                             ────────
+  AND                  64    01000000   ← el último octeto de la red</code></pre>
+
+            <p>La red es <strong>192.168.10.64</strong>. El AND ha borrado los seis bits de host (<code>000110</code>) y ha conservado los dos de red (<code>01</code>).</p>
+
+            <h2 id="bloque">3. El atajo: el tamaño del bloque</h2>
+
+            <p>Hacer el AND en binario cada vez es lento. Hay un atajo que se apoya en lo que viste ayer: cada valor de octeto de máscara es <strong>256 menos una potencia de 2</strong>. Esa potencia es el <strong>tamaño del bloque</strong>: cuántos valores consecutivos del octeto interesante caen en la misma red.</p>
+
+            <div class="destacado">
+                <strong>Tamaño del bloque = 256 − octeto de la máscara</strong>
+                <p>Las redes empiezan en los <strong>múltiplos del bloque</strong>: 0, bloque, 2×bloque, 3×bloque… La red de una IP es el <strong>múltiplo más grande que no supera</strong> el valor de su octeto interesante.</p>
+            </div>
+
+<figure class="figura">
+    <img src="../../../imagenes/m04_s15_d02_regla_bloques.png"
+         width="1344" height="756" loading="lazy"
+         alt="Regla del último octeto de 0 a 255 dividida en cuatro bloques de 64. La dirección .100 cae en el bloque que empieza en 64: red 64, difusión 127 y hosts del 65 al 126.">
+    <figcaption>Con /26 el octeto se reparte en bloques de 64; la IP .100 cae en el de 64.</figcaption>
+</figure>
+
+<pre><code>Ejemplo resuelto: 192.168.10.70 con /26 (255.255.255.192)
+  1) Octeto interesante: el 4º (la máscara 192 está ahí).
+  2) Bloque: 256 − 192 = 64.
+  3) Múltiplos de 64: 0, 64, 128, 192.
+  4) 70 está entre 64 y 127 → el múltiplo es 64.
+  5) Red: 192.168.10.64.</code></pre>
+
+            <div data-checkpoint="0"></div>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Máscara (octeto)</th><th>Prefijo en el octeto</th><th>Bloque</th><th>Redes que empiezan en…</th></tr></thead>
+                <tbody>
+                    <tr><td>128</td><td>/25, /9, /17</td><td>128</td><td>0, 128</td></tr>
+                    <tr><td>192</td><td>/26, /10, /18</td><td>64</td><td>0, 64, 128, 192</td></tr>
+                    <tr><td>224</td><td>/27, /11, /19</td><td>32</td><td>0, 32, 64, 96, 128, 160, 192, 224</td></tr>
+                    <tr><td>240</td><td>/28, /12, /20</td><td>16</td><td>0, 16, 32, 48, 64, …, 240</td></tr>
+                    <tr><td>248</td><td>/29, /13, /21</td><td>8</td><td>0, 8, 16, 24, …, 248</td></tr>
+                    <tr><td>252</td><td>/30, /14, /22</td><td>4</td><td>0, 4, 8, 12, …, 252</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <div class="aviso">
+                <strong>⚠️ Comprobación de cordura</strong>
+                <p>La red <strong>nunca es mayor</strong> que la IP en el octeto interesante, y la IP siempre queda <strong>dentro</strong> del bloque: red ≤ IP &lt; red + bloque. Si te sale 128 para un 70, te has pasado.</p>
+            </div>
+
+            <h2 id="dos">4. Cuando la frontera cae en otro octeto</h2>
+
+            <p>El octeto interesante no siempre es el último. Es <strong>el primero que no es ni 255 ni 0</strong>, mirando la máscara de izquierda a derecha. Los octetos a su izquierda se conservan y los de su derecha se ponen a 0.</p>
+
+<pre><code>172.16.45.9 con /20  (255.255.240.0)
+  Octeto interesante: el 3º (240).
+  Bloque: 256 − 240 = 16 → múltiplos 0, 16, 32, 48, …
+  45 está entre 32 y 47 → 32.
+  A la izquierda se conserva (172.16); a la derecha, a 0.
+  Red: 172.16.32.0
+
+10.200.77.5 con /12  (255.240.0.0)
+  Octeto interesante: el 2º (240).
+  Bloque 16: 200 está entre 192 y 207 → 192.
+  Red: 10.192.0.0</code></pre>
+
+            <p>Con un prefijo que cae <strong>justo</strong> entre dos octetos (/8, /16, /24) no hay octeto interesante y el método de ayer sigue valiendo.</p>
+
+            <h2 id="ejemplo">5. Un ejemplo de los apuntes</h2>
+
+            <p>Los apuntes de subredes preguntan a qué subred pertenece <code>199.134.3.72</code> con la máscara <code>255.255.255.224</code> (/27). Lo resolvemos con el método del bloque y lo comprobamos en binario:</p>
+
+<pre><code>Bloque: 256 − 224 = 32 → múltiplos 0, 32, 64, 96, …
+72 está entre 64 y 95 → 64 → red 199.134.3.64/27
+
+Comprobación en binario (último octeto):
+  72   01001000
+  224  11100000
+  AND  01000000 = 64   ✔</code></pre>
+
+            <p>Coincide con la respuesta de los apuntes: <strong>199.134.3.64/27</strong>.</p>
+
+            <h2 id="misma">6. ¿Están en la misma red?</h2>
+
+            <p>Dos IP están en la misma red si, al aplicarles <strong>la misma máscara</strong>, dan la <strong>misma dirección de red</strong>. Es el ejercicio 1 de los apuntes: ¿<code>174.25.129.45/18</code> y <code>174.25.190.33/18</code> están en la misma red?</p>
+
+<pre><code>/18 = 255.255.192.0 → octeto interesante: el 3º, bloque 256 − 192 = 64
+129 → múltiplo de 64: 128      → red 174.25.128.0
+190 → múltiplo de 64: 128      → red 174.25.128.0
+Misma red: Sí.</code></pre>
+
+            <p>Fíjate en que los terceros octetos <strong>no se parecen</strong> (129 y 190) y aun así están en la misma red, porque el bloque abarca de 128 a 191. Con la máscara /24, en cambio, serían redes distintas (174.25.129.0 y 174.25.190.0). <strong>La máscara decide</strong>.</p>
+
+            <div data-checkpoint="1"></div>
+
+            <h2 id="resumen">7. Resumen y errores frecuentes</h2>
+
+            <div class="destacado">
+                <strong>Lo que hay que llevarse</strong>
+                <ul>
+                    <li>Red = IP <strong>AND</strong> máscara. Los octetos 255 se conservan y los 0 se borran; solo el <strong>octeto interesante</strong> exige cálculo.</li>
+                    <li>Bloque = <strong>256 − octeto de la máscara</strong>. La red empieza en el <strong>múltiplo del bloque</strong> inmediatamente inferior o igual al valor.</li>
+                    <li>El octeto interesante es <strong>el primero que no es 255 ni 0</strong>.</li>
+                    <li>Misma red ⇔ misma dirección de red <em>con la misma máscara</em>.</li>
+                    <li>El atajo y el AND en binario <strong>dan lo mismo</strong>: si dudas, compruébalo en binario.</li>
+                </ul>
+            </div>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
+                <tbody>
+                    <tr><td>Redondear al múltiplo <em>superior</em> en vez del inferior</td><td>La red es el múltiplo <strong>menor o igual</strong>: 70 → 64, no 128.</td></tr>
+                    <tr><td>Usar el bloque del prefijo en vez del de la máscara</td><td>El bloque sale de <strong>256 − octeto</strong> (192 → 64), no de /26.</td></tr>
+                    <tr><td>Aplicar el bloque a un octeto que es 255 o 0</td><td>Solo se aplica al octeto <strong>interesante</strong>.</td></tr>
+                    <tr><td>Decir «no están en la misma red porque no se parecen»</td><td>Con /18, 129 y 190 comparten red. Depende de la máscara.</td></tr>
+                    <tr><td>Olvidar poner a 0 los octetos a la derecha</td><td>172.16.45.9/20 es 172.16.32<strong>.0</strong>, no 172.16.32.9.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">8. Repaso con flashcards</h2>
+
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio">
+            <h2>Quiz del día</h2>
+            <p>14 preguntas · 20 minutos</p>
+        </div>
+
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="quiz"></div>
+
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a></span>
+        <span><a href="../Dia_01/teoria.html">← Día 1</a> · <a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+
+</div>
+
+<script>
+    const interactivoData = {
+  "checkpoints": [
+    {
+      "pregunta": "Calcula la red de 192.168.20.100/27. Escribe el octeto interesante, el bloque, los múltiplos y la red.",
+      "modelo": "/27 = 255.255.255.224: el octeto interesante es el 4º. Bloque = 256 − 224 = 32; múltiplos 0, 32, 64, 96, 128… 100 está entre 96 y 127 → 96. Red: 192.168.20.96."
+    },
+    {
+      "pregunta": "¿Están 10.100.200.5/12 y 10.111.7.9/12 en la misma red? Explica con el bloque.",
+      "modelo": "/12 = 255.240.0.0: octeto interesante el 2º, bloque 256 − 240 = 16. 100 está entre 96 y 111 → 96; 111 también → 96. Las dos dan 10.96.0.0: misma red."
+    }
+  ],
+  "flashcards": [
+    {
+      "frente": "Octeto interesante",
+      "dorso": "El <strong>primero que no es 255 ni 0</strong> en la máscara."
+    },
+    {
+      "frente": "Tamaño del bloque",
+      "dorso": "<strong>256 − octeto de la máscara</strong>."
+    },
+    {
+      "frente": "Bloque con 192",
+      "dorso": "<strong>64</strong>: redes en 0, 64, 128, 192."
+    },
+    {
+      "frente": "Bloque con 224",
+      "dorso": "<strong>32</strong>: redes en 0, 32, 64, 96…"
+    },
+    {
+      "frente": "Bloque con 240",
+      "dorso": "<strong>16</strong>."
+    },
+    {
+      "frente": "Bloque con 248 y 252",
+      "dorso": "<strong>8</strong> y <strong>4</strong>."
+    },
+    {
+      "frente": "Red de una IP",
+      "dorso": "El <strong>múltiplo del bloque ≤ valor</strong> del octeto interesante."
+    },
+    {
+      "frente": "Octetos a la izquierda del interesante",
+      "dorso": "Se <strong>conservan</strong> (255)."
+    },
+    {
+      "frente": "Octetos a la derecha",
+      "dorso": "Se ponen a <strong>0</strong>."
+    },
+    {
+      "frente": "192.168.10.70/26: red",
+      "dorso": "<strong>192.168.10.64</strong>."
+    },
+    {
+      "frente": "¿Misma red?",
+      "dorso": "Misma <strong>máscara</strong> y misma <strong>dirección de red</strong>."
+    },
+    {
+      "frente": "Si dudas del atajo",
+      "dorso": "Compruébalo con el <strong>AND en binario</strong>."
+    }
+  ]
+};
+
+    const quizData = {
+  "titulo": "Quiz del Día 2 — La dirección de red con cualquier máscara",
+  "tiempo": "20 minutos",
+  "minutos": 20,
+  "questions": [
+    {
+      "topic": "Octeto interesante",
+      "repaso": "#problema",
+      "text": "En la máscara 255.255.240.0, ¿cuál es el octeto interesante?",
+      "options": {
+        "a": "El tercero",
+        "b": "El primero",
+        "c": "El segundo",
+        "d": "El cuarto"
+      },
+      "answer": "a",
+      "feedback": "Es el primero que no es 255 ni 0: aquí el 240, el tercer octeto."
+    },
+    {
+      "topic": "Bloque",
+      "repaso": "#bloque",
+      "text": "¿Qué tamaño de bloque tiene la máscara 255.255.255.224?",
+      "options": {
+        "a": "16",
+        "b": "32",
+        "c": "64",
+        "d": "224"
+      },
+      "answer": "b",
+      "feedback": "256 − 224 = 32."
+    },
+    {
+      "topic": "Bloque",
+      "repaso": "#bloque",
+      "text": "La máscara es 255.255.255.248. ¿De cuánto en cuánto empiezan las redes?",
+      "options": {
+        "a": "De 4 en 4",
+        "b": "De 16 en 16",
+        "c": "De 8 en 8",
+        "d": "De 248 en 248"
+      },
+      "answer": "c",
+      "feedback": "256 − 248 = 8: 0, 8, 16, 24…"
+    },
+    {
+      "topic": "Dirección de red",
+      "repaso": "#bloque",
+      "text": "¿Cuál es la red de 192.168.10.70/26?",
+      "options": {
+        "a": "192.168.10.0",
+        "b": "192.168.10.128",
+        "c": "192.168.10.70",
+        "d": "192.168.10.64"
+      },
+      "answer": "d",
+      "feedback": "Bloque 64: 70 está entre 64 y 127 → 64."
+    },
+    {
+      "topic": "Dirección de red",
+      "repaso": "#bloque",
+      "text": "¿Cuál es la red de 200.1.1.77/28?",
+      "options": {
+        "a": "200.1.1.64",
+        "b": "200.1.1.0",
+        "c": "200.1.1.80",
+        "d": "200.1.1.77"
+      },
+      "answer": "a",
+      "feedback": "Bloque 16: 77 está entre 64 y 79 → 64."
+    },
+    {
+      "topic": "Dirección de red",
+      "repaso": "#dos",
+      "text": "¿Cuál es la red de 172.16.45.9/20?",
+      "options": {
+        "a": "172.16.45.0",
+        "b": "172.16.32.0",
+        "c": "172.16.0.0",
+        "d": "172.16.40.0"
+      },
+      "answer": "b",
+      "feedback": "Octeto interesante el 3º, bloque 16: 45 está entre 32 y 47 → 32; el último octeto a 0."
+    },
+    {
+      "topic": "Dirección de red",
+      "repaso": "#dos",
+      "text": "¿Cuál es la red de 10.200.77.5/12?",
+      "options": {
+        "a": "10.200.0.0",
+        "b": "10.0.0.0",
+        "c": "10.192.0.0",
+        "d": "10.208.0.0"
+      },
+      "answer": "c",
+      "feedback": "Octeto interesante el 2º, bloque 16: 200 está entre 192 y 207 → 192; los demás a 0."
+    },
+    {
+      "topic": "Dirección de red",
+      "repaso": "#ejemplo",
+      "text": "Del ejemplo de los apuntes: 199.134.3.72 con /27, ¿qué red es?",
+      "options": {
+        "a": "199.134.3.32",
+        "b": "199.134.3.96",
+        "c": "199.134.3.0",
+        "d": "199.134.3.64"
+      },
+      "answer": "d",
+      "feedback": "Bloque 32: 72 está entre 64 y 95 → 64."
+    },
+    {
+      "topic": "AND binario",
+      "repaso": "#and",
+      "text": "El AND de 70 (01000110) con 192 (11000000) vale…",
+      "options": {
+        "a": "64",
+        "b": "70",
+        "c": "192",
+        "d": "6"
+      },
+      "answer": "a",
+      "feedback": "01000110 AND 11000000 = 01000000 = 64."
+    },
+    {
+      "topic": "Misma red",
+      "repaso": "#misma",
+      "text": "¿Están 174.25.129.45/18 y 174.25.190.33/18 en la misma red?",
+      "options": {
+        "a": "No: el tercer octeto es distinto",
+        "b": "Sí: las dos son 174.25.128.0/18",
+        "c": "Solo si usan /24",
+        "d": "No hay datos suficientes"
+      },
+      "answer": "b",
+      "feedback": "Con /18 el bloque del 3º octeto es 64: 129 y 190 caen en 128-191."
+    },
+    {
+      "topic": "Misma red",
+      "repaso": "#misma",
+      "text": "¿Están 192.168.1.40/27 y 192.168.1.70/27 en la misma red?",
+      "options": {
+        "a": "Sí: ambas son 192.168.1.x",
+        "b": "Sí: tienen la misma máscara",
+        "c": "No: 192.168.1.32 y 192.168.1.64",
+        "d": "Depende del router"
+      },
+      "answer": "c",
+      "feedback": "Bloque 32: 40 → 32; 70 → 64. Redes distintas."
+    },
+    {
+      "topic": "Razonamiento",
+      "repaso": "#bloque",
+      "text": "Un alumno calcula la red de 192.168.5.130/25 y obtiene 192.168.5.255. ¿Qué error ha cometido?",
+      "options": {
+        "a": "Ha usado el bloque 256",
+        "b": "Ha puesto el AND al revés",
+        "c": "Ninguno: es correcto",
+        "d": "Ha dado el último valor del bloque (la difusión) en vez del primero"
+      },
+      "answer": "d",
+      "feedback": "Bloque 128: 130 → 128. La red es 192.168.5.128; 255 sería la difusión."
+    },
+    {
+      "topic": "Razonamiento",
+      "repaso": "#resumen",
+      "text": "¿Cuál de estas direcciones puede ser una dirección de red con máscara /26?",
+      "options": {
+        "a": "192.168.4.128",
+        "b": "192.168.4.100",
+        "c": "192.168.4.130",
+        "d": "192.168.4.200"
+      },
+      "answer": "a",
+      "feedback": "Las redes /26 empiezan en múltiplos de 64: 0, 64, 128, 192."
+    },
+    {
+      "topic": "Integración",
+      "repaso": "#dos",
+      "text": "Una IP 150.30.99.7 con /19. ¿Cuál es el octeto interesante y cuál el bloque?",
+      "options": {
+        "a": "El 4º y 32",
+        "b": "El 3º y 32",
+        "c": "El 3º y 64",
+        "d": "El 2º y 16"
+      },
+      "answer": "b",
+      "feedback": "/19 = 255.255.224.0: 3º octeto, bloque 256 − 224 = 32. 99 → 96, red 150.30.96.0."
+    }
+  ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

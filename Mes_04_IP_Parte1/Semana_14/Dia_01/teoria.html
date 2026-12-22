@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 1 — La dirección IPv4 y las clases</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>La dirección IPv4: red, host y clases</h1>
+        <p>Semana 14 · Día 1 · 32 bits, red y host, clases A, B y C, prefijo y hosts por red</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 16 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 66 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 20 min</div>
+        <div class="info-item"><strong>Capa:</strong> Capa de red</div>
+    </div>
+
+    <div class="content">
+
+        <div id="repaso-fallos"></div>
+
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#bits">De los bits a la dirección</a></li>
+                <li><a href="#dospartes">Dos partes: red y host</a></li>
+                <li><a href="#reparto">¿Cuántos bits para cada parte?</a></li>
+                <li><a href="#clases">El campo de clase: A, B y C</a></li>
+                <li><a href="#prefijo">El prefijo: /8, /16 y /24</a></li>
+                <li><a href="#hosts">Cuántos hosts caben</a></li>
+                <li><a href="#ejemplo">Un ejemplo completo</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
+                <li><a href="#repaso">Repaso con flashcards</a></li>
+            </ol>
+        </div>
+
+        <div class="teoria">
+
+            <div class="aviso">
+                <strong>📚 Sobre las fuentes de hoy</strong>
+                <p>La base es el apartado 5.2 del libro (direccionamiento a nivel de red) y el material de clase de direccionamiento IPv4. El libro tiene tres erratas en este apartado, que aquí se corrigen y se marcan: la tabla 5.2
+                da <em>127</em> redes de clase A (son 128, de las que 126 se usan), el campo de clase de la clase E está escrito igual que el de la D («1110», debe ser <code>1111</code>) y el rango de la E acaba en 247 (acaba en 255).
+                La tabla 5.2 tampoco resta las dos direcciones reservadas de cada red; aquí sí se restan.</p>
+            </div>
+
+            <h2 id="bits">1. De los bits a la dirección</h2>
+
+            <p>La semana pasada aprendiste a pasar entre binario, decimal y hexadecimal. Hoy se usa: una <strong>dirección IPv4</strong> es un número de <strong>32 bits</strong> que se escribe como cuatro
+            octetos en decimal separados por puntos.</p>
+
+<pre><code>  11000000.10101000.00000001.00100010   →   192.168.1.34
+  └─ 8 bits ─┘ └─ 8 bits ─┘ └─ 8 bits ─┘ └─ 8 bits ─┘
+                     32 bits en total</code></pre>
+
+            <p>Con 32 bits se pueden escribir 2³² = <strong>4 294 967 296</strong> direcciones distintas. Parece mucho, y en 1981 lo era; hoy ya se han agotado, y en el Día 3 verás qué se hizo al respecto.</p>
+
+            <div data-checkpoint="0"></div>
+
+            <h2 id="dospartes">2. Dos partes: red y host</h2>
+
+            <p>Una dirección IP no es un número de serie. Igual que una dirección postal —país, provincia, localidad, calle, número— va de lo general a lo particular, una IP tiene <strong>dos partes</strong>:</p>
+
+            <ul>
+                <li>El <strong>identificador de red</strong> (la «calle»): es el mismo para todos los equipos de una red.</li>
+                <li>El <strong>identificador de host</strong> (el «número»): distingue a cada equipo dentro de su red.</li>
+            </ul>
+
+            <p>Esto no es un capricho. El router no necesita saber dónde está <em>cada</em> equipo de internet: le basta con mirar la parte de red y saber hacia dónde enviar el paquete, igual que el cartero
+            mira primero la localidad. Por eso las tablas de rutas (Mes 7) hablan de <strong>redes</strong>, no de equipos.</p>
+
+<pre><code>  192.168.1.34
+  └──────┬───┘ └┬┘
+       red    host   (con la máscara por defecto de la clase C, que verás hoy)</code></pre>
+
+            <h2 id="reparto">3. ¿Cuántos bits para cada parte?</h2>
+
+            <p>Si se fijan 32 bits en total, hay que decidir cuántos son de red y cuántos de host. Hay tres repartos razonables, y cada uno tiene un límite:</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Reparto</th><th>Bits de red</th><th>Bits de host</th><th>Resultado</th></tr></thead>
+                <tbody>
+                    <tr><td>1.ª opción</td><td>8</td><td>24</td><td>Pocas redes (256), cada una con millones de equipos</td></tr>
+                    <tr><td>2.ª opción</td><td>16</td><td>16</td><td>65 536 redes con 65 536 equipos cada una</td></tr>
+                    <tr><td>3.ª opción</td><td>24</td><td>8</td><td>Millones de redes de 256 equipos cada una</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <p>Ninguna sirve por sí sola. Internet tiene <strong>muy pocas redes enormes</strong>, <strong>algunas medianas</strong> y <strong>muchísimas pequeñas</strong>. La solución del diseño original fue usar
+            <strong>las tres a la vez</strong>, y marcar al principio de cada dirección cuál de ellas se está usando. Esa marca es la <strong>clase</strong>.</p>
+
+            <h2 id="clases">4. El campo de clase: A, B y C</h2>
+
+            <p>Los primeros bits de la dirección dicen a qué clase pertenece. El campo no tiene longitud fija: ocupa 1 bit en la clase A, 2 en la B y 3 en la C, para aprovechar mejor los 8 bits de red de la A.</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Clase</th><th>Bits iniciales</th><th>Bits de red</th><th>Bits de host</th><th>Para qué tipo de red</th></tr></thead>
+                <tbody>
+                    <tr><td><strong>A</strong></td><td><code>0</code></td><td>8</td><td>24</td><td>Redes muy grandes</td></tr>
+                    <tr><td><strong>B</strong></td><td><code>10</code></td><td>16</td><td>16</td><td>Redes medianas</td></tr>
+                    <tr><td><strong>C</strong></td><td><code>110</code></td><td>24</td><td>8</td><td>Redes pequeñas</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+<pre><code>  Clase A   0 rrrrrrr . hhhhhhhh . hhhhhhhh . hhhhhhhh      r = bit de red
+  Clase B   10 rrrrrr . rrrrrrrr . hhhhhhhh . hhhhhhhh      h = bit de host
+  Clase C   110 rrrrr . rrrrrrrr . rrrrrrrr . hhhhhhhh</code></pre>
+
+            <p>De los bits iniciales sale el rango del primer octeto, y este es el truco que usarás todo el curso:</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Clase</th><th>Primer octeto más bajo</th><th>Primer octeto más alto</th><th>Rango del primer octeto</th></tr></thead>
+                <tbody>
+                    <tr><td><strong>A</strong></td><td><code>00000000</code> = 0</td><td><code>01111111</code> = 127</td><td><strong>0 – 127</strong></td></tr>
+                    <tr><td><strong>B</strong></td><td><code>10000000</code> = 128</td><td><code>10111111</code> = 191</td><td><strong>128 – 191</strong></td></tr>
+                    <tr><td><strong>C</strong></td><td><code>11000000</code> = 192</td><td><code>11011111</code> = 223</td><td><strong>192 – 223</strong></td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <div class="destacado">
+                <strong>La regla para reconocer la clase</strong>
+                <p>Mira solo el <strong>primer octeto</strong>: si es menor de 128, es <strong>A</strong>; de 128 a 191, <strong>B</strong>; de 192 a 223, <strong>C</strong>. Los bits iniciales (0, 10, 110) explican por qué son esos límites.</p>
+            </div>
+
+            <p>Las clases <strong>D</strong> (224–239) y <strong>E</strong> (240–255) existen, pero no sirven para direccionar equipos normales. Se ven en el Día 3.</p>
+
+            <h2 id="prefijo">5. El prefijo: /8, /16 y /24</h2>
+
+            <p>Hoy a cada clase también se la nombra por el número de bits de red, que se llama <strong>prefijo</strong>: clase A = <code>/8</code>, clase B = <code>/16</code> y clase C = <code>/24</code>. Se escribe tras la dirección con una barra:</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Dirección con prefijo</th><th>Clase</th><th>Bits de red</th><th>Bits de host</th></tr></thead>
+                <tbody>
+                    <tr><td><code>118.64.248.86/8</code></td><td>A (118 &lt; 128)</td><td>8</td><td>24</td></tr>
+                    <tr><td><code>129.0.186.63/16</code></td><td>B (129 está entre 128 y 191)</td><td>16</td><td>16</td></tr>
+                    <tr><td><code>221.118.7.19/24</code></td><td>C (221 está entre 192 y 223)</td><td>24</td><td>8</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <p>Esta notación es la que domina en el resto del curso: en la Semana 18 (CIDR) el prefijo podrá valer cualquier cosa entre 0 y 32, no solo 8, 16 o 24.</p>
+
+            <h2 id="hosts">6. Cuántos hosts caben: 2ʰ − 2</h2>
+
+            <p>Si una red tiene <em>h</em> bits de host, hay 2ʰ combinaciones. Pero <strong>no todas se pueden asignar a un equipo</strong>: la que tiene todos los bits de host a <strong>0</strong> es la
+            <strong>dirección de la red</strong> y la que los tiene todos a <strong>1</strong> es la dirección de <strong>difusión</strong> (broadcast). Quedan 2ʰ − 2.</p>
+
+            <div class="destacado">
+                <strong>Método (hosts y redes de una clase)</strong>
+                <ol>
+                    <li>Cuenta los bits de host <em>h</em> de la clase: A = 24, B = 16, C = 8.</li>
+                    <li>Calcula 2ʰ.</li>
+                    <li>Resta 2: es el número de equipos que puedes direccionar.</li>
+                </ol>
+<pre><code>Ejemplo (clase C):  h = 8   →   2⁸ = 256   →   256 − 2 = 254 hosts</code></pre>
+                <strong>Comprobación de cordura:</strong> a más bits de host, más equipos y menos redes; si la clase B te sale con menos hosts que la C, has contado mal los bits.
+            </div>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Clase</th><th>Bits de red</th><th>Redes</th><th>Bits de host</th><th>Hosts por red</th></tr></thead>
+                <tbody>
+                    <tr><td><strong>A</strong></td><td>8 (1 de clase + 7)</td><td>2⁷ = 128 (se usan 126)</td><td>24</td><td>2²⁴ − 2 = <strong>16 777 214</strong></td></tr>
+                    <tr><td><strong>B</strong></td><td>16 (2 de clase + 14)</td><td>2¹⁴ = <strong>16 384</strong></td><td>16</td><td>2¹⁶ − 2 = <strong>65 534</strong></td></tr>
+                    <tr><td><strong>C</strong></td><td>24 (3 de clase + 21)</td><td>2²¹ = <strong>2 097 152</strong></td><td>8</td><td>2⁸ − 2 = <strong>254</strong></td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <div class="aviso">
+                <strong>¿Por qué 126 redes de clase A y no 128?</strong>
+                <p>Con 7 bits se forman 128 números de red (0 a 127). La red <code>0.0.0.0</code> se reserva para «esta red» y la <code>127.0.0.0</code> para el propio equipo (loopback). Quedan 126 redes de clase A utilizables, de la 1 a la 126.
+                Esto se desarrolla en el Día 3. La tabla del libro dice «127», sin explicarlo.</p>
+            </div>
+
+            <div data-checkpoint="1"></div>
+
+            <h2 id="ejemplo">7. Un ejemplo completo: la red 192.118.64.0</h2>
+
+            <p>El libro (ejemplo 5.2) pide una red para menos de 200 equipos y recibe <code>192.118.64.0</code>. Se razona así:</p>
+
+            <ol>
+                <li>El primer octeto es 192: <strong>clase C</strong> (192-223). Hay 24 bits de red y 8 de host.</li>
+                <li>El host vale 0: es la <strong>dirección de la red</strong>. No se asigna a ningún equipo.</li>
+                <li>Los equipos van de la <code>192.118.64.1</code> a la <code>192.118.64.254</code>: <strong>254 equipos</strong>.</li>
+                <li>La <code>192.118.64.255</code> tiene el host todo a 1: es la de <strong>difusión</strong>. Tampoco se asigna.</li>
+            </ol>
+
+<pre><code>  Equipo 1     192.118.64.1     11000000.01110110.01000000.00000001
+  Equipo 2     192.118.64.2     11000000.01110110.01000000.00000010
+   ...
+  Equipo 254   192.118.64.254   11000000.01110110.01000000.11111110
+  (difusión)   192.118.64.255   11000000.01110110.01000000.11111111</code></pre>
+
+            <p>Si la red fuera a crecer más allá de 254 equipos, habría que pedir una de clase B o varias de clase C. En la Semana 16 verás una solución mucho mejor: dividir una red en <strong>subredes</strong>.</p>
+
+            <h2 id="resumen">8. Resumen y errores frecuentes</h2>
+
+            <div class="destacado">
+                <strong>Lo que hay que llevarse</strong>
+                <ul>
+                    <li>Una IPv4 son <strong>32 bits</strong>: cuatro octetos, con una parte de <strong>red</strong> y una de <strong>host</strong>.</li>
+                    <li>La <strong>clase</strong> sale del primer octeto: A &lt; 128, B 128-191, C 192-223.</li>
+                    <li>Prefijos por defecto: A = <code>/8</code>, B = <code>/16</code>, C = <code>/24</code>.</li>
+                    <li>Hosts por red: <strong>2ʰ − 2</strong>. Redes: 126 (A), 16 384 (B) y 2 097 152 (C).</li>
+                    <li>Host todo a 0 = <strong>red</strong>. Host todo a 1 = <strong>difusión</strong>. Ninguna se asigna a un equipo.</li>
+                </ul>
+            </div>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
+                <tbody>
+                    <tr><td>Decir que una clase C admite 256 equipos</td><td>Admite <strong>254</strong>: se restan la red y la difusión.</td></tr>
+                    <tr><td>Reconocer la clase por el último octeto</td><td>Se mira el <strong>primero</strong>.</td></tr>
+                    <tr><td>Creer que 127.x.x.x es clase A utilizable en la red</td><td>Está reservada para el propio equipo.</td></tr>
+                    <tr><td>Pensar que la clase depende del número de equipos conectados</td><td>Depende del <strong>primer octeto</strong>; el número de equipos es una consecuencia.</td></tr>
+                    <tr><td>Contar 2⁷ redes de clase A sin los bits de clase</td><td>Los 8 bits son 1 de clase + 7 de red.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">9. Repaso con flashcards</h2>
+
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio">
+            <h2>Quiz del día</h2>
+            <p>14 preguntas · 20 minutos</p>
+        </div>
+
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="quiz"></div>
+
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a></span>
+        <span><a href="../../Semana_13/Dia_05/teoria.html">← Semana 13</a> · <a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+
+</div>
+
+<script>
+    const interactivoData = {
+        checkpoints: [
+            {
+                pregunta: 'Sin mirar la teoría: ¿cuántos bits tiene una dirección IPv4, cuántos octetos, y cuántas direcciones distintas permite en total? Escribe la cifra con su potencia.',
+                modelo: 'Una IPv4 tiene 32 bits, agrupados en 4 octetos de 8 bits. Permite 2³² = 4 294 967 296 direcciones distintas. De ellas no se pueden usar todas, porque hay rangos reservados, y por eso hoy se han agotado.'
+            },
+            {
+                pregunta: 'Una empresa va a conectar 4 000 equipos en una sola red con direccionamiento por clases. ¿Qué clase necesita y por qué no vale la clase C? Justifícalo con el número de hosts de cada clase.',
+                modelo: 'La clase C tiene 8 bits de host: 2⁸ − 2 = 254 equipos, muy por debajo de 4 000. La clase B tiene 16 bits de host: 2¹⁶ − 2 = 65 534, que sí cubre los 4 000. Necesita una clase B (prefijo /16). Se desperdician unos 61 000 direcciones, y ese desperdicio es justo lo que más adelante resolverá el subnetting.'
+            }
+        ],
+        flashcards: [
+            { frente: 'Tamaño de una IPv4', dorso: '<strong>32 bits</strong> = 4 octetos.' },
+            { frente: 'Partes de una IP', dorso: '<strong>Red</strong> (la calle) y <strong>host</strong> (el número).' },
+            { frente: 'Bits iniciales de la clase A', dorso: '<strong>0</strong>. Primer octeto 0-127.' },
+            { frente: 'Bits iniciales de la clase B', dorso: '<strong>10</strong>. Primer octeto 128-191.' },
+            { frente: 'Bits iniciales de la clase C', dorso: '<strong>110</strong>. Primer octeto 192-223.' },
+            { frente: 'Prefijo de A, B y C', dorso: '<strong>/8</strong>, <strong>/16</strong> y <strong>/24</strong>.' },
+            { frente: 'Hosts de una clase C', dorso: '2⁸ − 2 = <strong>254</strong>.' },
+            { frente: 'Hosts de una clase B', dorso: '2¹⁶ − 2 = <strong>65 534</strong>.' },
+            { frente: 'Hosts de una clase A', dorso: '2²⁴ − 2 = <strong>16 777 214</strong>.' },
+            { frente: 'Host todo a 0', dorso: '<strong>Dirección de la red</strong>. No se asigna.' },
+            { frente: 'Host todo a 1', dorso: '<strong>Difusión</strong>. No se asigna.' },
+            { frente: 'Por qué dividir en red y host', dorso: 'El router decide por la <strong>red</strong>, sin conocer cada equipo.' }
+        ]
+    };
+
+    const quizData = {
+        titulo: 'Quiz del Día 1 — La dirección IPv4 y las clases',
+        tiempo: '20 minutos',
+        minutos: 20,
+        questions: [
+            {
+                topic: 'Estructura',
+                repaso: '#bits',
+                text: '¿Cuántos bits tiene una dirección IPv4 y cómo se escribe habitualmente?',
+                options: { a: '48 bits, como seis pares hexadecimales', b: '32 bits, como cuatro números decimales separados por puntos', c: '32 bits, como cuatro dígitos hexadecimales', d: '128 bits, como ocho grupos separados por dos puntos' },
+                answer: 'b',
+                feedback: 'Una IPv4 son 32 bits en cuatro octetos. Los 48 bits son de la MAC y los 128 son de IPv6.'
+            },
+            {
+                topic: 'Estructura',
+                repaso: '#dospartes',
+                text: 'Un router recibe un paquete para un destino de internet. ¿Por qué le basta con la parte de red de la IP?',
+                options: { a: 'Porque la parte de host siempre es 0', b: 'Porque la parte de host la resuelve el switch con ARP', c: 'Porque los routers solo entienden clases A', d: 'Porque no necesita saber dónde está cada equipo, solo hacia qué red enviar el paquete' },
+                answer: 'd',
+                feedback: 'Como la dirección de una calle: el cartero primero busca la localidad. Las tablas de rutas guardan redes, no equipos.'
+            },
+            {
+                topic: 'Reparto de bits',
+                repaso: '#reparto',
+                text: 'Si todas las redes de internet tuvieran 8 bits de red y 24 de host, ¿cuál sería el problema principal?',
+                options: { a: 'Habría millones de redes sin equipos', b: 'No se podrían usar los octetos', c: 'No habría direcciones de difusión', d: 'Solo habría 256 redes, y muchas serían inmensas para lo que necesitan' },
+                answer: 'd',
+                feedback: 'Con 8 bits de red hay muy pocas redes, cada una con 16 millones de equipos. Una oficina de 30 equipos desperdiciaría casi todo.'
+            },
+            {
+                topic: 'Clases',
+                repaso: '#clases',
+                text: '¿A qué clase pertenece la dirección 150.20.3.7?',
+                options: { a: 'A', b: 'B', c: 'C', d: 'D' },
+                answer: 'b',
+                feedback: 'El primer octeto, 150, está entre 128 y 191: clase B.'
+            },
+            {
+                topic: 'Clases',
+                repaso: '#clases',
+                text: 'El primer octeto de una IP es 11010010 en binario. ¿Qué clase es?',
+                options: { a: 'C, porque empieza por 110', b: 'B, porque empieza por 1', c: 'A, porque tiene muchos unos', d: 'D, porque empieza por 11' },
+                answer: 'a',
+                feedback: 'Empieza por 110: clase C. 11010010 = 128 + 64 + 16 + 2 = 210, dentro de 192-223.'
+            },
+            {
+                topic: 'Clases',
+                repaso: '#clases',
+                text: '¿Cuál es el valor más alto del primer octeto en una dirección de clase B?',
+                options: { a: '191', b: '192', c: '255', d: '127' },
+                answer: 'a',
+                feedback: 'Los bits son 10xxxxxx: el mayor es 10111111 = 191. El 192 ya empieza por 110: clase C.'
+            },
+            {
+                topic: 'Prefijo',
+                repaso: '#prefijo',
+                text: 'La dirección 221.118.7.19 se escribe con su prefijo por defecto como…',
+                options: { a: '221.118.7.19/8', b: '221.118.7.19/16', c: '221.118.7.19/24', d: '221.118.7.19/32' },
+                answer: 'c',
+                feedback: 'El primer octeto 221 es de clase C (192-223) y la clase C tiene 24 bits de red.'
+            },
+            {
+                topic: 'Hosts',
+                repaso: '#hosts',
+                text: '¿Cuántos equipos se pueden direccionar en una red de clase C?',
+                options: { a: '256', b: '255', c: '253', d: '254' },
+                answer: 'd',
+                feedback: '2⁸ = 256 combinaciones, menos la de la red y la de difusión: 254.'
+            },
+            {
+                topic: 'Hosts',
+                repaso: '#hosts',
+                text: 'Una red de clase B tiene 16 bits de host. ¿Cuántos equipos admite?',
+                options: { a: '65 534', b: '65 536', c: '16 384', d: '32 768' },
+                answer: 'a',
+                feedback: '2¹⁶ = 65 536, menos 2 reservadas = 65 534. El 16 384 es el número de redes clase B.'
+            },
+            {
+                topic: 'Hosts',
+                repaso: '#hosts',
+                text: 'Una empresa necesita una red para 1 000 equipos con direccionamiento por clases. ¿Cuál es la clase mínima que le sirve?',
+                options: { a: 'B: la C solo admite 254 y la B admite 65 534', b: 'C: 254 equipos son suficientes', c: 'C, usando dos redes', d: 'A, porque es la más grande' },
+                answer: 'a',
+                feedback: 'La C se queda corta. La B cubre los 1 000, aunque desperdicia mucho.'
+            },
+            {
+                topic: 'Red y difusión',
+                repaso: '#ejemplo',
+                text: 'En la red 192.118.64.0 (clase C), ¿cuál de estas direcciones no se puede asignar a un equipo?',
+                options: { a: '192.118.64.1', b: '192.118.64.255', c: '192.118.64.200', d: '192.118.64.254' },
+                answer: 'b',
+                feedback: 'Con host todo a 1 (255) es la de difusión. La 192.118.64.0 tampoco sería asignable.'
+            },
+            {
+                topic: 'Red y difusión',
+                repaso: '#hosts',
+                text: '¿Qué identifica una dirección cuyos bits de host son todos 0?',
+                options: { a: 'La difusión de esa red', b: 'La propia red', c: 'El primer equipo de la red', d: 'El router de salida' },
+                answer: 'b',
+                feedback: 'Host todo a 0 = dirección de la red. Todo a 1 = difusión.'
+            },
+            {
+                topic: 'Redes de clase A',
+                repaso: '#hosts',
+                text: '¿Cuántos bits de red «propios» quedan en la clase A tras el bit de clase, y por tanto cuántos números de red hay?',
+                options: { a: '8 bits y 256 redes', b: '7 bits y 127 redes exactas', c: '7 bits y 128 redes (126 utilizables)', d: '16 bits y 65 536 redes' },
+                answer: 'c',
+                feedback: 'Los 8 bits de red incluyen el bit de clase (0): quedan 7, es decir 2⁷ = 128. La 0 y la 127 están reservadas.'
+            },
+            {
+                topic: 'Razonamiento',
+                repaso: '#dospartes',
+                text: 'Dos equipos tienen las IP 10.4.7.9 y 10.4.200.3. ¿Qué se puede afirmar sin más datos, usando solo la clase?',
+                options: { a: 'Son de clase C y están en redes distintas', b: 'Son de clase B y comparten 10.4', c: 'Son de clase A y comparten la parte de red 10', d: 'No tienen clase' },
+                answer: 'c',
+                feedback: 'El primer octeto, 10, es de clase A (8 bits de red): comparten la red 10.0.0.0.'
+            }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

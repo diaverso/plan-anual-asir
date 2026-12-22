@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 5 — Síntesis y test semanal</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>Síntesis y test semanal: máscaras de red</h1>
+        <p>Semana 15 · Día 5 · Viernes de evaluación</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 3 h 41 min</div>
+        <div class="info-item"><strong>Síntesis:</strong> 35 min</div>
+        <div class="info-item"><strong>Flashcards:</strong> 22 min</div>
+        <div class="info-item"><strong>Test:</strong> 45 min</div>
+    </div>
+
+    <div class="content">
+
+        <div id="repaso-fallos"></div>
+
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#mapa">Mapa de la semana</a></li>
+                <li><a href="#d1">Día 1 — La máscara y el prefijo</a></li>
+                <li><a href="#d2">Día 2 — La dirección de red</a></li>
+                <li><a href="#d3">Día 3 — Difusión y rango</a></li>
+                <li><a href="#d4">Día 4 — Elegir la máscara y diagnosticar</a></li>
+                <li><a href="#cifras">Cifras que hay que saber</a></li>
+                <li><a href="#errores">Errores frecuentes</a></li>
+                <li><a href="#repaso">Flashcards de la semana</a></li>
+                <li><a href="#quiz-inicio">Test semanal</a></li>
+            </ol>
+        </div>
+
+        <div class="teoria">
+
+            <div class="aviso">
+                <strong>📚 Hoy se evalúa</strong>
+                <p>No hay contenido nuevo. Repasa el mapa, haz los puntos de escritura, repasa las flashcards y haz el test semanal. Todo lo de esta página sale de los cuatro días anteriores; las fuentes están indicadas en cada uno.</p>
+            </div>
+
+            <h2 id="mapa">1. El mapa de la semana</h2>
+
+            <p>La Semana 14 enseñó qué es una dirección IPv4 y cómo se parte en red y host con las máscaras de clase. Esta semana se <strong>mueve la frontera</strong>: la máscara puede estar en cualquier bit, y de ahí salen la red, la difusión y los hosts de cualquier tamaño de red.</p>
+
+<pre><code>  Día 1  La máscara y el prefijo     unos seguidos · /n ↔ máscara · nueve valores · hosts 2ʰ − 2
+  Día 2  Dirección de red            octeto interesante · bloque = 256 − octeto · ¿misma red?
+  Día 3  Difusión y rango            red + bloque − 1 · primer y último host · red y difusión no se asignan
+  Día 4  Elegir la máscara           menor h con 2ʰ − 2 ≥ necesarias · síntomas de máscaras erróneas</code></pre>
+
+            <h2 id="d1">2. Día 1 — La máscara y el prefijo</h2>
+
+            <ul>
+                <li>Máscara = <strong>unos seguidos y luego ceros</strong>. El prefijo <code>/n</code> es el número de unos.</li>
+                <li>Un octeto solo puede valer <strong>0, 128, 192, 224, 240, 248, 252, 254 o 255</strong>.</li>
+                <li>De prefijo a máscara: <strong>n ÷ 8</strong> octetos de 255 y el resto por la tabla.</li>
+                <li>Hosts utilizables = <strong>2<sup>(32 − n)</sup> − 2</strong>. A más prefijo, menos hosts.</li>
+            </ul>
+
+            <h2 id="d2">3. Día 2 — La dirección de red</h2>
+
+            <ul>
+                <li>Red = IP <strong>AND</strong> máscara. Solo el <strong>octeto interesante</strong> (el primero que no es 255 ni 0) exige cálculo.</li>
+                <li><strong>Bloque = 256 − octeto de la máscara</strong>. La red es el múltiplo del bloque menor o igual al valor.</li>
+                <li>A la izquierda del octeto interesante se copia; a la derecha, 0.</li>
+                <li>Misma red ⇔ misma red calculada con la misma máscara (<code>174.25.129.45/18</code> y <code>174.25.190.33/18</code>: sí).</li>
+            </ul>
+
+            <h2 id="d3">4. Día 3 — Difusión y rango</h2>
+
+            <ul>
+                <li><strong>Difusión</strong> = red + bloque − 1 en el octeto interesante y 255 a su derecha (en binario: red OR NOT máscara).</li>
+                <li><strong>Primer host</strong> = red + 1 · <strong>Último host</strong> = difusión − 1 (último octeto).</li>
+                <li>La difusión es la dirección <strong>anterior a la red siguiente</strong>.</li>
+                <li>La red y la difusión <strong>no se asignan</strong>: un router las rechaza (<code>Bad mask /26 for address …</code>).</li>
+            </ul>
+
+            <h2 id="d4">5. Día 4 — Elegir la máscara y diagnosticar</h2>
+
+            <ul>
+                <li>Necesarias = equipos <strong>+ puerta de enlace</strong> (+ margen). Menor h con 2<sup>h</sup> − 2 ≥ necesarias; prefijo = 32 − h.</li>
+                <li>4095 equipos → h = 13 → <strong>/19</strong>. Enlace entre routers → <strong>/30</strong>.</li>
+                <li>Máscara <strong>ancha</strong>: puede pasar inadvertida (Proxy ARP, TTL 126). Máscara <strong>estrecha</strong>: falla el vecino.</li>
+                <li>Todos en la LAN: misma máscara y misma red, con la puerta de enlace dentro.</li>
+            </ul>
+
+            <div data-checkpoint="0"></div>
+
+            <h2 id="cifras">6. Cifras que hay que saber</h2>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Prefijo</th><th>Máscara</th><th>Bloque</th><th>Hosts</th></tr></thead>
+                <tbody>
+                    <tr><td>/24</td><td>255.255.255.0</td><td>256</td><td>254</td></tr>
+                    <tr><td>/25</td><td>255.255.255.128</td><td>128</td><td>126</td></tr>
+                    <tr><td>/26</td><td>255.255.255.192</td><td>64</td><td>62</td></tr>
+                    <tr><td>/27</td><td>255.255.255.224</td><td>32</td><td>30</td></tr>
+                    <tr><td>/28</td><td>255.255.255.240</td><td>16</td><td>14</td></tr>
+                    <tr><td>/29</td><td>255.255.255.248</td><td>8</td><td>6</td></tr>
+                    <tr><td>/30</td><td>255.255.255.252</td><td>4</td><td>2</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <div data-checkpoint="1"></div>
+
+            <h2 id="errores">7. Errores frecuentes de la semana</h2>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error</th><th>Realidad</th></tr></thead>
+                <tbody>
+                    <tr><td>«/28 es mayor que /24 porque 28 &gt; 24»</td><td>Más unos = menos bits de host = <strong>red más pequeña</strong>.</td></tr>
+                    <tr><td>Redondear la red al múltiplo <em>superior</em></td><td>La red es el múltiplo <strong>menor o igual</strong>.</td></tr>
+                    <tr><td>Difusión = red + bloque</td><td>Falta el <strong>− 1</strong>: red + bloque es la red siguiente.</td></tr>
+                    <tr><td>Olvidar restar 2 a los hosts</td><td>Quedan fuera la red y la difusión.</td></tr>
+                    <tr><td>Olvidar la puerta de enlace al dimensionar</td><td>El router ocupa una dirección de la LAN.</td></tr>
+                    <tr><td>«Si el ping funciona, la máscara es correcta»</td><td>Una máscara ancha puede funcionar escondida por el Proxy ARP.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">8. Flashcards de la semana</h2>
+
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio">
+            <h2>Test semanal — Semana 15</h2>
+            <p>24 preguntas · 45 minutos · cinco por día más cuatro de <strong>integración</strong></p>
+            <p style="margin-top:6px; font-size:0.92em">Al corregir verás el <strong>desglose por día</strong>,
+            con un enlace directo al apartado que conviene repasar.</p>
+        </div>
+
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="quiz"></div>
+
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a></span>
+        <span><a href="../Dia_04/teoria.html">← Día 4</a> · <a href="ejercicios.html">Recuperación →</a></span>
+    </div>
+
+</div>
+
+<script>
+    const interactivoData = {
+  "checkpoints": [
+    {
+      "pregunta": "Sin mirar nada: rellena la ficha de 172.20.200.15/21 (máscara, red, difusión, primer y último host, hosts).",
+      "modelo": "/21 = 255.255.248.0, octeto interesante el 3º, bloque 8. Red: 200 es múltiplo de 8 → 172.20.200.0. Difusión: 200 + 8 − 1 = 207 → 172.20.207.255. Primer host 172.20.200.1. Último host 172.20.207.254. Hosts 2¹¹ − 2 = 2 046."
+    },
+    {
+      "pregunta": "Una oficina tiene 90 equipos, 4 impresoras y el router, y se espera crecer un 10 %. Elige el prefijo y justifica.",
+      "modelo": "90 + 4 + 1 = 95 direcciones; con un 10 % de crecimiento son unas 105. 2⁶ − 2 = 62 no basta; 2⁷ − 2 = 126 ≥ 105: h = 7 → /25 (255.255.255.128). Con /25 caben 126, así que hay margen incluso para el crecimiento."
+    }
+  ],
+  "flashcards": [
+    {
+      "frente": "Máscara válida",
+      "dorso": "<strong>Unos seguidos</strong> y luego ceros."
+    },
+    {
+      "frente": "Valores de octeto",
+      "dorso": "<strong>0, 128, 192, 224, 240, 248, 252, 254, 255</strong>."
+    },
+    {
+      "frente": "/26",
+      "dorso": "<strong>255.255.255.192</strong> · 62 hosts · bloque 64."
+    },
+    {
+      "frente": "/27 y /28",
+      "dorso": "255.255.255.224 (30 hosts) · 255.255.255.240 (14 hosts)."
+    },
+    {
+      "frente": "Hosts utilizables",
+      "dorso": "<strong>2<sup>h</sup> − 2</strong>, h = 32 − prefijo."
+    },
+    {
+      "frente": "Octeto interesante",
+      "dorso": "El <strong>primero que no es 255 ni 0</strong>."
+    },
+    {
+      "frente": "Bloque",
+      "dorso": "<strong>256 − octeto de la máscara</strong>."
+    },
+    {
+      "frente": "Red",
+      "dorso": "El <strong>múltiplo del bloque ≤ valor</strong>."
+    },
+    {
+      "frente": "Difusión",
+      "dorso": "<strong>Red + bloque − 1</strong>; derecha a 255."
+    },
+    {
+      "frente": "Primer / último host",
+      "dorso": "Red + 1 / difusión − 1."
+    },
+    {
+      "frente": "Elegir la máscara",
+      "dorso": "Menor <strong>h</strong> con 2<sup>h</sup> − 2 ≥ necesarias."
+    },
+    {
+      "frente": "4095 equipos",
+      "dorso": "<strong>/19</strong> (h = 13)."
+    },
+    {
+      "frente": "Enlace entre routers",
+      "dorso": "<strong>/30</strong>: 2 hosts."
+    },
+    {
+      "frente": "Máscara ancha",
+      "dorso": "Puede <strong>esconderse</strong> (Proxy ARP, TTL 126)."
+    },
+    {
+      "frente": "Máscara estrecha",
+      "dorso": "Falla el <strong>vecino</strong>."
+    },
+    {
+      "frente": "IP de red o de difusión",
+      "dorso": "<strong>No se asigna</strong>; el router la rechaza."
+    }
+  ]
+};
+
+    const quizData = {
+  "titulo": "Test semanal — Semana 15",
+  "tiempo": "45 minutos",
+  "minutos": 45,
+  "questions": [
+    {
+      "topic": "Día 1 — La máscara y el prefijo",
+      "repaso": "../Dia_01/teoria.html#prefijo",
+      "text": "¿Qué máscara corresponde a /27?",
+      "options": {
+        "a": "255.255.255.224",
+        "b": "255.255.255.192",
+        "c": "255.255.255.240",
+        "d": "255.255.254.0"
+      },
+      "answer": "a",
+      "feedback": "27 = 3 octetos de 255 y 3 unos = 224."
+    },
+    {
+      "topic": "Día 1 — La máscara y el prefijo",
+      "repaso": "../Dia_01/teoria.html#prefijo",
+      "text": "La máscara 255.255.240.0 equivale a…",
+      "options": {
+        "a": "/16",
+        "b": "/20",
+        "c": "/22",
+        "d": "/24"
+      },
+      "answer": "b",
+      "feedback": "8 + 8 + 4 = 20."
+    },
+    {
+      "topic": "Día 1 — La máscara y el prefijo",
+      "repaso": "../Dia_01/teoria.html#octetos",
+      "text": "¿Cuál de estos valores NO puede ser un octeto de una máscara?",
+      "options": {
+        "a": "128",
+        "b": "240",
+        "c": "100",
+        "d": "255"
+      },
+      "answer": "c",
+      "feedback": "100 = 01100100: los unos no son seguidos."
+    },
+    {
+      "topic": "Día 1 — La máscara y el prefijo",
+      "repaso": "../Dia_01/teoria.html#hosts",
+      "text": "Una red /26, ¿cuántos hosts utilizables tiene?",
+      "options": {
+        "a": "64",
+        "b": "26",
+        "c": "30",
+        "d": "62"
+      },
+      "answer": "d",
+      "feedback": "2⁶ − 2 = 62."
+    },
+    {
+      "topic": "Día 1 — La máscara y el prefijo",
+      "repaso": "../Dia_01/teoria.html#hosts",
+      "text": "Un técnico dice que el /28 es mayor que el /24 porque 28 es más que 24. ¿Qué respuesta es correcta?",
+      "options": {
+        "a": "Al revés: /28 deja 4 bits de host (14 hosts) y /24 deja 8 (254)",
+        "b": "Tiene razón",
+        "c": "Son iguales",
+        "d": "Depende de la clase"
+      },
+      "answer": "a",
+      "feedback": "Más unos en la máscara = menos bits de host."
+    },
+    {
+      "topic": "Día 2 — La dirección de red",
+      "repaso": "../Dia_02/teoria.html#bloque",
+      "text": "¿Qué tamaño de bloque tiene la máscara 255.255.255.224?",
+      "options": {
+        "a": "16",
+        "b": "32",
+        "c": "64",
+        "d": "224"
+      },
+      "answer": "b",
+      "feedback": "256 − 224 = 32."
+    },
+    {
+      "topic": "Día 2 — La dirección de red",
+      "repaso": "../Dia_02/teoria.html#bloque",
+      "text": "¿Cuál es la red de 192.168.10.70/26?",
+      "options": {
+        "a": "192.168.10.0",
+        "b": "192.168.10.128",
+        "c": "192.168.10.64",
+        "d": "192.168.10.70"
+      },
+      "answer": "c",
+      "feedback": "Bloque 64: 70 está entre 64 y 127."
+    },
+    {
+      "topic": "Día 2 — La dirección de red",
+      "repaso": "../Dia_02/teoria.html#dos",
+      "text": "¿Cuál es la red de 172.16.45.9/20?",
+      "options": {
+        "a": "172.16.45.0",
+        "b": "172.16.0.0",
+        "c": "172.16.40.0",
+        "d": "172.16.32.0"
+      },
+      "answer": "d",
+      "feedback": "3º octeto, bloque 16: 45 → 32; el último octeto a 0."
+    },
+    {
+      "topic": "Día 2 — La dirección de red",
+      "repaso": "../Dia_02/teoria.html#misma",
+      "text": "¿Están 174.25.129.45/18 y 174.25.190.33/18 en la misma red?",
+      "options": {
+        "a": "Sí: las dos son 174.25.128.0/18",
+        "b": "No: el tercer octeto es distinto",
+        "c": "Solo con /24",
+        "d": "No hay datos"
+      },
+      "answer": "a",
+      "feedback": "Bloque 64 en el 3º octeto: 129 y 190 caen en 128-191."
+    },
+    {
+      "topic": "Día 2 — La dirección de red",
+      "repaso": "../Dia_02/teoria.html#resumen",
+      "text": "Un alumno redondea la red de 192.168.5.130/25 hacia arriba y da 192.168.5.255. ¿Qué error ha cometido?",
+      "options": {
+        "a": "Usó el bloque equivocado",
+        "b": "Dio el último valor del bloque en vez del primero",
+        "c": "Hizo el OR en vez del AND",
+        "d": "Ninguno"
+      },
+      "answer": "b",
+      "feedback": "Bloque 128: 130 → 128. El 255 sería la difusión."
+    },
+    {
+      "topic": "Día 3 — Difusión y rango",
+      "repaso": "../Dia_03/teoria.html#difusion",
+      "text": "¿Cuál es la difusión de 192.168.10.64/26?",
+      "options": {
+        "a": "192.168.10.128",
+        "b": "192.168.10.255",
+        "c": "192.168.10.127",
+        "d": "192.168.10.65"
+      },
+      "answer": "c",
+      "feedback": "64 + 64 − 1 = 127."
+    },
+    {
+      "topic": "Día 3 — Difusión y rango",
+      "repaso": "../Dia_03/teoria.html#difusion",
+      "text": "¿Cuál es la difusión de 172.16.45.9/20?",
+      "options": {
+        "a": "172.16.32.255",
+        "b": "172.16.255.255",
+        "c": "172.16.48.255",
+        "d": "172.16.47.255"
+      },
+      "answer": "d",
+      "feedback": "3º octeto: 32 + 16 − 1 = 47; el 4º, a 255."
+    },
+    {
+      "topic": "Día 3 — Difusión y rango",
+      "repaso": "../Dia_03/teoria.html#rango",
+      "text": "¿Cuál es el primer host de 192.168.10.64/26?",
+      "options": {
+        "a": "192.168.10.65",
+        "b": "192.168.10.64",
+        "c": "192.168.10.1",
+        "d": "192.168.10.66"
+      },
+      "answer": "a",
+      "feedback": "Red + 1."
+    },
+    {
+      "topic": "Día 3 — Difusión y rango",
+      "repaso": "../Dia_03/teoria.html#pequenas",
+      "text": "¿Cuántos hosts utilizables tiene 10.1.2.0/30?",
+      "options": {
+        "a": "4",
+        "b": "2",
+        "c": "3",
+        "d": "1"
+      },
+      "answer": "b",
+      "feedback": "Cuatro direcciones, dos para equipos (.1 y .2)."
+    },
+    {
+      "topic": "Día 3 — Difusión y rango",
+      "repaso": "../Dia_03/teoria.html#pequenas",
+      "text": "Un PC tiene la IP 192.168.10.127 en la red 192.168.10.64/26. ¿Qué pasa?",
+      "options": {
+        "a": "Es el primer host",
+        "b": "Es la dirección de red",
+        "c": "Es la dirección de difusión: no debe asignarse",
+        "d": "Funciona y es lo mejor"
+      },
+      "answer": "c",
+      "feedback": "Host todo a 1 es la difusión de la red."
+    },
+    {
+      "topic": "Día 4 — Elegir la máscara y diagnosticar",
+      "repaso": "../Dia_04/teoria.html#metodo",
+      "text": "Una LAN necesita 60 direcciones de host. ¿Qué prefijo sirve con el menor desperdicio?",
+      "options": {
+        "a": "/27",
+        "b": "/25",
+        "c": "/24",
+        "d": "/26"
+      },
+      "answer": "d",
+      "feedback": "2⁵ − 2 = 30 no basta; 2⁶ − 2 = 62 sí."
+    },
+    {
+      "topic": "Día 4 — Elegir la máscara y diagnosticar",
+      "repaso": "../Dia_04/teoria.html#metodo",
+      "text": "Direccionar 4095 equipos (apuntes) exige…",
+      "options": {
+        "a": "/19",
+        "b": "/20",
+        "c": "/21",
+        "d": "/24"
+      },
+      "answer": "a",
+      "feedback": "2¹² − 2 = 4 094 es uno menos: hace falta h = 13."
+    },
+    {
+      "topic": "Día 4 — Elegir la máscara y diagnosticar",
+      "repaso": "../Dia_04/teoria.html#metodo",
+      "text": "Enlace entre dos routers: ¿qué máscara minimiza el desperdicio?",
+      "options": {
+        "a": "255.255.255.248",
+        "b": "255.255.255.252",
+        "c": "255.255.255.240",
+        "d": "255.255.255.0"
+      },
+      "answer": "b",
+      "feedback": "Dos hosts → /30."
+    },
+    {
+      "topic": "Día 4 — Elegir la máscara y diagnosticar",
+      "repaso": "../Dia_04/teoria.html#sintomas",
+      "text": "PC4 con una máscara demasiado estrecha no llega a su vecino de LAN pero sí al exterior. ¿Por qué?",
+      "options": {
+        "a": "La puerta de enlace está caída",
+        "b": "El vecino está apagado",
+        "c": "Cree que el vecino está en otra red",
+        "d": "El cable es cross-over"
+      },
+      "answer": "c",
+      "feedback": "Con una máscara estrecha, parte de su LAN le queda «fuera»."
+    },
+    {
+      "topic": "Día 4 — Elegir la máscara y diagnosticar",
+      "repaso": "../Dia_04/teoria.html#sintomas",
+      "text": "Un ping responde con TTL 126 desde un PC de TTL inicial 128. ¿Qué indica?",
+      "options": {
+        "a": "Que ha cruzado dos switches",
+        "b": "Que ha fallado",
+        "c": "Que es un ping al propio PC",
+        "d": "Que ha cruzado dos routers"
+      },
+      "answer": "d",
+      "feedback": "Cada router resta 1."
+    },
+    {
+      "topic": "Integración",
+      "repaso": "../Dia_02/teoria.html#bloque",
+      "text": "PC (192.168.10.100/26) con puerta de enlace 192.168.10.1: ¿qué ocurre?",
+      "options": {
+        "a": "Fallan todos los ping: la puerta de enlace queda fuera de su red",
+        "b": "Todo funciona",
+        "c": "Falla solo internet",
+        "d": "Falla solo el loopback"
+      },
+      "answer": "a",
+      "feedback": "La IP está en la red .64/26 y la puerta de enlace en la .0/26."
+    },
+    {
+      "topic": "Integración",
+      "repaso": "../Dia_03/teoria.html#ejemplos",
+      "text": "¿Cuál es la ficha correcta de 192.168.1.50/29?",
+      "options": {
+        "a": "Red .50, difusión .57",
+        "b": "Red .48, difusión .55, hosts .49 a .54",
+        "c": "Red .48, difusión .56",
+        "d": "Red .32, difusión .63"
+      },
+      "answer": "b",
+      "feedback": "Bloque 8: 50 → 48; difusión 48 + 8 − 1 = 55."
+    },
+    {
+      "topic": "Integración",
+      "repaso": "../Dia_04/teoria.html#metodo",
+      "text": "Una LAN tiene 28 equipos más la puerta de enlace y se espera crecer. ¿Qué prefijo es más prudente?",
+      "options": {
+        "a": "/27 (sin margen)",
+        "b": "/28",
+        "c": "/26",
+        "d": "/30"
+      },
+      "answer": "c",
+      "feedback": "29 direcciones caben en /27 pero casi sin margen: /26 deja espacio."
+    },
+    {
+      "topic": "Integración",
+      "repaso": "../Dia_01/teoria.html#hosts",
+      "text": "¿Qué relación hay entre el prefijo, la máscara y los hosts de 255.255.255.240?",
+      "options": {
+        "a": "/27 · 5 bits · 30 hosts",
+        "b": "/28 · 3 bits · 6 hosts",
+        "c": "/29 · 4 bits · 14 hosts",
+        "d": "/28 · 4 bits de host · 14 hosts"
+      },
+      "answer": "d",
+      "feedback": "240 = 4 unos en el último octeto: 24 + 4 = 28; 32 − 28 = 4; 2⁴ − 2 = 14."
+    }
+  ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

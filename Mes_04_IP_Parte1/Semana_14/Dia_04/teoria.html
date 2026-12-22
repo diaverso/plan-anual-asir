@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 4 — Configurar un equipo y diagnosticar</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>Configurar un equipo y diagnosticar una red</h1>
+        <p>Semana 14 · Día 4 · IP, máscara y puerta de enlace, tabla del equipo, errores y orden de diagnóstico</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 08 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 60 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 22 min</div>
+        <div class="info-item"><strong>Capa:</strong> Capa de red</div>
+    </div>
+
+    <div class="content">
+
+        <div id="repaso-fallos"></div>
+
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#tres">Los tres datos de un equipo</a></li>
+                <li><a href="#decidir">¿Directo o por la puerta de enlace?</a></li>
+                <li><a href="#router">El router: una dirección por red</a></li>
+                <li><a href="#tabla">La tabla de encaminamiento de un equipo</a></li>
+                <li><a href="#asignar">Asignar direcciones en una red</a></li>
+                <li><a href="#errores">Errores de configuración frecuentes</a></li>
+                <li><a href="#diagnostico">El orden de diagnóstico</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
+                <li><a href="#repaso">Repaso con flashcards</a></li>
+            </ol>
+        </div>
+
+        <div class="teoria">
+
+            <div class="aviso">
+                <strong>📚 Sobre las fuentes de hoy</strong>
+                <p>La configuración mínima de un equipo (IP, máscara y puerta de enlace), el router con una dirección por red y la tabla de encaminamiento de un equipo salen del libro (apartados 5.2.2, ejemplos 5.3 a 5.5 y figuras 5.5 a 5.7). El <strong>orden de diagnóstico con ping</strong> y los
+                errores típicos de configuración son práctica de administración y se apoyan en Cisco ITN (capítulo 8) 🟡. El enrutamiento completo llega en el Mes 7; hoy solo se ve lo que necesita un <em>equipo</em>.</p>
+            </div>
+
+            <h2 id="tres">1. Los tres datos de un equipo</h2>
+
+            <p>Para que un equipo hable en una red IP necesita, como mínimo, <strong>tres datos</strong>:</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Dato</th><th>Para qué sirve</th><th>Ejemplo</th></tr></thead>
+                <tbody>
+                    <tr><td><strong>Dirección IP</strong></td><td>Identificar al equipo: su red y su host</td><td><code>216.89.3.3</code></td></tr>
+                    <tr><td><strong>Máscara de red</strong></td><td>Saber cuál es su red (qué es «local»)</td><td><code>255.255.255.0</code></td></tr>
+                    <tr><td><strong>Puerta de enlace</strong> (<em>default gateway</em>)</td><td>El router al que enviar lo que <strong>no</strong> es local</td><td><code>216.89.3.1</code></td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <p>Sin IP, no hay equipo. Sin máscara, no sabe qué es local. Sin puerta de enlace, solo habla con su propia red: <strong>puede ver a sus vecinos, pero no sale a internet</strong>. A estos tres datos se suma, en la práctica, el servidor DNS (Mes 10).</p>
+
+            <h2 id="decidir">2. ¿Directo o por la puerta de enlace?</h2>
+
+            <p>Cada vez que un equipo envía un paquete se hace la misma pregunta: <em>¿el destino está en mi red?</em> La respuesta es el <strong>AND con la máscara</strong> que ya dominas:</p>
+
+            <ol>
+                <li>Aplica tu máscara a <strong>tu</strong> IP: obtienes <strong>tu red</strong>.</li>
+                <li>Aplica la misma máscara a la IP de <strong>destino</strong>.</li>
+                <li>Si las dos redes coinciden, el destino es local: se envía <strong>directo</strong> (ARP del destino, Semana 9).</li>
+                <li>Si no coinciden, se envía a la <strong>puerta de enlace</strong> (ARP del router).</li>
+            </ol>
+
+            <p>Ejemplo: el equipo <code>216.89.3.3</code> con máscara <code>255.255.255.0</code> (su red es <code>216.89.3.0</code>) y puerta de enlace <code>216.89.3.1</code>:</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Destino</th><th>Red del destino</th><th>¿Local?</th><th>Qué hace el equipo</th></tr></thead>
+                <tbody>
+                    <tr><td><code>216.89.3.5</code></td><td>216.89.3.0</td><td>Sí</td><td>ARP de 216.89.3.5 y envío directo</td></tr>
+                    <tr><td><code>198.64.126.31</code></td><td>198.64.126.0</td><td>No</td><td>ARP de la puerta de enlace 216.89.3.1 y envío al router</td></tr>
+                    <tr><td><code>216.89.4.5</code></td><td>216.89.4.0</td><td>No</td><td>Al router: el tercer octeto es distinto</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <div data-checkpoint="0"></div>
+
+            <h2 id="router">3. El router: una dirección por red</h2>
+
+            <p>Un router conecta redes, y por eso tiene <strong>una dirección IP en cada una</strong>, una por interfaz. Esas direcciones no se repiten: cada interfaz pertenece a la red a la que está conectada.</p>
+
+<pre><code>  Red 216.89.3.0/24                       Red 198.64.126.0/24
+  ┌───────┐  ┌───────┐                     ┌───────┐  ┌───────┐
+  │ PC-A  │  │ PC-B  │                     │ PC-C  │  │ PC-D  │
+  │ .3.3  │  │ .3.4  │                     │ .126.3│  │ .126.4│
+  └───┬───┘  └───┬───┘                     └───┬───┘  └───┬───┘
+      └─────┬────┘                             └────┬─────┘
+            │ 216.89.3.1                198.64.126.1│
+            └────────────[   ROUTER   ]─────────────┘</code></pre>
+
+            <p>Dos reglas que salen de ahí:</p>
+
+            <ul>
+                <li>La <strong>puerta de enlace</strong> de un equipo es la dirección <strong>de la interfaz del router que está en su misma red</strong>: la de PC-A y PC-B es <code>216.89.3.1</code>; la de PC-C y PC-D es <code>198.64.126.1</code>.</li>
+                <li>Si una interfaz del router y un equipo comparten la misma IP, hay un <strong>conflicto</strong> y ninguno de los dos funcionará bien.</li>
+            </ul>
+
+            <h2 id="tabla">4. La tabla de encaminamiento de un equipo</h2>
+
+            <p>El resultado de todo lo anterior queda guardado en una pequeña <strong>tabla de encaminamiento</strong> que tiene cada equipo, construida con su configuración de red. La del PC-A tiene dos filas (libro, apartado 5.2.2):</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Red destino</th><th>Máscara</th><th>Siguiente salto</th><th>Saltos</th></tr></thead>
+                <tbody>
+                    <tr><td>216.89.3.0</td><td>255.255.255.0</td><td>— (directo)</td><td>0</td></tr>
+                    <tr><td>198.64.126.0</td><td>255.255.255.0</td><td>216.89.3.1</td><td>1</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <p>Se puede añadir una última fila, la <strong>ruta por defecto</strong> (<code>0.0.0.0</code> con máscara <code>0.0.0.0</code>): «para todo lo que no coincida con otra fila, envíalo a esta puerta de enlace». En Windows se ve con <code>route print</code>, y es la línea que ya localizaste en el laboratorio del Día 2.</p>
+
+            <div class="destacado">
+                <strong>Cómo se lee una tabla</strong>
+                <p>Para cada destino se aplica la máscara de cada fila y se compara con su «red destino». Si coincide, se usa esa fila. Si hay un 0 saltos, el destino es directo. Si ninguna fila coincide, se usa la ruta por defecto.</p>
+            </div>
+
+            <h2 id="asignar">5. Asignar direcciones en una red</h2>
+
+            <p>El administrador reparte las direcciones <strong>sin repetirlas</strong>. Ejemplo: una pequeña empresa con tres redes y la clase C <code>192.168.10.0</code> en la oficina.</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Elemento</th><th>Dirección</th><th>Por qué</th></tr></thead>
+                <tbody>
+                    <tr><td>Red de oficina</td><td><code>192.168.10.0</code> (clase C)</td><td>Dirección de la red: host a 0</td></tr>
+                    <tr><td>Puerta de enlace (router)</td><td><code>192.168.10.1</code></td><td>Convención: el primer host del rango</td></tr>
+                    <tr><td>Servidor</td><td><code>192.168.10.10</code></td><td>Fija, fácil de recordar</td></tr>
+                    <tr><td>PCs</td><td><code>192.168.10.100</code> – <code>192.168.10.199</code></td><td>Rango reservado para DHCP</td></tr>
+                    <tr><td>Difusión</td><td><code>192.168.10.255</code></td><td>Host a 255: no se asigna</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <p>La convención de dar la <code>.1</code> (o la <code>.254</code>) al router es solo eso, una <strong>convención</strong>: ayuda a recordarla, pero no es obligatoria.</p>
+
+            <div data-checkpoint="1"></div>
+
+            <h2 id="errores">6. Errores de configuración frecuentes</h2>
+
+            <p>Cada fallo de los tres datos produce un síntoma distinto. Aprender a leerlos ahorra mucho tiempo:</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Fallo</th><th>Síntoma típico</th></tr></thead>
+                <tbody>
+                    <tr><td><strong>Puerta de enlace mal escrita</strong> o ausente</td><td>Habla con su red, pero no sale a otras redes ni a internet.</td></tr>
+                    <tr><td><strong>Puerta de enlace fuera de la red</strong> (por ejemplo 192.168.2.1 en la red 192.168.1.0)</td><td>No puede llegar ni al router: el equipo ni siquiera lo considera «local».</td></tr>
+                    <tr><td><strong>Máscara incorrecta</strong> (una máscara de más o de menos)</td><td>Cree que un vecino está «fuera» (y lo envía al router) o que uno lejano está «dentro». Fallos que parecen aleatorios.</td></tr>
+                    <tr><td><strong>IP duplicada</strong></td><td>Conexión que va y viene; el sistema suele avisar de «conflicto de dirección».</td></tr>
+                    <tr><td><strong>IP = red o difusión</strong> (por ejemplo la 192.168.1.0 o la 192.168.1.255)</td><td>No funciona o interfiere con todos.</td></tr>
+                    <tr><td><strong>IP 169.254.x.x</strong></td><td>DHCP no ha respondido (Día 3).</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="diagnostico">7. El orden de diagnóstico</h2>
+
+            <p>Con <code>ping</code> se comprueba la conectividad <strong>de lo más cercano a lo más lejano</strong>; el primero que falla señala el problema:</p>
+
+<pre><code>  1. ipconfig             ¿tengo IP, máscara y puerta de enlace sensatas?
+  2. ping 127.0.0.1       ¿funciona la pila TCP/IP de mi equipo?
+  3. ping mi_IP           ¿está bien mi tarjeta y mi configuración?
+  4. ping puerta_enlace   ¿llego al router? (misma red)
+  5. ping IP_de_internet  ¿salgo de mi red? (por ejemplo, una IP pública conocida)
+  6. ping nombre          ¿funciona la resolución de nombres? (DNS, Mes 10)</code></pre>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Falla el paso…</th><th>Causa más probable</th></tr></thead>
+                <tbody>
+                    <tr><td>2 (loopback)</td><td>Pila TCP/IP dañada o desactivada</td></tr>
+                    <tr><td>3 (mi IP)</td><td>Adaptador sin configurar o desactivado</td></tr>
+                    <tr><td>4 (puerta de enlace)</td><td>Cable, Wi-Fi, puerta mal escrita o máscara errónea</td></tr>
+                    <tr><td>5 (IP de internet)</td><td>Router sin salida a internet, o puerta de enlace incorrecta</td></tr>
+                    <tr><td>6 (nombre)</td><td>Fallo del DNS, no de la red</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <p>El protocolo <strong>ICMP</strong>, que usa ping, se estudia en el Mes 6; por ahora basta saber que «responde» significa «hay camino hasta ahí y de vuelta».</p>
+
+            <h2 id="resumen">8. Resumen y errores frecuentes</h2>
+
+            <div class="destacado">
+                <strong>Lo que hay que llevarse</strong>
+                <ul>
+                    <li>Un equipo necesita <strong>IP, máscara y puerta de enlace</strong>.</li>
+                    <li>Para cada destino, hace el AND con su máscara: <strong>misma red → directo; distinta → puerta de enlace</strong>.</li>
+                    <li>Un router tiene <strong>una IP por red</strong>; la puerta de enlace de un equipo es la del router <strong>en su misma red</strong>.</li>
+                    <li>La tabla de un equipo tiene filas de red y una <strong>ruta por defecto</strong> (<code>0.0.0.0/0</code>).</li>
+                    <li>Diagnóstico: <strong>de cerca a lejos</strong>, el primer <code>ping</code> que falla señala la causa.</li>
+                </ul>
+            </div>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
+                <tbody>
+                    <tr><td>Poner como puerta de enlace una IP de otra red</td><td>Debe estar <strong>en la misma red</strong> que el equipo.</td></tr>
+                    <tr><td>Hacer ARP del destino lejano</td><td>Si es de otra red, el equipo hace ARP de la <strong>puerta de enlace</strong>.</td></tr>
+                    <tr><td>Asignar la misma IP a un equipo y a la interfaz del router</td><td>Provoca conflicto de dirección.</td></tr>
+                    <tr><td>Creer que «ping al router responde» significa que hay internet</td><td>Solo prueba hasta el router; hay que probar más lejos.</td></tr>
+                    <tr><td>Empezar el diagnóstico por <code>ping</code> a un nombre</td><td>Si falla puede ser el DNS; se empieza por lo más cercano.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">9. Repaso con flashcards</h2>
+
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio">
+            <h2>Quiz del día</h2>
+            <p>14 preguntas · 22 minutos</p>
+        </div>
+
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="quiz"></div>
+
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a></span>
+        <span><a href="../Dia_03/teoria.html">← Día 3</a> · <a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+
+</div>
+
+<script>
+    const interactivoData = {
+        checkpoints: [
+            {
+                pregunta: 'Un PC tiene la IP 172.16.8.20, máscara 255.255.0.0 y puerta de enlace 172.16.0.1. Decide qué hace al enviar un paquete a 172.16.200.9 y a 172.17.8.20. Haz el AND con la máscara en cada caso.',
+                modelo: 'Su red es 172.16.0.0 (172.16.8.20 AND 255.255.0.0). Para 172.16.200.9, el AND da 172.16.0.0: misma red, se envía directo (ARP del destino). Para 172.17.8.20, el AND da 172.17.0.0: otra red, se envía a la puerta de enlace 172.16.0.1 (ARP del router), aunque la IP «se parezca».'
+            },
+            {
+                pregunta: 'Estás configurando una red 192.168.30.0/24. Reparte las direcciones: router, servidor y un rango de PCs, y di cuáles dos direcciones no puedes asignar a ningún equipo.',
+                modelo: 'Ejemplo: router 192.168.30.1 (puerta de enlace), servidor 192.168.30.10 y PCs de la .100 a la .199. No se pueden asignar la 192.168.30.0 (dirección de la red, host a 0) ni la 192.168.30.255 (difusión, host a 1). Todas las demás son hosts válidos y deben ser únicas.'
+            }
+        ],
+        flashcards: [
+            { frente: 'Datos mínimos de un equipo', dorso: '<strong>IP, máscara y puerta de enlace</strong>.' },
+            { frente: 'Puerta de enlace', dorso: 'El <strong>router de tu red</strong>: a donde va lo que no es local.' },
+            { frente: '¿Destino local?', dorso: 'Si <strong>IP AND máscara</strong> da la misma red que la tuya.' },
+            { frente: 'Destino local →', dorso: '<strong>Directo</strong>: ARP del destino.' },
+            { frente: 'Destino lejano →', dorso: 'A la <strong>puerta de enlace</strong>: ARP del router.' },
+            { frente: 'IP del router', dorso: '<strong>Una por red</strong>, una por interfaz.' },
+            { frente: 'Ruta por defecto', dorso: '<strong>0.0.0.0</strong> con máscara 0.0.0.0.' },
+            { frente: 'Gateway fuera de tu red', dorso: 'No llegas ni al router: <strong>error de configuración</strong>.' },
+            { frente: 'IP duplicada', dorso: '<strong>Conflicto</strong>: conexión intermitente.' },
+            { frente: 'Orden de diagnóstico', dorso: 'ipconfig → <strong>127.0.0.1</strong> → mi IP → <strong>router</strong> → internet → nombre.' },
+            { frente: 'Falla el ping al router', dorso: 'Cable, Wi-Fi, <strong>puerta de enlace o máscara</strong>.' },
+            { frente: 'Falla solo el ping a un nombre', dorso: 'Problema de <strong>DNS</strong>, no de red.' }
+        ]
+    };
+
+    const quizData = {
+        titulo: 'Quiz del Día 4 — Configurar un equipo y diagnosticar',
+        tiempo: '22 minutos',
+        minutos: 22,
+        questions: [
+            {
+                topic: 'Configuración',
+                repaso: '#tres',
+                text: 'Un equipo tiene IP y máscara correctas pero ninguna puerta de enlace. ¿Qué puede hacer?',
+                options: { a: 'Hablar con su red local, pero no salir a otras redes', b: 'Nada: no tiene conectividad', c: 'Salir a internet pero no hablar con su red', d: 'Hablar con cualquier red' },
+                answer: 'a',
+                feedback: 'Con IP y máscara sabe qué es local y puede hablar con sus vecinos. Sin puerta de enlace no tiene a dónde enviar lo demás.'
+            },
+            {
+                topic: 'Configuración',
+                repaso: '#tres',
+                text: '¿Para qué sirve la máscara de red en un equipo?',
+                options: { a: 'Para saber qué direcciones son locales y cuáles no', b: 'Para esconder su IP', c: 'Para cifrar los paquetes', d: 'Para asignar la MAC' },
+                answer: 'a',
+                feedback: 'Con la máscara el equipo calcula su red y decide si un destino es local o tiene que enviarlo a la puerta de enlace.'
+            },
+            {
+                topic: '¿Directo o por el router?',
+                repaso: '#decidir',
+                text: 'Un PC con IP 192.168.1.10 y máscara 255.255.255.0 envía un paquete a 192.168.1.200. ¿Qué hace?',
+                options: { a: 'Lo envía al router', b: 'Lo descarta', c: 'Lo envía por difusión', d: 'Lo envía directo, con ARP del destino' },
+                answer: 'd',
+                feedback: 'Las dos IP dan la red 192.168.1.0: el destino es local.'
+            },
+            {
+                topic: '¿Directo o por el router?',
+                repaso: '#decidir',
+                text: 'El mismo PC (192.168.1.10/24) envía a 192.168.2.10. ¿De quién hace ARP?',
+                options: { a: 'Del destino 192.168.2.10', b: 'De la puerta de enlace', c: 'De nadie', d: 'De la dirección de difusión' },
+                answer: 'b',
+                feedback: 'La red del destino es 192.168.2.0, distinta de la suya. Entrega el paquete al router, y para ello necesita su MAC.'
+            },
+            {
+                topic: '¿Directo o por el router?',
+                repaso: '#decidir',
+                text: 'Un PC con 10.1.1.5 y máscara 255.0.0.0 envía a 10.200.3.4. ¿Es local?',
+                options: { a: 'No: el segundo octeto es distinto', b: 'Sí: la máscara solo conserva el primer octeto, 10', c: 'Depende de la puerta de enlace', d: 'No: son de redes distintas' },
+                answer: 'b',
+                feedback: 'Con 255.0.0.0 solo cuenta el primer octeto. Las dos dan la red 10.0.0.0.'
+            },
+            {
+                topic: 'El router',
+                repaso: '#router',
+                text: 'Un router une las redes 10.1.0.0/16 y 10.2.0.0/16. ¿Cuántas IP tiene y cuáles son de la red 10.1.0.0?',
+                options: { a: 'Una sola, que sirve a las dos redes', b: 'Ninguna, los routers no usan IP', c: 'Dos: una por interfaz; la de la interfaz de la red 10.1, por ejemplo 10.1.0.1', d: 'Dos, las dos de la red 10.1.0.0' },
+                answer: 'c',
+                feedback: 'Un router tiene una IP en cada red que conecta. La de la interfaz de 10.1.0.0 es la puerta de enlace de los equipos de esa red.'
+            },
+            {
+                topic: 'El router',
+                repaso: '#router',
+                text: 'Los equipos de la red 198.64.126.0/24 tienen como puerta de enlace la 198.64.126.1. ¿Qué es esa dirección?',
+                options: { a: 'La dirección de red', b: 'La difusión', c: 'La IP de la interfaz del router en esa red', d: 'La IP del servidor DNS' },
+                answer: 'c',
+                feedback: 'Es la IP que el router tiene en esa red. Debe estar en la misma red que los equipos.'
+            },
+            {
+                topic: 'Tabla de encaminamiento',
+                repaso: '#tabla',
+                text: 'En la tabla de un equipo, ¿qué indica una fila con red destino 0.0.0.0 y máscara 0.0.0.0?',
+                options: { a: 'La dirección de red del propio equipo', b: 'La difusión', c: 'Un error', d: 'La ruta por defecto: lo que no coincida con otra fila se envía a esa puerta de enlace' },
+                answer: 'd',
+                feedback: 'Con la máscara 0.0.0.0, cualquier dirección coincide con ella. Es la ruta por defecto.'
+            },
+            {
+                topic: 'Asignar direcciones',
+                repaso: '#asignar',
+                text: 'En la red 192.168.10.0/24, ¿cuál de estas direcciones NO se puede asignar a un PC?',
+                options: { a: '192.168.10.1', b: '192.168.10.254', c: '192.168.10.100', d: '192.168.10.255' },
+                answer: 'd',
+                feedback: 'La .255 es la difusión. La .0 es la red.'
+            },
+            {
+                topic: 'Errores',
+                repaso: '#errores',
+                text: 'Un PC con IP 192.168.1.50/24 tiene como puerta de enlace 192.168.2.1. ¿Qué ocurre?',
+                options: { a: 'Habla con su red, pero no sale: la puerta de enlace está fuera de su red', b: 'Funciona con normalidad', c: 'No habla con nadie, ni con su red', d: 'Solo falla con IPv6' },
+                answer: 'a',
+                feedback: 'La 192.168.2.1 no está en su red 192.168.1.0: el equipo no puede alcanzarla ni siquiera con ARP.'
+            },
+            {
+                topic: 'Errores',
+                repaso: '#errores',
+                text: 'Dos equipos tienen la misma IP en una red. ¿Cuál es el síntoma más típico?',
+                options: { a: 'Los dos funcionan perfectamente', b: 'Conexión intermitente y aviso de conflicto de dirección', c: 'Aparece 169.254.x.x', d: 'La máscara se pone a 0.0.0.0' },
+                answer: 'b',
+                feedback: 'Los dos responden a las mismas peticiones y el tráfico va y viene entre ambos.'
+            },
+            {
+                topic: 'Diagnóstico',
+                repaso: '#diagnostico',
+                text: 'Responde ping a 127.0.0.1 y a tu IP, pero no a tu puerta de enlace. ¿Qué sospechas primero?',
+                options: { a: 'Que el DNS ha fallado', b: 'Que la pila TCP/IP está rota', c: 'Cable o Wi-Fi, o una puerta de enlace o máscara mal escritas', d: 'Que internet se ha caído' },
+                answer: 'c',
+                feedback: 'Tu equipo funciona; el fallo está entre tú y el router.'
+            },
+            {
+                topic: 'Diagnóstico',
+                repaso: '#diagnostico',
+                text: 'Hace ping a 8.8.8.8 y responde, pero «ping ejemplo.com» da «no se encuentra el host». ¿Qué falla?',
+                options: { a: 'La puerta de enlace', b: 'La resolución de nombres (DNS)', c: 'La máscara', d: 'El cable' },
+                answer: 'b',
+                feedback: 'Si la IP responde, hay camino. Lo que falla es traducir el nombre a IP: el DNS.'
+            },
+            {
+                topic: 'Integración',
+                repaso: '#decidir',
+                text: 'Un PC tiene la IP 172.20.50.9 con máscara por defecto de su clase. ¿Cuál de estos destinos es local?',
+                options: { a: '172.20.200.1', b: '172.21.50.9', c: '172.19.50.9', d: '172.200.50.9' },
+                answer: 'a',
+                feedback: 'Clase B (máscara 255.255.0.0): la red es 172.20.0.0. Solo la 172.20.200.1 la comparte.'
+            }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

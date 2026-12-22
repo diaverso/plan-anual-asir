@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 1 — Por qué y cómo se divide una red</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>Por qué y cómo se divide una red</h1>
+        <p>Semana 16 · Día 1 · subredes, tres niveles y bits prestados</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 14 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 55 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 20 min</div>
+        <div class="info-item"><strong>Capa:</strong> Capa de red</div>
+    </div>
+
+    <div class="content">
+
+        <div id="repaso-fallos"></div>
+
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#repaso-previo">De dónde venimos</a></li>
+                <li><a href="#por-que">Por qué partir una red</a></li>
+                <li><a href="#tres">Tres niveles: red, subred y host</a></li>
+                <li><a href="#prestar">Pedir bits prestados</a></li>
+                <li><a href="#limites">Hasta dónde se puede prestar</a></li>
+                <li><a href="#octeto">Dónde cae la frontera</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
+                <li><a href="#repaso">Repaso con flashcards</a></li>
+            </ol>
+        </div>
+
+        <div class="teoria">
+
+            <div class="aviso">
+                <strong>📚 Sobre las fuentes de hoy</strong>
+                <p>La idea de <strong>subred</strong>, los tres niveles (red, subred y host) y las razones para crearlas salen del libro (apartado 5.2.3, RFC 950) y de la guía docente (apartado 8.1 y 8.2). La mecánica de «pedir bits prestados» y la fórmula de subredes 2<sup>n</sup> salen de los apuntes de subredes y de la guía (apartado 8.3.1); la de hosts 2<sup>h</sup> − 2, de Cisco ITN (capítulo 9). 🟡 <strong>Una discrepancia entre fuentes:</strong> el libro, en el ejemplo 10.3, cuenta 2<sup>5</sup> − 1 = 31 subredes, con la regla antigua que descartaba la subred de ceros y la de unos. Los apuntes de clase, la guía y Packet Tracer usan <strong>todas</strong> las 2<sup>n</sup>, y es lo que se hace en este curso.</p>
+            </div>
+
+            <h2 id="repaso-previo">1. De dónde venimos</h2>
+
+            <p>La Semana 15 te enseñó a leer una máscara: <strong>unos para la red, ceros para el host</strong>, y a calcular la red, la difusión y el rango de cualquier dirección. Todo eso era <em>leer</em> una red que alguien ya había definido. Esta semana pasas al otro lado de la mesa: <strong>eres tú quien decide cómo se reparte</strong> una red entre los departamentos de una empresa.</p>
+
+            <p>Hoy se entiende la idea: una red grande se parte en redes pequeñas, y la máscara es la herramienta que lo consigue.</p>
+
+            <h2 id="por-que">2. Por qué partir una red</h2>
+
+            <p>A mediados de los 80, Internet crecía y aparecieron dos problemas graves (libro, apartado 5.2.3): las tablas de encaminamiento de los routers no paraban de crecer, y cada vez que a un administrador se le quedaba pequeña su red, tenía que pedir una dirección nueva antes de conectar más equipos. La solución, definida en el <strong>RFC 950</strong> (1985), fue la <strong>división en subredes</strong> (<em>subnetting</em>): partir una dirección de clase A, B o C en redes más pequeñas.</p>
+
+            <p>Hoy se hace por razones más cotidianas:</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Ventaja</th><th>Qué significa en la práctica</th></tr></thead>
+                <tbody>
+                    <tr><td><strong>Menos tráfico de difusión</strong></td><td>Cada subred es su propio dominio de difusión: un ARP o un DHCP solo molesta a los equipos de <em>su</em> subred.</td></tr>
+                    <tr><td><strong>Seguridad</strong></td><td>Hay fronteras claras entre segmentos: un equipo comprometido no tiene acceso directo a todos los demás.</td></tr>
+                    <tr><td><strong>Administración</strong></td><td>Cada departamento o edificio tiene su rango; localizar y resolver una avería es más fácil.</td></tr>
+                    <tr><td><strong>Menos direcciones públicas</strong></td><td>Una sola dirección de red sirve para toda la organización: desde fuera, las subredes no se ven.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <div data-checkpoint="0"></div>
+
+            <h2 id="tres">3. Tres niveles: red, subred y host</h2>
+
+            <p>Hasta ahora una dirección tenía <strong>dos</strong> partes: la de red y la de host. Con subredes aparece una tercera <strong>en medio</strong>: la del número de subred. No se añaden bits a la dirección (siguen siendo 32): la parte de host <strong>cede</strong> algunos bits.</p>
+
+<pre><code>  Sin subredes      |   red (prefijo de la clase)    |         host          |
+  192.168.1.0/24    |            24 bits             |        8 bits         |
+
+  Con subredes      |   red (prefijo de la clase)    | subred |    host     |
+  192.168.1.0/27    |            24 bits             | 3 bits |   5 bits    |
+                    |                  prefijo de red extendido (27)       |</code></pre>
+
+<figure class="figura">
+    <img src="../../../imagenes/m04_s16_d01_tres_niveles.png"
+         width="1344" height="756" loading="lazy"
+         alt="Una dirección de 32 bits dividida en tres tramos: 24 bits de red, 3 bits de subred tomados prestados de la parte de host y 5 bits de host; el prefijo extendido es /27.">
+    <figcaption>Tres niveles: la parte de host cede bits a la subred y el prefijo pasa de /24 a /27.</figcaption>
+</figure>
+
+
+            <p>A la suma <strong>red + subred</strong> se la llama <strong>prefijo de red extendido</strong>: es lo que el prefijo <code>/n</code> cuenta. Desde fuera de la organización los routers solo ven el prefijo de clase; dentro, los routers usan el prefijo extendido para distinguir las subredes.</p>
+
+            <h2 id="prestar">4. Pedir bits prestados</h2>
+
+            <p>La máscara por defecto de la clase C es <code>/24</code>. Para crear subredes, <strong>se enciende un número <code>n</code> de bits más</strong> de la parte de host, de izquierda a derecha. Cada bit prestado <strong>duplica</strong> las subredes:</p>
+
+            <div class="destacado">
+                <strong>Subredes = 2<sup>n</sup> · bits de host que quedan = h = (bits de host originales) − n · hosts por subred = 2<sup>h</sup> − 2</strong>
+            </div>
+
+<pre><code>Ejemplo resuelto: 192.168.1.0/24, prestamos n = 2 bits
+  1) Subredes: 2² = 4
+  2) Nueva máscara: 24 + 2 = /26 → 255.255.255.192
+  3) Bits de host que quedan: 8 − 2 = 6
+  4) Hosts por subred: 2⁶ − 2 = 62
+  5) Salto entre subredes: 256 − 192 = 64  →  0, 64, 128, 192</code></pre>
+
+            <p>Observa que al prestar bits se cumple una regla de oro: <strong>más subredes = menos hosts en cada una</strong>. Tabla para una red de clase C (<code>/24</code>):</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Bits prestados (n)</th><th>Prefijo</th><th>Máscara</th><th>Subredes</th><th>Bits de host (h)</th><th>Hosts por subred</th><th>Hosts en total</th></tr></thead>
+                <tbody>
+<tr><td>1</td><td>/25</td><td><code>255.255.255.128</code></td><td>2</td><td>7</td><td>126</td><td>252</td></tr>
+<tr><td>2</td><td>/26</td><td><code>255.255.255.192</code></td><td>4</td><td>6</td><td>62</td><td>248</td></tr>
+<tr><td>3</td><td>/27</td><td><code>255.255.255.224</code></td><td>8</td><td>5</td><td>30</td><td>240</td></tr>
+<tr><td>4</td><td>/28</td><td><code>255.255.255.240</code></td><td>16</td><td>4</td><td>14</td><td>224</td></tr>
+<tr><td>5</td><td>/29</td><td><code>255.255.255.248</code></td><td>32</td><td>3</td><td>6</td><td>192</td></tr>
+<tr><td>6</td><td>/30</td><td><code>255.255.255.252</code></td><td>64</td><td>2</td><td>2</td><td>128</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <div class="dato">
+                <strong>Comprueba la última columna</strong>
+                <p>Una clase C entera da <strong>254</strong> hosts. Partida en cuatro subredes /26 da 4 × 62 = <strong>248</strong>; en 64 subredes /30, solo <strong>128</strong>. Cada subred nueva <strong>pierde dos direcciones</strong> (la suya de red y la de difusión): por eso el subnetting tiene un precio, y por eso conviene no partir más de lo necesario.</p>
+            </div>
+
+            <div data-checkpoint="1"></div>
+
+            <h2 id="limites">5. Hasta dónde se puede prestar</h2>
+
+            <p>Hay un límite: en la parte de host deben quedar <strong>al menos 2 bits</strong> (los apuntes lo recuerdan). Con un solo bit de host, 2<sup>1</sup> − 2 = 0 hosts; con dos, 2<sup>2</sup> − 2 = 2 hosts. Por eso, en una clase C el prefijo más largo que sirve es <code>/30</code>, justo el que se usa en los enlaces entre routers.</p>
+
+            <p>El número de bits que se pueden prestar depende de la clase:</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Clase</th><th>Prefijo de clase</th><th>Bits de host</th><th>Máximo a prestar</th><th>Prefijo más largo</th></tr></thead>
+                <tbody>
+                    <tr><td>A</td><td>/8</td><td>24</td><td>22</td><td>/30</td></tr>
+                    <tr><td>B</td><td>/16</td><td>16</td><td>14</td><td>/30</td></tr>
+                    <tr><td>C</td><td>/24</td><td>8</td><td>6</td><td>/30</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="octeto">6. Dónde cae la frontera</h2>
+
+            <p>Según cuántos bits prestes, la nueva frontera puede quedar en el <strong>mismo octeto</strong> o <strong>saltar a otro</strong>. Es el octeto interesante de la Semana 15, que ahora será el que <em>cuenta</em> las subredes:</p>
+
+<pre><code>  192.168.1.0  /24 → /27     el 4.º octeto se parte      subredes: .0 .32 .64 .96 ...
+  172.16.0.0   /16 → /21     el 3.er octeto se parte     subredes: 172.16.0.0, 172.16.8.0 ...
+  10.0.0.0     /8  → /15     el 2.º octeto se parte      subredes: 10.0.0.0, 10.2.0.0 ...</code></pre>
+
+            <p>El método no cambia: se trabaja sobre el octeto interesante con el <strong>tamaño del bloque</strong> (256 menos el octeto de la máscara). Mañana lo desarrollas completo con la tabla de subredes.</p>
+
+            <h2 id="resumen">7. Resumen y errores frecuentes</h2>
+
+            <div class="destacado">
+                <strong>Conceptos clave</strong>
+                <ul>
+                    <li>Subnetting = <strong>partir una red en redes más pequeñas</strong> usando bits de la parte de host.</li>
+                    <li>Tres niveles: <strong>red · subred · host</strong>. Red + subred = prefijo de red extendido.</li>
+                    <li>Si prestas <code>n</code> bits: <strong>2<sup>n</sup> subredes</strong> y la máscara crece n bits.</li>
+                    <li>Hosts por subred = <strong>2<sup>h</sup> − 2</strong>, con h = bits de host que quedan.</li>
+                    <li>Deben quedar <strong>al menos 2 bits de host</strong> (/30 en una clase C).</li>
+                    <li>Más subredes = <strong>menos hosts</strong> por subred y menos hosts en total.</li>
+                </ul>
+            </div>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
+                <tbody>
+                    <tr><td>Pensar que prestar bits <em>añade</em> bits a la dirección</td><td>La dirección sigue siendo de 32 bits: la parte de host cede bits a la de subred.</td></tr>
+                    <tr><td>Calcular 2<sup>n</sup> − 2 subredes</td><td>Es la regla antigua. Hoy se usan las 2<sup>n</sup> subredes (también la de ceros y la de unos).</td></tr>
+                    <tr><td>Olvidar restar 2 a los hosts de cada subred</td><td>Cada subred tiene su propia dirección de red y de difusión.</td></tr>
+                    <tr><td>Creer que partir una red no cuesta nada</td><td>Cada subred pierde 2 direcciones: 4 subredes /26 dan 248 hosts, no 254.</td></tr>
+                    <tr><td>Prestar tantos bits que no queden 2 de host</td><td>El /30 es el límite razonable; /31 y /32 no sirven para una LAN.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">8. Repaso con flashcards</h2>
+
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio">
+            <h2>Quiz del día</h2>
+            <p>14 preguntas · 20 minutos</p>
+        </div>
+
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="quiz"></div>
+
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a></span>
+        <span><a href="../../Semana_15/Dia_05/teoria.html">← Semana 15</a> · <a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+
+</div>
+
+<script>
+    const interactivoData = {
+  "checkpoints": [
+    {
+      "pregunta": "Explica con tus palabras por qué se dividen las redes en subredes. Da dos razones.",
+      "modelo": "Se reduce el tráfico de difusión (cada subred es su propio dominio de difusión) y se gana seguridad y facilidad de administración con fronteras claras entre segmentos; además, desde fuera la organización sigue viéndose como una sola red, lo que reduce las tablas de los routers."
+    },
+    {
+      "pregunta": "Tienes 192.168.1.0/24 y necesitas 8 subredes. Escribe cuántos bits pides prestados, la nueva máscara y los hosts por subred, con cada paso.",
+      "modelo": "2ⁿ ≥ 8 → n = 3. Prefijo: 24 + 3 = /27 → 255.255.255.224. Bits de host que quedan: 8 − 3 = 5. Hosts por subred: 2⁵ − 2 = 30."
+    }
+  ],
+  "flashcards": [
+    {
+      "frente": "Subnetting",
+      "dorso": "Partir una red en <strong>redes más pequeñas</strong> usando bits de la parte de host."
+    },
+    {
+      "frente": "Los tres niveles",
+      "dorso": "<strong>Red · subred · host</strong>."
+    },
+    {
+      "frente": "Prefijo de red extendido",
+      "dorso": "<strong>Red + subred</strong>: lo que cuenta el prefijo /n."
+    },
+    {
+      "frente": "Si prestas n bits",
+      "dorso": "<strong>2<sup>n</sup> subredes</strong> y la máscara crece n bits."
+    },
+    {
+      "frente": "Hosts por subred",
+      "dorso": "<strong>2<sup>h</sup> − 2</strong>, con h = bits de host que quedan."
+    },
+    {
+      "frente": "Mínimo de bits de host",
+      "dorso": "<strong>2</strong> (el /30 es el límite en una clase C)."
+    },
+    {
+      "frente": "Clase C partida en 4",
+      "dorso": "<strong>/26</strong>, 62 hosts por subred, 248 en total."
+    },
+    {
+      "frente": "Clase C partida en 8",
+      "dorso": "<strong>/27</strong>, 30 hosts por subred, 240 en total."
+    },
+    {
+      "frente": "Clase C partida en 16",
+      "dorso": "<strong>/28</strong>, 14 hosts por subred."
+    },
+    {
+      "frente": "Más subredes…",
+      "dorso": "<strong>…menos hosts</strong> en cada una."
+    },
+    {
+      "frente": "RFC 950",
+      "dorso": "Define la <strong>división en subredes</strong> (1985)."
+    },
+    {
+      "frente": "¿Qué pierde cada subred?",
+      "dorso": "Dos direcciones: <strong>la de red y la de difusión</strong>."
+    }
+  ]
+};
+
+    const quizData = {
+  "titulo": "Quiz del Día 1 — Por qué y cómo se divide una red",
+  "tiempo": "20 minutos",
+  "minutos": 20,
+  "questions": [
+    {
+      "topic": "Por qué subredes",
+      "repaso": "#por-que",
+      "text": "Una oficina sufre mucho tráfico de difusión (ARP, DHCP) que ralentiza a todos sus equipos. ¿Qué ventaja del subnetting resuelve esto?",
+      "options": {
+        "a": "Cada subred es su propio dominio de difusión: la difusión no sale de ella",
+        "b": "Las subredes eliminan por completo el tráfico de difusión",
+        "c": "Cada subred usa una clase de dirección distinta",
+        "d": "El subnetting aumenta el número de direcciones públicas"
+      },
+      "answer": "a",
+      "feedback": "Un router no reenvía la difusión: al partir la red, la difusión de una subred solo la reciben sus equipos."
+    },
+    {
+      "topic": "Por qué subredes",
+      "repaso": "#por-que",
+      "text": "Desde Internet, una empresa con una clase B partida en 20 subredes internas se ve como…",
+      "options": {
+        "a": "20 redes distintas",
+        "b": "Una sola red con una única dirección de red",
+        "c": "Una red de clase C",
+        "d": "Una red sin parte de host"
+      },
+      "answer": "b",
+      "feedback": "Las subredes son internas: fuera, los routers solo usan el prefijo de clase y sus tablas no crecen."
+    },
+    {
+      "topic": "Tres niveles",
+      "repaso": "#tres",
+      "text": "Al crear subredes, la dirección IPv4 pasa a tener…",
+      "options": {
+        "a": "33 bits: se añade el número de subred al final",
+        "b": "Dos partes pero con 40 bits",
+        "c": "Tres partes: red, subred y host, sin cambiar sus 32 bits",
+        "d": "Solo parte de host"
+      },
+      "answer": "c",
+      "feedback": "La parte de subred se toma de la de host: la dirección sigue teniendo 32 bits."
+    },
+    {
+      "topic": "Prefijo extendido",
+      "repaso": "#tres",
+      "text": "¿Qué cuenta exactamente el prefijo /27 de 192.168.1.32/27?",
+      "options": {
+        "a": "Solo los bits de host",
+        "b": "Los bits de la clase únicamente",
+        "c": "El número de subredes creadas",
+        "d": "Los bits de red de la clase más los de subred: 24 + 3"
+      },
+      "answer": "d",
+      "feedback": "El prefijo extendido es red + subred: 24 de la clase C y 3 de subred."
+    },
+    {
+      "topic": "Bits prestados",
+      "repaso": "#prestar",
+      "text": "Pides prestados 4 bits a la parte de host de una clase C. ¿Cuántas subredes obtienes?",
+      "options": {
+        "a": "16",
+        "b": "4",
+        "c": "8",
+        "d": "14"
+      },
+      "answer": "a",
+      "feedback": "2⁴ = 16 subredes. El 14 sería la regla antigua (2⁴ − 2) y los hosts por subred, no las subredes."
+    },
+    {
+      "topic": "Bits prestados",
+      "repaso": "#prestar",
+      "text": "192.168.1.0/24 con 3 bits prestados. ¿Qué máscara resulta?",
+      "options": {
+        "a": "255.255.255.192",
+        "b": "255.255.255.224",
+        "c": "255.255.255.240",
+        "d": "255.255.255.248"
+      },
+      "answer": "b",
+      "feedback": "24 + 3 = /27: tres unos en el último octeto = 11100000 = 224."
+    },
+    {
+      "topic": "Hosts por subred",
+      "repaso": "#prestar",
+      "text": "192.168.1.0/24 partida en 4 subredes. ¿Cuántos hosts utilizables tiene cada una?",
+      "options": {
+        "a": "64",
+        "b": "63",
+        "c": "62",
+        "d": "60"
+      },
+      "answer": "c",
+      "feedback": "Se prestan 2 bits: /26, quedan 6 de host: 2⁶ − 2 = 62."
+    },
+    {
+      "topic": "Hosts por subred",
+      "repaso": "#prestar",
+      "text": "Una clase C se parte en 8 subredes /27. ¿Cuántos hosts utilizables hay en cada subred?",
+      "options": {
+        "a": "32",
+        "b": "31",
+        "c": "27",
+        "d": "30"
+      },
+      "answer": "d",
+      "feedback": "h = 5 → 2⁵ = 32 direcciones; se restan red y difusión: 30."
+    },
+    {
+      "topic": "Coste del subnetting",
+      "repaso": "#prestar",
+      "text": "Una clase C da 254 hosts. Si se parte en 4 subredes /26, ¿cuántos hosts utilizables hay sumando todas?",
+      "options": {
+        "a": "248",
+        "b": "254",
+        "c": "256",
+        "d": "240"
+      },
+      "answer": "a",
+      "feedback": "4 × 62 = 248. Se pierden 6 direcciones: la de red y la de difusión de cada subred (4 × 2 = 8) menos las 2 que ya se perdían en la red entera."
+    },
+    {
+      "topic": "Coste del subnetting",
+      "repaso": "#prestar",
+      "text": "¿Qué ocurre con los hosts totales cuando se parte la misma red en más y más subredes?",
+      "options": {
+        "a": "Aumentan, porque hay más direcciones de red",
+        "b": "Disminuyen, porque cada subred pierde su red y su difusión",
+        "c": "Se mantienen siempre en 254",
+        "d": "Aumentan hasta el doble en cada paso"
+      },
+      "answer": "b",
+      "feedback": "Cada subred nueva gasta 2 direcciones; con 64 subredes /30 solo quedan 128 hosts."
+    },
+    {
+      "topic": "Límites",
+      "repaso": "#limites",
+      "text": "¿Cuál es el prefijo más largo que tiene sentido en una subred de una clase C?",
+      "options": {
+        "a": "/31",
+        "b": "/32",
+        "c": "/30",
+        "d": "/29"
+      },
+      "answer": "c",
+      "feedback": "/30 deja 2 bits de host: 2 hosts, justo un enlace entre routers. Con /31 o /32 no queda un rango utilizable de LAN."
+    },
+    {
+      "topic": "Aplicación",
+      "repaso": "#prestar",
+      "text": "Necesitas 5 subredes. ¿Cuántos bits debes prestar como mínimo?",
+      "options": {
+        "a": "2",
+        "b": "4",
+        "c": "5",
+        "d": "3"
+      },
+      "answer": "d",
+      "feedback": "2² = 4 no llega; 2³ = 8 ≥ 5. Se piden 3 bits."
+    },
+    {
+      "topic": "Razonamiento",
+      "repaso": "#prestar",
+      "text": "Un técnico presta bits «hasta que cuadren las subredes» sin comprobar los hosts. ¿Qué riesgo corre?",
+      "options": {
+        "a": "Que cada subred se quede con menos hosts de los que necesita",
+        "b": "Que la clase de la dirección cambie",
+        "c": "Que los routers dejen de enrutar",
+        "d": "Que la dirección tenga más de 32 bits"
+      },
+      "answer": "a",
+      "feedback": "Más subredes siempre significa menos hosts por subred: hay que comprobar ambos límites."
+    },
+    {
+      "topic": "Integración",
+      "repaso": "#octeto",
+      "text": "Una red 172.16.0.0/16 se parte con 5 bits prestados. ¿En qué octeto cae ahora la frontera de red?",
+      "options": {
+        "a": "En el cuarto",
+        "b": "En el tercero, que se parte en bloques de 8",
+        "c": "En el segundo",
+        "d": "En ninguno: sigue en /16"
+      },
+      "answer": "b",
+      "feedback": "/16 + 5 = /21: la frontera cae dentro del 3.er octeto, con máscara 248 y bloque de 256 − 248 = 8."
+    }
+  ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>
