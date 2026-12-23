@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 3 — Laboratorio: crecer sin solapar</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>Laboratorio — Ocupar el espacio libre</h1>
+        <p>Semana 17 · Día 3 · nuevas subredes y un solapamiento silencioso</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Tiempo:</strong> 70 min</div>
+        <div class="info-item"><strong>Partes:</strong> 4</div>
+        <div class="info-item"><strong>Herramienta:</strong> Packet Tracer</div>
+    </div>
+
+    <div class="content">
+
+        <div class="aviso"><strong>Antes de empezar</strong><ul><li>Red <code>packet_tracer/s17_vlsm.pkt</code>. Vas a simular redes nuevas con interfaces <strong>loopback</strong> en R1.</li><li>Las salidas son reales de Packet Tracer 9.2. No guardes la configuración al terminar.</li></ul></div>
+
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="ejercicios"></div>
+
+        <div class="buttons">
+            <button onclick="corregirTodo()">Corregir todo</button>
+            <button onclick="reiniciar()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+
+        <div class="dato"><strong>Criterios de finalización</strong><ul><li>Has creado y borrado las loopbacks.</li><li>Sabes qué solapamiento detecta IOS y cuál no.</li></ul></div>
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a> · <a href="ejercicios.html">Ejercicios</a></span>
+        <span><a href="../Dia_04/README.md">Día 4 →</a></span>
+    </div>
+
+</div>
+
+<script>
+const ejerciciosData = {
+  "ejercicios": [
+    {
+      "titulo": "PARTE 1: Ocupar el hueco",
+      "tiempo": "18 min",
+      "enunciado": "<p>En R1:</p><div class=\"comando\"><pre><code>enable\nconfigure terminal\ninterface Loopback1\n ip address 192.168.30.241 255.255.255.240\n exit\ninterface Loopback2\n ip address 192.168.30.229 255.255.255.252\n end\nshow ip route</code></pre></div><p>Las dos órdenes se aceptan: aparecen <code>192.168.30.240/28</code> y <code>192.168.30.228/30</code> como conectadas.</p>",
+      "items": [
+        {
+          "tipo": "texto",
+          "ancho": "260px",
+          "pregunta": "<strong>a)</strong> ¿Cuántos hosts útiles tiene la subred de Loopback1?",
+          "respuestas": [
+            "14"
+          ],
+          "explicacion": "/28."
+        },
+        {
+          "tipo": "validado",
+          "validador": "mascara",
+          "pregunta": "<strong>b)</strong> Máscara de Loopback2 en decimal.",
+          "explicacion": "255.255.255.252."
+        }
+      ]
+    },
+    {
+      "titulo": "PARTE 2: Una subred más",
+      "tiempo": "18 min",
+      "enunciado": "<p>Añade el bloque del medio:</p><div class=\"comando\"><pre><code>configure terminal\ninterface Loopback3\n ip address 192.168.30.233 255.255.255.248\n end</code></pre></div><p>Aceptada: <code>.232/29</code> ocupa de .232 a .239. El /24 está completo.</p>",
+      "items": [
+        {
+          "tipo": "texto",
+          "ancho": "260px",
+          "pregunta": "<strong>a)</strong> ¿Cuántas direcciones quedan libres en el /24? (número)",
+          "respuestas": [
+            "0"
+          ],
+          "explicacion": "128+64+32+4+4+8+16 = 256."
+        },
+        {
+          "tipo": "opcion",
+          "pregunta": "<strong>b)</strong> ¿Cuál es la difusión de Loopback3?",
+          "opciones": {
+            "a": "192.168.30.239",
+            "b": "192.168.30.240",
+            "c": "192.168.30.247",
+            "d": "192.168.30.255"
+          },
+          "respuesta": "a",
+          "explicacion": "232 + 8 − 1."
+        }
+      ]
+    },
+    {
+      "titulo": "PARTE 3: El solapamiento que IOS no ve",
+      "tiempo": "20 min",
+      "enunciado": "<p>Cambia Loopback3 a una red que <strong>pisa</strong> la LAN C (que está en R2):</p><div class=\"comando\"><pre><code>configure terminal\ninterface Loopback3\n ip address 192.168.30.209 255.255.255.240\n end\nshow ip route 192.168.30.210</code></pre></div><p>Salida real:</p><div class=\"comando\"><pre><code>Routing entry for 192.168.30.208/28\nKnown via \"connected\", distance 0, metric 0 (connected, via interface)\n  Routing Descriptor Blocks:\n  * directly connected, via Loopback3</code></pre></div>",
+      "items": [
+        {
+          "tipo": "opcion",
+          "pregunta": "<strong>a)</strong> ¿Por qué IOS no lo rechaza?",
+          "opciones": {
+            "a": "Porque /28 nunca solapa",
+            "b": "Solo comprueba solapamientos con sus propias interfaces; la LAN C está en R2 y R1 solo tiene una ruta",
+            "c": "Porque las loopbacks no tienen máscara",
+            "d": "Porque el enlace está apagado"
+          },
+          "respuesta": "b",
+          "explicacion": "Los solapamientos entre routers los detecta el administrador, no IOS."
+        },
+        {
+          "tipo": "texto",
+          "ancho": "260px",
+          "pregunta": "<strong>b)</strong> ¿Por dónde enviaría R1 un paquete a 192.168.30.210?",
+          "respuestas": [
+            "Loopback3"
+          ],
+          "explicacion": "El /28 es más largo que el /27 de la ruta estática."
+        }
+      ]
+    },
+    {
+      "titulo": "PARTE 4: Limpiar",
+      "tiempo": "14 min",
+      "enunciado": "<p>Borra las tres loopbacks:</p><div class=\"comando\"><pre><code>configure terminal\nno interface Loopback1\nno interface Loopback2\nno interface Loopback3\nend</code></pre></div>",
+      "items": [
+        {
+          "tipo": "desarrollo",
+          "pregunta": "<strong>a)</strong> ¿Qué documento habría evitado el solapamiento de la parte 3?",
+          "modelo": "<p>Una <strong>tabla de direccionamiento</strong> con todas las subredes de todos los routers y los huecos libres, actualizada al añadir cada red.</p>",
+          "rubrica": [
+            "Menciono la tabla de direccionamiento",
+            "Menciono los huecos libres"
+          ]
+        }
+      ]
+    }
+  ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

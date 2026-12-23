@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 3 — VLSM jerárquico y crecimiento</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>Subredes dentro de subredes</h1>
+        <p>Semana 17 · Día 3 · niveles, enlaces y espacio libre</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 42 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 60 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 20 min</div>
+        <div class="info-item"><strong>Capa:</strong> Capa de red</div>
+    </div>
+
+    <div class="content">
+
+        <div id="repaso-fallos"></div>
+
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#jerarquia">Subredes dentro de subredes</a></li>
+                <li><a href="#resumir">La tabla de rutas</a></li>
+                <li><a href="#enlaces">Enlaces entre routers</a></li>
+                <li><a href="#libre">Espacio libre y crecimiento</a></li>
+                <li><a href="#resumen">Resumen</a></li>
+                <li><a href="#repaso">Flashcards</a></li>
+            </ol>
+        </div>
+
+        <div class="teoria">
+
+            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>La división jerárquica y el ejemplo de <code>163.18.0.0/16</code> salen del libro (ejemplo 10.6). Los enlaces /30, el espacio libre y el margen de crecimiento son práctica de diseño habitual (Cisco ITN 9.2).</p>
+            <p>⚠️ El libro cuenta subredes con la regla antigua (descarta la de ceros y la de unos) y su lista de sub-subredes viene deformada por el escaneado. Aquí se usan las 2<sup>n</sup>.</p></div>
+
+            <h2 id="jerarquia">1. Subredes dentro de subredes</h2>
+            <p>Con VLSM se puede volver a dividir una subred. Se hace <strong>por niveles</strong>: primero los bloques grandes y después, dentro de uno, los pequeños. El libro aconseja poner <strong>arriba las redes con muchos equipos</strong>: así quedan más bits para repartir en los niveles de abajo.</p>
+<pre><code>163.18.0.0/16
+ ├── 163.18.0.0/21    LAN de 1200 equipos (2046 hosts)
+ ├── 163.18.8.0/21    se vuelve a dividir
+ │     ├── 163.18.8.0/27    LAN pequeña 1 (30 hosts)
+ │     ├── 163.18.8.32/27   LAN pequeña 2 (30 hosts)
+ │     └── … quedan 62 sub-subredes /27 libres
+ └── 163.18.16.0/21 … 163.18.248.0/21    libres</code></pre>
+            <figure class="figura">
+                <img src="../../../imagenes/m05_s17_d03_arbol_jerarquia.png" width="1344" height="756" loading="lazy"
+                     alt="Árbol de 163.18.0.0/16: una /21 para 1200 equipos, otra /21 dividida en subredes /27 y el resto libre.">
+                <figcaption>Jerarquía: primero los bloques grandes y, dentro de uno, los pequeños.</figcaption>
+            </figure>
+            <p>De /21 a /27 se prestan 6 bits: <strong>64</strong> sub-subredes dentro de cada /21.</p>
+            <div data-checkpoint="0"></div>
+
+            <h2 id="resumir">2. Lo que gana la tabla de rutas</h2>
+            <p>Todo lo que hay dentro de <code>163.18.8.0/21</code> se puede anunciar hacia fuera con <strong>una sola ruta</strong>. El router de dentro conoce las sub-subredes; el de fuera, no lo necesita.</p>
+<pre><code>Desde fuera:  163.18.8.0/21  → router interno
+Dentro:       163.18.8.0/27, 163.18.8.32/27, …</code></pre>
+            <figure class="figura">
+                <img src="../../../imagenes/m05_s17_d03_ruta_resumen.png" width="1344" height="756" loading="lazy"
+                     alt="El router externo tiene una sola ruta 163.18.8.0/21 hacia el router interno, que conoce cada subred /27.">
+                <figcaption>Fuera basta una ruta; dentro se conocen las sub-subredes.</figcaption>
+            </figure>
+
+            <h2 id="enlaces">3. Los enlaces entre routers</h2>
+            <p>Un enlace solo tiene dos extremos: <strong>/30</strong> (4 direcciones, 2 útiles). Con varios enlaces, lo habitual es reservar <strong>un bloque</strong> (por ejemplo un /27) y trocearlo de 4 en 4:</p>
+<pre><code>10.0.255.0/27  →  .0/30  .4/30  .8/30  .12/30  .16/30  .20/30  .24/30  .28/30
+                  (8 enlaces)</code></pre>
+            <p>💡 En equipos modernos también existe el /31 para enlaces punto a punto (RFC 3021), pero en este curso se usa /30.</p>
+
+            <h2 id="libre">4. El espacio libre y el crecimiento</h2>
+            <p>Lo que no se asigna <strong>se anota</strong>. En la empresa del Día 1 queda <code>.228 … .255</code>. No es un solo bloque: se parte en <strong>bloques alineados</strong>.</p>
+<pre><code>.228/30 (.228-.231)   .232/29 (.232-.239)   .240/28 (.240-.255)</code></pre>
+            <figure class="figura">
+                <img src="../../../imagenes/m05_s17_d03_hueco_libre.png" width="1344" height="756" loading="lazy"
+                     alt="El rango .228 a .255 dividido en tres bloques alineados: /30, /29 y /28.">
+                <figcaption>El espacio libre no es un bloque único.</figcaption>
+            </figure>
+            <p>El mayor hueco es un <strong>/28</strong> (14 hosts). Una LAN de 25 ya <strong>no cabe</strong>.</p>
+            <p>Para prever crecimiento, algunos diseños calculan con margen (por ejemplo, 20 % más de equipos) antes de elegir el prefijo.</p>
+<pre><code>Ejemplo: 55 equipos hoy, +20 % = 66
+  sin margen: /26 (62)
+  con margen: /25 (126)</code></pre>
+            <div data-checkpoint="1"></div>
+
+            <h2 id="resumen">5. Resumen y errores frecuentes</h2>
+            <ul>
+                <li>Niveles: grandes arriba, pequeñas dentro.</li>
+                <li>Las sub-subredes de un bloque se anuncian fuera con una sola ruta.</li>
+                <li>Enlaces: /30, de 4 en 4.</li>
+                <li>❌ Creer que el espacio libre es un bloque único de cualquier tamaño: debe estar <strong>alineado</strong>.</li>
+                <li>❌ Asignar una subred que ya pertenece a otra zona de la jerarquía.</li>
+            </ul>
+            <h2 id="repaso">6. Repaso con flashcards</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio">
+            <h2>Quiz del día</h2>
+            <p>14 preguntas · 20 minutos</p>
+        </div>
+
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="quiz"></div>
+
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a></span>
+        <span><a href="../Dia_02/teoria.html">← Día 2</a> · <a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+
+</div>
+
+<script>
+    const interactivoData = {
+  "checkpoints": [
+    {
+      "pregunta": "Explica por qué conviene dividir primero las subredes grandes en un esquema jerárquico.",
+      "modelo": "Porque así quedan bits libres para los niveles inferiores. Si las pequeñas van arriba, hay que reservar muchos bits abajo para las grandes y no se gana nada."
+    },
+    {
+      "pregunta": "Te queda libre 192.168.30.228 a .255. Parte ese hueco en bloques alineados.",
+      "modelo": "228/30 (228-231), 232/29 (232-239) y 240/28 (240-255)."
+    }
+  ],
+  "flashcards": [
+    {
+      "frente": "Sub-subred",
+      "dorso": "Subred que se divide dentro de otra."
+    },
+    {
+      "frente": "Qué va arriba",
+      "dorso": "Las redes con <strong>más equipos</strong>."
+    },
+    {
+      "frente": "/21 → /27",
+      "dorso": "<strong>64</strong> sub-subredes."
+    },
+    {
+      "frente": "Ruta resumen",
+      "dorso": "Una sola entrada para todas las sub-subredes."
+    },
+    {
+      "frente": "Enlace punto a punto",
+      "dorso": "<strong>/30</strong>."
+    },
+    {
+      "frente": "Enlaces en un /27",
+      "dorso": "<strong>8</strong> enlaces /30."
+    },
+    {
+      "frente": "Espacio libre",
+      "dorso": "Se anota en la documentación."
+    },
+    {
+      "frente": "Bloque libre",
+      "dorso": "Debe estar <strong>alineado</strong>."
+    },
+    {
+      "frente": "/31",
+      "dorso": "Ampliación: enlaces punto a punto, RFC 3021."
+    },
+    {
+      "frente": "Margen de crecimiento",
+      "dorso": "Se calcula antes de elegir el prefijo."
+    },
+    {
+      "frente": "Sin solapar",
+      "dorso": "Dos subredes no comparten direcciones."
+    },
+    {
+      "frente": "Más específica",
+      "dorso": "Prefijo <strong>más largo</strong>."
+    }
+  ]
+};
+
+    const quizData = {
+  "titulo": "Quiz Día 3 — VLSM jerárquico y crecimiento",
+  "tiempo": "20 minutos",
+  "minutos": 20,
+  "questions": [
+    {
+      "topic": "Jerarquía",
+      "repaso": "#jerarquia",
+      "text": "En el ejemplo del libro, ¿qué red se vuelve a dividir?",
+      "options": {
+        "a": "163.18.8.0/21",
+        "b": "163.18.0.0/21",
+        "c": "163.18.0.0/16",
+        "d": "163.18.16.0/21"
+      },
+      "answer": "a",
+      "feedback": "La de las LAN pequeñas."
+    },
+    {
+      "topic": "Jerarquía",
+      "repaso": "#jerarquia",
+      "text": "¿Cuántas sub-subredes /27 caben en un /21?",
+      "options": {
+        "a": "32",
+        "b": "64",
+        "c": "62 solo",
+        "d": "128"
+      },
+      "answer": "b",
+      "feedback": "2^6 = 64."
+    },
+    {
+      "topic": "Jerarquía",
+      "repaso": "#jerarquia",
+      "text": "¿Cuántos hosts utiliza un /21?",
+      "options": {
+        "a": "2048",
+        "b": "1022",
+        "c": "2046",
+        "d": "4094"
+      },
+      "answer": "c",
+      "feedback": "2^11 − 2."
+    },
+    {
+      "topic": "Diseño",
+      "repaso": "#jerarquia",
+      "text": "¿Qué redes conviene colocar en el nivel superior?",
+      "options": {
+        "a": "Las más pequeñas",
+        "b": "Los enlaces",
+        "c": "Cualquiera",
+        "d": "Las que necesitan más equipos"
+      },
+      "answer": "d",
+      "feedback": "Dejan bits libres abajo."
+    },
+    {
+      "topic": "Resumen de rutas",
+      "repaso": "#resumir",
+      "text": "¿Cuántas rutas necesita un router externo para llegar a todo 163.18.8.0/21?",
+      "options": {
+        "a": "Una",
+        "b": "Una por cada /27",
+        "c": "Ninguna",
+        "d": "Sesenta y cuatro"
+      },
+      "answer": "a",
+      "feedback": "Se resume."
+    },
+    {
+      "topic": "Enlaces",
+      "repaso": "#enlaces",
+      "text": "¿Cuántos enlaces /30 caben en un /28?",
+      "options": {
+        "a": "2",
+        "b": "4",
+        "c": "8",
+        "d": "14"
+      },
+      "answer": "b",
+      "feedback": "16 / 4."
+    },
+    {
+      "topic": "Enlaces",
+      "repaso": "#enlaces",
+      "text": "¿Cuál es la siguiente subred después de 10.0.255.8/30?",
+      "options": {
+        "a": "10.0.255.10/30",
+        "b": "10.0.255.16/30",
+        "c": "10.0.255.12/30",
+        "d": "10.0.255.9/30"
+      },
+      "answer": "c",
+      "feedback": "De 4 en 4."
+    },
+    {
+      "topic": "Libre",
+      "repaso": "#libre",
+      "text": "¿Cabe una LAN de 25 equipos en .228-.255?",
+      "options": {
+        "a": "Sí, son 28 direcciones",
+        "b": "Sí, con /27",
+        "c": "Solo sin puerta de enlace",
+        "d": "No"
+      },
+      "answer": "d",
+      "feedback": "El mayor bloque alineado es un /28."
+    },
+    {
+      "topic": "Libre",
+      "repaso": "#libre",
+      "text": "¿Cuál es el mayor bloque alineado dentro de .228-.255?",
+      "options": {
+        "a": ".240/28",
+        "b": ".228/28",
+        "c": ".232/28",
+        "d": ".224/27"
+      },
+      "answer": "a",
+      "feedback": "240 es múltiplo de 16."
+    },
+    {
+      "topic": "Margen",
+      "repaso": "#libre",
+      "text": "Hay 55 equipos y se prevé un 20 % más. ¿Qué prefijo se elige?",
+      "options": {
+        "a": "/26",
+        "b": "/25",
+        "c": "/27",
+        "d": "/24"
+      },
+      "answer": "b",
+      "feedback": "66 no cabe en /26."
+    },
+    {
+      "topic": "Libre",
+      "repaso": "#libre",
+      "text": "¿Por qué .228/28 no es un bloque válido?",
+      "options": {
+        "a": "Tiene demasiadas direcciones",
+        "b": "Es la difusión",
+        "c": "228 no es múltiplo de 16",
+        "d": "Es privado"
+      },
+      "answer": "c",
+      "feedback": "Alineación."
+    },
+    {
+      "topic": "Error",
+      "repaso": "#resumen",
+      "text": "Dos zonas del plan usan 172.16.4.0/24. ¿Qué es?",
+      "options": {
+        "a": "Un resumen",
+        "b": "Una sub-subred válida",
+        "c": "VLSM correcto",
+        "d": "Un solapamiento"
+      },
+      "answer": "d",
+      "feedback": "No se pueden repetir direcciones."
+    },
+    {
+      "topic": "Repaso",
+      "repaso": "#jerarquia",
+      "text": "(Repaso) ¿Qué prefijo para 1200 equipos?",
+      "options": {
+        "a": "/21",
+        "b": "/22",
+        "c": "/20",
+        "d": "/23"
+      },
+      "answer": "a",
+      "feedback": "1022 no llega; 2046 sí."
+    },
+    {
+      "topic": "Repaso",
+      "repaso": "#enlaces",
+      "text": "(Repaso) ¿Cuántos hosts útiles tiene un /30?",
+      "options": {
+        "a": "4",
+        "b": "2",
+        "c": "1",
+        "d": "6"
+      },
+      "answer": "b",
+      "feedback": "4 − 2."
+    }
+  ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

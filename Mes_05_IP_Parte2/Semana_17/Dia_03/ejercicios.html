@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 3 — Ejercicios: jerarquía y crecimiento</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>Ejercicios — VLSM jerárquico</h1>
+        <p>Semana 17 · Día 3 · sub-subredes, enlaces y espacio libre</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Tiempo:</strong> 72 min</div>
+        <div class="info-item"><strong>Ejercicios:</strong> 6</div>
+    </div>
+
+    <div class="content">
+
+        <div class="aviso"><strong>Antes de empezar</strong><p>Recuerda: alineación siempre.</p></div>
+
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="ejercicios"></div>
+
+        <div class="buttons">
+            <button onclick="corregirTodo()">Corregir todo</button>
+            <button onclick="reiniciar()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a> · <a href="laboratorio.html">Laboratorio</a></span>
+        <span><a href="laboratorio.html">Laboratorio →</a></span>
+    </div>
+
+</div>
+
+<script>
+const ejerciciosData = {
+  "ejercicios": [
+    {
+      "titulo": "EJERCICIO 1: Cuántas caben",
+      "tiempo": "10 min",
+      "enunciado": "<p>Cuenta los bloques.</p><div class=\"destacado\"><strong>Método</strong><ol><li>Primer nivel: los bloques grandes.</li><li>Elige un bloque y divídelo para las redes pequeñas.</li><li>Sub-subredes = 2<sup>(prefijo nuevo − prefijo padre)</sup>.</li><li>Cada bloque alineado a su tamaño.</li></ol><pre><code>Ejemplo: 10.1.0.0/20 dividido en /26\n  bits prestados: 26 − 20 = 6 → 2⁶ = 64 sub-subredes\n  10.1.0.0/26, 10.1.0.64/26, 10.1.0.128/26, …</code></pre></div>",
+      "items": [
+        {
+          "tipo": "tabla",
+          "pregunta": "<strong>a)</strong> Completa.",
+          "esquina": "Padre → hijo",
+          "cabecera": [
+            "Número de hijos"
+          ],
+          "filas": [
+            {
+              "etiqueta": "/21 → /27",
+              "celdas": [
+                {
+                  "respuestas": [
+                    "64"
+                  ]
+                }
+              ]
+            },
+            {
+              "etiqueta": "/24 → /30",
+              "celdas": [
+                {
+                  "respuestas": [
+                    "64"
+                  ]
+                }
+              ]
+            },
+            {
+              "etiqueta": "/22 → /24",
+              "celdas": [
+                {
+                  "respuestas": [
+                    "4"
+                  ]
+                }
+              ]
+            },
+            {
+              "etiqueta": "/16 → /22",
+              "celdas": [
+                {
+                  "respuestas": [
+                    "64"
+                  ]
+                }
+              ]
+            },
+            {
+              "etiqueta": "/27 → /30",
+              "celdas": [
+                {
+                  "respuestas": [
+                    "8"
+                  ]
+                }
+              ]
+            }
+          ],
+          "explicacion": "2 elevado a la diferencia de prefijos."
+        }
+      ]
+    },
+    {
+      "titulo": "EJERCICIO 2: El ejemplo del libro",
+      "tiempo": "16 min",
+      "enunciado": "<p><code>163.18.0.0/16</code>: una LAN de 1200 y dos de 10.</p><div class=\"destacado\"><strong>Método</strong><ol><li>Primer nivel: los bloques grandes.</li><li>Elige un bloque y divídelo para las redes pequeñas.</li><li>Sub-subredes = 2<sup>(prefijo nuevo − prefijo padre)</sup>.</li><li>Cada bloque alineado a su tamaño.</li></ol><pre><code>Ejemplo: 10.1.0.0/20 dividido en /26\n  bits prestados: 26 − 20 = 6 → 2⁶ = 64 sub-subredes\n  10.1.0.0/26, 10.1.0.64/26, 10.1.0.128/26, …</code></pre></div>",
+      "items": [
+        {
+          "tipo": "texto",
+          "ancho": "260px",
+          "pregunta": "<strong>a)</strong> Prefijo para la LAN de 1200.",
+          "respuestas": [
+            "/21"
+          ],
+          "explicacion": "2046 hosts."
+        },
+        {
+          "tipo": "texto",
+          "ancho": "260px",
+          "pregunta": "<strong>b)</strong> Red de la segunda /21 (red/prefijo).",
+          "respuestas": [
+            "163.18.8.0/21"
+          ],
+          "explicacion": "Salto de 8 en el 3.er octeto."
+        },
+        {
+          "tipo": "tabla",
+          "pregunta": "<strong>c)</strong> Las dos primeras sub-subredes /27 de 163.18.8.0/21.",
+          "esquina": "Sub-subred",
+          "cabecera": [
+            "Red",
+            "Difusión"
+          ],
+          "filas": [
+            {
+              "etiqueta": "1",
+              "celdas": [
+                {
+                  "respuestas": [
+                    "163.18.8.0"
+                  ]
+                },
+                {
+                  "respuestas": [
+                    "163.18.8.31"
+                  ]
+                }
+              ]
+            },
+            {
+              "etiqueta": "2",
+              "celdas": [
+                {
+                  "respuestas": [
+                    "163.18.8.32"
+                  ]
+                },
+                {
+                  "respuestas": [
+                    "163.18.8.63"
+                  ]
+                }
+              ]
+            }
+          ],
+          "explicacion": "Salto 32."
+        },
+        {
+          "tipo": "texto",
+          "ancho": "260px",
+          "pregunta": "<strong>d)</strong> ¿Último host de la primera /21 (163.18.0.0/21)?",
+          "respuestas": [
+            "163.18.7.254"
+          ],
+          "explicacion": "0 + 8 − 1 = 7."
+        }
+      ]
+    },
+    {
+      "titulo": "EJERCICIO 3: Enlaces",
+      "tiempo": "12 min",
+      "enunciado": "<p>Se reserva <code>10.0.255.0/27</code> para enlaces.</p>",
+      "items": [
+        {
+          "tipo": "tabla",
+          "pregunta": "<strong>a)</strong> Enlaces 1, 3 y 8.",
+          "esquina": "Enlace",
+          "cabecera": [
+            "Red/prefijo",
+            "Difusión"
+          ],
+          "filas": [
+            {
+              "etiqueta": "1",
+              "celdas": [
+                {
+                  "respuestas": [
+                    "10.0.255.0/30"
+                  ]
+                },
+                {
+                  "respuestas": [
+                    "10.0.255.3"
+                  ]
+                }
+              ]
+            },
+            {
+              "etiqueta": "3",
+              "celdas": [
+                {
+                  "respuestas": [
+                    "10.0.255.8/30"
+                  ]
+                },
+                {
+                  "respuestas": [
+                    "10.0.255.11"
+                  ]
+                }
+              ]
+            },
+            {
+              "etiqueta": "8",
+              "celdas": [
+                {
+                  "respuestas": [
+                    "10.0.255.28/30"
+                  ]
+                },
+                {
+                  "respuestas": [
+                    "10.0.255.31"
+                  ]
+                }
+              ]
+            }
+          ],
+          "explicacion": "Salto 4."
+        },
+        {
+          "tipo": "texto",
+          "ancho": "260px",
+          "pregunta": "<strong>b)</strong> ¿Cuántos enlaces caben? (número)",
+          "respuestas": [
+            "8"
+          ],
+          "explicacion": "32 / 4."
+        }
+      ]
+    },
+    {
+      "titulo": "EJERCICIO 4: El hueco libre",
+      "tiempo": "10 min",
+      "enunciado": "<p>Tras repartir <code>192.168.30.0/24</code> queda <code>.228-.255</code>.</p>",
+      "items": [
+        {
+          "tipo": "tabla",
+          "pregunta": "<strong>a)</strong> Bloques alineados.",
+          "esquina": "Bloque",
+          "cabecera": [
+            "Red/prefijo"
+          ],
+          "filas": [
+            {
+              "etiqueta": "el de 4",
+              "celdas": [
+                {
+                  "respuestas": [
+                    "192.168.30.228/30"
+                  ]
+                }
+              ]
+            },
+            {
+              "etiqueta": "el de 8",
+              "celdas": [
+                {
+                  "respuestas": [
+                    "192.168.30.232/29"
+                  ]
+                }
+              ]
+            },
+            {
+              "etiqueta": "el de 16",
+              "celdas": [
+                {
+                  "respuestas": [
+                    "192.168.30.240/28"
+                  ]
+                }
+              ]
+            }
+          ],
+          "explicacion": "Cada uno múltiplo de su tamaño."
+        },
+        {
+          "tipo": "opcion",
+          "pregunta": "<strong>b)</strong> Llega una LAN de 20 equipos. ¿Qué pasa?",
+          "opciones": {
+            "a": "No cabe: el mayor hueco es un /28 de 14 hosts",
+            "b": "Cabe en .228/27",
+            "c": "Cabe juntando los tres",
+            "d": "Cabe en .240/28"
+          },
+          "respuesta": "a",
+          "explicacion": "Los tres bloques no forman una subred."
+        }
+      ]
+    },
+    {
+      "titulo": "EJERCICIO 5: Con margen",
+      "tiempo": "8 min",
+      "enunciado": "<p>Se planifica con un 20 % de crecimiento (redondea hacia arriba).</p>",
+      "items": [
+        {
+          "tipo": "tabla",
+          "pregunta": "<strong>a)</strong> Completa.",
+          "esquina": "Equipos hoy",
+          "cabecera": [
+            "Con margen",
+            "Prefijo"
+          ],
+          "filas": [
+            {
+              "etiqueta": "25",
+              "celdas": [
+                {
+                  "respuestas": [
+                    "30"
+                  ]
+                },
+                {
+                  "respuestas": [
+                    "/27"
+                  ]
+                }
+              ]
+            },
+            {
+              "etiqueta": "55",
+              "celdas": [
+                {
+                  "respuestas": [
+                    "66"
+                  ]
+                },
+                {
+                  "respuestas": [
+                    "/25"
+                  ]
+                }
+              ]
+            },
+            {
+              "etiqueta": "100",
+              "celdas": [
+                {
+                  "respuestas": [
+                    "120"
+                  ]
+                },
+                {
+                  "respuestas": [
+                    "/25"
+                  ]
+                }
+              ]
+            },
+            {
+              "etiqueta": "200",
+              "celdas": [
+                {
+                  "respuestas": [
+                    "240"
+                  ]
+                },
+                {
+                  "respuestas": [
+                    "/24"
+                  ]
+                }
+              ]
+            }
+          ],
+          "explicacion": "+20 % y después el menor bloque."
+        }
+      ]
+    },
+    {
+      "titulo": "EJERCICIO 6: Plan jerárquico",
+      "tiempo": "16 min",
+      "enunciado": "<p>Desarrolla.</p>",
+      "items": [
+        {
+          "tipo": "desarrollo",
+          "pregunta": "<strong>a)</strong> Una empresa tiene <code>10.20.0.0/16</code>, tres sedes con hasta 1000 equipos cada una y departamentos pequeños dentro. Propón niveles.",
+          "modelo": "<p>Nivel 1: un /22 por sede (10.20.0.0/22, 10.20.4.0/22, 10.20.8.0/22). Nivel 2: dentro, un /24 o /26 por departamento. Enlaces en un bloque aparte (p. ej. 10.20.255.0/27). Ventaja: una ruta resumen por sede y sitio para crecer.</p>",
+          "rubrica": [
+            "Un bloque por sede",
+            "Departamentos dentro del bloque",
+            "Bloque aparte para enlaces",
+            "Menciono el resumen de rutas"
+          ]
+        }
+      ]
+    }
+  ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 4 — Agregación de rutas</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>Resumir rutas</h1>
+        <p>Semana 18 · Día 4 · bits comunes y cobertura</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 41 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 58 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 22 min</div>
+        <div class="info-item"><strong>Capa:</strong> Capa de red</div>
+    </div>
+
+    <div class="content">
+
+        <div id="repaso-fallos"></div>
+
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#agregar">Agregar rutas</a></li>
+                <li><a href="#metodo">El método</a></li>
+                <li><a href="#sobra">De más y de menos</a></li>
+                <li><a href="#resumen">Resumen</a></li>
+                <li><a href="#repaso">Flashcards</a></li>
+            </ol>
+        </div>
+
+        <div class="teoria">
+
+            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>La <strong>agregación de ruta</strong> sale del libro (apartado 10.3.1). Las superredes (supernetting) se trabajan a fondo en la Semana 19.</p>
+            <p>⚠️ <strong>Dos errores del libro:</strong> el ejemplo 10.2 resume 130.16.0.0 – 130.25.0.0 en <code>/12</code>, que cubre hasta 130.31 (seis redes de más); y la superred de 193.16.1.0 y 193.16.2.0 no es <code>193.16.0.0/15</code> sino, como mínimo, <code>/22</code>.</p></div>
+
+            <h2 id="agregar">1. Agregar rutas</h2>
+            <p>Varias redes que <strong>comparten los primeros bits</strong> y van por el mismo camino se anuncian como una.</p>
+<pre><code>3.er octeto de 172.16.8.0 … 172.16.11.0
+   8 = 000010|00
+   9 = 000010|01
+  10 = 000010|10
+  11 = 000010|11
+       comunes: 16 + 6 = 22 bits  →  172.16.8.0/22</code></pre>
+            <figure class="figura">
+                <img src="../../../imagenes/m05_s18_d04_bits_comunes.png" width="1344" height="756" loading="lazy"
+                     alt="Los terceros octetos 8, 9, 10 y 11 en binario comparten los seis primeros bits.">
+                <figcaption>16 + 6 bits comunes dan el prefijo /22.</figcaption>
+            </figure>
+            <div data-checkpoint="0"></div>
+
+            <h2 id="metodo">2. El método</h2>
+            <ol>
+                <li>Pasa a binario el primer octeto que cambie.</li>
+                <li>Cuenta los bits comunes desde la izquierda y súmalos a los de los octetos iguales.</li>
+                <li>La red resumen son esos bits y ceros detrás.</li>
+                <li>Comprueba <strong>hasta dónde llega</strong>: que no incluya redes ajenas.</li>
+            </ol>
+
+            <h2 id="sobra">3. Resumir de más y de menos</h2>
+<pre><code>Redes reales:     .8  .9  .10  .11
+/22 (.8-.11)      exacto
+/21 (.8-.15)      de más: promete .12-.15, que no existen
+/23 (.8-.9)       de menos: .10 y .11 quedan fuera</code></pre>
+            <figure class="figura">
+                <img src="../../../imagenes/m05_s18_d04_resumen_cobertura.png" width="1344" height="756" loading="lazy"
+                     alt="Casillas 8 a 15: /23 cubre 8-9, /22 cubre las redes reales 8-11 y /21 llega hasta 15.">
+                <figcaption>Un resumen puede quedarse corto o pasarse.</figcaption>
+            </figure>
+            <p>Medido en Packet Tracer: con el <code>/21</code>, un ping a <code>172.16.12.1</code> llega hasta R1, que responde <code>Destination host unreachable</code>. Con el <code>/23</code>, R2 ni siquiera tiene ruta a <code>172.16.10.1</code>: <code>% Subnet not in table</code>.</p>
+            <p>Cuando no hay resumen exacto se usan <strong>varias entradas</strong>. 130.16 – 130.25 es exactamente <code>130.16.0.0/13</code> (16-23) + <code>130.24.0.0/15</code> (24-25).</p>
+            <div data-checkpoint="1"></div>
+
+            <h2 id="resumen">4. Resumen</h2>
+            <ul><li>Bits comunes → prefijo.</li><li>Comprueba el final del bloque.</li><li>De más: promete redes inexistentes. De menos: deja redes fuera.</li></ul>
+            <h2 id="repaso">5. Repaso con flashcards</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio">
+            <h2>Quiz del día</h2>
+            <p>14 preguntas · 22 minutos</p>
+        </div>
+
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="quiz"></div>
+
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a></span>
+        <span><a href="../Dia_03/teoria.html">← Día 3</a> · <a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+
+</div>
+
+<script>
+    const interactivoData = {
+  "checkpoints": [
+    {
+      "pregunta": "Resume 192.168.32.0/24 a 192.168.35.0/24 explicando los bits.",
+      "modelo": "32-35 = 001000 00..11: comunes 6 bits del tercer octeto, 16 + 6 = 22 → 192.168.32.0/22."
+    },
+    {
+      "pregunta": "¿Qué riesgo tiene un resumen demasiado amplio?",
+      "modelo": "Atrae tráfico hacia redes que no existen; el router lo reenvía y acaba descartándose."
+    }
+  ],
+  "flashcards": [
+    {
+      "frente": "Agregar",
+      "dorso": "Una entrada para varias redes."
+    },
+    {
+      "frente": "Bits comunes",
+      "dorso": "Dan el prefijo."
+    },
+    {
+      "frente": ".8 a .11",
+      "dorso": "/22"
+    },
+    {
+      "frente": "Resumen de más",
+      "dorso": "Promete redes inexistentes."
+    },
+    {
+      "frente": "Resumen de menos",
+      "dorso": "Deja redes fuera."
+    },
+    {
+      "frente": "Sin resumen exacto",
+      "dorso": "Varias entradas."
+    },
+    {
+      "frente": "Condición",
+      "dorso": "Redes contiguas y alineadas."
+    },
+    {
+      "frente": "4 redes /24",
+      "dorso": "/22"
+    },
+    {
+      "frente": "8 redes /24",
+      "dorso": "/21"
+    },
+    {
+      "frente": "2 redes /24",
+      "dorso": "/23"
+    },
+    {
+      "frente": "130.16-25",
+      "dorso": "/13 + /15"
+    },
+    {
+      "frente": "% Subnet not in table",
+      "dorso": "No hay ruta."
+    }
+  ]
+};
+
+    const quizData = {
+  "titulo": "Quiz Día 4 — Agregación de rutas",
+  "tiempo": "22 minutos",
+  "minutos": 22,
+  "questions": [
+    {
+      "topic": "Bits",
+      "repaso": "#agregar",
+      "text": "Resumen de 172.16.8.0 a 172.16.11.0 (/24):",
+      "options": {
+        "a": "172.16.8.0/22",
+        "b": "172.16.8.0/21",
+        "c": "172.16.8.0/23",
+        "d": "172.16.0.0/22"
+      },
+      "answer": "a",
+      "feedback": "6 bits comunes."
+    },
+    {
+      "topic": "Bits",
+      "repaso": "#metodo",
+      "text": "¿Qué prefijo resume 8 redes /24 alineadas?",
+      "options": {
+        "a": "/22",
+        "b": "/21",
+        "c": "/20",
+        "d": "/16"
+      },
+      "answer": "b",
+      "feedback": "Tres bits menos."
+    },
+    {
+      "topic": "Bits",
+      "repaso": "#metodo",
+      "text": "Resumen de 192.168.0.0 a 192.168.3.0:",
+      "options": {
+        "a": "192.168.0.0/23",
+        "b": "192.168.0.0/24",
+        "c": "192.168.0.0/22",
+        "d": "192.168.0.0/21"
+      },
+      "answer": "c",
+      "feedback": "4 redes."
+    },
+    {
+      "topic": "Alineación",
+      "repaso": "#metodo",
+      "text": "¿Se pueden resumir 10.0.1.0/24 y 10.0.2.0/24 en un solo /23 exacto?",
+      "options": {
+        "a": "Sí, 10.0.1.0/23",
+        "b": "Sí, 10.0.2.0/23",
+        "c": "Sí, 10.0.0.0/23",
+        "d": "No: no forman un bloque alineado"
+      },
+      "answer": "d",
+      "feedback": "1 y 2 cruzan la frontera."
+    },
+    {
+      "topic": "De más",
+      "repaso": "#sobra",
+      "text": "R2 resume .8-.11 como /21. ¿Qué pasa con 172.16.12.1?",
+      "options": {
+        "a": "Lo envía a R1, que no tiene ruta",
+        "b": "Se entrega en PC3",
+        "c": "R2 lo descarta sin enviar",
+        "d": "Va a la LAN de R2"
+      },
+      "answer": "a",
+      "feedback": "Medido: unreachable desde 10.0.0.1."
+    },
+    {
+      "topic": "De menos",
+      "repaso": "#sobra",
+      "text": "Con /23 en R2, ¿qué pasa con 172.16.10.1?",
+      "options": {
+        "a": "Llega por el /23",
+        "b": "R2 no tiene ruta",
+        "c": "Lo responde PC3",
+        "d": "Se difunde"
+      },
+      "answer": "b",
+      "feedback": "El /23 solo cubre .8 y .9."
+    },
+    {
+      "topic": "Libro",
+      "repaso": "#sobra",
+      "text": "¿Qué resume exactamente 130.16.0.0 a 130.25.0.0?",
+      "options": {
+        "a": "Solo 130.16.0.0/12",
+        "b": "Solo 130.16.0.0/13",
+        "c": "130.16.0.0/13 y 130.24.0.0/15",
+        "d": "Diez entradas obligatorias"
+      },
+      "answer": "c",
+      "feedback": "/12 incluye 26-31."
+    },
+    {
+      "topic": "Cobertura",
+      "repaso": "#sobra",
+      "text": "¿Hasta dónde llega 172.16.8.0/21?",
+      "options": {
+        "a": "172.16.11.255",
+        "b": "172.16.16.255",
+        "c": "172.16.9.255",
+        "d": "172.16.15.255"
+      },
+      "answer": "d",
+      "feedback": "8 + 8 − 1."
+    },
+    {
+      "topic": "Ventaja",
+      "repaso": "#agregar",
+      "text": "¿Qué ventaja tiene resumir?",
+      "options": {
+        "a": "Tablas más pequeñas",
+        "b": "Más hosts por red",
+        "c": "Más direcciones públicas",
+        "d": "Cifrado"
+      },
+      "answer": "a",
+      "feedback": "Menos CPU y memoria."
+    },
+    {
+      "topic": "Requisito",
+      "repaso": "#agregar",
+      "text": "¿Qué deben cumplir las redes para compartir una ruta?",
+      "options": {
+        "a": "Ser de la misma clase",
+        "b": "Salir por el mismo camino",
+        "c": "Tener el mismo número de PC",
+        "d": "Usar el mismo switch"
+      },
+      "answer": "b",
+      "feedback": "Siguiente salto común."
+    },
+    {
+      "topic": "Más específica",
+      "repaso": "#agregar",
+      "text": "Hay resumen /22 y ruta /24 a .10 por otro camino. ¿Cuál gana para .10.5?",
+      "options": {
+        "a": "La /22",
+        "b": "Ninguna",
+        "c": "La /24",
+        "d": "Ambas"
+      },
+      "answer": "c",
+      "feedback": "Prefijo más largo."
+    },
+    {
+      "topic": "Binario",
+      "repaso": "#agregar",
+      "text": "¿Cuántos bits comunes tienen 8 (00001000) y 11 (00001011)?",
+      "options": {
+        "a": "4",
+        "b": "5",
+        "c": "8",
+        "d": "6"
+      },
+      "answer": "d",
+      "feedback": "Difieren los dos últimos."
+    },
+    {
+      "topic": "Repaso",
+      "repaso": "#metodo",
+      "text": "(Repaso) ¿Direcciones de 172.16.8.0/22?",
+      "options": {
+        "a": "1024",
+        "b": "512",
+        "c": "2048",
+        "d": "256"
+      },
+      "answer": "a",
+      "feedback": "2^10."
+    },
+    {
+      "topic": "Repaso",
+      "repaso": "#metodo",
+      "text": "(Repaso) ¿Qué es 172.16.11.255 en /22?",
+      "options": {
+        "a": "La red",
+        "b": "La difusión",
+        "c": "Un host",
+        "d": "Otro bloque"
+      },
+      "answer": "b",
+      "feedback": "Último del bloque."
+    }
+  ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

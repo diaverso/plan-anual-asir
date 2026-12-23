@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 2 — Laboratorio: la tabla VLSM de la red real</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>Laboratorio — La tabla VLSM de la red real</h1>
+        <p>Semana 17 · Día 2 · leer subredes y automatizar la tabla</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Tiempo:</strong> 70 min</div>
+        <div class="info-item"><strong>Partes:</strong> 4</div>
+        <div class="info-item"><strong>Herramienta:</strong> Packet Tracer y Python 3</div>
+    </div>
+
+    <div class="content">
+
+        <div class="aviso"><strong>Antes de empezar</strong><ul><li>Usa la red del Día 1 (<code>packet_tracer/s17_vlsm.pkt</code>).</li><li>Las salidas son reales, de Packet Tracer 9.2. El programa de Python se ha ejecutado.</li></ul></div>
+
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="ejercicios"></div>
+
+        <div class="buttons">
+            <button onclick="corregirTodo()">Corregir todo</button>
+            <button onclick="reiniciar()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+
+        <div class="dato"><strong>Criterios de finalización</strong><ul><li>Has leído cada subred en los equipos.</li><li>El programa confirma tu tabla.</li></ul></div>
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a> · <a href="ejercicios.html">Ejercicios</a></span>
+        <span><a href="../Dia_03/README.md">Día 3 →</a></span>
+    </div>
+
+</div>
+
+<script>
+const ejerciciosData = {
+  "ejercicios": [
+    {
+      "titulo": "PARTE 1: Lee la red",
+      "tiempo": "16 min",
+      "enunciado": "<p>En cada router: <code>show ip interface brief</code>. En cada PC: <code>ipconfig</code>.</p><div class=\"comando\"><pre><code>show ip interface brief</code></pre></div>",
+      "items": [
+        {
+          "tipo": "validado",
+          "validador": "mascara",
+          "pregunta": "<strong>a)</strong> Máscara que muestra PC4.",
+          "explicacion": "255.255.255.224 (/27)."
+        },
+        {
+          "tipo": "texto",
+          "ancho": "260px",
+          "pregunta": "<strong>b)</strong> ¿Cuál es la dirección de red de la LAN B?",
+          "respuestas": [
+            "192.168.30.128"
+          ],
+          "explicacion": "/26."
+        },
+        {
+          "tipo": "texto",
+          "ancho": "260px",
+          "pregunta": "<strong>c)</strong> ¿Difusión de la LAN A?",
+          "respuestas": [
+            "192.168.30.127"
+          ],
+          "explicacion": "/25."
+        }
+      ]
+    },
+    {
+      "titulo": "PARTE 2: Automatiza la tabla",
+      "tiempo": "18 min",
+      "enunciado": "<p>Guarda como <code>vlsm.py</code> y ejecuta <code>python vlsm.py</code>:</p><div class=\"comando\"><pre><code>import ipaddress as ip\n\nred = ip.ip_network(\"192.168.30.0/24\")\npeticiones = {\"LAN A\": 100, \"LAN B\": 50, \"LAN C\": 25, \"Enlace\": 2}\n\ncur = int(red.network_address)\nfor nombre, hosts in sorted(peticiones.items(), key=lambda x: -x[1]):\n    h = 1\n    while 2 ** h - 2 &lt; hosts:\n        h += 1\n    s = ip.ip_network((cur, 32 - h))\n    print(f\"{nombre:&lt;7} {s}  difusion {s.broadcast_address}\")\n    cur += s.num_addresses</code></pre></div><p>Salida real:</p><div class=\"comando\"><pre><code>LAN A   192.168.30.0/25  difusion 192.168.30.127\nLAN B   192.168.30.128/26  difusion 192.168.30.191\nLAN C   192.168.30.192/27  difusion 192.168.30.223\nEnlace  192.168.30.224/30  difusion 192.168.30.227</code></pre></div>",
+      "items": [
+        {
+          "tipo": "validado",
+          "validador": "salida",
+          "multilinea": true,
+          "filas": 6,
+          "minimo": 30,
+          "debe": [
+            [
+              "192.168.5.0/26"
+            ],
+            [
+              "192.168.5.64/27"
+            ],
+            [
+              "192.168.5.96/28"
+            ]
+          ],
+          "placeholder": "Pega aquí la salida",
+          "pregunta": "<strong>a)</strong> Cambia las peticiones a 60, 28 y 12 sobre <code>192.168.5.0/24</code> y pega la salida.",
+          "explicacion": "/26, /27, /28 seguidos."
+        }
+      ]
+    },
+    {
+      "titulo": "PARTE 3: Prueba los límites",
+      "tiempo": "22 min",
+      "enunciado": "<p>En PC4 (LAN C, /27) prueba a poner la IP <code>192.168.30.222</code> y después <code>192.168.30.223</code>, con la misma máscara y puerta.</p>",
+      "items": [
+        {
+          "tipo": "opcion",
+          "pregunta": "<strong>a)</strong> ¿Cuál de las dos es un host válido?",
+          "opciones": {
+            "a": "192.168.30.222",
+            "b": "192.168.30.223",
+            "c": "Las dos",
+            "d": "Ninguna"
+          },
+          "respuesta": "a",
+          "explicacion": ".223 es la difusión de .192/27."
+        },
+        {
+          "tipo": "texto",
+          "ancho": "260px",
+          "pregunta": "<strong>b)</strong> ¿Último host de la LAN C?",
+          "respuestas": [
+            "192.168.30.222"
+          ],
+          "explicacion": "Difusión − 1."
+        },
+        {
+          "tipo": "desarrollo",
+          "pregunta": "<strong>c)</strong> ¿Por qué el router usa .193 y no .192?",
+          "modelo": "<p>.192 es la dirección de red del /27; .193 es el primer host utilizable.</p>",
+          "rubrica": [
+            "Menciono dirección de red",
+            "Menciono primer host"
+          ]
+        }
+      ]
+    },
+    {
+      "titulo": "PARTE 4: El hueco libre",
+      "tiempo": "14 min",
+      "enunciado": "<p>El rango .228-.255 está libre.</p>",
+      "items": [
+        {
+          "tipo": "texto",
+          "ancho": "260px",
+          "pregunta": "<strong>a)</strong> ¿Cuál es el mayor bloque alineado que cabe en .228-.255? Escribe red/prefijo.",
+          "respuestas": [
+            "192.168.30.240/28"
+          ],
+          "explicacion": ".240-.255 (16). También caben .232/29 y .228/30, pero menores."
+        }
+      ]
+    }
+  ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

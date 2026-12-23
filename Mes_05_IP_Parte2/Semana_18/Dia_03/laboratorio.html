@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 3 — Laboratorio: repartir un bloque</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>Laboratorio — Clientes dentro de un bloque</h1>
+        <p>Semana 18 · Día 3 · reparto y ruta única</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Tiempo:</strong> 70 min</div>
+        <div class="info-item"><strong>Partes:</strong> 4</div>
+        <div class="info-item"><strong>Herramienta:</strong> Packet Tracer</div>
+    </div>
+
+    <div class="content">
+
+        <div class="aviso"><strong>Antes de empezar</strong><ul><li>Red <code>packet_tracer/s18_cidr.pkt</code>. R1 hace de proveedor: cada loopback es un cliente.</li><li>Salidas medidas en Packet Tracer 9.2. No guardes.</li></ul></div>
+
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="ejercicios"></div>
+
+        <div class="buttons">
+            <button onclick="corregirTodo()">Corregir todo</button>
+            <button onclick="reiniciar()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+
+        <div class="dato"><strong>Criterios de finalización</strong><ul><li>Tres clientes dentro de 172.16.12.0/22.</li><li>R2 con una sola ruta para los tres.</li></ul></div>
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a> · <a href="ejercicios.html">Ejercicios</a></span>
+        <span><a href="../Dia_04/README.md">Día 4 →</a></span>
+    </div>
+
+</div>
+
+<script>
+const ejerciciosData = {
+  "ejercicios": [
+    {
+      "titulo": "PARTE 1: Reparte 172.16.12.0/22",
+      "tiempo": "20 min",
+      "enunciado": "<p>En R1:</p><div class=\"comando\"><pre><code>enable\nconfigure terminal\ninterface Loopback12\n ip address 172.16.12.1 255.255.254.0\ninterface Loopback14\n ip address 172.16.14.1 255.255.255.0\ninterface Loopback15\n ip address 172.16.15.1 255.255.255.128</code></pre></div><p>Las tres se aceptan: /23, /24 y /25 seguidos.</p>",
+      "items": [
+        {
+          "tipo": "texto",
+          "ancho": "260px",
+          "pregunta": "<strong>a)</strong> ¿Cuántos hosts útiles tiene el cliente de Loopback12?",
+          "respuestas": [
+            "510"
+          ],
+          "explicacion": "/23."
+        },
+        {
+          "tipo": "texto",
+          "ancho": "260px",
+          "pregunta": "<strong>b)</strong> ¿Qué /25 queda libre? (red/prefijo)",
+          "respuestas": [
+            "172.16.15.128/25"
+          ],
+          "explicacion": ".15.128 a .15.255."
+        }
+      ]
+    },
+    {
+      "titulo": "PARTE 2: Intenta solapar",
+      "tiempo": "14 min",
+      "enunciado": "<p>Añade:</p><div class=\"comando\"><pre><code>interface Loopback16\n ip address 172.16.14.129 255.255.255.128</code></pre></div><p>Salida real: <code>% 172.16.14.128 overlaps with Loopback14</code></p>",
+      "items": [
+        {
+          "tipo": "opcion",
+          "pregunta": "<strong>a)</strong> ¿Por qué?",
+          "opciones": {
+            "a": "El /25 .14.128 está dentro del /24 .14.0",
+            "b": "Falta no shutdown",
+            "c": "La máscara no existe",
+            "d": "La IP es pública"
+          },
+          "respuesta": "a",
+          "explicacion": "IOS compara con sus propias interfaces."
+        }
+      ]
+    },
+    {
+      "titulo": "PARTE 3: Una ruta para todos",
+      "tiempo": "20 min",
+      "enunciado": "<p>En R2:</p><div class=\"comando\"><pre><code>enable\nconfigure terminal\nip route 172.16.12.0 255.255.252.0 10.0.0.1\nend\nshow ip route</code></pre></div><p>Salida real (líneas clave):</p><div class=\"comando\"><pre><code>S       172.16.8.0/22 [1/0] via 10.0.0.1\nS       172.16.12.0/22 [1/0] via 10.0.0.1</code></pre></div><p>Desde PC4, <code>ping 172.16.15.1</code> responde 4 de 4 con <code>TTL=254</code>.</p>",
+      "items": [
+        {
+          "tipo": "validado",
+          "validador": "salida",
+          "multilinea": true,
+          "filas": 6,
+          "minimo": 30,
+          "debe": [
+            [
+              "172.16.12.0/22"
+            ]
+          ],
+          "placeholder": "Pega aquí",
+          "pregunta": "<strong>a)</strong> Pega la salida de tu <code>show ip route</code> en R2.",
+          "explicacion": "La ruta cubre los tres clientes."
+        },
+        {
+          "tipo": "desarrollo",
+          "pregunta": "<strong>b)</strong> ¿Se podrían unir las dos rutas /22 de R2 en una? ¿Cuál?",
+          "modelo": "<p>Sí: 172.16.8.0/21 cubre de .8.0 a .15.255, justo los dos bloques.</p>",
+          "rubrica": [
+            "Digo /21",
+            "Compruebo que no sobra nada"
+          ]
+        }
+      ]
+    },
+    {
+      "titulo": "PARTE 4: Limpia",
+      "tiempo": "10 min",
+      "enunciado": "<p><div class=\"comando\"><pre><code>! R1\nno interface Loopback12\nno interface Loopback14\nno interface Loopback15\nno interface Loopback16\n! R2\nno ip route 172.16.12.0 255.255.252.0 10.0.0.1</code></pre></div></p>",
+      "items": [
+        {
+          "tipo": "texto",
+          "ancho": "260px",
+          "pregunta": "<strong>a)</strong> ¿Cuántas rutas S quedan en R2?",
+          "respuestas": [
+            "1"
+          ],
+          "explicacion": "La de 172.16.8.0/22."
+        }
+      ]
+    }
+  ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

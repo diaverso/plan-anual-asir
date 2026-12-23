@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 3 — Repartir bloques</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>Bloques a medida: del proveedor al cliente</h1>
+        <p>Semana 18 · Día 3 · reparto jerárquico</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 35 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 55 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 20 min</div>
+        <div class="info-item"><strong>Capa:</strong> Capa de red</div>
+    </div>
+
+    <div class="content">
+
+        <div id="repaso-fallos"></div>
+
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#jerarquia">De dónde sale un bloque</a></li>
+                <li><a href="#reparto">Cómo repartir</a></li>
+                <li><a href="#libre">Lo que queda</a></li>
+                <li><a href="#resumen">Resumen</a></li>
+                <li><a href="#repaso">Flashcards</a></li>
+            </ol>
+        </div>
+
+        <div class="teoria">
+
+            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>El reparto de bloques en cualquier límite de bit por parte de los proveedores sale de Cisco ITN (capítulo 8); la agregación en las tablas, del libro (apartado 10.3). La organización de ejemplo <code>200.20.16.0/20</code> es propia.</p></div>
+
+            <h2 id="jerarquia">1. De dónde sale un bloque</h2>
+            <p>Las direcciones se reparten en árbol: organismos regionales → proveedores (ISP) → clientes. Con CIDR el proveedor corta <strong>en cualquier bit</strong>: da a cada cliente el bloque justo, y hacia fuera anuncia uno solo.</p>
+<pre><code>ISP: 200.20.16.0/20   (4096 direcciones)
+ ├── Cliente A  200.20.16.0/22    1000 equipos
+ ├── Cliente B  200.20.20.0/23     500 equipos
+ ├── Cliente C  200.20.22.0/24     250 equipos
+ ├── Cliente D  200.20.23.0/25     120 equipos
+ └── libre      200.20.23.128/25 y 200.20.24.0/21
+Hacia Internet: una sola ruta 200.20.16.0/20</code></pre>
+            <figure class="figura">
+                <img src="../../../imagenes/m05_s18_d03_arbol_isp.png" width="1344" height="756" loading="lazy"
+                     alt="El ISP reparte 200.20.16.0/20 entre cuatro clientes y espacio libre, y anuncia una sola ruta a Internet.">
+                <figcaption>Dentro se reparte; hacia fuera se anuncia un bloque.</figcaption>
+            </figure>
+            <div data-checkpoint="0"></div>
+
+            <h2 id="reparto">2. Cómo repartir</h2>
+            <p>Es el método VLSM de la Semana 17 aplicado al bloque del proveedor: de mayor a menor, alineado y sin solapes. La tabla de arriba:</p>
+            <div class="tabla-wrap"><table>
+                <thead><tr><th>Cliente</th><th>Bloque</th><th>Hosts útiles</th><th>Última dirección</th></tr></thead>
+                <tbody>
+                    <tr><td>A</td><td>200.20.16.0/22</td><td>1022</td><td>200.20.19.255</td></tr>
+                    <tr><td>B</td><td>200.20.20.0/23</td><td>510</td><td>200.20.21.255</td></tr>
+                    <tr><td>C</td><td>200.20.22.0/24</td><td>254</td><td>200.20.22.255</td></tr>
+                    <tr><td>D</td><td>200.20.23.0/25</td><td>126</td><td>200.20.23.127</td></tr>
+                </tbody>
+            </table></div>
+
+            <h2 id="libre">3. Lo que queda libre</h2>
+            <p>Quedan <code>200.20.23.128/25</code> (128 direcciones) y <code>200.20.24.0/21</code> (2048): 2176 en total. Para un cliente nuevo de 1500 equipos, el <code>/21</code> libre sirve.</p>
+            <div data-checkpoint="1"></div>
+
+            <h2 id="resumen">4. Resumen y errores frecuentes</h2>
+            <ul>
+                <li>El proveedor reparte en cualquier bit y anuncia un único bloque.</li>
+                <li>Reparto: de mayor a menor y alineado.</li>
+                <li>❌ Dar a un cliente un bloque que ya incluye el de otro.</li>
+                <li>❌ Creer que un bloque /21 puede empezar en .23.</li>
+            </ul>
+            <h2 id="repaso">5. Repaso con flashcards</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio">
+            <h2>Quiz del día</h2>
+            <p>14 preguntas · 20 minutos</p>
+        </div>
+
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="quiz"></div>
+
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a></span>
+        <span><a href="../Dia_02/teoria.html">← Día 2</a> · <a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+
+</div>
+
+<script>
+    const interactivoData = {
+  "checkpoints": [
+    {
+      "pregunta": "El proveedor tiene 200.20.16.0/20. Reparte 2000 y 500 equipos.",
+      "modelo": "2000: /21 → 200.20.16.0/21. 500: /23 → 200.20.24.0/23. Queda libre desde 200.20.26.0."
+    },
+    {
+      "pregunta": "¿Por qué Internet no necesita conocer los bloques de cada cliente?",
+      "modelo": "El proveedor anuncia un único bloque que los contiene; los detalles solo los conoce su red."
+    }
+  ],
+  "flashcards": [
+    {
+      "frente": "Reparto",
+      "dorso": "Organismo → ISP → cliente."
+    },
+    {
+      "frente": "CIDR del ISP",
+      "dorso": "Corta en <strong>cualquier bit</strong>."
+    },
+    {
+      "frente": "Hacia fuera",
+      "dorso": "<strong>Una ruta</strong>."
+    },
+    {
+      "frente": "/20",
+      "dorso": "4096 direcciones."
+    },
+    {
+      "frente": "/21",
+      "dorso": "2048."
+    },
+    {
+      "frente": "Orden",
+      "dorso": "De mayor a menor."
+    },
+    {
+      "frente": "Alineación",
+      "dorso": "Obligatoria."
+    },
+    {
+      "frente": "200.20.16.0/22",
+      "dorso": "Hasta .19.255."
+    },
+    {
+      "frente": "200.20.20.0/23",
+      "dorso": "Hasta .21.255."
+    },
+    {
+      "frente": "Libre",
+      "dorso": "Se documenta."
+    },
+    {
+      "frente": "Solape",
+      "dorso": "Dos clientes no comparten direcciones."
+    },
+    {
+      "frente": "500 equipos",
+      "dorso": "/23."
+    }
+  ]
+};
+
+    const quizData = {
+  "titulo": "Quiz Día 3 — Repartir bloques",
+  "tiempo": "20 minutos",
+  "minutos": 20,
+  "questions": [
+    {
+      "topic": "Jerarquía",
+      "repaso": "#jerarquia",
+      "text": "¿Quién entrega normalmente el bloque a un cliente pequeño?",
+      "options": {
+        "a": "Su proveedor de Internet",
+        "b": "El router del cliente",
+        "c": "El fabricante del switch",
+        "d": "El DHCP"
+      },
+      "answer": "a",
+      "feedback": "Reparto en árbol."
+    },
+    {
+      "topic": "Jerarquía",
+      "repaso": "#jerarquia",
+      "text": "Con los clientes del ejemplo, ¿qué anuncia el ISP hacia Internet?",
+      "options": {
+        "a": "Cuatro rutas",
+        "b": "200.20.16.0/20",
+        "c": "200.20.0.0/16",
+        "d": "Ninguna"
+      },
+      "answer": "b",
+      "feedback": "Un solo bloque."
+    },
+    {
+      "topic": "Reparto",
+      "repaso": "#reparto",
+      "text": "Cliente de 500 equipos: ¿prefijo?",
+      "options": {
+        "a": "/24",
+        "b": "/22",
+        "c": "/23",
+        "d": "/25"
+      },
+      "answer": "c",
+      "feedback": "510 hosts."
+    },
+    {
+      "topic": "Reparto",
+      "repaso": "#reparto",
+      "text": "Última dirección de 200.20.16.0/22:",
+      "options": {
+        "a": "200.20.16.255",
+        "b": "200.20.20.255",
+        "c": "200.20.19.254",
+        "d": "200.20.19.255"
+      },
+      "answer": "d",
+      "feedback": "16 + 4 − 1."
+    },
+    {
+      "topic": "Reparto",
+      "repaso": "#reparto",
+      "text": "¿Cuántos hosts útiles en 200.20.23.0/25?",
+      "options": {
+        "a": "126",
+        "b": "128",
+        "c": "127",
+        "d": "254"
+      },
+      "answer": "a",
+      "feedback": "128 − 2."
+    },
+    {
+      "topic": "Alineación",
+      "repaso": "#reparto",
+      "text": "¿Cuál puede ser el inicio de un /23 dentro del ejemplo?",
+      "options": {
+        "a": "200.20.23.0",
+        "b": "200.20.22.0",
+        "c": "200.20.21.0",
+        "d": "200.20.19.0"
+      },
+      "answer": "b",
+      "feedback": "Múltiplo de 2."
+    },
+    {
+      "topic": "Libre",
+      "repaso": "#libre",
+      "text": "¿Cuántas direcciones libres quedan tras los cuatro clientes?",
+      "options": {
+        "a": "2048",
+        "b": "128",
+        "c": "2176",
+        "d": "1920"
+      },
+      "answer": "c",
+      "feedback": "128 + 2048."
+    },
+    {
+      "topic": "Libre",
+      "repaso": "#libre",
+      "text": "Llega un cliente de 1500 equipos. ¿Qué bloque se le puede dar?",
+      "options": {
+        "a": "200.20.23.128/25",
+        "b": "200.20.23.0/21",
+        "c": "No cabe",
+        "d": "200.20.24.0/21"
+      },
+      "answer": "d",
+      "feedback": "El /21 libre tiene 2046 hosts."
+    },
+    {
+      "topic": "Libre",
+      "repaso": "#libre",
+      "text": "¿Cabe en 200.20.23.128/25 un cliente de 200 equipos?",
+      "options": {
+        "a": "No",
+        "b": "Sí",
+        "c": "Sí, sin puerta de enlace",
+        "d": "Solo con /24"
+      },
+      "answer": "a",
+      "feedback": "126 hosts."
+    },
+    {
+      "topic": "Solape",
+      "repaso": "#resumen",
+      "text": "Se asignan 10.1.0.0/23 y 10.1.1.0/24 a dos clientes. ¿Problema?",
+      "options": {
+        "a": "Ninguno",
+        "b": "El /24 está dentro del /23",
+        "c": "El /23 no existe",
+        "d": "Falta un router"
+      },
+      "answer": "b",
+      "feedback": "Solapamiento."
+    },
+    {
+      "topic": "Solape",
+      "repaso": "#resumen",
+      "text": "¿Qué bloque queda justo después de 10.1.0.0/23?",
+      "options": {
+        "a": "10.1.1.0",
+        "b": "10.1.3.0",
+        "c": "10.1.2.0",
+        "d": "10.1.23.0"
+      },
+      "answer": "c",
+      "feedback": "Salto 2."
+    },
+    {
+      "topic": "Relación",
+      "repaso": "#reparto",
+      "text": "¿Qué método se usa para repartir?",
+      "options": {
+        "a": "El de clases",
+        "b": "Aleatorio",
+        "c": "El de RIPv1",
+        "d": "El de VLSM"
+      },
+      "answer": "d",
+      "feedback": "Semana 17."
+    },
+    {
+      "topic": "Repaso",
+      "repaso": "#jerarquia",
+      "text": "(Repaso) ¿Direcciones de un /20?",
+      "options": {
+        "a": "4096",
+        "b": "2048",
+        "c": "8192",
+        "d": "1024"
+      },
+      "answer": "a",
+      "feedback": "2^12."
+    },
+    {
+      "topic": "Repaso",
+      "repaso": "#reparto",
+      "text": "(Repaso) ¿Qué máscara es /22?",
+      "options": {
+        "a": "255.255.248.0",
+        "b": "255.255.252.0",
+        "c": "255.255.254.0",
+        "d": "255.255.240.0"
+      },
+      "answer": "b",
+      "feedback": "Salto 4."
+    }
+  ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

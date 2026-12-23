@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 4 — Laboratorio: resumir de más y de menos</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>Laboratorio — Agregación en el router</h1>
+        <p>Semana 18 · Día 4 · cobertura de un resumen</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Tiempo:</strong> 60 min</div>
+        <div class="info-item"><strong>Partes:</strong> 4</div>
+        <div class="info-item"><strong>Herramienta:</strong> Packet Tracer</div>
+    </div>
+
+    <div class="content">
+
+        <div class="aviso"><strong>Antes de empezar</strong><ul><li>Red <code>packet_tracer/s18_cidr.pkt</code>, con su ruta /22 en R2.</li><li>Salidas medidas en Packet Tracer 9.2. No guardes.</li></ul></div>
+
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="ejercicios"></div>
+
+        <div class="buttons">
+            <button onclick="corregirTodo()">Corregir todo</button>
+            <button onclick="reiniciar()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+
+        <div class="dato"><strong>Criterios de finalización</strong><ul><li>Has visto un resumen de más y uno de menos.</li><li>R2 vuelve a tener /22.</li></ul></div>
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a> · <a href="ejercicios.html">Ejercicios</a></span>
+        <span><a href="../Dia_05/README.md">Día 5 →</a></span>
+    </div>
+
+</div>
+
+<script>
+const ejerciciosData = {
+  "ejercicios": [
+    {
+      "titulo": "PARTE 1: Resumen de más",
+      "tiempo": "18 min",
+      "enunciado": "<p>En R2 cambia /22 por /21:</p><div class=\"comando\"><pre><code>configure terminal\nno ip route 172.16.8.0 255.255.252.0 10.0.0.1\nip route 172.16.8.0 255.255.248.0 10.0.0.1\nend</code></pre></div><div class=\"comando\"><pre><code>show ip route 172.16.12.1</code></pre></div><p>Salida real: <code>Routing entry for 172.16.8.0/21</code>. Desde PC4, <code>ping 172.16.12.1</code>:</p><div class=\"comando\"><pre><code>Reply from 10.0.0.1: Destination host unreachable.</code></pre></div>",
+      "items": [
+        {
+          "tipo": "opcion",
+          "pregunta": "<strong>a)</strong> ¿Quién contesta que no hay camino?",
+          "opciones": {
+            "a": "R1 (10.0.0.1)",
+            "b": "PC4",
+            "c": "R2 (172.16.20.1)",
+            "d": "PC1"
+          },
+          "respuesta": "a",
+          "explicacion": "R2 envió el paquete porque el /21 lo promete."
+        },
+        {
+          "tipo": "validado",
+          "validador": "salida",
+          "multilinea": true,
+          "filas": 6,
+          "minimo": 30,
+          "debe": [
+            [
+              "10.0.0.1"
+            ]
+          ],
+          "placeholder": "Pega aquí",
+          "pregunta": "<strong>b)</strong> Pega tu ping a 172.16.12.1.",
+          "explicacion": "La respuesta viene de R1."
+        }
+      ]
+    },
+    {
+      "titulo": "PARTE 2: Resumen de menos",
+      "tiempo": "18 min",
+      "enunciado": "<p>Cambia /21 por /23:</p><div class=\"comando\"><pre><code>configure terminal\nno ip route 172.16.8.0 255.255.248.0 10.0.0.1\nip route 172.16.8.0 255.255.254.0 10.0.0.1\nend</code></pre></div><div class=\"comando\"><pre><code>show ip route 172.16.10.1</code></pre></div><p>Salida real: <code>% Subnet not in table</code>. El ping desde PC4 devuelve <code>Reply from 172.16.20.1: Destination host unreachable.</code></p>",
+      "items": [
+        {
+          "tipo": "opcion",
+          "pregunta": "<strong>a)</strong> ¿Por qué ahora contesta 172.16.20.1?",
+          "opciones": {
+            "a": "PC1 está apagado",
+            "b": "R2 no tiene ruta y avisa él mismo",
+            "c": "R1 bloquea",
+            "d": "El /23 es inválido"
+          },
+          "respuesta": "b",
+          "explicacion": "Su interfaz hacia PC4."
+        },
+        {
+          "tipo": "texto",
+          "ancho": "260px",
+          "pregunta": "<strong>b)</strong> ¿Última dirección que cubre 172.16.8.0/23?",
+          "respuestas": [
+            "172.16.9.255"
+          ],
+          "explicacion": "8 + 2 − 1."
+        }
+      ]
+    },
+    {
+      "titulo": "PARTE 3: Déjalo bien",
+      "tiempo": "12 min",
+      "enunciado": "<p>Vuelve a /22:</p><div class=\"comando\"><pre><code>configure terminal\nno ip route 172.16.8.0 255.255.254.0 10.0.0.1\nip route 172.16.8.0 255.255.252.0 10.0.0.1\nend</code></pre></div>",
+      "items": [
+        {
+          "tipo": "validado",
+          "validador": "mascara",
+          "pregunta": "<strong>a)</strong> Máscara de la ruta correcta.",
+          "explicacion": "255.255.252.0."
+        }
+      ]
+    },
+    {
+      "titulo": "PARTE 4: Conclusión",
+      "tiempo": "12 min",
+      "enunciado": "<p>Desarrolla.</p>",
+      "items": [
+        {
+          "tipo": "desarrollo",
+          "pregunta": "<strong>a)</strong> ¿Cómo comprobarías un resumen antes de aplicarlo?",
+          "modelo": "<p>Calculando su primera y última dirección y comparándolas con la lista de redes reales.</p>",
+          "rubrica": [
+            "Calculo el rango",
+            "Comparo con las redes"
+          ]
+        }
+      ]
+    }
+  ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

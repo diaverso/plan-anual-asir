@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 2 — Laboratorio: bloques que el router rechaza</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>Laboratorio — Alineación en IOS</h1>
+        <p>Semana 18 · Día 2 · errores de prefijo</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Tiempo:</strong> 60 min</div>
+        <div class="info-item"><strong>Partes:</strong> 4</div>
+        <div class="info-item"><strong>Herramienta:</strong> Packet Tracer</div>
+    </div>
+
+    <div class="content">
+
+        <div class="aviso"><strong>Antes de empezar</strong><ul><li>Red <code>packet_tracer/s18_cidr.pkt</code>.</li><li>Mensajes medidos en Packet Tracer 9.2. No guardes al terminar.</li></ul></div>
+
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="ejercicios"></div>
+
+        <div class="buttons">
+            <button onclick="corregirTodo()">Corregir todo</button>
+            <button onclick="reiniciar()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+
+        <div class="dato"><strong>Criterios de finalización</strong><ul><li>Has provocado los dos errores.</li><li>Has borrado Loopback12.</li></ul></div>
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a> · <a href="ejercicios.html">Ejercicios</a></span>
+        <span><a href="../Dia_03/README.md">Día 3 →</a></span>
+    </div>
+
+</div>
+
+<script>
+const ejerciciosData = {
+  "ejercicios": [
+    {
+      "titulo": "PARTE 1: Una ruta mal alineada",
+      "tiempo": "14 min",
+      "enunciado": "<p>En R1:</p><div class=\"comando\"><pre><code>enable\nconfigure terminal\nip route 172.16.9.0 255.255.252.0 10.0.0.2</code></pre></div>",
+      "items": [
+        {
+          "tipo": "validado",
+          "validador": "salida",
+          "multilinea": true,
+          "filas": 3,
+          "minimo": 15,
+          "debe": [
+            [
+              "Inconsistent"
+            ]
+          ],
+          "placeholder": "Pega aquí",
+          "pregunta": "<strong>a)</strong> Pega el mensaje.",
+          "explicacion": "9 no es múltiplo de 4."
+        }
+      ]
+    },
+    {
+      "titulo": "PARTE 2: Red, difusión y host",
+      "tiempo": "20 min",
+      "enunciado": "<p>Sigue en R1:</p><div class=\"comando\"><pre><code>interface Loopback12\n ip address 172.16.12.0 255.255.252.0\n ip address 172.16.15.255 255.255.252.0\n ip address 172.16.13.5 255.255.252.0</code></pre></div><p>Salida real: las dos primeras dan <code>Bad mask /22</code>; la tercera se acepta.</p>",
+      "items": [
+        {
+          "tipo": "opcion",
+          "pregunta": "<strong>a)</strong> ¿Por qué se rechaza 172.16.15.255?",
+          "opciones": {
+            "a": "Es la difusión del bloque 172.16.12.0/22",
+            "b": "Es la red",
+            "c": "Ya está en uso",
+            "d": "Falta no shutdown"
+          },
+          "respuesta": "a",
+          "explicacion": "Los 10 bits de host están a 1."
+        },
+        {
+          "tipo": "texto",
+          "ancho": "260px",
+          "pregunta": "<strong>b)</strong> ¿Cuál es la red de la dirección aceptada?",
+          "respuestas": [
+            "172.16.12.0"
+          ],
+          "explicacion": "13 → múltiplo de 4 = 12."
+        }
+      ]
+    },
+    {
+      "titulo": "PARTE 3: ¿Qué entrada usa?",
+      "tiempo": "16 min",
+      "enunciado": "<p>Ejecuta:</p><div class=\"comando\"><pre><code>end\nshow ip route 172.16.14.200</code></pre></div><p>Salida real:</p><div class=\"comando\"><pre><code>Routing entry for 172.16.12.0/22\nKnown via \"connected\", distance 0, metric 0 (connected, via interface)</code></pre></div>",
+      "items": [
+        {
+          "tipo": "texto",
+          "ancho": "260px",
+          "pregunta": "<strong>a)</strong> Difusión de ese bloque.",
+          "respuestas": [
+            "172.16.15.255"
+          ],
+          "explicacion": "12 + 4 − 1."
+        },
+        {
+          "tipo": "texto",
+          "ancho": "260px",
+          "pregunta": "<strong>b)</strong> ¿Cuántos hosts utilizables tiene? (número)",
+          "respuestas": [
+            "1022"
+          ],
+          "explicacion": "2^10 − 2."
+        }
+      ]
+    },
+    {
+      "titulo": "PARTE 4: Limpia",
+      "tiempo": "10 min",
+      "enunciado": "<p><div class=\"comando\"><pre><code>configure terminal\nno interface Loopback12\nend</code></pre></div></p>",
+      "items": [
+        {
+          "tipo": "desarrollo",
+          "pregunta": "<strong>a)</strong> ¿Qué diferencia hay entre los dos mensajes de error vistos hoy?",
+          "modelo": "<p><em>Inconsistent address and mask</em>: la red de una ruta no está alineada. <em>Bad mask</em>: se intenta usar como host la dirección de red o la de difusión.</p>",
+          "rubrica": [
+            "Explico el primero",
+            "Explico el segundo"
+          ]
+        }
+      ]
+    }
+  ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

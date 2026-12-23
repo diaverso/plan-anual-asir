@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 4 — Laboratorio: rutas y averías con VLSM</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>Laboratorio — Prefijo más largo y RIP</h1>
+        <p>Semana 17 · Día 4 · averías, ruta más específica, RIPv1 y RIPv2</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Tiempo:</strong> 66 min</div>
+        <div class="info-item"><strong>Partes:</strong> 4</div>
+        <div class="info-item"><strong>Herramienta:</strong> Packet Tracer</div>
+    </div>
+
+    <div class="content">
+
+        <div class="aviso"><strong>Antes de empezar</strong><ul><li>Red <code>packet_tracer/s17_vlsm.pkt</code> (con rutas estáticas).</li><li>Las salidas son reales de Packet Tracer 9.2. Al final <strong>no guardes</strong>.</li></ul></div>
+
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="ejercicios"></div>
+
+        <div class="buttons">
+            <button onclick="corregirTodo()">Corregir todo</button>
+            <button onclick="reiniciar()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+
+        <div class="dato"><strong>Criterios de finalización</strong><ul><li>Has visto ganar el prefijo más largo.</li><li>Has visto fallar RIPv1 y funcionar RIPv2.</li><li>Red devuelta a su estado.</li></ul></div>
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a> · <a href="ejercicios.html">Ejercicios</a></span>
+        <span><a href="../Dia_05/README.md">Día 5 →</a></span>
+    </div>
+
+</div>
+
+<script>
+const ejerciciosData = {
+  "ejercicios": [
+    {
+      "titulo": "PARTE 1: Averías de direccionamiento",
+      "tiempo": "16 min",
+      "enunciado": "<p>En R1, sobre Gi0/2, prueba una a una:</p><div class=\"comando\"><pre><code>configure terminal\ninterface GigabitEthernet0/2\n ip address 192.168.30.65 255.255.255.192\n ip address 192.168.30.227 255.255.255.252\n ip address 192.168.30.129 255.255.255.192\nend</code></pre></div><p>Salida real: <code>% 192.168.30.64 overlaps with GigabitEthernet0/1</code> y <code>Bad mask /30 for address 192.168.30.227</code>. La última orden deja la interfaz como estaba.</p>",
+      "items": [
+        {
+          "tipo": "validado",
+          "validador": "salida",
+          "multilinea": true,
+          "filas": 3,
+          "minimo": 15,
+          "debe": [
+            [
+              "overlaps"
+            ]
+          ],
+          "placeholder": "Pega aquí",
+          "pregunta": "<strong>a)</strong> Pega el mensaje de la primera orden.",
+          "explicacion": "La /26 .64-.127 cae en .0/25."
+        },
+        {
+          "tipo": "opcion",
+          "pregunta": "<strong>b)</strong> ¿Qué es 192.168.30.227 en /30?",
+          "opciones": {
+            "a": "La difusión",
+            "b": "Un host válido",
+            "c": "La dirección de red",
+            "d": "Una ruta"
+          },
+          "respuesta": "a",
+          "explicacion": "224+3."
+        }
+      ]
+    },
+    {
+      "titulo": "PARTE 2: El prefijo más largo",
+      "tiempo": "18 min",
+      "enunciado": "<p>En R1 añade una ruta de todo el /24 hacia R2:</p><div class=\"comando\"><pre><code>configure terminal\nip route 192.168.30.0 255.255.255.0 192.168.30.226\nend\nshow ip route 192.168.30.20\nshow ip route 192.168.30.240</code></pre></div><p>Salida real: para .20 responde con la entrada <code>192.168.30.0/25</code> conectada; para .240, con <code>192.168.30.0/24</code> vía .226. Desde PC3, <code>ping 192.168.30.240</code> alterna <code>Reply from 192.168.30.226: Destination host unreachable.</code> y <code>Request timed out.</code> Después quita la ruta:</p><div class=\"comando\"><pre><code>no ip route 192.168.30.0 255.255.255.0 192.168.30.226</code></pre></div>",
+      "items": [
+        {
+          "tipo": "texto",
+          "ancho": "260px",
+          "pregunta": "<strong>a)</strong> ¿Qué prefijo usa R1 para .20? (con barra)",
+          "respuestas": [
+            "/25"
+          ],
+          "explicacion": "Más específico."
+        },
+        {
+          "tipo": "opcion",
+          "pregunta": "<strong>b)</strong> ¿Por qué falla el ping a .240?",
+          "opciones": {
+            "a": "El /24 está mal escrito",
+            "b": "No existe ningún equipo ni red real en ese rango; el paquete sale hacia R2, que tampoco tiene ruta",
+            "c": "PC3 no tiene puerta",
+            "d": "Un switch lo bloquea"
+          },
+          "respuesta": "b",
+          "explicacion": "Una ruta demasiado amplia «promete» redes que no existen."
+        }
+      ]
+    },
+    {
+      "titulo": "PARTE 3: RIPv1 falla",
+      "tiempo": "16 min",
+      "enunciado": "<p>Quita las rutas estáticas y activa RIP (versión 1 por defecto):</p><div class=\"comando\"><pre><code>no ip route 192.168.30.192 255.255.255.224 192.168.30.226   (en R1)\nno ip route 192.168.30.0 255.255.255.128 192.168.30.225     (en R2)\nno ip route 192.168.30.128 255.255.255.192 192.168.30.225   (en R2)\nrouter rip                                                   (en los dos)\n network 192.168.30.0</code></pre></div><p>Salida real en R2: ninguna ruta <code>R</code>. <code>show ip protocols</code> muestra <code>Default version control: send version 1, receive any version</code> y <code>Automatic network summarization is in effect</code>. Desde PC1, el ping a .200 devuelve <code>Destination host unreachable</code>.</p>",
+      "items": [
+        {
+          "tipo": "opcion",
+          "pregunta": "<strong>a)</strong> ¿Por qué R2 no aprende las LAN de R1?",
+          "opciones": {
+            "a": "Falta el enlace",
+            "b": "RIP no funciona con routers 2911",
+            "c": "RIPv1 no envía las máscaras",
+            "d": "El ping lo bloquea"
+          },
+          "respuesta": "c",
+          "explicacion": "Sin máscara no hay VLSM."
+        }
+      ]
+    },
+    {
+      "titulo": "PARTE 4: RIPv2 lo arregla",
+      "tiempo": "16 min",
+      "enunciado": "<p>En los dos routers:</p><div class=\"comando\"><pre><code>router rip\n version 2\n no auto-summary</code></pre></div><p>Salida real en R2:</p><div class=\"comando\"><pre><code>R    192.168.30.0/25 [120/1] via 192.168.30.225\nR    192.168.30.128/26 [120/1] via 192.168.30.225</code></pre></div><p>PC1 → .200: 4 de 4 respuestas, <code>TTL=126</code>. Al terminar, cierra sin guardar (o vuelve a las rutas estáticas).</p>",
+      "items": [
+        {
+          "tipo": "validado",
+          "validador": "salida",
+          "multilinea": true,
+          "filas": 4,
+          "minimo": 30,
+          "debe": [
+            [
+              "192.168.30.0/25"
+            ],
+            [
+              "192.168.30.128/26"
+            ]
+          ],
+          "placeholder": "Pega aquí",
+          "pregunta": "<strong>a)</strong> Pega las líneas <code>R</code> de tu <code>show ip route</code> en R2.",
+          "explicacion": "Las rutas llegan con su máscara."
+        },
+        {
+          "tipo": "texto",
+          "ancho": "260px",
+          "pregunta": "<strong>b)</strong> ¿Cuál es el número de saltos de esas rutas?",
+          "respuestas": [
+            "1"
+          ],
+          "explicacion": "[120/1]: distancia administrativa 120, métrica 1."
+        }
+      ]
+    }
+  ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>
