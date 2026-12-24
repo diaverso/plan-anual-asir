@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 3 — IGMP: apuntarse a un grupo</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>IGMP: apuntarse a un grupo</h1>
+        <p>Semana 23 · Día 3 · IGMP y multicast</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 40 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 60 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 20 min</div>
+        <div class="info-item"><strong>Capa:</strong> Capa de red</div>
+    </div>
+
+    <div class="content">
+
+        <div id="repaso-fallos"></div>
+
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#papel">Para qué sirve</a></li>
+                <li><a href="#mensajes">Los mensajes</a></li>
+                <li><a href="#versiones">Versiones</a></li>
+                <li><a href="#repaso">Flashcards</a></li>
+            </ol>
+        </div>
+
+        <div class="teoria">
+
+            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>⚠️ IGMP no aparece en la bibliografía de la asignatura. Todo el día sale de RFC 2236 (v2) y RFC 3376 (v3).</p></div>
+            <h2 id="papel">1. Para qué sirve</h2>
+<p><strong>IGMP</strong> (protocolo IP 2) es la conversación entre los <strong>equipos</strong> y el <strong>router de su red</strong>: «en este segmento hay alguien que quiere el grupo G». Sus mensajes usan TTL 1.</p><pre><code>PC ──IGMP──> Router de la LAN ──PIM──> otros routers ──> Origen</code></pre>
+            <div data-checkpoint="0"></div>
+            <h2 id="mensajes">2. Los mensajes</h2>
+<div class="tabla-wrap"><table><thead><tr><th>Mensaje</th><th>Envía</th><th>Destino</th><th>Para qué</th></tr></thead><tbody><tr><td>Consulta general</td><td>Router</td><td>224.0.0.1</td><td>¿Qué grupos queréis? (cada 125 s por defecto)</td></tr><tr><td>Informe</td><td>Equipo</td><td>El grupo (v2) / 224.0.0.22 (v3)</td><td>Quiero este grupo.</td></tr><tr><td>Abandono (v2)</td><td>Equipo</td><td>224.0.0.2</td><td>Me voy.</td></tr><tr><td>Consulta de grupo</td><td>Router</td><td>El grupo</td><td>¿Queda alguien?</td></tr></tbody></table></div><p>En v2, cuando un equipo oye el informe de otro del mismo grupo calla el suyo: al router le basta con uno.</p>
+            <div data-checkpoint="1"></div>
+            <h2 id="versiones">3. Versiones</h2>
+<div class="tabla-wrap"><table><thead><tr><th>Versión</th><th>Aporta</th></tr></thead><tbody><tr><td>IGMPv1</td><td>Consulta e informe. Salir es dejar de contestar.</td></tr><tr><td>IGMPv2</td><td>Mensaje de abandono y consulta de grupo: corta antes.</td></tr><tr><td>IGMPv3</td><td>Elegir el <strong>origen</strong> del que se quiere recibir (SSM).</td></tr></tbody></table></div><pre><code>En Cisco, en la interfaz de la LAN:
+  ip multicast-routing        (global)
+  ip pim dense-mode           (interfaz)
+  show ip igmp groups</code></pre>
+            <h2 id="repaso">4. Repaso con flashcards</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio">
+            <h2>Quiz del día</h2>
+            <p>10 preguntas · 20 minutos</p>
+        </div>
+
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="quiz"></div>
+
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="../Dia_02/teoria.html">← Día 2</a></span>
+        <span><a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+
+</div>
+
+<script>
+    const interactivoData = {
+  "checkpoints": [
+    {
+      "pregunta": "Si el último miembro de un grupo se va con IGMPv2, ¿qué hace el router?",
+      "modelo": "Envía una consulta de grupo y, si nadie contesta, deja de reenviar."
+    },
+    {
+      "pregunta": "¿Entre quiénes habla IGMP y entre quiénes PIM?",
+      "modelo": "IGMP: equipos y router local. PIM: routers."
+    }
+  ],
+  "flashcards": [
+    {
+      "frente": "IGMP",
+      "dorso": "Gestión de grupos en la LAN."
+    },
+    {
+      "frente": "Protocolo IP",
+      "dorso": "2."
+    },
+    {
+      "frente": "Consulta general",
+      "dorso": "224.0.0.1."
+    },
+    {
+      "frente": "Abandono",
+      "dorso": "224.0.0.2."
+    },
+    {
+      "frente": "IGMPv3 informes",
+      "dorso": "224.0.0.22."
+    },
+    {
+      "frente": "Novedad de v3",
+      "dorso": "Filtrar por origen."
+    },
+    {
+      "frente": "Entre routers",
+      "dorso": "PIM."
+    }
+  ]
+};
+
+    const quizData = {
+  "titulo": "Quiz Día 3 — IGMP: apuntarse a un grupo",
+  "tiempo": "20 minutos",
+  "minutos": 20,
+  "questions": [
+    {
+      "topic": "IGMP",
+      "repaso": "#papel",
+      "text": "IGMP habla entre…",
+      "options": {
+        "a": "equipos y su router",
+        "b": "routers entre sí",
+        "c": "switches",
+        "d": "servidores DNS"
+      },
+      "answer": "a",
+      "feedback": "LAN."
+    },
+    {
+      "topic": "IGMP",
+      "repaso": "#papel",
+      "text": "Número de protocolo IP de IGMP:",
+      "options": {
+        "a": "1",
+        "b": "2",
+        "c": "6",
+        "d": "17"
+      },
+      "answer": "b",
+      "feedback": "Semana 21."
+    },
+    {
+      "topic": "IGMP",
+      "repaso": "#papel",
+      "text": "Los mensajes IGMP llevan TTL…",
+      "options": {
+        "a": "64",
+        "b": "128",
+        "c": "1",
+        "d": "255"
+      },
+      "answer": "c",
+      "feedback": "No salen del segmento."
+    },
+    {
+      "topic": "Mensajes",
+      "repaso": "#mensajes",
+      "text": "La consulta general va a…",
+      "options": {
+        "a": "224.0.0.2",
+        "b": "255.255.255.255",
+        "c": "el grupo",
+        "d": "224.0.0.1"
+      },
+      "answer": "d",
+      "feedback": "Todos los equipos."
+    },
+    {
+      "topic": "Mensajes",
+      "repaso": "#mensajes",
+      "text": "El abandono de IGMPv2 va a…",
+      "options": {
+        "a": "224.0.0.2",
+        "b": "224.0.0.1",
+        "c": "224.0.0.22",
+        "d": "el origen"
+      },
+      "answer": "a",
+      "feedback": "Routers."
+    },
+    {
+      "topic": "Mensajes",
+      "repaso": "#mensajes",
+      "text": "Cinco PC del mismo grupo reciben una consulta (v2). Normalmente informa(n)…",
+      "options": {
+        "a": "los cinco siempre",
+        "b": "uno",
+        "c": "ninguno",
+        "d": "el switch"
+      },
+      "answer": "b",
+      "feedback": "Supresión de informes."
+    },
+    {
+      "topic": "Versiones",
+      "repaso": "#versiones",
+      "text": "Versión que permite elegir el origen:",
+      "options": {
+        "a": "IGMPv1",
+        "b": "IGMPv2",
+        "c": "IGMPv3",
+        "d": "PIM"
+      },
+      "answer": "c",
+      "feedback": "SSM."
+    },
+    {
+      "topic": "Versiones",
+      "repaso": "#versiones",
+      "text": "Versión sin mensaje de abandono:",
+      "options": {
+        "a": "IGMPv2",
+        "b": "IGMPv3",
+        "c": "Todas lo tienen",
+        "d": "IGMPv1"
+      },
+      "answer": "d",
+      "feedback": "Se apaga por silencio."
+    },
+    {
+      "topic": "Versiones",
+      "repaso": "#versiones",
+      "text": "Protocolo que lleva el grupo entre routers:",
+      "options": {
+        "a": "PIM",
+        "b": "IGMP",
+        "c": "ARP",
+        "d": "STP"
+      },
+      "answer": "a",
+      "feedback": "Enrutamiento multicast."
+    },
+    {
+      "topic": "Repaso",
+      "repaso": "#papel",
+      "text": "(Repaso) 239.1.1.1 es un grupo…",
+      "options": {
+        "a": "de enlace local",
+        "b": "privado",
+        "c": "público reservado",
+        "d": "inválido"
+      },
+      "answer": "b",
+      "feedback": "239/8."
+    }
+  ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

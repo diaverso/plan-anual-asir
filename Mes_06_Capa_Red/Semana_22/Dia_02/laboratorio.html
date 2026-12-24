@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 2 — Laboratorio: ARP visto desde router y switch</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>Laboratorio — ARP visto desde router y switch</h1>
+        <p>Semana 22 · Día 2</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Tiempo:</strong> 40 min</div>
+        <div class="info-item"><strong>Partes:</strong> 3</div>
+        <div class="info-item"><strong>Herramienta:</strong> Packet Tracer</div>
+    </div>
+
+    <div class="content">
+
+        <div class="aviso"><strong>Objetivo</strong><p>Seguir las MAC en la red.</p><p><strong>Herramienta:</strong> Cisco Packet Tracer. Las MAC de tu montaje pueden ser distintas.</p></div>
+        <details class="ampliacion"><summary>Cómo montar la red base (si no la tienes guardada)</summary><div class="tabla-wrap"><table><thead><tr><th>Dispositivo</th><th>Puerto</th><th>Cable</th><th>Otro extremo</th><th>Puerto</th></tr></thead><tbody><tr><td>PC1</td><td>Fa0</td><td>Directo</td><td>SW1 (2960-24TT)</td><td>Fa0/1</td></tr><tr><td>PC2</td><td>Fa0</td><td>Directo</td><td>SW1</td><td>Fa0/2</td></tr><tr><td>R1 (2911)</td><td>G0/1</td><td>Directo</td><td>SW1</td><td>Gig0/1</td></tr><tr><td>R1</td><td>G0/0</td><td>Cruzado</td><td>R2 (2911)</td><td>G0/0</td></tr><tr><td>R2</td><td>G0/1</td><td>Directo</td><td>SW2 (2960-24TT)</td><td>Gig0/1</td></tr><tr><td>PC3</td><td>Fa0</td><td>Directo</td><td>SW2</td><td>Fa0/1</td></tr><tr><td>PC4</td><td>Fa0</td><td>Directo</td><td>SW2</td><td>Fa0/2</td></tr></tbody></table></div><div class="tabla-wrap"><table><thead><tr><th>Equipo</th><th>Dirección</th><th>Puerta</th></tr></thead><tbody><tr><td>PC1</td><td>192.168.0.2/24</td><td>192.168.0.1</td></tr><tr><td>PC2</td><td>192.168.0.3/24</td><td>192.168.0.1</td></tr><tr><td>PC3</td><td>192.168.1.2/24</td><td>192.168.1.1</td></tr><tr><td>PC4</td><td>192.168.1.3/24</td><td>192.168.1.1</td></tr></tbody></table></div><div class="comando"><pre><code>R1:
+enable
+configure terminal
+hostname R1
+interface g0/0
+ ip address 10.0.0.1 255.255.255.252
+ no shutdown
+interface g0/1
+ ip address 192.168.0.1 255.255.255.0
+ no shutdown
+exit
+ip route 192.168.1.0 255.255.255.0 10.0.0.2
+end</code></pre></div><div class="comando"><pre><code>R2:
+enable
+configure terminal
+hostname R2
+interface g0/0
+ ip address 10.0.0.2 255.255.255.252
+ no shutdown
+interface g0/1
+ ip address 192.168.1.1 255.255.255.0
+ no shutdown
+exit
+ip route 192.168.0.0 255.255.255.0 10.0.0.1
+end</code></pre></div><p>También puedes abrir <a href="../../../packet_tracer/s21_capa_red.pkt">s21_capa_red.pkt</a> para comparar. Guarda la red al terminar: se usa todo el mes.</p></details>
+
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="ejercicios"></div>
+
+        <div class="buttons">
+            <button onclick="corregirTodo()">Corregir todo</button>
+            <button onclick="reiniciar()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+
+        <div class="aviso"><strong>Criterios de finalización</strong><ul><li>Relación IP–MAC–puerto documentada</li></ul></div>
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="ejercicios.html">Ejercicios</a></span>
+        <span><a href="../Dia_03/README.md">Día 3 →</a></span>
+    </div>
+
+</div>
+
+<script>
+const ejerciciosData = {
+  "ejercicios": [
+    {
+      "titulo": "PARTE 1: Router",
+      "tiempo": "15 min",
+      "enunciado": "<div class=\"comando\"><pre><code>R1# show ip arp</code></pre></div>",
+      "items": [
+        {
+          "tipo": "validado",
+          "validador": "salida",
+          "multilinea": true,
+          "filas": 8,
+          "minimo": 30,
+          "debe": [
+            "192.168.0.2",
+            "10.0.0.2",
+            "ARPA"
+          ],
+          "placeholder": "Pega aquí la salida",
+          "pregunta": "<strong>a)</strong> Pega la salida (haz antes un ping de PC1 a PC3).",
+          "explicacion": "R1 conoce a sus vecinos de cada interfaz."
+        },
+        {
+          "tipo": "texto",
+          "ancho": "260px",
+          "pregunta": "<strong>b)</strong> ¿Aparece 192.168.1.2 en la tabla de R1? (si/no)",
+          "respuestas": [
+            "no"
+          ],
+          "explicacion": "Lo resuelve R2."
+        }
+      ]
+    },
+    {
+      "titulo": "PARTE 2: Switch",
+      "tiempo": "15 min",
+      "enunciado": "<div class=\"comando\"><pre><code>SW1# show mac address-table</code></pre></div>",
+      "items": [
+        {
+          "tipo": "validado",
+          "validador": "salida",
+          "multilinea": true,
+          "filas": 8,
+          "minimo": 30,
+          "debe": [
+            "DYNAMIC",
+            "Fa0/1"
+          ],
+          "placeholder": "Pega aquí la salida",
+          "pregunta": "<strong>a)</strong> Pega la salida.",
+          "explicacion": "El switch aprende MAC de origen."
+        },
+        {
+          "tipo": "desarrollo",
+          "pregunta": "<strong>Interpreta.</strong> Compara la MAC de Fa0/1 con la que R1 asigna a 192.168.0.2.",
+          "modelo": "<p>Coinciden: es PC1. El switch sabe el puerto y el router la relación IP–MAC.</p>",
+          "rubrica": [
+            "Misma MAC",
+            "Switch: puerto",
+            "Router: IP"
+          ]
+        }
+      ]
+    },
+    {
+      "titulo": "PARTE 3: Vaciar",
+      "tiempo": "10 min",
+      "enunciado": "<p>En R1: <code>clear arp-cache</code> y <code>show ip arp</code>.</p>",
+      "items": [
+        {
+          "tipo": "desarrollo",
+          "pregunta": "<strong>Interpreta.</strong> ¿Qué entradas quedan o se vuelven a crear enseguida?",
+          "modelo": "<p>Las propias de sus interfaces; las de los vecinos se rehacen (pueden verse como Incomplete un momento).</p>",
+          "rubrica": [
+            "Propias",
+            "Incomplete",
+            "Se vuelven a aprender"
+          ]
+        }
+      ]
+    }
+  ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

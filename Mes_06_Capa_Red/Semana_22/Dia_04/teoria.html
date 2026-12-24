@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 4 — Ping y traceroute para diagnosticar</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>Ping y traceroute para diagnosticar</h1>
+        <p>Semana 22 · Día 4 · ARP e ICMP</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 44 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 60 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 20 min</div>
+        <div class="info-item"><strong>Capa:</strong> Capa de red</div>
+    </div>
+
+    <div class="content">
+
+        <div id="repaso-fallos"></div>
+
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#ping">La secuencia de ping</a></li>
+                <li><a href="#trace">Cómo funciona traceroute</a></li>
+                <li><a href="#leer">Leer la salida</a></li>
+                <li><a href="#repaso">Flashcards</a></li>
+            </ol>
+        </div>
+
+        <div class="teoria">
+
+            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>Cisco ITN, capítulo 8 (ping y traceroute). El método por capas es el visto en la Semana 3.</p></div>
+            <h2 id="ping">1. La secuencia de ping</h2>
+<ol><li><code>ping 127.0.0.1</code>: la pila TCP/IP del equipo.</li><li>Ping a tu propia IP: la configuración de la interfaz.</li><li>Ping a la puerta de enlace: la LAN.</li><li>Ping a una IP remota: el enrutamiento.</li><li>Ping a un nombre: el DNS.</li></ol><p>El primer paso que falla señala dónde está el problema. En Cisco, <code>!</code> es respuesta, <code>.</code> espera agotada y <code>U</code> inaccesible.</p>
+            <div data-checkpoint="0"></div>
+            <h2 id="trace">2. Cómo funciona traceroute</h2>
+<p>Envía paquetes con TTL 1, 2, 3… Cada router que agota el TTL contesta «tiempo superado» y así se identifica.</p><pre><code>TTL=1 → responde R1
+TTL=2 → responde R2
+TTL=3 → responde el destino</code></pre><div class="tabla-wrap"><table><thead><tr><th>Sistema</th><th>Orden</th><th>Sondas</th></tr></thead><tbody><tr><td>Windows</td><td><code>tracert destino</code></td><td>ICMP echo</td></tr><tr><td>Linux</td><td><code>traceroute destino</code></td><td>UDP (por defecto)</td></tr><tr><td>Cisco</td><td><code>traceroute destino</code></td><td>UDP</td></tr></tbody></table></div>
+            <div data-checkpoint="1"></div>
+            <figure class="figura">
+    <img src="../../../imagenes/m06_s22_d04_traceroute.png" width="1344" height="756" loading="lazy"
+         alt="Traceroute envía sondas con TTL 1, 2 y 3; R1 y R2 responden tiempo superado y el servidor contesta.">
+    <figcaption>Cada TTL descubre un salto más.</figcaption>
+</figure>
+            <h2 id="leer">3. Leer la salida</h2>
+<pre><code>C:\> tracert 10.3.0.10
+  1    1 ms   1 ms   1 ms  10.1.0.1
+  2    9 ms  10 ms   9 ms  10.2.0.2
+  3     *      *      *     Tiempo de espera agotado
+  4    21 ms  20 ms  22 ms  10.3.0.10</code></pre><p>Un salto con asteriscos seguido de otros que responden solo significa que ese router no contesta. Si ya no responde nadie, el problema está a partir del último que sí lo hizo, o en la ruta de vuelta.</p>
+            <h2 id="repaso">4. Repaso con flashcards</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio">
+            <h2>Quiz del día</h2>
+            <p>10 preguntas · 20 minutos</p>
+        </div>
+
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="quiz"></div>
+
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="../Dia_03/teoria.html">← Día 3</a></span>
+        <span><a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+
+</div>
+
+<script>
+    const interactivoData = {
+  "checkpoints": [
+    {
+      "pregunta": "Fallan el ping a un nombre pero no a su IP. ¿Qué pasa?",
+      "modelo": "Es un problema de DNS."
+    },
+    {
+      "pregunta": "¿Cómo sabe traceroute la IP de cada router?",
+      "modelo": "Por el origen del mensaje «tiempo superado»."
+    }
+  ],
+  "flashcards": [
+    {
+      "frente": "127.0.0.1",
+      "dorso": "Prueba la pila propia."
+    },
+    {
+      "frente": "Ping a la puerta",
+      "dorso": "Prueba la LAN."
+    },
+    {
+      "frente": "Traceroute",
+      "dorso": "TTL creciente."
+    },
+    {
+      "frente": "! en Cisco",
+      "dorso": "Respuesta."
+    },
+    {
+      "frente": ". en Cisco",
+      "dorso": "Tiempo agotado."
+    },
+    {
+      "frente": "U en Cisco",
+      "dorso": "Inaccesible."
+    },
+    {
+      "frente": "* en tracert",
+      "dorso": "Sin respuesta."
+    }
+  ]
+};
+
+    const quizData = {
+  "titulo": "Quiz Día 4 — Ping y traceroute para diagnosticar",
+  "tiempo": "20 minutos",
+  "minutos": 20,
+  "questions": [
+    {
+      "topic": "Ping",
+      "repaso": "#ping",
+      "text": "Ping a 127.0.0.1 comprueba…",
+      "options": {
+        "a": "el cable",
+        "b": "el router",
+        "c": "la pila TCP/IP local",
+        "d": "el DNS"
+      },
+      "answer": "c",
+      "feedback": "No sale del equipo."
+    },
+    {
+      "topic": "Ping",
+      "repaso": "#ping",
+      "text": "Responde la puerta pero no una IP de Internet. Sospecha:",
+      "options": {
+        "a": "tarjeta de red",
+        "b": "DNS",
+        "c": "cable del PC",
+        "d": "enrutamiento o salida"
+      },
+      "answer": "d",
+      "feedback": "La LAN está bien."
+    },
+    {
+      "topic": "Ping",
+      "repaso": "#ping",
+      "text": "Responde 8.8.8.8 pero no el nombre de una web:",
+      "options": {
+        "a": "DNS",
+        "b": "TTL",
+        "c": "ARP",
+        "d": "MTU"
+      },
+      "answer": "a",
+      "feedback": "Resolución de nombres."
+    },
+    {
+      "topic": "Ping",
+      "repaso": "#ping",
+      "text": "En Cisco, «.!!!!» suele deberse a…",
+      "options": {
+        "a": "un cable roto",
+        "b": "la resolución ARP del primer paquete",
+        "c": "un bucle",
+        "d": "DNS"
+      },
+      "answer": "b",
+      "feedback": "Es normal."
+    },
+    {
+      "topic": "Traceroute",
+      "repaso": "#trace",
+      "text": "Traceroute usa…",
+      "options": {
+        "a": "puertos TCP fijos",
+        "b": "ARP",
+        "c": "TTL creciente",
+        "d": "difusiones"
+      },
+      "answer": "c",
+      "feedback": "Provoca tipo 11."
+    },
+    {
+      "topic": "Traceroute",
+      "repaso": "#trace",
+      "text": "El primer salto de un tracert suele ser…",
+      "options": {
+        "a": "el destino",
+        "b": "tu propia IP",
+        "c": "el DNS",
+        "d": "la puerta de enlace"
+      },
+      "answer": "d",
+      "feedback": "TTL 1."
+    },
+    {
+      "topic": "Traceroute",
+      "repaso": "#trace",
+      "text": "Windows envía por defecto…",
+      "options": {
+        "a": "ICMP echo",
+        "b": "UDP",
+        "c": "TCP SYN",
+        "d": "ARP"
+      },
+      "answer": "a",
+      "feedback": "tracert."
+    },
+    {
+      "topic": "Lectura",
+      "repaso": "#leer",
+      "text": "Salto 3 con * y el 4 responde. Conclusión:",
+      "options": {
+        "a": "la ruta está cortada en el 3",
+        "b": "el router 3 no contesta, pero reenvía",
+        "c": "hay un bucle",
+        "d": "fallo de DNS"
+      },
+      "answer": "b",
+      "feedback": "Sigue adelante."
+    },
+    {
+      "topic": "Lectura",
+      "repaso": "#leer",
+      "text": "Los saltos alternan 10.2.0.1 y 10.2.0.2 hasta 30. Es…",
+      "options": {
+        "a": "un filtro",
+        "b": "DNS lento",
+        "c": "un bucle de rutas",
+        "d": "normal"
+      },
+      "answer": "c",
+      "feedback": "TTL agotándose."
+    },
+    {
+      "topic": "Repaso",
+      "repaso": "#ping",
+      "text": "(Repaso) Antes de hacer ping a un vecino nuevo, el PC lanza…",
+      "options": {
+        "a": "DNS",
+        "b": "DHCP",
+        "c": "OSPF",
+        "d": "ARP"
+      },
+      "answer": "d",
+      "feedback": "Necesita la MAC."
+    }
+  ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

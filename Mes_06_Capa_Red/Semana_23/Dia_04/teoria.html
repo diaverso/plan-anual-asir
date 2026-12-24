@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 4 — IGMP snooping</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>IGMP snooping</h1>
+        <p>Semana 23 · Día 4 · IGMP y multicast</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 14 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 60 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 20 min</div>
+        <div class="info-item"><strong>Capa:</strong> Capa de red</div>
+    </div>
+
+    <div class="content">
+
+        <div id="repaso-fallos"></div>
+
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#inunda">El problema</a></li>
+                <li><a href="#snoop">Qué hace el snooping</a></li>
+                <li><a href="#cisco">En Cisco</a></li>
+                <li><a href="#repaso">Flashcards</a></li>
+            </ol>
+        </div>
+
+        <div class="teoria">
+
+            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>⚠️ IGMP snooping no aparece en la bibliografía: sale de RFC 4541 y de la documentación de Cisco.</p></div>
+            <h2 id="inunda">1. El problema</h2>
+<p>El switch aprende MAC de <strong>origen</strong>, y una MAC de grupo nunca es origen. Sin ayuda, trata la multidifusión como desconocida y la <strong>inunda</strong> por toda la VLAN.</p><pre><code>Vídeo de 8 Mb/s en un switch de 24 puertos, 2 interesados
+Sin snooping: 8 Mb/s por los 23 puertos restantes
+Con snooping: 8 Mb/s solo por los 2 puertos</code></pre>
+            <div data-checkpoint="0"></div>
+            <h2 id="snoop">2. Qué hace el snooping</h2>
+<p>El switch <strong>escucha</strong> los mensajes IGMP que lo atraviesan y apunta, por cada grupo, los puertos con miembros. Además localiza el <strong>puerto de router</strong> (por las consultas), al que envía los informes.</p><div class="tabla-wrap"><table><thead><tr><th>Mensaje visto</th><th>Acción</th></tr></thead><tbody><tr><td>Consulta</td><td>Marca ese puerto como puerto de router.</td></tr><tr><td>Informe</td><td>Añade el puerto al grupo.</td></tr><tr><td>Abandono</td><td>Comprueba y quita el puerto.</td></tr></tbody></table></div>
+            <div data-checkpoint="1"></div>
+            <figure class="figura">
+    <img src="../../../imagenes/m06_s23_d04_snooping.png" width="1344" height="756" loading="lazy"
+         alt="Sin snooping el flujo de la cámara llega a los cinco PC; con snooping solo a los dos miembros.">
+    <figcaption>Snooping: el tráfico solo va a quien lo pidió.</figcaption>
+</figure>
+            <h2 id="cisco">3. En Cisco</h2>
+<p>Suele venir <strong>activado</strong> en los Catalyst.</p><pre><code>show ip igmp snooping
+show ip igmp snooping groups
+no ip igmp snooping        (desactivar)</code></pre><p>Si no hay router que haga consultas, las entradas caducan: hace falta un <em>querier</em> (el router o el propio switch).</p>
+            <h2 id="repaso">4. Repaso con flashcards</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio">
+            <h2>Quiz del día</h2>
+            <p>10 preguntas · 20 minutos</p>
+        </div>
+
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="quiz"></div>
+
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="../Dia_03/teoria.html">← Día 3</a></span>
+        <span><a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+
+</div>
+
+<script>
+    const interactivoData = {
+  "checkpoints": [
+    {
+      "pregunta": "¿Por qué no basta la tabla MAC normal?",
+      "modelo": "Se construye con direcciones de origen y la de grupo nunca lo es."
+    },
+    {
+      "pregunta": "¿Qué pasa en una VLAN con snooping y sin consultas?",
+      "modelo": "Los grupos caducan y el tráfico se pierde o se inunda según el equipo: hace falta un querier."
+    }
+  ],
+  "flashcards": [
+    {
+      "frente": "Sin snooping",
+      "dorso": "La multidifusión se inunda."
+    },
+    {
+      "frente": "Snooping",
+      "dorso": "El switch escucha IGMP."
+    },
+    {
+      "frente": "Puerto de router",
+      "dorso": "Donde llegan consultas."
+    },
+    {
+      "frente": "Querier",
+      "dorso": "Quien pregunta por los grupos."
+    },
+    {
+      "frente": "Comando",
+      "dorso": "show ip igmp snooping"
+    },
+    {
+      "frente": "Por defecto en Catalyst",
+      "dorso": "Activado."
+    },
+    {
+      "frente": "Capa que mira",
+      "dorso": "Lee IGMP (capa 3) en un equipo de capa 2."
+    }
+  ]
+};
+
+    const quizData = {
+  "titulo": "Quiz Día 4 — IGMP snooping",
+  "tiempo": "20 minutos",
+  "minutos": 20,
+  "questions": [
+    {
+      "topic": "Inundación",
+      "repaso": "#inunda",
+      "text": "Sin snooping, una trama multicast…",
+      "options": {
+        "a": "se descarta",
+        "b": "va solo al router",
+        "c": "sale por todos los puertos de la VLAN",
+        "d": "va al primer puerto"
+      },
+      "answer": "c",
+      "feedback": "Desconocida."
+    },
+    {
+      "topic": "Inundación",
+      "repaso": "#inunda",
+      "text": "¿Por qué no está en la tabla CAM de forma dinámica?",
+      "options": {
+        "a": "Es muy larga",
+        "b": "Es privada",
+        "c": "Usa TCP",
+        "d": "Nunca es MAC de origen"
+      },
+      "answer": "d",
+      "feedback": "Aprendizaje por origen."
+    },
+    {
+      "topic": "Inundación",
+      "repaso": "#inunda",
+      "text": "Flujo de 5 Mb/s, 1 interesado, snooping activo. Puertos que lo reciben (sin contar router):",
+      "options": {
+        "a": "1",
+        "b": "0",
+        "c": "23",
+        "d": "24"
+      },
+      "answer": "a",
+      "feedback": "Solo el miembro."
+    },
+    {
+      "topic": "Snooping",
+      "repaso": "#snoop",
+      "text": "El switch aprende los miembros leyendo…",
+      "options": {
+        "a": "tramas ARP",
+        "b": "informes IGMP",
+        "c": "rutas OSPF",
+        "d": "DHCP"
+      },
+      "answer": "b",
+      "feedback": "Escucha."
+    },
+    {
+      "topic": "Snooping",
+      "repaso": "#snoop",
+      "text": "El puerto de router se detecta por…",
+      "options": {
+        "a": "el cable",
+        "b": "la MAC de difusión",
+        "c": "las consultas IGMP",
+        "d": "el nombre"
+      },
+      "answer": "c",
+      "feedback": "Querier."
+    },
+    {
+      "topic": "Snooping",
+      "repaso": "#snoop",
+      "text": "Al ver un abandono, el switch…",
+      "options": {
+        "a": "apaga el puerto",
+        "b": "borra la VLAN",
+        "c": "nada",
+        "d": "comprueba y quita el puerto"
+      },
+      "answer": "d",
+      "feedback": "Leave."
+    },
+    {
+      "topic": "Cisco",
+      "repaso": "#cisco",
+      "text": "Comando para ver los grupos:",
+      "options": {
+        "a": "show ip igmp snooping groups",
+        "b": "show mac groups",
+        "c": "show ip arp",
+        "d": "show vlan igmp"
+      },
+      "answer": "a",
+      "feedback": "IOS."
+    },
+    {
+      "topic": "Cisco",
+      "repaso": "#cisco",
+      "text": "Si no hay router multicast en la VLAN hace falta…",
+      "options": {
+        "a": "otro switch",
+        "b": "un querier",
+        "c": "NAT",
+        "d": "un DNS"
+      },
+      "answer": "b",
+      "feedback": "Consultas."
+    },
+    {
+      "topic": "Cisco",
+      "repaso": "#cisco",
+      "text": "En un Catalyst el snooping suele estar…",
+      "options": {
+        "a": "desactivado",
+        "b": "no existe",
+        "c": "activado",
+        "d": "solo en routers"
+      },
+      "answer": "c",
+      "feedback": "Por defecto."
+    },
+    {
+      "topic": "Repaso",
+      "repaso": "#inunda",
+      "text": "(Repaso) La difusión con snooping activo…",
+      "options": {
+        "a": "se filtra",
+        "b": "va al router",
+        "c": "se descarta",
+        "d": "sigue llegando a todos"
+      },
+      "answer": "d",
+      "feedback": "Snooping es solo multicast."
+    }
+  ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

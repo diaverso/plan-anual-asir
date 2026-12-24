@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 4 — MTU del camino y diagnóstico</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>MTU del camino y diagnóstico</h1>
+        <p>Semana 21 · Día 4 · Protocolo IP</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 15 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 60 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 20 min</div>
+        <div class="info-item"><strong>Capa:</strong> Capa de red</div>
+    </div>
+
+    <div class="content">
+
+        <div id="repaso-fallos"></div>
+
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#pmtud">Descubrir la MTU del camino</a></li>
+                <li><a href="#ping">Medirla con ping</a></li>
+                <li><a href="#problemas">Cuando falla</a></li>
+                <li><a href="#repaso">Flashcards</a></li>
+            </ol>
+        </div>
+
+        <div class="teoria">
+
+            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>⚠️ El descubrimiento de la MTU del camino (RFC 1191) no está en la bibliografía.</p></div>
+            <h2 id="pmtud">1. Descubrir la MTU del camino</h2>
+<p>Casi todos los equipos envían con <strong>DF = 1</strong>. Si un router no puede reenviar el paquete, lo descarta y responde con ICMP <em>destino inaccesible, se necesita fragmentar</em> (tipo 3, código 4), indicando la MTU. El origen reduce el tamaño. Es el <strong>PMTUD</strong>.</p><pre><code>PC ──1500── R1 ──1400── R2 ──1500── Servidor
+MTU del camino = la menor: 1400</code></pre>
+            <div data-checkpoint="0"></div>
+            <h2 id="ping">2. Medirla con ping</h2>
+<p>El tamaño que se pide a ping son solo los datos ICMP:</p><pre><code>paquete = datos + 8 (ICMP) + 20 (IP)
+datos máximos = MTU − 28
+MTU 1500 → 1472</code></pre><div class="tabla-wrap"><table><thead><tr><th>Sistema</th><th>Orden</th></tr></thead><tbody><tr><td>Windows</td><td><code>ping -f -l 1472 destino</code></td></tr><tr><td>Linux</td><td><code>ping -M do -s 1472 destino</code></td></tr></tbody></table></div><p>Se prueba de mayor a menor hasta que responde.</p>
+            <div data-checkpoint="1"></div>
+            <h2 id="problemas">3. Cuando falla</h2>
+<p>Si un cortafuegos bloquea todo ICMP, el aviso nunca llega: las conexiones se abren pero se quedan colgadas al transferir datos grandes. Se llama <strong>agujero negro de PMTU</strong>. Suele aparecer con túneles y PPPoE (MTU 1492).</p>
+            <h2 id="repaso">4. Repaso con flashcards</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio">
+            <h2>Quiz del día</h2>
+            <p>10 preguntas · 20 minutos</p>
+        </div>
+
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="quiz"></div>
+
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="../Dia_03/teoria.html">← Día 3</a></span>
+        <span><a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+
+</div>
+
+<script>
+    const interactivoData = {
+  "checkpoints": [
+    {
+      "pregunta": "¿Por qué el tamaño del ping es 28 menos que la MTU?",
+      "modelo": "La cabecera IP (20) y la de ICMP (8) también ocupan."
+    },
+    {
+      "pregunta": "La web carga a medias a través de una VPN. ¿Qué sospechas?",
+      "modelo": "MTU menor por el encapsulado y avisos ICMP bloqueados."
+    }
+  ],
+  "flashcards": [
+    {
+      "frente": "PMTUD",
+      "dorso": "Descubrir la MTU del camino con DF."
+    },
+    {
+      "frente": "ICMP 3/4",
+      "dorso": "Se necesita fragmentar y DF está puesto."
+    },
+    {
+      "frente": "Datos máximos con MTU 1500",
+      "dorso": "1472."
+    },
+    {
+      "frente": "PPPoE",
+      "dorso": "MTU 1492."
+    },
+    {
+      "frente": "Opción DF en Windows",
+      "dorso": "-f"
+    },
+    {
+      "frente": "Opción tamaño en Windows",
+      "dorso": "-l"
+    },
+    {
+      "frente": "Agujero negro",
+      "dorso": "ICMP bloqueado y DF."
+    }
+  ]
+};
+
+    const quizData = {
+  "titulo": "Quiz Día 4 — MTU del camino y diagnóstico",
+  "tiempo": "20 minutos",
+  "minutos": 20,
+  "questions": [
+    {
+      "topic": "PMTUD",
+      "repaso": "#pmtud",
+      "text": "Un paquete con DF=1 no cabe. El router…",
+      "options": {
+        "a": "lo fragmenta",
+        "b": "lo envía igualmente",
+        "c": "lo descarta y avisa por ICMP",
+        "d": "quita DF"
+      },
+      "answer": "c",
+      "feedback": "Tipo 3 código 4."
+    },
+    {
+      "topic": "PMTUD",
+      "repaso": "#pmtud",
+      "text": "Enlaces de 1500, 1400 y 1492. MTU del camino:",
+      "options": {
+        "a": "1500",
+        "b": "1492",
+        "c": "4392",
+        "d": "1400"
+      },
+      "answer": "d",
+      "feedback": "La menor."
+    },
+    {
+      "topic": "PMTUD",
+      "repaso": "#pmtud",
+      "text": "¿Quién reduce el tamaño tras el aviso?",
+      "options": {
+        "a": "El origen",
+        "b": "El router",
+        "c": "El destino",
+        "d": "El switch"
+      },
+      "answer": "a",
+      "feedback": "PMTUD."
+    },
+    {
+      "topic": "ping",
+      "repaso": "#ping",
+      "text": "En Windows, ¿qué orden prohíbe fragmentar y manda 1000 bytes de datos?",
+      "options": {
+        "a": "ping -l -f 1000 x",
+        "b": "ping -f -l 1000 x",
+        "c": "ping -s 1000 x",
+        "d": "ping -t 1000 x"
+      },
+      "answer": "b",
+      "feedback": "-l lleva el número."
+    },
+    {
+      "topic": "ping",
+      "repaso": "#ping",
+      "text": "Máximo de datos con MTU 1400:",
+      "options": {
+        "a": "1400",
+        "b": "1380",
+        "c": "1372",
+        "d": "1428"
+      },
+      "answer": "c",
+      "feedback": "1400 − 28."
+    },
+    {
+      "topic": "ping",
+      "repaso": "#ping",
+      "text": "¿Cuánto ocupa la cabecera ICMP de un echo?",
+      "options": {
+        "a": "20 bytes",
+        "b": "28 bytes",
+        "c": "4 bytes",
+        "d": "8 bytes"
+      },
+      "answer": "d",
+      "feedback": "Más 20 de IP."
+    },
+    {
+      "topic": "Fallos",
+      "repaso": "#problemas",
+      "text": "Bloquear todo ICMP en un cortafuegos puede…",
+      "options": {
+        "a": "romper el PMTUD",
+        "b": "mejorar la seguridad sin efectos",
+        "c": "acelerar TCP",
+        "d": "aumentar la MTU"
+      },
+      "answer": "a",
+      "feedback": "Agujero negro."
+    },
+    {
+      "topic": "Fallos",
+      "repaso": "#problemas",
+      "text": "MTU habitual en PPPoE:",
+      "options": {
+        "a": "1500",
+        "b": "1492",
+        "c": "1472",
+        "d": "1280"
+      },
+      "answer": "b",
+      "feedback": "8 bytes de encapsulado."
+    },
+    {
+      "topic": "Repaso",
+      "repaso": "#pmtud",
+      "text": "(Repaso) Si DF=0 y no cabe, el router IPv4…",
+      "options": {
+        "a": "descarta siempre",
+        "b": "reenvía a la MAC de difusión",
+        "c": "fragmenta",
+        "d": "sube la MTU"
+      },
+      "answer": "c",
+      "feedback": "Día 3."
+    },
+    {
+      "topic": "Repaso",
+      "repaso": "#ping",
+      "text": "(Repaso) Protocolo IP de ICMP:",
+      "options": {
+        "a": "6",
+        "b": "17",
+        "c": "2",
+        "d": "1"
+      },
+      "answer": "d",
+      "feedback": "Día 2."
+    }
+  ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

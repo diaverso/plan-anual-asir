@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 5 — Síntesis y test semanal</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>Síntesis y test semanal</h1>
+        <p>Semana 22 · Día 5 · repaso y evaluación</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 3 h 16 min</div>
+        <div class="info-item"><strong>Síntesis:</strong> 30 min</div>
+        <div class="info-item"><strong>Test:</strong> 45 min</div>
+        <div class="info-item"><strong>Capa:</strong> Capa de red</div>
+    </div>
+
+    <div class="content">
+
+        <div id="repaso-fallos"></div>
+
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#d1">Día 1</a></li>
+                <li><a href="#d2">Día 2</a></li>
+                <li><a href="#d3">Día 3</a></li>
+                <li><a href="#d4">Día 4</a></li>
+                <li><a href="#repaso">Flashcards</a></li>
+            </ol>
+        </div>
+
+        <div class="teoria">
+
+            <div class="aviso"><strong>📚 Hoy se evalúa</strong><p>No hay contenido nuevo: síntesis, test semanal y recuperación.</p></div>
+            <h2 id="d1">Día 1: ARP: de IP a MAC</h2>
+<ul><li>ARP traduce IPv4 a MAC.</li><li>Solicitud en difusión, respuesta en unidifusión.</li><li>La caché evita repetir.</li></ul>
+            <h2 id="d2">Día 2: ARP en redes remotas y sus riesgos</h2>
+<ul><li>Fuera de la red se pregunta por la puerta.</li><li>MAC por tramo.</li><li>ARP no autentica.</li></ul>
+            <div data-checkpoint="0"></div>
+            <h2 id="d3">Día 3: ICMP: mensajes de control</h2>
+<ul><li>ICMP informa, no corrige.</li><li>8 pregunta, 0 responde, 3 inaccesible, 11 TTL.</li><li>NDP sustituye a ARP en IPv6.</li></ul>
+            <h2 id="d4">Día 4: Ping y traceroute para diagnosticar</h2>
+<ul><li>Secuencia: pila, IP, puerta, remoto, nombre.</li><li>Traceroute usa TTL.</li><li>Los asteriscos aislados no son un corte.</li></ul>
+            <div data-checkpoint="1"></div>
+            <h2 id="repaso">Flashcards de la semana</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio">
+            <h2>Test semanal — Semana 22</h2>
+            <p>20 preguntas · 35 minutos · cinco por día más cuatro de <strong>integración</strong></p>
+            <p style="margin-top:6px; font-size:0.92em">Al corregir verás el <strong>desglose por día</strong>,
+            con un enlace directo al apartado que conviene repasar.</p>
+        </div>
+
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="quiz"></div>
+
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="../Dia_04/teoria.html">← Día 4</a></span>
+        <span><a href="ejercicios.html">Recuperación →</a></span>
+    </div>
+
+</div>
+
+<script>
+    const interactivoData = {
+  "checkpoints": [
+    {
+      "pregunta": "Resume ARP en dos frases.",
+      "modelo": "Se pregunta en difusión quién tiene una IP; el dueño responde en unidifusión y ambos lo guardan."
+    },
+    {
+      "pregunta": "¿Qué dos herramientas usan ICMP?",
+      "modelo": "Ping y tracert."
+    }
+  ],
+  "flashcards": [
+    {
+      "frente": "ARP",
+      "dorso": "Resuelve IPv4 a MAC."
+    },
+    {
+      "frente": "Solicitud",
+      "dorso": "Difusión FF-FF-FF-FF-FF-FF."
+    },
+    {
+      "frente": "Respuesta",
+      "dorso": "Unidifusión."
+    },
+    {
+      "frente": "EtherType ARP",
+      "dorso": "0x0806."
+    },
+    {
+      "frente": "Ver tabla en Windows",
+      "dorso": "arp -a"
+    },
+    {
+      "frente": "Destino remoto",
+      "dorso": "ARP por la puerta de enlace."
+    },
+    {
+      "frente": "Qué decide local o remoto",
+      "dorso": "La máscara."
+    },
+    {
+      "frente": "MAC por tramo",
+      "dorso": "Cambian."
+    },
+    {
+      "frente": "IP de extremo a extremo",
+      "dorso": "No cambian."
+    },
+    {
+      "frente": "Spoofing",
+      "dorso": "Respuestas ARP falsas."
+    },
+    {
+      "frente": "ICMP",
+      "dorso": "Protocolo IP 1."
+    },
+    {
+      "frente": "Echo request",
+      "dorso": "Tipo 8."
+    },
+    {
+      "frente": "Echo reply",
+      "dorso": "Tipo 0."
+    },
+    {
+      "frente": "Inaccesible",
+      "dorso": "Tipo 3."
+    },
+    {
+      "frente": "Tiempo superado",
+      "dorso": "Tipo 11."
+    },
+    {
+      "frente": "127.0.0.1",
+      "dorso": "Prueba la pila propia."
+    },
+    {
+      "frente": "Ping a la puerta",
+      "dorso": "Prueba la LAN."
+    },
+    {
+      "frente": "Traceroute",
+      "dorso": "TTL creciente."
+    },
+    {
+      "frente": "! en Cisco",
+      "dorso": "Respuesta."
+    },
+    {
+      "frente": ". en Cisco",
+      "dorso": "Tiempo agotado."
+    }
+  ]
+};
+
+    const quizData = {
+  "titulo": "Test semanal 22",
+  "tiempo": "35 minutos",
+  "minutos": 35,
+  "questions": [
+    {
+      "topic": "Día 1 · ARP",
+      "repaso": "../Dia_01/teoria.html#problema",
+      "text": "ARP traduce…",
+      "options": {
+        "a": "IPv4 a MAC",
+        "b": "MAC a puerto",
+        "c": "nombre a IP",
+        "d": "IPv4 a IPv6"
+      },
+      "answer": "a",
+      "feedback": "Definición."
+    },
+    {
+      "topic": "Día 1 · ARP",
+      "repaso": "../Dia_01/teoria.html#problema",
+      "text": "Destino de la trama de solicitud ARP:",
+      "options": {
+        "a": "la MAC del router",
+        "b": "FF-FF-FF-FF-FF-FF",
+        "c": "01-00-5E-00-00-01",
+        "d": "00-00-00-00-00-00"
+      },
+      "answer": "b",
+      "feedback": "Difusión."
+    },
+    {
+      "topic": "Día 1 · ARP",
+      "repaso": "../Dia_01/teoria.html#problema",
+      "text": "La respuesta ARP es…",
+      "options": {
+        "a": "difusión",
+        "b": "multidifusión",
+        "c": "unidifusión",
+        "d": "un paquete TCP"
+      },
+      "answer": "c",
+      "feedback": "Solo al que preguntó."
+    },
+    {
+      "topic": "Día 1 · ARP",
+      "repaso": "../Dia_01/teoria.html#problema",
+      "text": "EtherType de ARP:",
+      "options": {
+        "a": "0x0800",
+        "b": "0x86DD",
+        "c": "0x8100",
+        "d": "0x0806"
+      },
+      "answer": "d",
+      "feedback": "0800 es IPv4."
+    },
+    {
+      "topic": "Día 1 · ARP",
+      "repaso": "../Dia_01/teoria.html#problema",
+      "text": "Borrar la caché ARP en un router:",
+      "options": {
+        "a": "clear arp-cache",
+        "b": "arp -d",
+        "c": "no arp",
+        "d": "erase arp"
+      },
+      "answer": "a",
+      "feedback": "IOS."
+    },
+    {
+      "topic": "Día 2 · ARP remoto",
+      "repaso": "../Dia_02/teoria.html#local",
+      "text": "PC /24 envía fuera de su red. MAC destino:",
+      "options": {
+        "a": "la del destino final",
+        "b": "la de la puerta de enlace",
+        "c": "difusión",
+        "d": "la del switch"
+      },
+      "answer": "b",
+      "feedback": "Primer salto."
+    },
+    {
+      "topic": "Día 2 · ARP remoto",
+      "repaso": "../Dia_02/teoria.html#local",
+      "text": "192.168.1.10/28 envía a 192.168.1.20. Es…",
+      "options": {
+        "a": "local",
+        "b": "difusión",
+        "c": "remoto",
+        "d": "inválido"
+      },
+      "answer": "c",
+      "feedback": "Bloques de 16."
+    },
+    {
+      "topic": "Día 2 · ARP remoto",
+      "repaso": "../Dia_02/teoria.html#local",
+      "text": "En el segundo tramo de PC–R1–R2, las IP…",
+      "options": {
+        "a": "cambian ambas",
+        "b": "cambia la de origen",
+        "c": "desaparecen",
+        "d": "no cambian"
+      },
+      "answer": "d",
+      "feedback": "Extremos."
+    },
+    {
+      "topic": "Día 2 · ARP remoto",
+      "repaso": "../Dia_02/teoria.html#local",
+      "text": "La suplantación ARP se frena con…",
+      "options": {
+        "a": "DAI",
+        "b": "STP",
+        "c": "VTP",
+        "d": "CDP"
+      },
+      "answer": "a",
+      "feedback": "Switch."
+    },
+    {
+      "topic": "Día 2 · ARP remoto",
+      "repaso": "../Dia_02/teoria.html#local",
+      "text": "ARP no atraviesa routers porque…",
+      "options": {
+        "a": "usa TCP",
+        "b": "no va dentro de IP",
+        "c": "es cifrado",
+        "d": "el TTL vale 0"
+      },
+      "answer": "b",
+      "feedback": "Solo enlace."
+    },
+    {
+      "topic": "Día 3 · ICMP",
+      "repaso": "../Dia_03/teoria.html#papel",
+      "text": "Protocolo IP de ICMP:",
+      "options": {
+        "a": "2",
+        "b": "6",
+        "c": "1",
+        "d": "17"
+      },
+      "answer": "c",
+      "feedback": "Semana 21."
+    },
+    {
+      "topic": "Día 3 · ICMP",
+      "repaso": "../Dia_03/teoria.html#papel",
+      "text": "Echo reply es el tipo…",
+      "options": {
+        "a": "8",
+        "b": "3",
+        "c": "11",
+        "d": "0"
+      },
+      "answer": "d",
+      "feedback": "8 es request."
+    },
+    {
+      "topic": "Día 3 · ICMP",
+      "repaso": "../Dia_03/teoria.html#papel",
+      "text": "TTL agotado:",
+      "options": {
+        "a": "tipo 11",
+        "b": "tipo 5",
+        "c": "tipo 3",
+        "d": "tipo 0"
+      },
+      "answer": "a",
+      "feedback": "Tiempo superado."
+    },
+    {
+      "topic": "Día 3 · ICMP",
+      "repaso": "../Dia_03/teoria.html#papel",
+      "text": "Puerto UDP cerrado:",
+      "options": {
+        "a": "tipo 3 código 0",
+        "b": "tipo 3 código 3",
+        "c": "tipo 11",
+        "d": "tipo 8"
+      },
+      "answer": "b",
+      "feedback": "Puerto inaccesible."
+    },
+    {
+      "topic": "Día 3 · ICMP",
+      "repaso": "../Dia_03/teoria.html#papel",
+      "text": "En IPv6 la función de ARP la hace…",
+      "options": {
+        "a": "DHCPv6",
+        "b": "IGMP",
+        "c": "NDP",
+        "d": "DNS"
+      },
+      "answer": "c",
+      "feedback": "NS y NA."
+    },
+    {
+      "topic": "Día 4 · Diagnóstico",
+      "repaso": "../Dia_04/teoria.html#ping",
+      "text": "Si falla solo el ping por nombre, revisa…",
+      "options": {
+        "a": "cable",
+        "b": "ARP",
+        "c": "TTL",
+        "d": "DNS"
+      },
+      "answer": "d",
+      "feedback": "Nombres."
+    },
+    {
+      "topic": "Día 4 · Diagnóstico",
+      "repaso": "../Dia_04/teoria.html#ping",
+      "text": "Traceroute identifica routers gracias a…",
+      "options": {
+        "a": "tiempo superado",
+        "b": "echo reply",
+        "c": "redirección",
+        "d": "ARP"
+      },
+      "answer": "a",
+      "feedback": "Tipo 11."
+    },
+    {
+      "topic": "Día 4 · Diagnóstico",
+      "repaso": "../Dia_04/teoria.html#ping",
+      "text": "En Cisco, «U» significa…",
+      "options": {
+        "a": "correcto",
+        "b": "destino inaccesible",
+        "c": "tiempo agotado",
+        "d": "usuario"
+      },
+      "answer": "b",
+      "feedback": "Unreachable."
+    },
+    {
+      "topic": "Día 4 · Diagnóstico",
+      "repaso": "../Dia_04/teoria.html#ping",
+      "text": "Linux traceroute envía por defecto…",
+      "options": {
+        "a": "ICMP echo",
+        "b": "TCP",
+        "c": "UDP",
+        "d": "ARP"
+      },
+      "answer": "c",
+      "feedback": "A diferencia de Windows."
+    },
+    {
+      "topic": "Día 4 · Diagnóstico",
+      "repaso": "../Dia_04/teoria.html#ping",
+      "text": "Saltos que se repiten alternados indican…",
+      "options": {
+        "a": "una VLAN",
+        "b": "un proxy",
+        "c": "un DNS caído",
+        "d": "un bucle"
+      },
+      "answer": "d",
+      "feedback": "Rutas cruzadas."
+    }
+  ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

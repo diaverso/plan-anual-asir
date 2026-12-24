@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 3 — Fragmentación IP</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>Fragmentación IP</h1>
+        <p>Semana 21 · Día 3 · Protocolo IP</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 48 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 60 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 20 min</div>
+        <div class="info-item"><strong>Capa:</strong> Capa de red</div>
+    </div>
+
+    <div class="content">
+
+        <div id="repaso-fallos"></div>
+
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#mtu">MTU: el tamaño máximo</a></li>
+                <li><a href="#calculo">Cómo se calcula</a></li>
+                <li><a href="#reensamblado">Reensamblado y coste</a></li>
+                <li><a href="#repaso">Flashcards</a></li>
+            </ol>
+        </div>
+
+        <div class="teoria">
+
+            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>⚠️ La bibliografía solo define la fragmentación (guía general, 7.6.3). El mecanismo y los cálculos salen de la RFC 791.</p></div>
+            <h2 id="mtu">1. MTU: el tamaño máximo</h2>
+<p>La <strong>MTU</strong> es el mayor paquete IP que cabe en una trama. En Ethernet son <strong>1500 bytes</strong>. Si el paquete es mayor que la MTU del enlace de salida, el router IPv4 lo parte.</p><div class="tabla-wrap"><table><thead><tr><th>Campo</th><th>Uso al fragmentar</th></tr></thead><tbody><tr><td>Identificación</td><td>Igual en todos los fragmentos del mismo datagrama.</td></tr><tr><td>Flag DF</td><td>1 = prohibido fragmentar.</td></tr><tr><td>Flag MF</td><td>1 = vienen más fragmentos; 0 = es el último.</td></tr><tr><td>Desplazamiento</td><td>Posición de los datos en el original, en <strong>bloques de 8 bytes</strong>.</td></tr></tbody></table></div>
+            <div data-checkpoint="0"></div>
+            <h2 id="calculo">2. Cómo se calcula</h2>
+<ol><li>Datos originales = longitud total − 20.</li><li>Datos por fragmento = MTU − 20, redondeado hacia abajo a múltiplo de 8.</li><li>Reparte los datos; el último se lleva el resto.</li><li>Desplazamiento = bytes de datos anteriores ÷ 8.</li><li>Longitud total de cada fragmento = sus datos + 20.</li></ol><p>Datagrama de 4000 bytes, MTU 1500:</p><pre><code>datos = 3980; por fragmento 1480
+Frag  Datos  Long.total  MF  Desplazamiento
+ 1    1480     1500      1        0
+ 2    1480     1500      1      185   (1480/8)
+ 3    1020     1040      0      370   (2960/8)</code></pre>
+            <div data-checkpoint="1"></div>
+            <figure class="figura">
+    <img src="../../../imagenes/m06_s21_d03_fragmentacion.png" width="1152" height="864" loading="lazy"
+         alt="Un datagrama de 4000 bytes se parte en tres fragmentos de 1480, 1480 y 1020 bytes de datos, cada uno con su cabecera de 20, con desplazamientos 0, 185 y 370.">
+    <figcaption>Cada fragmento lleva su propia cabecera.</figcaption>
+</figure>
+            <h2 id="reensamblado">3. Reensamblado y coste</h2>
+<p>Solo reensambla el <strong>destino final</strong>: los fragmentos pueden ir por caminos distintos. Si falta uno, se descarta el datagrama entero y lo tiene que reenviar la capa superior.</p><p>Cada fragmento paga 20 bytes de cabecera. En IPv6 los routers no fragmentan.</p>
+            <h2 id="repaso">4. Repaso con flashcards</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio">
+            <h2>Quiz del día</h2>
+            <p>10 preguntas · 20 minutos</p>
+        </div>
+
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="quiz"></div>
+
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="../Dia_02/teoria.html">← Día 2</a></span>
+        <span><a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+
+</div>
+
+<script>
+    const interactivoData = {
+  "checkpoints": [
+    {
+      "pregunta": "¿Por qué el desplazamiento se mide en bloques de 8 bytes?",
+      "modelo": "El campo tiene 13 bits y la longitud total 16: multiplicando por 8 se cubren los 65 535 bytes."
+    },
+    {
+      "pregunta": "¿Qué ocurre si se pierde el segundo de tres fragmentos?",
+      "modelo": "El destino descarta todo el datagrama al agotar el temporizador de reensamblado."
+    }
+  ],
+  "flashcards": [
+    {
+      "frente": "MTU Ethernet",
+      "dorso": "1500 bytes."
+    },
+    {
+      "frente": "DF",
+      "dorso": "No fragmentar."
+    },
+    {
+      "frente": "MF = 0",
+      "dorso": "Último fragmento (o sin fragmentar)."
+    },
+    {
+      "frente": "Unidad del desplazamiento",
+      "dorso": "8 bytes."
+    },
+    {
+      "frente": "Quién reensambla",
+      "dorso": "El destino final."
+    },
+    {
+      "frente": "Identificación",
+      "dorso": "Agrupa los fragmentos."
+    },
+    {
+      "frente": "Datos por fragmento con MTU 1500",
+      "dorso": "1480."
+    }
+  ]
+};
+
+    const quizData = {
+  "titulo": "Quiz Día 3 — Fragmentación IP",
+  "tiempo": "20 minutos",
+  "minutos": 20,
+  "questions": [
+    {
+      "topic": "MTU",
+      "repaso": "#mtu",
+      "text": "MTU de Ethernet:",
+      "options": {
+        "a": "1500 bytes",
+        "b": "1518 bytes",
+        "c": "1460 bytes",
+        "d": "65 535 bytes"
+      },
+      "answer": "a",
+      "feedback": "1518 es la trama."
+    },
+    {
+      "topic": "MTU",
+      "repaso": "#mtu",
+      "text": "¿Qué flag indica que faltan fragmentos?",
+      "options": {
+        "a": "DF",
+        "b": "MF",
+        "c": "ACK",
+        "d": "SYN"
+      },
+      "answer": "b",
+      "feedback": "More Fragments."
+    },
+    {
+      "topic": "MTU",
+      "repaso": "#mtu",
+      "text": "¿Qué campo comparten los fragmentos de un datagrama?",
+      "options": {
+        "a": "TTL",
+        "b": "Checksum",
+        "c": "Identificación",
+        "d": "Desplazamiento"
+      },
+      "answer": "c",
+      "feedback": "Permite agruparlos."
+    },
+    {
+      "topic": "Cálculo",
+      "repaso": "#calculo",
+      "text": "Desplazamiento 185 significa que sus datos empiezan en el byte…",
+      "options": {
+        "a": "185",
+        "b": "1500",
+        "c": "23",
+        "d": "1480"
+      },
+      "answer": "d",
+      "feedback": "185 × 8."
+    },
+    {
+      "topic": "Cálculo",
+      "repaso": "#calculo",
+      "text": "Con MTU 600, ¿cuántos bytes de datos lleva cada fragmento (no el último)?",
+      "options": {
+        "a": "576",
+        "b": "580",
+        "c": "600",
+        "d": "560"
+      },
+      "answer": "a",
+      "feedback": "580 no es múltiplo de 8."
+    },
+    {
+      "topic": "Cálculo",
+      "repaso": "#calculo",
+      "text": "Datagrama de 1500 bytes y enlace con MTU 1500. ¿Fragmentos?",
+      "options": {
+        "a": "2",
+        "b": "No se fragmenta",
+        "c": "3",
+        "d": "1500"
+      },
+      "answer": "b",
+      "feedback": "Cabe entero."
+    },
+    {
+      "topic": "Reensamblado",
+      "repaso": "#reensamblado",
+      "text": "¿Dónde se reensambla?",
+      "options": {
+        "a": "En el siguiente router",
+        "b": "En el switch",
+        "c": "En el host de destino",
+        "d": "En el origen"
+      },
+      "answer": "c",
+      "feedback": "Siempre en el destino."
+    },
+    {
+      "topic": "Reensamblado",
+      "repaso": "#reensamblado",
+      "text": "En IPv6, ¿quién fragmenta si hace falta?",
+      "options": {
+        "a": "Los routers",
+        "b": "Los switches",
+        "c": "Nadie puede",
+        "d": "Solo el origen"
+      },
+      "answer": "d",
+      "feedback": "Los routers no fragmentan."
+    },
+    {
+      "topic": "Reensamblado",
+      "repaso": "#reensamblado",
+      "text": "Coste de partir en 3 fragmentos:",
+      "options": {
+        "a": "40 bytes más de cabeceras",
+        "b": "Ninguno",
+        "c": "3 bytes",
+        "d": "1500 bytes"
+      },
+      "answer": "a",
+      "feedback": "Dos cabeceras adicionales."
+    },
+    {
+      "topic": "Repaso",
+      "repaso": "#mtu",
+      "text": "(Repaso) ¿Qué campo evita que un paquete dé vueltas eternamente?",
+      "options": {
+        "a": "MF",
+        "b": "TTL",
+        "c": "IHL",
+        "d": "DSCP"
+      },
+      "answer": "b",
+      "feedback": "Día 2."
+    }
+  ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

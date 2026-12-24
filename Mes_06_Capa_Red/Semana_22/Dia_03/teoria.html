@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 3 — ICMP: mensajes de control</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>ICMP: mensajes de control</h1>
+        <p>Semana 22 · Día 3 · ARP e ICMP</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 19 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 60 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 20 min</div>
+        <div class="info-item"><strong>Capa:</strong> Capa de red</div>
+    </div>
+
+    <div class="content">
+
+        <div id="repaso-fallos"></div>
+
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#papel">Para qué sirve ICMP</a></li>
+                <li><a href="#tipos">Tipos y códigos</a></li>
+                <li><a href="#v6">ICMPv6 y NDP</a></li>
+                <li><a href="#repaso">Flashcards</a></li>
+            </ol>
+        </div>
+
+        <div class="teoria">
+
+            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>Cisco ITN, capítulo 8 (8.3). ⚠️ Los números de tipo y código salen de RFC 792.</p></div>
+            <h2 id="papel">1. Para qué sirve ICMP</h2>
+<p>IP no avisa de nada. <strong>ICMP</strong> (protocolo 1) va dentro de IP y lleva avisos: que un equipo responde, o que algo ha impedido la entrega. No hace fiable a IP: solo informa.</p>
+            <div data-checkpoint="0"></div>
+            <h2 id="tipos">2. Tipos y códigos</h2>
+<div class="tabla-wrap"><table><thead><tr><th>Tipo</th><th>Mensaje</th><th>Cuándo</th></tr></thead><tbody><tr><td>8</td><td>Echo request</td><td>Ping: pregunta.</td></tr><tr><td>0</td><td>Echo reply</td><td>Ping: respuesta.</td></tr><tr><td>3</td><td>Destino inaccesible</td><td>Código 0 red, 1 host, 3 puerto, 4 hace falta fragmentar, 13 prohibido por filtro.</td></tr><tr><td>5</td><td>Redirección</td><td>Hay una puerta mejor en tu red.</td></tr><tr><td>11</td><td>Tiempo superado</td><td>El TTL llegó a 0.</td></tr></tbody></table></div>
+            <div data-checkpoint="1"></div>
+            <h2 id="v6">3. ICMPv6 y NDP</h2>
+<p>En IPv6, ICMPv6 hace además el trabajo de ARP y parte del de DHCP, con el <strong>protocolo de descubrimiento de vecinos</strong> (NDP):</p><div class="tabla-wrap"><table><thead><tr><th>Mensaje</th><th>Sirve para</th></tr></thead><tbody><tr><td>RS (solicitud de router)</td><td>El host pide información.</td></tr><tr><td>RA (anuncio de router)</td><td>El router da prefijo y puerta de enlace.</td></tr><tr><td>NS (solicitud de vecino)</td><td>Preguntar la MAC, o comprobar que una dirección no está repetida (DAD).</td></tr><tr><td>NA (anuncio de vecino)</td><td>Responder.</td></tr></tbody></table></div>
+            <h2 id="repaso">4. Repaso con flashcards</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio">
+            <h2>Quiz del día</h2>
+            <p>10 preguntas · 20 minutos</p>
+        </div>
+
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="quiz"></div>
+
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="../Dia_02/teoria.html">← Día 2</a></span>
+        <span><a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+
+</div>
+
+<script>
+    const interactivoData = {
+  "checkpoints": [
+    {
+      "pregunta": "«Red de destino inaccesible» y «Tiempo de espera agotado»: ¿en qué se diferencian?",
+      "modelo": "El primero es un aviso de un router sin ruta; el segundo significa que no llegó ninguna respuesta."
+    },
+    {
+      "pregunta": "¿Qué protocolo de IPv4 sustituyen NS y NA?",
+      "modelo": "ARP."
+    }
+  ],
+  "flashcards": [
+    {
+      "frente": "ICMP",
+      "dorso": "Protocolo IP 1."
+    },
+    {
+      "frente": "Echo request",
+      "dorso": "Tipo 8."
+    },
+    {
+      "frente": "Echo reply",
+      "dorso": "Tipo 0."
+    },
+    {
+      "frente": "Inaccesible",
+      "dorso": "Tipo 3."
+    },
+    {
+      "frente": "Tiempo superado",
+      "dorso": "Tipo 11."
+    },
+    {
+      "frente": "Redirección",
+      "dorso": "Tipo 5."
+    },
+    {
+      "frente": "NDP",
+      "dorso": "RS, RA, NS, NA."
+    }
+  ]
+};
+
+    const quizData = {
+  "titulo": "Quiz Día 3 — ICMP: mensajes de control",
+  "tiempo": "20 minutos",
+  "minutos": 20,
+  "questions": [
+    {
+      "topic": "ICMP",
+      "repaso": "#papel",
+      "text": "ICMP viaja dentro de…",
+      "options": {
+        "a": "un paquete IP",
+        "b": "un segmento TCP",
+        "c": "un datagrama UDP",
+        "d": "una trama sin IP"
+      },
+      "answer": "a",
+      "feedback": "Protocolo 1."
+    },
+    {
+      "topic": "ICMP",
+      "repaso": "#papel",
+      "text": "ICMP hace fiable a IP:",
+      "options": {
+        "a": "sí, reenvía",
+        "b": "no, solo informa",
+        "c": "sí, ordena",
+        "d": "sí, confirma cada paquete"
+      },
+      "answer": "b",
+      "feedback": "Avisos."
+    },
+    {
+      "topic": "Tipos",
+      "repaso": "#tipos",
+      "text": "Ping envía…",
+      "options": {
+        "a": "echo reply (0)",
+        "b": "tiempo superado (11)",
+        "c": "echo request (8)",
+        "d": "redirección (5)"
+      },
+      "answer": "c",
+      "feedback": "Pregunta."
+    },
+    {
+      "topic": "Tipos",
+      "repaso": "#tipos",
+      "text": "El TTL llega a 0. Mensaje:",
+      "options": {
+        "a": "tipo 3",
+        "b": "tipo 8",
+        "c": "tipo 5",
+        "d": "tipo 11"
+      },
+      "answer": "d",
+      "feedback": "Tiempo superado."
+    },
+    {
+      "topic": "Tipos",
+      "repaso": "#tipos",
+      "text": "Un router no tiene ruta. Envía…",
+      "options": {
+        "a": "destino inaccesible",
+        "b": "echo reply",
+        "c": "redirección",
+        "d": "nada nunca"
+      },
+      "answer": "a",
+      "feedback": "Tipo 3."
+    },
+    {
+      "topic": "Tipos",
+      "repaso": "#tipos",
+      "text": "UDP a un puerto cerrado suele provocar…",
+      "options": {
+        "a": "tipo 11",
+        "b": "tipo 3 código 3",
+        "c": "tipo 0",
+        "d": "tipo 5"
+      },
+      "answer": "b",
+      "feedback": "Puerto inaccesible."
+    },
+    {
+      "topic": "Tipos",
+      "repaso": "#tipos",
+      "text": "«Usa este otro router» es…",
+      "options": {
+        "a": "tiempo superado",
+        "b": "anuncio de vecino",
+        "c": "redirección",
+        "d": "echo"
+      },
+      "answer": "c",
+      "feedback": "Tipo 5."
+    },
+    {
+      "topic": "ICMPv6",
+      "repaso": "#v6",
+      "text": "El router anuncia el prefijo con…",
+      "options": {
+        "a": "RS",
+        "b": "NS",
+        "c": "NA",
+        "d": "RA"
+      },
+      "answer": "d",
+      "feedback": "Router Advertisement."
+    },
+    {
+      "topic": "ICMPv6",
+      "repaso": "#v6",
+      "text": "Comprobar direcciones duplicadas en IPv6 usa…",
+      "options": {
+        "a": "NS",
+        "b": "RA",
+        "c": "echo",
+        "d": "ARP"
+      },
+      "answer": "a",
+      "feedback": "DAD."
+    },
+    {
+      "topic": "Repaso",
+      "repaso": "#tipos",
+      "text": "(Repaso) «Hace falta fragmentar» es el código…",
+      "options": {
+        "a": "0 del tipo 8",
+        "b": "4 del tipo 3",
+        "c": "1 del tipo 11",
+        "d": "3 del tipo 5"
+      },
+      "answer": "b",
+      "feedback": "Semana 21."
+    }
+  ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

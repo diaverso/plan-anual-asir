@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 1 — El protocolo IP</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>El protocolo IP</h1>
+        <p>Semana 21 · Día 1 · Protocolo IP</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 22 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 60 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 20 min</div>
+        <div class="info-item"><strong>Capa:</strong> Capa de red</div>
+    </div>
+
+    <div class="content">
+
+        <div id="repaso-fallos"></div>
+
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#servicio">Qué hace la capa de red</a></li>
+                <li><a href="#caracteristicas">Tres rasgos de IP</a></li>
+                <li><a href="#saltos">Lo que cambia en cada salto</a></li>
+                <li><a href="#repaso">Flashcards</a></li>
+            </ol>
+        </div>
+
+        <div class="teoria">
+
+            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>Cisco ITN, capítulo 6, apartado 6.1.</p></div>
+            <h2 id="servicio">1. Qué hace la capa de red</h2>
+<p>La capa de red lleva datos de un equipo a otro aunque estén en redes distintas. Hace cuatro cosas:</p><div class="tabla-wrap"><table><thead><tr><th>Proceso</th><th>Qué es</th></tr></thead><tbody><tr><td>Direccionamiento</td><td>Cada equipo tiene una IP única en su red.</td></tr><tr><td>Encapsulación</td><td>Añade la cabecera IP al segmento de transporte: resulta un <strong>paquete</strong>.</td></tr><tr><td>Enrutamiento</td><td>Los routers eligen el camino salto a salto.</td></tr><tr><td>Desencapsulación</td><td>El destino quita la cabecera y entrega el segmento.</td></tr></tbody></table></div><pre><code>[ Datos ]                     aplicación
+[ TCP | Datos ]               transporte: segmento
+[ IP | TCP | Datos ]          red: paquete
+[ ETH | IP | TCP | Datos | FCS ]  enlace: trama</code></pre>
+            <div data-checkpoint="0"></div>
+            <h2 id="caracteristicas">2. Tres rasgos de IP</h2>
+<div class="tabla-wrap"><table><thead><tr><th>Rasgo</th><th>Significa</th><th>Quién cubre lo que falta</th></tr></thead><tbody><tr><td>Sin conexión</td><td>No avisa antes de enviar ni guarda estado.</td><td>TCP, si hace falta.</td></tr><tr><td>Máximo esfuerzo</td><td>No garantiza entrega, orden ni ausencia de duplicados.</td><td>TCP o la aplicación.</td></tr><tr><td>Independiente del medio</td><td>Viaja igual por cobre, fibra o radio.</td><td>La capa de enlace adapta la trama.</td></tr></tbody></table></div><p>Como enviar una carta corriente: el emisor no sabe si el destinatario está ni si llegó.</p>
+            <div data-checkpoint="1"></div>
+            <h2 id="saltos">3. Lo que cambia en cada salto</h2>
+<p>Cada router quita la trama, mira la IP de destino y crea una trama nueva.</p><pre><code>PC ──── R1 ──── R2 ──── Servidor
+IP origen y destino: las mismas en todo el viaje (sin NAT)
+MAC origen y destino: distintas en cada tramo</code></pre>
+            <h2 id="repaso">4. Repaso con flashcards</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio">
+            <h2>Quiz del día</h2>
+            <p>10 preguntas · 20 minutos</p>
+        </div>
+
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="quiz"></div>
+
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a></span>
+        <span><a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+
+</div>
+
+<script>
+    const interactivoData = {
+  "checkpoints": [
+    {
+      "pregunta": "Explica por qué IP se llama «no fiable» y quién arregla las pérdidas.",
+      "modelo": "No confirma ni reenvía. La fiabilidad la pone TCP o la aplicación."
+    },
+    {
+      "pregunta": "¿Qué cambia y qué se conserva al atravesar un router?",
+      "modelo": "Cambian las MAC (trama nueva) y el TTL; las IP se conservan si no hay NAT."
+    }
+  ],
+  "flashcards": [
+    {
+      "frente": "PDU de la capa 3",
+      "dorso": "Paquete."
+    },
+    {
+      "frente": "Sin conexión",
+      "dorso": "No establece sesión antes de enviar."
+    },
+    {
+      "frente": "Máximo esfuerzo",
+      "dorso": "No garantiza la entrega."
+    },
+    {
+      "frente": "Independiente del medio",
+      "dorso": "Cobre, fibra o radio."
+    },
+    {
+      "frente": "Quién da fiabilidad",
+      "dorso": "TCP."
+    },
+    {
+      "frente": "Qué mira el router",
+      "dorso": "La IP de destino."
+    },
+    {
+      "frente": "Qué cambia por salto",
+      "dorso": "Las MAC y el TTL."
+    }
+  ]
+};
+
+    const quizData = {
+  "titulo": "Quiz Día 1 — El protocolo IP",
+  "tiempo": "20 minutos",
+  "minutos": 20,
+  "questions": [
+    {
+      "topic": "Capa de red",
+      "repaso": "#servicio",
+      "text": "¿Cómo se llama la PDU de la capa de red?",
+      "options": {
+        "a": "Paquete",
+        "b": "Trama",
+        "c": "Segmento",
+        "d": "Bit"
+      },
+      "answer": "a",
+      "feedback": "Trama es de enlace; segmento, de transporte."
+    },
+    {
+      "topic": "Capa de red",
+      "repaso": "#servicio",
+      "text": "¿Qué añade la capa de red al segmento?",
+      "options": {
+        "a": "La dirección MAC",
+        "b": "La cabecera IP",
+        "c": "El FCS",
+        "d": "El puerto"
+      },
+      "answer": "b",
+      "feedback": "Encapsulación."
+    },
+    {
+      "topic": "Capa de red",
+      "repaso": "#servicio",
+      "text": "¿Qué proceso elige el camino?",
+      "options": {
+        "a": "Encapsulación",
+        "b": "Multiplexación",
+        "c": "Enrutamiento",
+        "d": "Modulación"
+      },
+      "answer": "c",
+      "feedback": "Lo hacen los routers."
+    },
+    {
+      "topic": "Rasgos",
+      "repaso": "#caracteristicas",
+      "text": "Se pierde un paquete IP. ¿Qué hace IP?",
+      "options": {
+        "a": "Lo reenvía",
+        "b": "Avisa a la aplicación",
+        "c": "Lo guarda en el router",
+        "d": "Nada"
+      },
+      "answer": "d",
+      "feedback": "Máximo esfuerzo."
+    },
+    {
+      "topic": "Rasgos",
+      "repaso": "#caracteristicas",
+      "text": "«Sin conexión» quiere decir que…",
+      "options": {
+        "a": "no hay acuerdo previo con el destino",
+        "b": "no hay cable",
+        "c": "no hay dirección",
+        "d": "el destino está apagado"
+      },
+      "answer": "a",
+      "feedback": "No se negocia nada."
+    },
+    {
+      "topic": "Rasgos",
+      "repaso": "#caracteristicas",
+      "text": "¿Qué protocolo reordena los segmentos desordenados?",
+      "options": {
+        "a": "IP",
+        "b": "TCP",
+        "c": "UDP",
+        "d": "ARP"
+      },
+      "answer": "b",
+      "feedback": "IP no ordena."
+    },
+    {
+      "topic": "Saltos",
+      "repaso": "#saltos",
+      "text": "Un paquete cruza tres routers sin NAT. ¿Cuántas veces cambia la IP de origen?",
+      "options": {
+        "a": "Tres",
+        "b": "Una",
+        "c": "Ninguna",
+        "d": "Cuatro"
+      },
+      "answer": "c",
+      "feedback": "Las IP son de extremo a extremo."
+    },
+    {
+      "topic": "Saltos",
+      "repaso": "#saltos",
+      "text": "La MAC de destino de la trama que sale de tu PC hacia Internet es la…",
+      "options": {
+        "a": "del servidor",
+        "b": "de difusión",
+        "c": "del DNS",
+        "d": "del router de tu LAN"
+      },
+      "answer": "d",
+      "feedback": "Primer salto."
+    },
+    {
+      "topic": "Saltos",
+      "repaso": "#saltos",
+      "text": "¿Qué permite que IP pase de fibra a Wi-Fi?",
+      "options": {
+        "a": "El router crea una trama nueva para cada medio",
+        "b": "IP cambia de versión",
+        "c": "El paquete se convierte en segmento",
+        "d": "El switch traduce la IP"
+      },
+      "answer": "a",
+      "feedback": "Independencia del medio."
+    },
+    {
+      "topic": "Repaso",
+      "repaso": "#servicio",
+      "text": "(Repaso) ¿En qué capa OSI trabaja un switch clásico?",
+      "options": {
+        "a": "1",
+        "b": "2",
+        "c": "3",
+        "d": "4"
+      },
+      "answer": "b",
+      "feedback": "Enlace."
+    }
+  ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 2 — La cabecera IPv4</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>La cabecera IPv4</h1>
+        <p>Semana 21 · Día 2 · Protocolo IP</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 41 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 60 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 20 min</div>
+        <div class="info-item"><strong>Capa:</strong> Capa de red</div>
+    </div>
+
+    <div class="content">
+
+        <div id="repaso-fallos"></div>
+
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#campos">Los campos</a></li>
+                <li><a href="#ttl">TTL, protocolo y checksum</a></li>
+                <li><a href="#hex">Leer una cabecera</a></li>
+                <li><a href="#repaso">Flashcards</a></li>
+            </ol>
+        </div>
+
+        <div class="teoria">
+
+            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>Cisco ITN 6.1 y la guía general de redes (tabla de la PDU IPv4). ⚠️ Los valores del campo Protocolo y el detalle del checksum se completan con RFC 791.</p></div>
+            <h2 id="campos">1. Los campos</h2>
+<pre><code> 0       4       8              16                              31
+| Versión | IHL | DSCP | ECN |          Longitud total           |
+|         Identificación        | Flags |  Desplazamiento (13)   |
+|     TTL      |   Protocolo    |       Checksum de cabecera       |
+|                      Dirección IP de origen                     |
+|                      Dirección IP de destino                    |
+|                    Opciones (0 a 40 bytes)                      |</code></pre><div class="tabla-wrap"><table><thead><tr><th>Campo</th><th>Bits</th><th>Para qué</th></tr></thead><tbody><tr><td>Versión</td><td>4</td><td>4 en IPv4.</td></tr><tr><td>IHL</td><td>4</td><td>Longitud de la cabecera en palabras de 32 bits: mínimo 5 (20 bytes), máximo 15 (60 bytes).</td></tr><tr><td>DSCP / ECN</td><td>6 + 2</td><td>Prioridad y aviso de congestión.</td></tr><tr><td>Longitud total</td><td>16</td><td>Cabecera más datos, en bytes. Máximo 65 535.</td></tr><tr><td>TTL</td><td>8</td><td>Saltos que le quedan.</td></tr><tr><td>Protocolo</td><td>8</td><td>Qué va dentro.</td></tr><tr><td>Checksum</td><td>16</td><td>Detecta errores de la cabecera, no de los datos.</td></tr><tr><td>IP origen / destino</td><td>32 cada una</td><td>De dónde sale y adónde va.</td></tr></tbody></table></div>
+            <div data-checkpoint="0"></div>
+            <figure class="figura">
+    <img src="../../../imagenes/m06_s21_d02_cabecera_ipv4.png" width="1400" height="788" loading="lazy"
+         alt="Cabecera IPv4 de 32 bits de ancho: versión, IHL, DSCP, ECN y longitud total; identificación, flags y desplazamiento; TTL, protocolo y checksum; dirección de origen, de destino y opciones.">
+    <figcaption>La cabecera IPv4, fila a fila de 32 bits.</figcaption>
+</figure>
+            <h2 id="ttl">2. TTL, protocolo y checksum</h2>
+<p>Cada router resta 1 al <strong>TTL</strong>. Si llega a 0, descarta el paquete y avisa al origen con un mensaje ICMP «tiempo superado». Así un bucle no dura para siempre.</p><div class="tabla-wrap"><table><thead><tr><th>Protocolo</th><th>Número</th></tr></thead><tbody><tr><td>ICMP</td><td>1</td></tr><tr><td>IGMP</td><td>2</td></tr><tr><td>TCP</td><td>6</td></tr><tr><td>UDP</td><td>17</td></tr><tr><td>OSPF</td><td>89</td></tr></tbody></table></div><p>Como el TTL cambia en cada salto, el router <strong>recalcula el checksum</strong> cada vez. IPv6 eliminó ese campo.</p>
+            <div data-checkpoint="1"></div>
+            <h2 id="hex">3. Leer una cabecera</h2>
+<pre><code>45 00 00 54 1a 2b 40 00 40 01 xx xx c0 a8 01 0a 08 08 08 08
+4        versión 4
+ 5       IHL 5 → 20 bytes
+00 54    longitud total 84
+1a 2b    identificación
+40 00    flags 010 (no fragmentar), desplazamiento 0
+40       TTL 64
+01       protocolo ICMP
+c0 a8 01 0a   192.168.1.10
+08 08 08 08   8.8.8.8</code></pre>
+            <h2 id="repaso">4. Repaso con flashcards</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio">
+            <h2>Quiz del día</h2>
+            <p>10 preguntas · 20 minutos</p>
+        </div>
+
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="quiz"></div>
+
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="../Dia_01/teoria.html">← Día 1</a></span>
+        <span><a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+
+</div>
+
+<script>
+    const interactivoData = {
+  "checkpoints": [
+    {
+      "pregunta": "¿Qué pasaría con un bucle de rutas si no existiera el TTL?",
+      "modelo": "Los paquetes girarían indefinidamente y saturarían el enlace."
+    },
+    {
+      "pregunta": "¿Por qué el router recalcula el checksum?",
+      "modelo": "Porque modifica el TTL, que forma parte de la cabecera."
+    }
+  ],
+  "flashcards": [
+    {
+      "frente": "Cabecera mínima",
+      "dorso": "20 bytes."
+    },
+    {
+      "frente": "IHL",
+      "dorso": "Longitud de cabecera en palabras de 4 bytes."
+    },
+    {
+      "frente": "TTL a 0",
+      "dorso": "Se descarta y se envía ICMP tiempo superado."
+    },
+    {
+      "frente": "Protocolo 1",
+      "dorso": "ICMP."
+    },
+    {
+      "frente": "Protocolo 6",
+      "dorso": "TCP."
+    },
+    {
+      "frente": "Protocolo 17",
+      "dorso": "UDP."
+    },
+    {
+      "frente": "Checksum",
+      "dorso": "Solo cabecera."
+    },
+    {
+      "frente": "Longitud total máx.",
+      "dorso": "65 535."
+    }
+  ]
+};
+
+    const quizData = {
+  "titulo": "Quiz Día 2 — La cabecera IPv4",
+  "tiempo": "20 minutos",
+  "minutos": 20,
+  "questions": [
+    {
+      "topic": "Campos",
+      "repaso": "#campos",
+      "text": "¿Cuánto mide la cabecera IPv4 sin opciones?",
+      "options": {
+        "a": "40 bytes",
+        "b": "16 bytes",
+        "c": "20 bytes",
+        "d": "32 bytes"
+      },
+      "answer": "c",
+      "feedback": "IHL 5."
+    },
+    {
+      "topic": "Campos",
+      "repaso": "#campos",
+      "text": "IHL vale 6. ¿Cabecera?",
+      "options": {
+        "a": "6 bytes",
+        "b": "48 bytes",
+        "c": "60 bytes",
+        "d": "24 bytes"
+      },
+      "answer": "d",
+      "feedback": "6 × 4."
+    },
+    {
+      "topic": "Campos",
+      "repaso": "#campos",
+      "text": "La longitud total incluye…",
+      "options": {
+        "a": "cabecera y datos",
+        "b": "solo datos",
+        "c": "solo cabecera",
+        "d": "la trama Ethernet"
+      },
+      "answer": "a",
+      "feedback": "No incluye la trama."
+    },
+    {
+      "topic": "TTL y protocolo",
+      "repaso": "#ttl",
+      "text": "Un paquete sale con TTL 64 y cruza 3 routers. Llega con…",
+      "options": {
+        "a": "64",
+        "b": "61",
+        "c": "67",
+        "d": "60"
+      },
+      "answer": "b",
+      "feedback": "Uno por router."
+    },
+    {
+      "topic": "TTL y protocolo",
+      "repaso": "#ttl",
+      "text": "Protocolo = 17 indica que dentro va…",
+      "options": {
+        "a": "TCP",
+        "b": "ICMP",
+        "c": "UDP",
+        "d": "OSPF"
+      },
+      "answer": "c",
+      "feedback": "17."
+    },
+    {
+      "topic": "TTL y protocolo",
+      "repaso": "#ttl",
+      "text": "El checksum de IPv4 protege…",
+      "options": {
+        "a": "todo el paquete",
+        "b": "solo los datos",
+        "c": "la trama",
+        "d": "solo la cabecera"
+      },
+      "answer": "d",
+      "feedback": "Los datos los protege transporte."
+    },
+    {
+      "topic": "TTL y protocolo",
+      "repaso": "#ttl",
+      "text": "¿Quién envía «tiempo superado»?",
+      "options": {
+        "a": "El router que deja el TTL en 0",
+        "b": "El destino",
+        "c": "El switch",
+        "d": "El origen"
+      },
+      "answer": "a",
+      "feedback": "ICMP."
+    },
+    {
+      "topic": "Lectura",
+      "repaso": "#hex",
+      "text": "Una cabecera empieza por 0x45. Significa…",
+      "options": {
+        "a": "45 bytes",
+        "b": "versión 4, 20 bytes",
+        "c": "versión 5, 16 bytes",
+        "d": "TTL 45"
+      },
+      "answer": "b",
+      "feedback": "Dos campos de 4 bits."
+    },
+    {
+      "topic": "Lectura",
+      "repaso": "#hex",
+      "text": "El byte TTL vale 0x80. En decimal:",
+      "options": {
+        "a": "80",
+        "b": "64",
+        "c": "128",
+        "d": "255"
+      },
+      "answer": "c",
+      "feedback": "8 × 16."
+    },
+    {
+      "topic": "Repaso",
+      "repaso": "#campos",
+      "text": "(Repaso) ¿Cuántos bits tiene una dirección IPv4?",
+      "options": {
+        "a": "48",
+        "b": "128",
+        "c": "16",
+        "d": "32"
+      },
+      "answer": "d",
+      "feedback": "Cuatro octetos."
+    }
+  ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

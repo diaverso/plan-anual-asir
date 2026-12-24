@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 2 — De dirección de grupo a MAC</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>De dirección de grupo a MAC</h1>
+        <p>Semana 23 · Día 2 · IGMP y multicast</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 32 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 60 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 20 min</div>
+        <div class="info-item"><strong>Capa:</strong> Capa de red</div>
+    </div>
+
+    <div class="content">
+
+        <div id="repaso-fallos"></div>
+
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#mac">La MAC de multidifusión</a></li>
+                <li><a href="#calculo">Cómo se calcula</a></li>
+                <li><a href="#solape">Solapamiento</a></li>
+                <li><a href="#repaso">Flashcards</a></li>
+            </ol>
+        </div>
+
+        <div class="teoria">
+
+            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>⚠️ La correspondencia IP–MAC de multidifusión no está en la bibliografía: sale de RFC 1112.</p></div>
+            <h2 id="mac">1. La MAC de multidifusión</h2>
+<p>No hay ARP para grupos: la MAC se <strong>calcula</strong>. Empieza siempre por <code>01-00-5E</code>, sigue un bit 0 y se copian los <strong>23 bits bajos</strong> de la IP.</p>
+            <div data-checkpoint="0"></div>
+            <h2 id="calculo">2. Cómo se calcula</h2>
+<ol><li>Escribe <code>01-00-5E</code>.</li><li>Segundo octeto de la IP: si es 128 o más, réstale 128.</li><li>Pasa ese valor y los octetos tercero y cuarto a hexadecimal.</li></ol><pre><code>224.1.1.1     → 01-00-5E-01-01-01
+239.129.5.7   → 129-128=1 → 01-00-5E-01-05-07
+224.0.0.251   → 01-00-5E-00-00-FB</code></pre><p>Equivalencias útiles: 10=0A, 15=0F, 16=10, 100=64, 200=C8, 251=FB, 255=FF.</p>
+            <div data-checkpoint="1"></div>
+            <h2 id="solape">3. Solapamiento</h2>
+<p>La IP de grupo tiene 28 bits libres y la MAC solo recoge 23. Se pierden 5: <strong>2⁵ = 32 grupos comparten la misma MAC</strong>. El equipo puede recibir tramas de un grupo ajeno y las descarta al mirar la IP.</p><pre><code>224.1.1.1, 224.129.1.1, 225.1.1.1 … 239.129.1.1
+→ todas 01-00-5E-01-01-01</code></pre>
+            <figure class="figura">
+    <img src="../../../imagenes/m06_s23_d02_mac_multicast.png" width="1344" height="756" loading="lazy"
+         alt="De los 32 bits de la IP multicast se copian los 23 bajos a la MAC 01-00-5E; 5 bits se pierden.">
+    <figcaption>Por esos 5 bits, 32 grupos comparten MAC.</figcaption>
+</figure>
+            <h2 id="repaso">4. Repaso con flashcards</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio">
+            <h2>Quiz del día</h2>
+            <p>10 preguntas · 20 minutos</p>
+        </div>
+
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="quiz"></div>
+
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="../Dia_01/teoria.html">← Día 1</a></span>
+        <span><a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+
+</div>
+
+<script>
+    const interactivoData = {
+  "checkpoints": [
+    {
+      "pregunta": "¿Por qué no hace falta ARP para un grupo?",
+      "modelo": "La MAC se obtiene por cálculo a partir de la IP."
+    },
+    {
+      "pregunta": "¿Quién filtra los grupos que comparten MAC?",
+      "modelo": "La capa IP del receptor."
+    }
+  ],
+  "flashcards": [
+    {
+      "frente": "Prefijo MAC multicast",
+      "dorso": "01-00-5E."
+    },
+    {
+      "frente": "Bits copiados",
+      "dorso": "23."
+    },
+    {
+      "frente": "Solapamiento",
+      "dorso": "32 grupos por MAC."
+    },
+    {
+      "frente": "224.1.1.1",
+      "dorso": "01-00-5E-01-01-01"
+    },
+    {
+      "frente": "Segundo octeto ≥128",
+      "dorso": "Restar 128."
+    },
+    {
+      "frente": "224.0.0.1",
+      "dorso": "01-00-5E-00-00-01"
+    },
+    {
+      "frente": "Bit de grupo",
+      "dorso": "El menos significativo del primer byte."
+    }
+  ]
+};
+
+    const quizData = {
+  "titulo": "Quiz Día 2 — De dirección de grupo a MAC",
+  "tiempo": "20 minutos",
+  "minutos": 20,
+  "questions": [
+    {
+      "topic": "MAC",
+      "repaso": "#mac",
+      "text": "La MAC multicast IPv4 empieza por…",
+      "options": {
+        "a": "FF-FF-FF",
+        "b": "33-33",
+        "c": "01-00-5E",
+        "d": "00-00-0C"
+      },
+      "answer": "c",
+      "feedback": "IANA."
+    },
+    {
+      "topic": "MAC",
+      "repaso": "#mac",
+      "text": "¿Cuántos bits de la IP se copian?",
+      "options": {
+        "a": "24",
+        "b": "28",
+        "c": "32",
+        "d": "23"
+      },
+      "answer": "d",
+      "feedback": "Los bajos."
+    },
+    {
+      "topic": "Cálculo",
+      "repaso": "#calculo",
+      "text": "MAC de 224.0.0.5:",
+      "options": {
+        "a": "01-00-5E-00-00-05",
+        "b": "01-00-5E-E0-00-05",
+        "c": "FF-FF-FF-00-00-05",
+        "d": "01-00-5E-05-00-00"
+      },
+      "answer": "a",
+      "feedback": "Directo."
+    },
+    {
+      "topic": "Cálculo",
+      "repaso": "#calculo",
+      "text": "MAC de 239.255.0.1:",
+      "options": {
+        "a": "01-00-5E-FF-00-01",
+        "b": "01-00-5E-7F-00-01",
+        "c": "01-00-5E-EF-FF-01",
+        "d": "01-00-5E-00-00-01"
+      },
+      "answer": "b",
+      "feedback": "255−128=127=7F."
+    },
+    {
+      "topic": "Cálculo",
+      "repaso": "#calculo",
+      "text": "MAC de 225.10.20.30:",
+      "options": {
+        "a": "01-00-5E-10-20-30",
+        "b": "01-00-5E-E1-0A-14",
+        "c": "01-00-5E-0A-14-1E",
+        "d": "01-00-5E-0A-20-1E"
+      },
+      "answer": "c",
+      "feedback": "10, 20, 30 en hex."
+    },
+    {
+      "topic": "Solapamiento",
+      "repaso": "#solape",
+      "text": "¿Cuántos grupos comparten cada MAC?",
+      "options": {
+        "a": "2",
+        "b": "16",
+        "c": "256",
+        "d": "32"
+      },
+      "answer": "d",
+      "feedback": "2 elevado a 5."
+    },
+    {
+      "topic": "Solapamiento",
+      "repaso": "#solape",
+      "text": "¿Cuál comparte MAC con 224.2.3.4?",
+      "options": {
+        "a": "224.130.3.4",
+        "b": "224.2.3.5",
+        "c": "224.3.3.4",
+        "d": "224.66.3.4"
+      },
+      "answer": "a",
+      "feedback": "+128 en el segundo octeto."
+    },
+    {
+      "topic": "Solapamiento",
+      "repaso": "#solape",
+      "text": "Trama de un grupo no suscrito con la misma MAC:",
+      "options": {
+        "a": "la reenvía",
+        "b": "la descarta la capa IP",
+        "c": "da error de cable",
+        "d": "la responde"
+      },
+      "answer": "b",
+      "feedback": "Filtrado."
+    },
+    {
+      "topic": "MAC",
+      "repaso": "#mac",
+      "text": "¿Existe solicitud ARP para 224.1.1.1?",
+      "options": {
+        "a": "Sí, en difusión",
+        "b": "Sí, unidifusión",
+        "c": "No",
+        "d": "Solo en routers"
+      },
+      "answer": "c",
+      "feedback": "Se calcula."
+    },
+    {
+      "topic": "Repaso",
+      "repaso": "#mac",
+      "text": "(Repaso) La MAC tiene…",
+      "options": {
+        "a": "32",
+        "b": "64",
+        "c": "128",
+        "d": "48 bits"
+      },
+      "answer": "d",
+      "feedback": "Mes 3."
+    }
+  ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

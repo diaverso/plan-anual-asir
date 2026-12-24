@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 1 — ARP: de IP a MAC</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>ARP: de IP a MAC</h1>
+        <p>Semana 22 · Día 1 · ARP e ICMP</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 28 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 60 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 20 min</div>
+        <div class="info-item"><strong>Capa:</strong> Capa de red</div>
+    </div>
+
+    <div class="content">
+
+        <div id="repaso-fallos"></div>
+
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#problema">El problema que resuelve</a></li>
+                <li><a href="#proceso">Solicitud y respuesta</a></li>
+                <li><a href="#tabla">La tabla ARP</a></li>
+                <li><a href="#repaso">Flashcards</a></li>
+            </ol>
+        </div>
+
+        <div class="teoria">
+
+            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>Cisco ITN, capítulo 5 (apartado ARP). ⚠️ El formato del mensaje (EtherType, códigos de operación) se completa con RFC 826.</p></div>
+            <h2 id="problema">1. El problema que resuelve</h2>
+<p>Para enviar una trama Ethernet hace falta la <strong>MAC</strong> del siguiente salto, pero las aplicaciones solo conocen la <strong>IP</strong>. ARP (<em>Address Resolution Protocol</em>) traduce IPv4 a MAC y guarda el resultado en la <strong>tabla ARP</strong>.</p><pre><code>«Quiero enviar a 192.168.1.7, pero no sé su MAC»</code></pre>
+            <div data-checkpoint="0"></div>
+            <h2 id="proceso">2. Solicitud y respuesta</h2>
+<div class="tabla-wrap"><table><thead><tr><th></th><th>Solicitud (request)</th><th>Respuesta (reply)</th></tr></thead><tbody><tr><td>Destino de la trama</td><td>FF-FF-FF-FF-FF-FF (difusión)</td><td>MAC del que preguntó (unidifusión)</td></tr><tr><td>Quién la recibe</td><td>Todos los de la LAN</td><td>Solo el solicitante</td></tr><tr><td>Mensaje</td><td>«¿Quién tiene 192.168.1.7?»</td><td>«Yo; mi MAC es …»</td></tr><tr><td>Código de operación</td><td>1</td><td>2</td></tr></tbody></table></div><pre><code>PC-A ── solicitud (difusión) ──> todos
+PC-B ── respuesta (unidifusión) ─> PC-A
+Ambos apuntan la pareja IP–MAC del otro</code></pre><p>ARP viaja directamente en la trama (EtherType <code>0x0806</code>), sin cabecera IP. Por eso no atraviesa routers.</p>
+            <div data-checkpoint="1"></div>
+            <figure class="figura">
+    <img src="../../../imagenes/m06_s22_d01_arp.png" width="1344" height="756" loading="lazy"
+         alt="La solicitud ARP de PC-A llega a todos los equipos a través del switch; la respuesta de PC-B vuelve solo a PC-A.">
+    <figcaption>Se pregunta a todos y contesta uno.</figcaption>
+</figure>
+            <h2 id="tabla">3. La tabla ARP</h2>
+<pre><code>C:\> arp -a
+Dirección de Internet   Dirección física      Tipo
+192.168.1.254           64-0f-29-0d-36-91     dinámico
+192.168.1.255           ff-ff-ff-ff-ff-ff     estático</code></pre><div class="tabla-wrap"><table><thead><tr><th>Acción</th><th>Windows</th><th>Router Cisco</th></tr></thead><tbody><tr><td>Ver</td><td><code>arp -a</code></td><td><code>show ip arp</code></td></tr><tr><td>Vaciar</td><td><code>arp -d *</code> (administrador)</td><td><code>clear arp-cache</code></td></tr></tbody></table></div><p>Las entradas dinámicas caducan si no se usan; las estáticas se escriben a mano y es raro hacerlo.</p>
+            <h2 id="repaso">4. Repaso con flashcards</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio">
+            <h2>Quiz del día</h2>
+            <p>10 preguntas · 20 minutos</p>
+        </div>
+
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="quiz"></div>
+
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a></span>
+        <span><a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+
+</div>
+
+<script>
+    const interactivoData = {
+  "checkpoints": [
+    {
+      "pregunta": "¿Por qué la solicitud ARP va en difusión y la respuesta no?",
+      "modelo": "Al preguntar no se conoce la MAC de destino; al responder ya se conoce la del solicitante."
+    },
+    {
+      "pregunta": "¿Qué pasa si nadie responde?",
+      "modelo": "El paquete se descarta: no se puede construir la trama."
+    }
+  ],
+  "flashcards": [
+    {
+      "frente": "ARP",
+      "dorso": "Resuelve IPv4 a MAC."
+    },
+    {
+      "frente": "Solicitud",
+      "dorso": "Difusión FF-FF-FF-FF-FF-FF."
+    },
+    {
+      "frente": "Respuesta",
+      "dorso": "Unidifusión."
+    },
+    {
+      "frente": "EtherType ARP",
+      "dorso": "0x0806."
+    },
+    {
+      "frente": "Ver tabla en Windows",
+      "dorso": "arp -a"
+    },
+    {
+      "frente": "Ver en Cisco",
+      "dorso": "show ip arp"
+    },
+    {
+      "frente": "Sin respuesta",
+      "dorso": "Se descarta el paquete."
+    }
+  ]
+};
+
+    const quizData = {
+  "titulo": "Quiz Día 1 — ARP: de IP a MAC",
+  "tiempo": "20 minutos",
+  "minutos": 20,
+  "questions": [
+    {
+      "topic": "ARP",
+      "repaso": "#problema",
+      "text": "ARP obtiene…",
+      "options": {
+        "a": "la MAC a partir de la IP",
+        "b": "la IP a partir del nombre",
+        "c": "la IP a partir de la MAC en Internet",
+        "d": "el puerto a partir de la IP"
+      },
+      "answer": "a",
+      "feedback": "IPv4 a MAC."
+    },
+    {
+      "topic": "ARP",
+      "repaso": "#problema",
+      "text": "¿Qué dirección hace falta para construir la trama?",
+      "options": {
+        "a": "Puerto de destino",
+        "b": "MAC de destino",
+        "c": "Nombre del host",
+        "d": "Máscara"
+      },
+      "answer": "b",
+      "feedback": "Capa de enlace."
+    },
+    {
+      "topic": "Proceso",
+      "repaso": "#proceso",
+      "text": "La solicitud ARP se envía a…",
+      "options": {
+        "a": "00-00-00-00-00-00",
+        "b": "la MAC del router",
+        "c": "FF-FF-FF-FF-FF-FF",
+        "d": "224.0.0.1"
+      },
+      "answer": "c",
+      "feedback": "Difusión."
+    },
+    {
+      "topic": "Proceso",
+      "repaso": "#proceso",
+      "text": "¿Quién contesta?",
+      "options": {
+        "a": "El switch",
+        "b": "Todos",
+        "c": "El servidor DNS",
+        "d": "El equipo que tiene esa IP"
+      },
+      "answer": "d",
+      "feedback": "Solo el dueño."
+    },
+    {
+      "topic": "Proceso",
+      "repaso": "#proceso",
+      "text": "Un switch recibe la solicitud ARP. ¿Qué hace?",
+      "options": {
+        "a": "La inunda por todos los puertos de la VLAN menos el de entrada",
+        "b": "La descarta",
+        "c": "La responde él",
+        "d": "La envía solo al router"
+      },
+      "answer": "a",
+      "feedback": "Es difusión."
+    },
+    {
+      "topic": "Proceso",
+      "repaso": "#proceso",
+      "text": "¿Cruza un router una solicitud ARP?",
+      "options": {
+        "a": "Sí, siempre",
+        "b": "No",
+        "c": "Solo si hay NAT",
+        "d": "Solo la respuesta"
+      },
+      "answer": "b",
+      "feedback": "No lleva IP."
+    },
+    {
+      "topic": "Tabla",
+      "repaso": "#tabla",
+      "text": "Comando de Windows para ver la tabla ARP:",
+      "options": {
+        "a": "show arp",
+        "b": "ipconfig /arp",
+        "c": "arp -a",
+        "d": "netstat -a"
+      },
+      "answer": "c",
+      "feedback": "arp -a."
+    },
+    {
+      "topic": "Tabla",
+      "repaso": "#tabla",
+      "text": "Una entrada dinámica sin uso…",
+      "options": {
+        "a": "se vuelve estática",
+        "b": "bloquea el puerto",
+        "c": "se envía al DNS",
+        "d": "caduca"
+      },
+      "answer": "d",
+      "feedback": "Temporizador."
+    },
+    {
+      "topic": "Tabla",
+      "repaso": "#tabla",
+      "text": "En un router Cisco:",
+      "options": {
+        "a": "show ip arp",
+        "b": "arp -a",
+        "c": "show mac",
+        "d": "show arp-cache ip"
+      },
+      "answer": "a",
+      "feedback": "IOS."
+    },
+    {
+      "topic": "Repaso",
+      "repaso": "#problema",
+      "text": "(Repaso) La MAC tiene…",
+      "options": {
+        "a": "32 bits",
+        "b": "48 bits",
+        "c": "128 bits",
+        "d": "24 bits"
+      },
+      "answer": "b",
+      "feedback": "Seis bytes."
+    }
+  ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>
