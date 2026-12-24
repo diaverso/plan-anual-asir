@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ejercicios de VLSM</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>Ejercicios de VLSM</h1>
+        <p>Cada encargo es una empresa nueva; al resolver ves cómo queda repartido el bloque</p>
+    </div>
+    <div class="content herr">
+
+        <div class="destacado"><strong>Método</strong>
+            <ol><li>Ordena las redes de más a menos equipos.</li><li>Para cada una, menor h con 2<sup>h</sup> − 2 ≥ equipos; prefijo = 32 − h.</li><li>Empieza en la dirección de red del bloque; cada subred arranca en la siguiente dirección libre.</li><li>Difusión = red + 2<sup>h</sup> − 1. Hosts: de red + 1 a difusión − 1.</li></ol>
+            <pre><code>192.168.1.0/24, 50 equipos → h=6 → /26 → red .0, hosts .1 a .62, difusión .63
+la siguiente subred empieza en .64</code></pre></div>
+        <div class="herr-fila">
+            <label>Nivel <select id="nivel"><option value="0">Fácil: 3 redes</option><option value="1" selected>Medio: 5-6 redes</option><option value="2">Difícil: 8-11 redes y crecimiento</option></select></label>
+            <button type="button" id="nuevo">Otro ejercicio</button>
+        </div>
+        <p id="enunciado"></p>
+        <p>Asigna <strong>de mayor a menor</strong>; si dos redes piden el mismo tamaño, primero la que va antes en la tabla. Los enlaces van al final.</p>
+        <div class="tabla-wrap"><table><thead><tr><th>Red</th><th>Equipos</th><th>Red/prefijo</th><th>Primer host</th><th>Último host</th><th>Difusión</th></tr></thead><tbody id="filas"></tbody></table></div>
+        <div class="buttons"><button type="button" id="corregir">Corregir</button><button type="button" id="ver">Ver solución</button></div>
+        <div class="feedback" id="aviso" aria-live="polite"></div>
+        <div id="solucion"></div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="index.html">🏠 Centro de Aprendizaje</a></span>
+        <span><a href="cidr.html">Ejercicios de CIDR →</a></span>
+    </div>
+</div>
+<script src="../assets/interactivo.js"></script>
+<script src="../assets/redes.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const { texto, tamano, prefijoPara, azar, ipPrivada, red, mapa, empresa } = Redes;
+let estado = null;
+function generar() {
+    const n = +$('nivel').value, emp = empresa();
+    const crece = n === 2 ? azar(2, 5) * 10 : 0;
+    const lans = [3, azar(4, 5), azar(6, 8)][n], enlaces = [0, 1, azar(2, 3)][n];
+    const redes = emp.zonas.slice(0, lans).map(z => {
+        const h = azar(3, [6, 7, 9][n]), equipos = azar(2 ** (h - 1) - 1, 2 ** h - 3);
+        return { nombre: z, equipos, p: prefijoPara(Math.ceil(equipos * (1 + crece / 100)) + 1) };
+    });
+    for (let i = 1; i <= enlaces; i++) redes.push({ nombre: `Enlace WAN ${i}`, equipos: 2, p: 30, enlace: true });
+    let base = 24;
+    const total = redes.reduce((s, r) => s + tamano(r.p), 0);
+    while (tamano(base) < total) base--;
+    const origen = red(ipPrivada(), base);
+    let libre = origen;
+    [...redes].sort((a, b) => a.p - b.p).forEach(r => {   // sort estable: los empates respetan el orden de la tabla
+        r.ip = libre;
+        r.sol = [texto(libre) + '/' + r.p, texto(libre + 1), texto(libre + tamano(r.p) - 2), texto(libre + tamano(r.p) - 1)];
+        libre += tamano(r.p);
+    });
+    estado = { redes, origen, base, crece };
+    $('enunciado').innerHTML = `<strong>Encargo de ${emp.nombre}.</strong> Tienes el bloque <code>${texto(origen)}/${base}</code>. ` +
+        `En cada LAN suma 1 dirección para el router a los equipos pedidos.` + (crece ? ` Además, dirección quiere un <strong>margen de crecimiento del ${crece} %</strong> sobre los equipos (redondeando hacia arriba, antes de sumar el router).` : '');
+    $('filas').innerHTML = redes.map((r, i) => `<tr><th scope="row">${r.nombre}</th><td>${r.enlace ? 'punto a punto' : r.equipos}</td>` +
+        ['Red/prefijo', 'Primer host', 'Último host', 'Difusión'].map((t, j) => `<td><input autocomplete="off" aria-label="${t} de ${r.nombre}" data-fila="${i}" data-col="${j}"></td>`).join('') + '</tr>').join('');
+    $('aviso').className = 'feedback'; $('solucion').innerHTML = '';
+}
+$('corregir').addEventListener('click', () => {
+    let bien = 0, total = 0, hechas = 0;
+    document.querySelectorAll('#filas input').forEach(c => {
+        total++;
+        if (!c.value.trim()) { c.classList.remove('bien', 'mal'); return; }
+        hechas++; bien += marcar(c, estado.redes[c.dataset.fila].sol[c.dataset.col]);
+    });
+    const a = $('aviso');
+    a.textContent = hechas ? `${bien} de ${total} celdas correctas.` + (bien === total ? ' Reparto perfecto.' : ' Revisa el orden y el tamaño de cada bloque.') : 'Rellena alguna celda antes de corregir.';
+    a.className = 'feedback show ' + (bien === total ? 'correct' : 'incorrect');
+});
+$('ver').addEventListener('click', () => {
+    const { redes, origen, base, crece } = estado;
+    const libres = tamano(base) - redes.reduce((s, r) => s + tamano(r.p), 0);
+    $('solucion').innerHTML = '<h2>Solución</h2>' + mapa(origen, base, redes) + `<p>Quedan libres ${libres} direcciones.</p><ul>` + [...redes].sort((a, b) => a.ip - b.ip).map(r =>
+        `<li><strong>${r.nombre}</strong>: ${r.enlace ? '2' : crece ? `${Math.ceil(r.equipos * (1 + crece / 100))} + 1` : `${r.equipos} + 1`} direcciones útiles → /${r.p} → <code>${r.sol[0]}</code>, hosts ${r.sol[1]} a ${r.sol[2]}, difusión ${r.sol[3]}</li>`).join('') + '</ul>';
+});
+$('nuevo').addEventListener('click', generar);
+$('nivel').addEventListener('change', generar);
+generar();
+</script>
+</body>
+</html>

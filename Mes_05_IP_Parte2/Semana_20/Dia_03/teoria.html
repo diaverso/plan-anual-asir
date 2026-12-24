@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 3 — Protocolos con y sin clases</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>RIPv1 frente a RIPv2</h1>
+        <p>Semana 20 · Día 3 · quién envía la máscara</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 38 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 55 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 20 min</div>
+        <div class="info-item"><strong>Capa:</strong> Capa de red</div>
+    </div>
+
+    <div class="content">
+
+        <div id="repaso-fallos"></div>
+
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#mascara">La máscara en el mensaje</a></li>
+                <li><a href="#rip">RIPv1 y RIPv2</a></li>
+                <li><a href="#network">El comando network</a></li>
+                <li><a href="#resumen">Resumen</a></li>
+                <li><a href="#repaso">Flashcards</a></li>
+            </ol>
+        </div>
+
+        <div class="teoria">
+
+            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>RIPv1, RIPv2 y el envío de la máscara salen del libro (apartados 10.4.2 y 10.5). Las salidas y el comando <code>network</code> se han medido en Packet Tracer. El detalle de RIP como protocolo llega en las Semanas 29 y 30.</p></div>
+
+            <h2 id="mascara">1. La máscara en el mensaje</h2>
+            <p>Un protocolo de encaminamiento cuenta a sus vecinos qué redes conoce. La diferencia está en si envía la <strong>máscara</strong>.</p>
+<pre><code>RIPv1 (classful)     «conozco 172.16.0.0»              sin máscara
+RIPv2 (classless)    «conozco 172.16.2.0 /24»          con máscara</code></pre>
+            <figure class="figura">
+                <img src="../../../imagenes/m05_s20_d03_mensaje_rip.png" width="1344" height="756" loading="lazy"
+                     alt="RIPv1 envía 172.16.0.0 sin máscara; RIPv2 envía 172.16.2.0 /24.">
+                <figcaption>Solo RIPv2 envía la máscara.</figcaption>
+            </figure>
+            <p>Sin máscara, el receptor tiene que suponerla: usa la de su interfaz si es de la misma red de clase, o la de clase si no lo es.</p>
+            <div data-checkpoint="0"></div>
+
+            <h2 id="rip">2. RIPv1 y RIPv2</h2>
+            <div class="tabla-wrap"><table>
+                <thead><tr><th>Característica</th><th>RIPv1</th><th>RIPv2</th></tr></thead>
+                <tbody>
+                    <tr><td>Envía máscara</td><td>No</td><td>Sí</td></tr>
+                    <tr><td>VLSM y CIDR</td><td>No</td><td>Sí</td></tr>
+                    <tr><td>Destino de los avisos</td><td>255.255.255.255</td><td>224.0.0.9</td></tr>
+                    <tr><td>Métrica</td><td>Saltos</td><td>Saltos</td></tr>
+                </tbody>
+            </table></div>
+
+            <h2 id="network">3. El comando network</h2>
+            <p><code>network</code> pide la red <strong>de clase</strong>. Si escribes una subred, IOS la convierte:</p>
+<pre><code>R1(config-router)#network 172.16.1.0
+R1#show running-config | section router rip
+router rip
+ version 2
+ network 10.0.0.0
+ network 172.16.0.0</code></pre>
+            <p>Es una herencia del modelo con clases que sigue incluso en RIPv2: la configuración usa clases, los avisos llevan máscara.</p>
+            <div data-checkpoint="1"></div>
+
+            <h2 id="resumen">4. Resumen y errores frecuentes</h2>
+            <ul><li>RIPv1 no envía máscara; RIPv2 sí.</li><li>❌ Creer que <code>network 172.16.1.0</code> activa RIP solo en esa subred.</li><li>❌ Activar <code>version 2</code> en un solo router.</li></ul>
+            <h2 id="repaso">5. Repaso con flashcards</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio">
+            <h2>Quiz del día</h2>
+            <p>14 preguntas · 20 minutos</p>
+        </div>
+
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="quiz"></div>
+
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a></span>
+        <span><a href="../Dia_02/teoria.html">← Día 2</a> · <a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+
+</div>
+
+<script>
+    const interactivoData = {
+  "checkpoints": [
+    {
+      "pregunta": "¿Cómo deduce la máscara un router RIPv1 que recibe 172.16.2.0?",
+      "modelo": "Si tiene una interfaz en 172.16, usa la máscara de esa interfaz; si no, la de clase /16."
+    },
+    {
+      "pregunta": "¿Qué guarda IOS si escribes network 192.168.5.130?",
+      "modelo": "network 192.168.5.0: la red de clase C."
+    }
+  ],
+  "flashcards": [
+    {
+      "frente": "RIPv1",
+      "dorso": "Sin máscara."
+    },
+    {
+      "frente": "RIPv2",
+      "dorso": "Con máscara."
+    },
+    {
+      "frente": "224.0.0.9",
+      "dorso": "Avisos RIPv2."
+    },
+    {
+      "frente": "255.255.255.255",
+      "dorso": "Avisos RIPv1."
+    },
+    {
+      "frente": "Puerto",
+      "dorso": "UDP 520."
+    },
+    {
+      "frente": "network",
+      "dorso": "Red de clase."
+    },
+    {
+      "frente": "version 2",
+      "dorso": "En todos."
+    },
+    {
+      "frente": "Métrica",
+      "dorso": "Saltos."
+    },
+    {
+      "frente": "120",
+      "dorso": "Distancia de RIP."
+    },
+    {
+      "frente": "VLSM",
+      "dorso": "Pide RIPv2."
+    },
+    {
+      "frente": "clear ip route *",
+      "dorso": "Vacía la tabla."
+    },
+    {
+      "frente": "show ip protocols",
+      "dorso": "Versión y resumen."
+    },
+    {
+      "frente": "OSPF",
+      "dorso": "Sin clases."
+    }
+  ]
+};
+
+    const quizData = {
+  "titulo": "Quiz Día 3 — RIPv1 y RIPv2",
+  "tiempo": "20 minutos",
+  "minutos": 20,
+  "questions": [
+    {
+      "topic": "Máscara",
+      "repaso": "#mascara",
+      "text": "¿Qué no envía RIPv1?",
+      "options": {
+        "a": "La máscara",
+        "b": "La dirección de red",
+        "c": "La métrica",
+        "d": "Nada"
+      },
+      "answer": "a",
+      "feedback": "Classful."
+    },
+    {
+      "topic": "Máscara",
+      "repaso": "#mascara",
+      "text": "Un protocolo que envía prefijos es…",
+      "options": {
+        "a": "classful",
+        "b": "classless",
+        "c": "de capa 2",
+        "d": "sin métrica"
+      },
+      "answer": "b",
+      "feedback": "Sin clases."
+    },
+    {
+      "topic": "Máscara",
+      "repaso": "#mascara",
+      "text": "RIPv1 recibe 172.16.2.0 por un enlace 10.0.0.0 y no tiene interfaces en 172.16. ¿Qué máscara supone?",
+      "options": {
+        "a": "/24",
+        "b": "/30",
+        "c": "/16",
+        "d": "/8"
+      },
+      "answer": "c",
+      "feedback": "La de clase B."
+    },
+    {
+      "topic": "RIP",
+      "repaso": "#rip",
+      "text": "¿A qué dirección envía RIPv2 sus avisos?",
+      "options": {
+        "a": "255.255.255.255",
+        "b": "127.0.0.1",
+        "c": "10.0.0.255",
+        "d": "224.0.0.9"
+      },
+      "answer": "d",
+      "feedback": "Multidifusión."
+    },
+    {
+      "topic": "RIP",
+      "repaso": "#rip",
+      "text": "¿Qué puerto usa RIP?",
+      "options": {
+        "a": "UDP 520",
+        "b": "TCP 80",
+        "c": "UDP 53",
+        "d": "TCP 23"
+      },
+      "answer": "a",
+      "feedback": "Libro 10.5."
+    },
+    {
+      "topic": "RIP",
+      "repaso": "#rip",
+      "text": "¿Qué métrica usa RIP?",
+      "options": {
+        "a": "Ancho de banda",
+        "b": "Número de saltos",
+        "c": "Retardo",
+        "d": "Carga"
+      },
+      "answer": "b",
+      "feedback": "Saltos."
+    },
+    {
+      "topic": "RIP",
+      "repaso": "#rip",
+      "text": "Una red con subredes /24 y /30 necesita…",
+      "options": {
+        "a": "RIPv1",
+        "b": "Solo ARP",
+        "c": "RIPv2 u otro protocolo sin clases",
+        "d": "Un switch más"
+      },
+      "answer": "c",
+      "feedback": "VLSM."
+    },
+    {
+      "topic": "network",
+      "repaso": "#network",
+      "text": "«network 172.16.1.0» se guarda como…",
+      "options": {
+        "a": "network 172.16.1.0",
+        "b": "network 172.0.0.0",
+        "c": "network 172.16.1.1",
+        "d": "network 172.16.0.0"
+      },
+      "answer": "d",
+      "feedback": "De clase."
+    },
+    {
+      "topic": "network",
+      "repaso": "#network",
+      "text": "Para un enlace 10.0.0.0/30 se escribe…",
+      "options": {
+        "a": "network 10.0.0.0",
+        "b": "network 10.0.0.0 /30",
+        "c": "network 10.0.0.1 255.255.255.252",
+        "d": "network 10.0.0.3"
+      },
+      "answer": "a",
+      "feedback": "Red de clase A."
+    },
+    {
+      "topic": "network",
+      "repaso": "#network",
+      "text": "¿Qué muestra la versión de RIP en uso?",
+      "options": {
+        "a": "show vlan",
+        "b": "show ip protocols",
+        "c": "ipconfig",
+        "d": "show version"
+      },
+      "answer": "b",
+      "feedback": "Send/Recv."
+    },
+    {
+      "topic": "RIP",
+      "repaso": "#rip",
+      "text": "¿Distancia administrativa de RIP?",
+      "options": {
+        "a": "1",
+        "b": "110",
+        "c": "120",
+        "d": "90"
+      },
+      "answer": "c",
+      "feedback": "[120/x]."
+    },
+    {
+      "topic": "Máscara",
+      "repaso": "#mascara",
+      "text": "¿Cuál es sin clases?",
+      "options": {
+        "a": "RIPv1",
+        "b": "Ambos",
+        "c": "Ninguno",
+        "d": "RIPv2"
+      },
+      "answer": "d",
+      "feedback": "Envía máscara."
+    },
+    {
+      "topic": "Repaso",
+      "repaso": "#rip",
+      "text": "(Repaso) ¿Máscara por clase de 192.168.1.1?",
+      "options": {
+        "a": "/24",
+        "b": "/16",
+        "c": "/8",
+        "d": "/30"
+      },
+      "answer": "a",
+      "feedback": "C."
+    },
+    {
+      "topic": "Repaso",
+      "repaso": "#mascara",
+      "text": "(Repaso) Gana la ruta con…",
+      "options": {
+        "a": "prefijo más corto",
+        "b": "prefijo más largo",
+        "c": "más saltos",
+        "d": "mayor IP"
+      },
+      "answer": "b",
+      "feedback": "Día 2."
+    }
+  ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 1 — Laboratorio: máscara de clase</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>Laboratorio — La máscara que engaña</h1>
+        <p>Semana 20 · Día 1 · máscara de clase y proxy ARP</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Tiempo:</strong> 75 min</div>
+        <div class="info-item"><strong>Partes:</strong> 4</div>
+        <div class="info-item"><strong>Herramienta:</strong> Packet Tracer</div>
+    </div>
+
+    <div class="content">
+
+        <div class="aviso"><strong>Antes de empezar</strong><ul><li>Abre <code>packet_tracer/s20_classful_classless.pkt</code> o monta: R1 Gi0/1 172.16.1.1/24 con SW1 (PC1 .10, PC2 .20); R2 Gi0/1 172.16.2.1/24 con SW3 (PC4 .10); enlace R1 Gi0/0 10.0.0.1/30 – R2 Gi0/0 10.0.0.2/30.</li><li>El archivo trae RIPv2 con <code>no auto-summary</code> en los dos routers.</li><li>Salidas medidas en Packet Tracer 9.2.</li></ul></div>
+
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="ejercicios"></div>
+
+        <div class="buttons">
+            <button onclick="corregirTodo()">Corregir todo</button>
+            <button onclick="reiniciar()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+
+        <div class="dato"><strong>Criterios de finalización</strong><ul><li>PC1 llega a PC4 con /24.</li><li>Sabes explicar el proxy ARP.</li></ul></div>
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a> · <a href="ejercicios.html">Ejercicios</a></span>
+        <span><a href="../Dia_02/README.md">Día 2 →</a></span>
+    </div>
+
+</div>
+
+<script>
+const ejerciciosData = {
+  "ejercicios": [
+    {
+      "titulo": "PARTE 1: Monta la red",
+      "tiempo": "20 min",
+      "enunciado": "<p>Cablea y configura. PC: máscara 255.255.255.0 y puerta .1 de su LAN.</p><div class=\"tabla-wrap\"><table><thead><tr><th>De</th><th>A</th><th>Cable</th></tr></thead><tbody><tr><td>R1 Gi0/0</td><td>R2 Gi0/0</td><td>Cruzado</td></tr><tr><td>R1 Gi0/1</td><td>SW1 Gi0/1</td><td>Directo</td></tr><tr><td>R2 Gi0/1</td><td>SW3 Gi0/1</td><td>Directo</td></tr><tr><td>PC1, PC2</td><td>SW1 Fa0/1, Fa0/2</td><td>Directo</td></tr><tr><td>PC4</td><td>SW3 Fa0/1</td><td>Directo</td></tr></tbody></table></div><div class=\"comando\"><pre><code>! R1 (R2 igual con sus direcciones)\nenable\nconfigure terminal\ninterface GigabitEthernet0/0\n ip address 10.0.0.1 255.255.255.252\n no shutdown\ninterface GigabitEthernet0/1\n ip address 172.16.1.1 255.255.255.0\n no shutdown\nrouter rip\n version 2\n no auto-summary\n network 10.0.0.0\n network 172.16.0.0</code></pre></div>",
+      "items": [
+        {
+          "tipo": "validado",
+          "validador": "mascara",
+          "pregunta": "<strong>a)</strong> Máscara de PC1.",
+          "explicacion": "/24."
+        }
+      ]
+    },
+    {
+      "titulo": "PARTE 2: La máscara de clase en un PC",
+      "tiempo": "20 min",
+      "enunciado": "<p>Cambia en PC1 la máscara a <code>255.255.0.0</code> (la de clase B) y ejecuta:</p><div class=\"comando\"><pre><code>ping 172.16.2.10\narp -a</code></pre></div><p>Salida real: 4 de 4 con <code>TTL=126</code>; <code>arp -a</code> muestra una entrada para <code>172.16.2.10</code>. PC1 cree que PC4 está en su red y pregunta por ARP; R1 contesta por él (<strong>proxy ARP</strong>).</p>",
+      "items": [
+        {
+          "tipo": "validado",
+          "validador": "salida",
+          "multilinea": true,
+          "filas": 4,
+          "minimo": 30,
+          "debe": [
+            [
+              "172.16.2.10"
+            ]
+          ],
+          "placeholder": "Pega aquí",
+          "pregunta": "<strong>a)</strong> Pega tu <code>arp -a</code>.",
+          "explicacion": "Entrada de un equipo de otra red."
+        },
+        {
+          "tipo": "opcion",
+          "pregunta": "<strong>b)</strong> ¿Por qué funciona con la máscara mal puesta?",
+          "opciones": {
+            "a": "PC4 está en el mismo switch",
+            "b": "El switch enruta",
+            "c": "R1 responde al ARP en nombre de PC4",
+            "d": "RIP corrige el PC"
+          },
+          "respuesta": "c",
+          "explicacion": "Proxy ARP."
+        }
+      ]
+    },
+    {
+      "titulo": "PARTE 3: Quita la muleta",
+      "tiempo": "18 min",
+      "enunciado": "<p>En R1:</p><div class=\"comando\"><pre><code>interface GigabitEthernet0/1\n no ip proxy-arp</code></pre></div><p>En PC1: <code>arp -d</code> y repite el ping. Salida real: 4 <code>Request timed out.</code></p>",
+      "items": [
+        {
+          "tipo": "opcion",
+          "pregunta": "<strong>a)</strong> ¿Cuál es la avería de fondo?",
+          "opciones": {
+            "a": "RIP",
+            "b": "El cable entre routers",
+            "c": "La IP de PC4",
+            "d": "La máscara de PC1"
+          },
+          "respuesta": "d",
+          "explicacion": "El proxy ARP solo la tapaba."
+        },
+        {
+          "tipo": "texto",
+          "ancho": "260px",
+          "pregunta": "<strong>b)</strong> Máscara correcta de PC1.",
+          "respuestas": [
+            "255.255.255.0"
+          ],
+          "explicacion": "/24."
+        }
+      ]
+    },
+    {
+      "titulo": "PARTE 4: Restaura",
+      "tiempo": "10 min",
+      "enunciado": "<p>Devuelve a PC1 la máscara /24 y a R1 <code>ip proxy-arp</code>.</p>",
+      "items": [
+        {
+          "tipo": "texto",
+          "ancho": "260px",
+          "pregunta": "<strong>a)</strong> Con todo bien, ¿qué TTL trae el ping de PC1 a PC4?",
+          "respuestas": [
+            "126"
+          ],
+          "explicacion": "Dos routers."
+        }
+      ]
+    }
+  ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

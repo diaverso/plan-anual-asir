@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 3 — Dentro de la superred</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>Hosts y máscaras en una superred</h1>
+        <p>Semana 19 · Día 3 · direcciones intermedias y máscaras desiguales</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 20 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 52 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 20 min</div>
+        <div class="info-item"><strong>Capa:</strong> Capa de red</div>
+    </div>
+
+    <div class="content">
+
+        <div id="repaso-fallos"></div>
+
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#dentro">Direcciones intermedias</a></li>
+                <li><a href="#mascara">La misma máscara</a></li>
+                <li><a href="#difusion">Difusión</a></li>
+                <li><a href="#resumen">Resumen</a></li>
+                <li><a href="#repaso">Flashcards</a></li>
+            </ol>
+        </div>
+
+        <div class="teoria">
+
+            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>El cálculo de red y difusión es el de la Semana 15; los experimentos están medidos en Packet Tracer 9.2 sobre una red propia. La bibliografía no desarrolla este punto.</p></div>
+            <h2 id="dentro">1. Direcciones que parecen prohibidas</h2>
+            <p>En una superred <code>/23</code> solo hay <strong>una</strong> dirección de red y <strong>una</strong> de difusión. Las intermedias terminadas en 0 o 255 son hosts normales.</p>
+<pre><code>192.168.0.0/23
+ |  .0.0   .0.1 … .0.254  .0.255   .1.0   .1.1 … .1.254  .1.255  |
+    red    ── hosts ──     HOST    HOST    ── hosts ──    difusión</code></pre>
+            <figure class="figura">
+                <img src="../../../imagenes/m05_s19_d03_hosts_intermedios.png" width="1344" height="756" loading="lazy"
+                     alt="En 192.168.0.0/23, las direcciones 0.255 y 1.0 son de host; solo 0.0 es la red y 1.255 la difusión.">
+                <figcaption>Un .255 o un .0 intermedio es un host.</figcaption>
+            </figure>
+            <p>Medido: PC1 hace ping a <code>192.168.0.255/23</code> y a <code>192.168.1.0/23</code> y responden.</p>
+            <div data-checkpoint="0"></div>
+            <h2 id="mascara">2. La máscara debe ser igual en todos</h2>
+            <p>Si un equipo de la superred conserva <code>/24</code>, cree que los demás están en otra red y les responde <strong>a través del router</strong>.</p>
+<pre><code>PC1 192.168.0.10/23          PC2 192.168.1.20/24
+ PC1 → PC2: directo (PC1 cree que están juntos)
+ PC2 → PC1: por el router (PC2 cree que PC1 es remoto)
+Medido: el ping de PC1 vuelve con TTL=127, no 128</code></pre>
+            <figure class="figura">
+                <img src="../../../imagenes/m05_s19_d03_mascara_desigual.png" width="1344" height="756" loading="lazy"
+                     alt="PC1 con /23 envía directo a PC2; PC2 con /24 responde a través del router.">
+                <figcaption>Máscaras distintas: la ida va directa y la vuelta pasa por el router.</figcaption>
+            </figure>
+            <p>💡 En un equipo real, una puerta de enlace fuera de la propia subred (aquí 192.168.0.1 para una /24 en .1.x) suele rechazarse; Packet Tracer la admite.</p>
+            <div data-checkpoint="1"></div>
+            <h2 id="difusion">3. La difusión también crece</h2>
+            <p>La superred es un solo <strong>dominio de difusión</strong>: más equipos, más tráfico de ARP y DHCP. Por eso no conviene unir más de lo necesario.</p>
+            <h2 id="resumen">4. Resumen</h2>
+            <ul><li>Solo la primera y la última dirección del bloque son especiales.</li><li>Todos los equipos con la misma máscara.</li><li>Más grande = más difusión.</li></ul>
+            <h2 id="repaso">5. Repaso con flashcards</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio">
+            <h2>Quiz del día</h2>
+            <p>14 preguntas · 20 minutos</p>
+        </div>
+
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="quiz"></div>
+
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a></span>
+        <span><a href="../Dia_02/teoria.html">← Día 2</a> · <a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+
+</div>
+
+<script>
+    const interactivoData = {
+  "checkpoints": [
+    {
+      "pregunta": "En 172.16.4.0/22, ¿qué direcciones son especiales y por qué 172.16.5.0 es un host?",
+      "modelo": "Solo 172.16.4.0 (red) y 172.16.7.255 (difusión). 172.16.5.0 tiene bits de host que no son todos cero."
+    },
+    {
+      "pregunta": "¿Qué pasa si un equipo de una /23 tiene configurada /24?",
+      "modelo": "Cree que parte de la LAN es remota y envía esas respuestas al router: asimetría o fallo."
+    }
+  ],
+  "flashcards": [
+    {
+      "frente": ".0.255 en /23",
+      "dorso": "Host válido."
+    },
+    {
+      "frente": ".1.0 en /23",
+      "dorso": "Host válido."
+    },
+    {
+      "frente": "Red de la /23",
+      "dorso": "La primera del bloque."
+    },
+    {
+      "frente": "Difusión",
+      "dorso": "La última del bloque."
+    },
+    {
+      "frente": "Máscara distinta",
+      "dorso": "Asimetría."
+    },
+    {
+      "frente": "TTL 127",
+      "dorso": "Pasó por un router."
+    },
+    {
+      "frente": "TTL 128",
+      "dorso": "Directo."
+    },
+    {
+      "frente": "Superred",
+      "dorso": "Un dominio de difusión."
+    },
+    {
+      "frente": "Más equipos",
+      "dorso": "Más difusión."
+    },
+    {
+      "frente": "PT",
+      "dorso": "Admite puertas fuera de la subred."
+    },
+    {
+      "frente": "Hosts /23",
+      "dorso": "510."
+    },
+    {
+      "frente": "Regla",
+      "dorso": "Todos la misma máscara."
+    }
+  ]
+};
+
+    const quizData = {
+  "titulo": "Quiz Día 3 — Dentro de la superred",
+  "tiempo": "20 minutos",
+  "minutos": 20,
+  "questions": [
+    {
+      "topic": "Dentro",
+      "repaso": "#dentro",
+      "text": "En 192.168.0.0/23, ¿cuál es un host válido?",
+      "options": {
+        "a": "192.168.0.255",
+        "b": "192.168.0.0",
+        "c": "192.168.1.255",
+        "d": "192.168.2.0"
+      },
+      "answer": "a",
+      "feedback": "Intermedia."
+    },
+    {
+      "topic": "Dentro",
+      "repaso": "#dentro",
+      "text": "¿Difusión de 192.168.0.0/23?",
+      "options": {
+        "a": "192.168.0.255",
+        "b": "192.168.1.255",
+        "c": "192.168.1.0",
+        "d": "192.168.2.255"
+      },
+      "answer": "b",
+      "feedback": "Última."
+    },
+    {
+      "topic": "Dentro",
+      "repaso": "#dentro",
+      "text": "¿Cuál es host en 172.16.4.0/22?",
+      "options": {
+        "a": "172.16.4.0",
+        "b": "172.16.7.255",
+        "c": "172.16.5.0",
+        "d": "172.16.8.0"
+      },
+      "answer": "c",
+      "feedback": "Solo la primera y la última no."
+    },
+    {
+      "topic": "Máscara",
+      "repaso": "#mascara",
+      "text": "PC con /24 en una LAN /23 hace ping a otro de .0.x. ¿Qué hace?",
+      "options": {
+        "a": "Lo envía directamente",
+        "b": "Lo difunde",
+        "c": "Lo descarta siempre",
+        "d": "Lo envía a su puerta de enlace"
+      },
+      "answer": "d",
+      "feedback": "Cree que es remoto."
+    },
+    {
+      "topic": "Máscara",
+      "repaso": "#mascara",
+      "text": "¿Qué indica que un ping local llegue con TTL=127?",
+      "options": {
+        "a": "Alguien pasó por un router",
+        "b": "Error de cable",
+        "c": "Máscara correcta",
+        "d": "ARP falló"
+      },
+      "answer": "a",
+      "feedback": "Cada router resta 1."
+    },
+    {
+      "topic": "Máscara",
+      "repaso": "#mascara",
+      "text": "¿Qué hay que igualar en toda la superred?",
+      "options": {
+        "a": "La MAC",
+        "b": "La máscara",
+        "c": "El nombre",
+        "d": "La versión de Windows"
+      },
+      "answer": "b",
+      "feedback": "Ver la teoría de hoy."
+    },
+    {
+      "topic": "Difusión",
+      "repaso": "#difusion",
+      "text": "¿Qué efecto tiene ampliar la superred?",
+      "options": {
+        "a": "Menos difusión",
+        "b": "Se quita el ARP",
+        "c": "Más equipos reciben cada difusión",
+        "d": "Se necesita más routers"
+      },
+      "answer": "c",
+      "feedback": "Un dominio."
+    },
+    {
+      "topic": "Difusión",
+      "repaso": "#difusion",
+      "text": "¿Qué protocolo genera difusiones habituales?",
+      "options": {
+        "a": "TCP",
+        "b": "HTTPS",
+        "c": "SSH",
+        "d": "ARP"
+      },
+      "answer": "d",
+      "feedback": "Pregunta a toda la LAN."
+    },
+    {
+      "topic": "Cálculo",
+      "repaso": "#dentro",
+      "text": "¿Cuántos hosts hay en 192.168.0.0/23?",
+      "options": {
+        "a": "510",
+        "b": "512",
+        "c": "508",
+        "d": "254"
+      },
+      "answer": "a",
+      "feedback": "Ver la teoría de hoy."
+    },
+    {
+      "topic": "Cálculo",
+      "repaso": "#dentro",
+      "text": "¿Último host válido de 192.168.0.0/23?",
+      "options": {
+        "a": "192.168.1.255",
+        "b": "192.168.1.254",
+        "c": "192.168.0.254",
+        "d": "192.168.2.254"
+      },
+      "answer": "b",
+      "feedback": "Difusión − 1."
+    },
+    {
+      "topic": "Puerta",
+      "repaso": "#mascara",
+      "text": "¿Cuál es el riesgo en un equipo real de una puerta fuera de la subred?",
+      "options": {
+        "a": "Funciona siempre",
+        "b": "Borra la MAC",
+        "c": "La rechaza o no la usa",
+        "d": "Cambia la máscara"
+      },
+      "answer": "c",
+      "feedback": "PT es más permisivo."
+    },
+    {
+      "topic": "Dentro",
+      "repaso": "#dentro",
+      "text": "En 10.0.0.0/21, ¿es 10.0.3.255 un host?",
+      "options": {
+        "a": "No: es difusión",
+        "b": "No: es red",
+        "c": "Solo con /24",
+        "d": "Sí"
+      },
+      "answer": "d",
+      "feedback": "La difusión es 10.0.7.255."
+    },
+    {
+      "topic": "Repaso",
+      "repaso": "#dentro",
+      "text": "(Repaso) ¿Máscara de /23?",
+      "options": {
+        "a": "255.255.254.0",
+        "b": "255.255.253.0",
+        "c": "255.255.255.0",
+        "d": "255.255.252.0"
+      },
+      "answer": "a",
+      "feedback": "Ver la teoría de hoy."
+    },
+    {
+      "topic": "Repaso",
+      "repaso": "#mascara",
+      "text": "(Repaso) ¿Quién decide si el destino es local?",
+      "options": {
+        "a": "El switch",
+        "b": "La máscara del emisor",
+        "c": "El router",
+        "d": "El cable"
+      },
+      "answer": "b",
+      "feedback": "Ver la teoría de hoy."
+    }
+  ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

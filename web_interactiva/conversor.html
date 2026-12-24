@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Conversor binario</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>Conversor binario</h1>
+        <p>Decimal, binario, hexadecimal y direcciones IPv4</p>
+    </div>
+    <div class="content herr">
+
+        <div class="destacado"><strong>Cómo se hace a mano</strong>
+            <ol><li>Escribe los pesos 128 64 32 16 8 4 2 1.</li><li>De izquierda a derecha, pon 1 si el peso cabe en lo que queda y réstalo.</li><li>Para hexadecimal, agrupa los bits de cuatro en cuatro.</li></ol>
+            <pre><code>200 = 128 + 64 + 8 = 11001000 = C8</code></pre></div>
+        <h2>Retos</h2>
+        <div class="herr-fila"><button type="button" id="otros">Otros 8 retos</button></div>
+        <ol id="retos"></ol>
+        <div class="buttons"><button type="button" id="corregir">Corregir</button></div>
+        <div class="feedback" id="aviso" aria-live="polite"></div>
+        <h2>Un número</h2>
+        <div class="herr-fila">
+            <label>Decimal <input id="dec" inputmode="numeric" autocomplete="off"></label>
+            <label>Binario <input id="bin" autocomplete="off"></label>
+            <label>Hexadecimal <input id="hex" autocomplete="off"></label>
+        </div>
+        <h2>Un octeto, bit a bit</h2>
+        <div class="bits" id="bits"></div>
+        <p>Suma: <strong id="suma"></strong></p>
+        <h2>Una dirección IPv4</h2>
+        <div class="herr-fila"><label>Dirección o máscara <input id="ip" value="192.168.10.70" autocomplete="off"></label></div>
+        <pre><code id="ipsal"></code></pre>
+    </div>
+    <div class="nav-footer">
+        <span><a href="index.html">🏠 Centro de Aprendizaje</a></span>
+        <span></span>
+    </div>
+</div>
+<script src="../assets/interactivo.js"></script>
+<script src="../assets/redes.js"></script>
+<script>
+
+const campos = { dec: 10, bin: 2, hex: 16 };
+const patrones = { 10: /^\d+$/, 2: /^[01]+$/, 16: /^[0-9a-f]+$/i };
+const $ = id => document.getElementById(id);
+function desde(origen) {
+    const base = campos[origen], txt = $(origen).value.replace(/\s+/g, '');
+    const valido = patrones[base].test(txt) && parseInt(txt, base) <= 4294967295;
+    $(origen).classList.toggle('mal', txt !== '' && !valido);
+    for (const [id, b] of Object.entries(campos)) {
+        if (id === origen) continue;
+        $(id).classList.remove('mal');
+        $(id).value = valido ? parseInt(txt, base).toString(b).toUpperCase() : '';
+    }
+}
+Object.keys(campos).forEach(id => $(id).addEventListener('input', () => desde(id)));
+let octeto = 192;
+function pintarBits() {
+    $('bits').innerHTML = [128, 64, 32, 16, 8, 4, 2, 1].map(p =>
+        `<button type="button" class="bit" data-p="${p}" aria-pressed="${!!(octeto & p)}"><strong>${octeto & p ? 1 : 0}</strong><small>${p}</small></button>`).join('');
+    const unos = [128, 64, 32, 16, 8, 4, 2, 1].filter(p => octeto & p);
+    $('suma').textContent = (unos.join(' + ') || '0') + ' = ' + octeto;
+}
+$('bits').addEventListener('click', e => {
+    const b = e.target.closest('.bit');
+    if (!b) return;
+    octeto ^= +b.dataset.p;
+    pintarBits();
+    $('bits').querySelector(`[data-p="${b.dataset.p}"]`).focus();
+});
+function pintarIp() {
+    const n = Redes.numero($('ip').value);
+    $('ip').classList.toggle('mal', n === null);
+    if (n === null) { $('ipsal').textContent = 'Escribe cuatro números de 0 a 255 separados por puntos.'; return; }
+    const oct = Redes.texto(n).split('.').map(Number);
+    $('ipsal').textContent =
+        'Binario:      ' + oct.map(o => o.toString(2).padStart(8, '0')).join('.') + '\n' +
+        'Hexadecimal:  ' + oct.map(o => o.toString(16).toUpperCase().padStart(2, '0')).join('.');
+}
+$('ip').addEventListener('input', pintarIp);
+$('dec').value = 200; desde('dec'); pintarBits(); pintarIp();
+
+/* Retos: cada tanda mezcla tipos distintos con valores nuevos. */
+const { azar, elegir, mascara, texto, ipPrivada } = Redes;
+const b8 = n => n.toString(2).padStart(8, '0'), hx = n => n.toString(16).toUpperCase().padStart(2, '0');
+const ips = f => { const ip = ipPrivada(); return [ip, texto(ip).split('.').map(o => f(+o)).join('.')]; };
+const RETOS = [
+    () => { const n = azar(1, 255); return [`Pasa ${n} a binario (8 bits)`, b8(n)]; },
+    () => { const n = azar(1, 255); return [`Pasa ${b8(n)} a decimal`, String(n)]; },
+    () => { const n = azar(10, 255); return [`Pasa ${n} a hexadecimal (2 cifras)`, hx(n)]; },
+    () => { const n = azar(16, 255); return [`Pasa 0x${hx(n)} a binario`, b8(n)]; },
+    () => { const p = azar(9, 30); return [`Máscara en decimal de /${p}`, texto(mascara(p))]; },
+    () => { const p = azar(9, 30); return [`Prefijo de la máscara ${texto(mascara(p))} (/número)`, '/' + p]; },
+    () => { const [ip, b] = ips(b8); return [`Traduce ${b} a decimal`, texto(ip)]; },
+    () => { const [ip, b] = ips(b8); return [`Escribe ${texto(ip)} en binario, con puntos`, b]; },
+    () => { const o = azar(1, 254), m = elegir([128, 192, 224, 240, 248, 252]); return [`AND lógico entre ${o} y ${m} (en decimal)`, String(o & m)]; },
+    () => { const [a, b] = [azar(0, 255), azar(0, 255)]; return [`Grupo IPv6 formado por los octetos ${a} y ${b} (4 cifras hex)`, hx(a) + hx(b)]; },
+    () => { const n = azar(1, 254); return [`¿Cuántos bits a 1 tiene ${n}?`, String([...n.toString(2)].filter(c => c === '1').length)]; },
+    () => { const bytes = Array.from({ length: 6 }, () => azar(0, 255)); return [`En la MAC ${bytes.map(hx).join(':')}, pasa el primer byte a binario`, b8(bytes[0])]; }
+];
+let retos = [];
+function nuevosRetos() {
+    retos = [...RETOS].sort(() => Math.random() - .5).slice(0, 8).map(f => f());
+    $('retos').innerHTML = retos.map((r, i) => `<li><p>${r[0]}</p><input autocomplete="off" aria-label="Reto ${i + 1}"></li>`).join('');
+    $('aviso').className = 'feedback';
+}
+$('corregir').addEventListener('click', () => {
+    let bien = 0, hechas = 0;
+    const fallos = [];
+    document.querySelectorAll('#retos input').forEach((c, i) => {
+        if (!c.value.trim()) return;
+        const ok = c.value.replace(/\s+/g, '').toUpperCase() === retos[i][1].toUpperCase();
+        hechas++; bien += ok;
+        c.classList.toggle('bien', ok); c.classList.toggle('mal', !ok);
+        if (!ok) fallos.push(`Reto ${i + 1}: ${retos[i][1]}`);
+    });
+    const a = $('aviso');
+    a.textContent = hechas ? `${bien} de ${retos.length} correctos. ${fallos.join(' · ')}` : 'Responde alguno antes de corregir.';
+    a.className = 'feedback show ' + (bien === retos.length ? 'correct' : 'incorrect');
+});
+$('otros').addEventListener('click', nuevosRetos);
+nuevosRetos();
+</script>
+</body>
+</html>

@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generador de laboratorios Cisco</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>Generador de laboratorios Cisco</h1>
+        <p>Redes inventadas al momento: empresa, sedes, Wi-Fi, módulos, requisitos y averías</p>
+    </div>
+    <div class="content herr">
+
+        <div class="destacado"><strong>Cómo funciona</strong>
+            <p>El navegador inventa un encargo nuevo cada vez. Móntalo y configúralo en Packet Tracer. Las soluciones están cerradas. Con el mismo código sale el mismo laboratorio.</p></div>
+        <div class="herr-fila">
+            <label>Dificultad <select id="nivel"><option value="0">Fácil: una sede</option><option value="1" selected>Media: dos sedes y módulos</option><option value="2">Difícil: 3-4 sedes, anillos y PPP</option></select></label>
+            <label>Encaminamiento <select id="ruta"><option value="azar">Sorpresa</option><option value="static">Estáticas</option><option value="rip">RIPv2</option><option value="ospf">OSPF</option></select></label>
+            <label>Código <input type="number" id="codigo"></label>
+            <button type="button" id="generar">Nuevo encargo</button>
+        </div>
+        <div class="herr-fila" id="opciones">
+            <label><span><input type="checkbox" id="wifi" checked> Wi-Fi y portátiles</span></label>
+            <label><span><input type="checkbox" id="vlan" checked> VLAN</span></label>
+            <label><span><input type="checkbox" id="wan" checked> Serie y fibra</span></label>
+            <label><span><input type="checkbox" id="modulos" checked> Módulos en el router</span></label>
+            <label><span><input type="checkbox" id="internet" checked> Internet y NAT</span></label>
+            <label><span><input type="checkbox" id="dhcp" checked> DHCP</span></label>
+            <label><span><input type="checkbox" id="acl" checked> Política de seguridad</span></label>
+            <label><span><input type="checkbox" id="averia"> Avería oculta</span></label>
+        </div>
+        <div id="lab"></div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="index.html">🏠 Centro de Aprendizaje</a></span>
+        <span><a href="generador.html">Generador de ejercicios →</a></span>
+    </div>
+</div>
+<script src="../assets/interactivo.js"></script>
+<script src="../assets/redes.js"></script>
+<script src="../assets/laboratorios.js"></script>
+<script>
+
+const $ = id => document.getElementById(id);
+const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+const tabla = (cab, filas) => `<div class="tabla-wrap"><table><thead><tr>${cab.map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>${filas.map(f => `<tr>${f.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+const cmd = t => `<div class="comando"><button type="button" class="btn-copiar copiar">Copiar</button><pre><code>${esc(t)}</code></pre></div>`;
+const oculto = (titulo, cuerpo) => `<details class="ampliacion"><summary>${titulo}</summary><div class="ampliacion-cuerpo">${cuerpo}</div></details>`;
+const CABLE = { straight: 'Directo', cross: 'Cruzado', serial: 'Serie DCE (empieza por el primero)', fiber: 'Fibra' };
+const MODULO = {
+    'HWIC-2T': 'Dos puertos serie.', 'HWIC-1GE-SFP': 'Hueco SFP para fibra.', 'GLC-LH-SMD': 'Transceptor de fibra; se mete dentro del HWIC-1GE-SFP.',
+    'HWIC-4ESW': 'Switch de 4 puertos dentro del router: se configura con VLAN y una interfaz Vlan.', 'HWIC-AP-AG-B': 'Punto de acceso dentro del router (interfaz Dot11Radio).',
+    'PT-LAPTOP-NM-1W': 'Tarjeta Wi-Fi del portátil.', 'Linksys-WPC300N': 'Tarjeta Wi-Fi 802.11n del portátil.'
+};
+const OPC = ['wifi', 'vlan', 'wan', 'modulos', 'internet', 'dhcp', 'acl', 'averia'];
+function pintar() {
+    const o = { semilla: +$('codigo').value || 1, nivel: +$('nivel').value, ruta: $('ruta').value };
+    OPC.forEach(k => o[k] = $(k).checked);
+    const L = LABS.crear(o);
+    let n = 0;
+    const h2 = t => `<h2>${++n}. ${t}</h2>`;
+    const modelos = {};
+    L.devices.forEach(d => (modelos[d.m] = modelos[d.m] || []).push(d.n));
+    const mods = {};
+    L.modules.forEach(m => (mods[m.module] = mods[m.module] || []).push(`${m.device} (ranura ${m.slot})`));
+    $('lab').innerHTML =
+        `<h2>Encargo: ${L.titulo}</h2>` + (L.fallo ? `<div class="destacado"><strong>Incidencia abierta</strong><p>${L.fallo.ticket}</p><p>Monta la red con el script (lleva la avería dentro), diagnostica y repara.</p></div>` : '') + L.brief +
+        h2('Material') + tabla(['Cantidad', 'Modelo', 'Nombres'], Object.entries(modelos).map(([m, l]) => [l.length, m, l.join(', ')])) +
+        (L.modules.length ? h2('Módulos') + '<p>Pestaña Physical: <strong>apaga</strong> el equipo, arrastra el módulo a la ranura y <strong>enciende</strong>. En los portátiles quita antes la tarjeta de cable.</p>' +
+            tabla(['Módulo', 'Para qué', 'Dónde'], Object.entries(mods).map(([m, l]) => [m, MODULO[m], l.join(', ')])) : '') +
+        h2('Plano y cables') + oculto('Ver plano', `<div style="overflow:auto">${LABS.plano(L)}</div><p>Rojo: serie. Ámbar: fibra. Rayas: cruzado. Puntos naranjas: Wi-Fi.</p>`) +
+        oculto('Ver lista de cables', tabla(['De', 'A', 'Cable'], L.links.map(c => [`${c[0]} ${c[1]}`, `${c[2]} ${c[3]}`, CABLE[c[4]]]))) +
+        (L.wifi.length ? h2('Wi-Fi') + '<p>Punto de acceso: Config → Port 1: SSID y WPA2-PSK con su clave. Portátil: Config → Wireless0: el mismo SSID y clave. La radio del router va abierta.</p>' +
+            tabla(['Emite', 'SSID', 'Clave WPA2'], L.wifi.map(w => [w.ap, w.ssid, w.radio ? 'abierta' : w.clave])) : '') +
+        h2('Tu plan de direcciones') + oculto('Ver solución', tabla(['Red', 'Red/prefijo', 'Puerta o extremos', 'Interfaz'], L.filas)) +
+        h2('Configuración') + L.config.map(c => oculto(`Ver ${c.n} (${c.sede})`, cmd(c.cli))).join('') +
+        oculto('Ver equipos finales', tabla(['Equipo', 'IP', 'Máscara', 'Puerta', 'DNS', 'Wi-Fi'], L.hosts.map(h => [h.n, h.dhcp ? 'DHCP' : h.ip, h.mask || '—', h.gw || '—', h.dns || '—', h.wifi || '—']))) +
+        `<p><strong>Servidor</strong> (Services): DNS On con <code>intranet.${L.servidor.dominio}</code> → <code>${L.servidor.ip}</code>; HTTP On.</p>` +
+        h2('Pruebas') + tabla(['Hecha', 'Dónde', 'Prueba', 'Resultado esperado'], L.pruebas.map((p, i) => [`<input type="checkbox" aria-label="Prueba ${i + 1} hecha">`, p.en, `<code>${esc(p.cmd)}</code>`, esc(p.espera)])) +
+        (L.fallo ? h2('Solución de la incidencia') + oculto('Ver causa y arreglo', `<p>${esc(L.fallo.causa)}</p><p><code>${esc(L.fallo.arreglo)}</code></p>`) : '') +
+        h2('Montaje automático') + '<p>Con la extensión PTBuilder (MCP Builder), pega este script en su editor sobre un lienzo vacío. La conexión Wi-Fi de los portátiles y los servicios del servidor se hacen a mano.</p>' + oculto('Ver script', cmd(LABS.script(L)));
+}
+const nuevo = () => { $('codigo').value = 1 + Math.floor(Math.random() * 999999); pintar(); };
+$('lab').addEventListener('click', e => {
+    const b = e.target.closest('.copiar');
+    if (!b || !navigator.clipboard) return;
+    navigator.clipboard.writeText(b.parentElement.querySelector('code').textContent).then(() => { b.textContent = 'Copiado'; });
+});
+$('generar').addEventListener('click', nuevo);
+['nivel', 'ruta', 'codigo', ...OPC].forEach(id => $(id).addEventListener('change', pintar));
+nuevo();
+</script>
+</body>
+</html>

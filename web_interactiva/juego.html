@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Juego de subnetting</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>Juego de subnetting</h1>
+        <p>Contrarreloj: acierta, encadena rachas y bate tu récord</p>
+    </div>
+    <div class="content herr">
+
+        <div class="destacado"><strong>Método</strong>
+            <ol><li>Octeto interesante: donde la máscara no es 255 ni 0.</li><li>Salto = 256 − ese valor.</li><li>Red = múltiplo del salto igual o menor. Difusión = siguiente red − 1.</li></ol>
+            <pre><code>10.0.0.77/27 → máscara .224 → salto 32 → red 10.0.0.64, difusión 10.0.0.95</code></pre></div>
+        <p>Cada acierto suma 10 puntos más 2 por cada acierto seguido anterior. Fallar corta la racha y muestra la solución.</p>
+        <div class="herr-fila">
+            <label>Nivel <select id="nivel"><option value="facil">Fácil (/24 a /30)</option><option value="medio">Medio (/16 a /30)</option><option value="dificil">Difícil (/8 a /30)</option></select></label>
+            <label>Duración <select id="duracion"><option value="60">60 segundos</option><option value="120">120 segundos</option><option value="300">5 minutos</option></select></label>
+            <button type="button" id="empezar">Empezar</button>
+        </div>
+        <div class="herr-marcador"><span>⏱️ <strong id="tiempo">—</strong></span><span>Puntos: <strong id="puntos">0</strong></span><span>Racha: <strong id="racha">0</strong></span><span>Récord: <strong id="record">0</strong></span></div>
+        <div id="zona" hidden>
+            <p id="pregunta" class="pregunta-ej"></p>
+            <form id="form" class="herr-fila"><input id="resp" autocomplete="off" aria-label="Respuesta"><button>Responder</button></form>
+        </div>
+        <div class="feedback" id="aviso" aria-live="polite"></div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="index.html">🏠 Centro de Aprendizaje</a></span>
+        <span><a href="vlsm.html">Ejercicios de VLSM →</a></span>
+    </div>
+</div>
+<script src="../assets/interactivo.js"></script>
+<script src="../assets/redes.js"></script>
+<script>
+
+const $ = id => document.getElementById(id);
+const RANGOS = { facil: [24, 30], medio: [16, 30], dificil: [8, 30] };
+let actual = null, puntos = 0, racha = 0, aciertos = 0, total = 0, fin = 0, reloj = null;
+const clave = () => `parJuego_${$('nivel').value}_${$('duracion').value}`;
+const leerRecord = () => { try { return +localStorage.getItem(clave()) || 0; } catch (e) { return 0; } };
+function extras(ip, p, dir) {
+    const t = Redes.tamano(p), r = Redes.red(ip, p), k = Redes.azar(1, Math.min(t - 2, 200));
+    const otra = Math.random() < .5 ? r + Redes.azar(1, t - 2) : r + t + Redes.azar(1, t - 2);
+    const q = Math.max(8, p - Redes.azar(2, 6));
+    const host = Redes.elegir([r, r + k, r + t - 1]);
+    return [
+        [`¿Están ${dir} y ${Redes.texto(otra)} en la misma subred? (si/no)`, Redes.red(otra, p) === r ? 'si' : 'no'],
+        [`Red siguiente a la de ${dir}`, Redes.texto(r + t)],
+        [`Host útil número ${k} de la red de ${dir}`, Redes.texto(r + k)],
+        [`¿Puede un PC usar ${Redes.texto(host)}/${p}? (si/no)`, host === r + k ? 'si' : 'no'],
+        [`Subredes /${p} que caben en un /${q}`, String(2 ** (p - q))]
+    ];
+}
+function nueva() {
+    const [a, b] = RANGOS[$('nivel').value];
+    const p = Redes.azar(a, b), ip = Redes.ipPrivada(), dir = `${Redes.texto(ip)}/${p}`;
+    const t = Redes.elegir([
+        [`Dirección de red de ${dir}`, Redes.texto(Redes.red(ip, p))],
+        [`Difusión de ${dir}`, Redes.texto(Redes.difusion(ip, p))],
+        [`Primer host de ${dir}`, Redes.texto(Redes.red(ip, p) + 1)],
+        [`Último host de ${dir}`, Redes.texto(Redes.difusion(ip, p) - 1)],
+        [`Máscara en decimal del prefijo /${p}`, Redes.texto(Redes.mascara(p))],
+        [`Hosts útiles de una red /${p} (solo el número)`, String(Redes.hosts(p))],
+        ...extras(ip, p, dir)]);
+    actual = { pregunta: t[0], solucion: t[1] };
+    $('pregunta').textContent = t[0];
+    $('resp').value = '';
+    $('resp').focus();
+}
+function pintar() { $('puntos').textContent = puntos; $('racha').textContent = racha; $('record').textContent = leerRecord(); }
+function aviso(txt, ok) { const a = $('aviso'); a.textContent = txt; a.className = 'feedback show ' + (ok ? 'correct' : 'incorrect'); }
+function terminar() {
+    clearInterval(reloj); reloj = null;
+    $('zona').hidden = true; $('tiempo').textContent = '0 s';
+    const nuevo = puntos > leerRecord();
+    if (nuevo) { try { localStorage.setItem(clave(), puntos); } catch (e) { /* modo privado */ } }
+    aviso(`Fin: ${puntos} puntos, ${aciertos} de ${total} aciertos.${nuevo ? ' ¡Récord nuevo!' : ''} Última pregunta: ${actual.pregunta} → ${actual.solucion}`, true);
+    pintar();
+}
+function tic() {
+    const queda = Math.max(0, Math.ceil((fin - Date.now()) / 1000));
+    $('tiempo').textContent = queda + ' s';
+    if (!queda) terminar();
+}
+$('empezar').addEventListener('click', () => {
+    clearInterval(reloj);
+    puntos = racha = aciertos = total = 0;
+    fin = Date.now() + 1000 * +$('duracion').value;
+    reloj = setInterval(tic, 250);
+    $('zona').hidden = false; $('aviso').className = 'feedback';
+    pintar(); tic(); nueva();
+});
+$('form').addEventListener('submit', e => {
+    e.preventDefault();
+    if (!reloj || !$('resp').value.trim()) return;
+    total++;
+    if (Redes.normalizar($('resp').value).toLowerCase().replace('sí', 'si') === actual.solucion) {
+        puntos += 10 + 2 * racha; racha++; aciertos++;
+        aviso('✔ Correcto', true);
+    } else {
+        racha = 0;
+        aviso(`✘ ${actual.pregunta} → ${actual.solucion}`, false);
+    }
+    pintar(); nueva();
+});
+['nivel', 'duracion'].forEach(id => $(id).addEventListener('change', () => { if (reloj) { clearInterval(reloj); reloj = null; $('zona').hidden = true; } $('tiempo').textContent = '—'; puntos = racha = 0; pintar(); }));
+pintar();
+</script>
+</body>
+</html>

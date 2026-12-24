@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 2 — Condiciones de la superred</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>Cuándo se pueden unir redes</h1>
+        <p>Semana 19 · Día 2 · consecutivas, potencia de 2 y alineadas</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 02 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 48 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 20 min</div>
+        <div class="info-item"><strong>Capa:</strong> Capa de red</div>
+    </div>
+
+    <div class="content">
+
+        <div id="repaso-fallos"></div>
+
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#condiciones">Condiciones</a></li>
+                <li><a href="#calculo">Cálculo</a></li>
+                <li><a href="#nopuede">Cuando no se puede</a></li>
+                <li><a href="#resumen">Resumen</a></li>
+                <li><a href="#repaso">Flashcards</a></li>
+            </ol>
+        </div>
+
+        <div class="teoria">
+
+            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>Las condiciones de agrupación son la aplicación de la agregación del libro (10.3.1) y de la alineación de la Semana 18. Ejemplos propios.</p></div>
+            <h2 id="condiciones">1. Cuándo se pueden unir</h2>
+            <ol>
+                <li>Las redes son <strong>consecutivas</strong>.</li>
+                <li>Son un número <strong>potencia de 2</strong> (2, 4, 8…).</li>
+                <li>La primera está <strong>alineada</strong>: su tercer octeto es múltiplo del número de redes.</li>
+            </ol>
+<pre><code>Unir 4 redes /24
+  .8 .9 .10 .11   ✅  8 es múltiplo de 4   →  /22
+  .9 .10 .11 .12  ❌  9 no lo es: sería otro bloque</code></pre>
+            <figure class="figura">
+                <img src="../../../imagenes/m05_s19_d02_condiciones.png" width="1344" height="756" loading="lazy"
+                     alt="Los bloques 8 a 11 forman un /22 porque 8 es múltiplo de 4; los bloques 9 a 12 no.">
+                <figcaption>El primer bloque debe ser múltiplo del número de bloques.</figcaption>
+            </figure>
+            <div data-checkpoint="0"></div>
+            <h2 id="calculo">2. Cómo se calcula</h2>
+            <p>Con <code>2<sup>k</sup></code> redes /24, el prefijo es <code>24 − k</code>.</p>
+            <div class="tabla-wrap"><table>
+                <thead><tr><th>Redes C</th><th>k</th><th>Prefijo</th><th>Máscara</th><th>Hosts</th></tr></thead>
+                <tbody>
+                    <tr><td>2</td><td>1</td><td>/23</td><td><code>255.255.254.0</code></td><td>510</td></tr>
+                    <tr><td>4</td><td>2</td><td>/22</td><td><code>255.255.252.0</code></td><td>1022</td></tr>
+                    <tr><td>8</td><td>3</td><td>/21</td><td><code>255.255.248.0</code></td><td>2046</td></tr>
+                    <tr><td>16</td><td>4</td><td>/20</td><td><code>255.255.240.0</code></td><td>4094</td></tr>
+                </tbody>
+            </table></div>
+            <h2 id="nopuede">3. Cuando no se puede</h2>
+            <p>Si las redes no son múltiplo de 2 o no están alineadas, se usa la superred mínima (que sobra) o varias entradas. Tres redes .4, .5, .6: el <code>/22</code> de .4 a .7 incluye la .7, que habrá que reservar.</p>
+            <div data-checkpoint="1"></div>
+            <h2 id="resumen">4. Resumen</h2>
+            <ul><li>Consecutivas, potencia de 2 y alineadas.</li><li>2<sup>k</sup> redes → /(24 − k).</li></ul>
+            <h2 id="repaso">5. Repaso con flashcards</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio">
+            <h2>Quiz del día</h2>
+            <p>14 preguntas · 20 minutos</p>
+        </div>
+
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="quiz"></div>
+
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a></span>
+        <span><a href="../Dia_01/teoria.html">← Día 1</a> · <a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+
+</div>
+
+<script>
+    const interactivoData = {
+  "checkpoints": [
+    {
+      "pregunta": "¿Qué tres condiciones deben cumplir unas redes para formar una superred exacta?",
+      "modelo": "Consecutivas, en número potencia de 2 y con la primera alineada."
+    },
+    {
+      "pregunta": "Une 192.168.16.0 a .23.0 y da máscara y hosts.",
+      "modelo": "8 redes → /21, 255.255.248.0, 2046 hosts."
+    }
+  ],
+  "flashcards": [
+    {
+      "frente": "Condición 1",
+      "dorso": "Consecutivas."
+    },
+    {
+      "frente": "Condición 2",
+      "dorso": "Potencia de 2."
+    },
+    {
+      "frente": "Condición 3",
+      "dorso": "Alineada."
+    },
+    {
+      "frente": "2 redes",
+      "dorso": "/23"
+    },
+    {
+      "frente": "4 redes",
+      "dorso": "/22"
+    },
+    {
+      "frente": "8 redes",
+      "dorso": "/21"
+    },
+    {
+      "frente": "16 redes",
+      "dorso": "/20"
+    },
+    {
+      "frente": "/23 máscara",
+      "dorso": "255.255.254.0"
+    },
+    {
+      "frente": "/22 máscara",
+      "dorso": "255.255.252.0"
+    },
+    {
+      "frente": "/21 máscara",
+      "dorso": "255.255.248.0"
+    },
+    {
+      "frente": ".9-.12",
+      "dorso": "No forman /22."
+    },
+    {
+      "frente": "3 redes",
+      "dorso": "Superred que sobra una o dos entradas."
+    }
+  ]
+};
+
+    const quizData = {
+  "titulo": "Quiz Día 2 — Condiciones de la superred",
+  "tiempo": "20 minutos",
+  "minutos": 20,
+  "questions": [
+    {
+      "topic": "Condiciones",
+      "repaso": "#condiciones",
+      "text": "¿Qué grupo forma un /22 exacto?",
+      "options": {
+        "a": ".8 .9 .10 .11",
+        "b": ".9 .10 .11 .12",
+        "c": ".6 .7 .8 .9",
+        "d": ".10 .11 .12 .13"
+      },
+      "answer": "a",
+      "feedback": "8 es múltiplo de 4."
+    },
+    {
+      "topic": "Condiciones",
+      "repaso": "#condiciones",
+      "text": "Tres redes consecutivas, ¿forman una superred exacta?",
+      "options": {
+        "a": "Sí, con /23",
+        "b": "No: 3 no es potencia de 2",
+        "c": "Sí, con /22",
+        "d": "Siempre"
+      },
+      "answer": "b",
+      "feedback": "Hace falta 2, 4, 8…"
+    },
+    {
+      "topic": "Cálculo",
+      "repaso": "#calculo",
+      "text": "¿Prefijo de 8 redes C?",
+      "options": {
+        "a": "/22",
+        "b": "/20",
+        "c": "/21",
+        "d": "/27"
+      },
+      "answer": "c",
+      "feedback": "24 − 3."
+    },
+    {
+      "topic": "Cálculo",
+      "repaso": "#calculo",
+      "text": "¿Máscara de 16 redes C?",
+      "options": {
+        "a": "255.255.248.0",
+        "b": "255.255.224.0",
+        "c": "255.240.0.0",
+        "d": "255.255.240.0"
+      },
+      "answer": "d",
+      "feedback": "/20."
+    },
+    {
+      "topic": "Cálculo",
+      "repaso": "#calculo",
+      "text": "¿Hosts de un /21?",
+      "options": {
+        "a": "2046",
+        "b": "2048",
+        "c": "1022",
+        "d": "4094"
+      },
+      "answer": "a",
+      "feedback": "2^11 − 2."
+    },
+    {
+      "topic": "Alineación",
+      "repaso": "#condiciones",
+      "text": "¿Cuál puede iniciar un /21?",
+      "options": {
+        "a": "192.168.12.0",
+        "b": "192.168.16.0",
+        "c": "192.168.20.0",
+        "d": "192.168.18.0"
+      },
+      "answer": "b",
+      "feedback": "16 es múltiplo de 8."
+    },
+    {
+      "topic": "No exacto",
+      "repaso": "#nopuede",
+      "text": "Redes .4 .5 .6: ¿superred mínima?",
+      "options": {
+        "a": "192.168.4.0/23",
+        "b": "192.168.4.0/24",
+        "c": "192.168.4.0/22",
+        "d": "192.168.0.0/21"
+      },
+      "answer": "c",
+      "feedback": "Contiene .4 a .7."
+    },
+    {
+      "topic": "No exacto",
+      "repaso": "#nopuede",
+      "text": "Con la /22 de .4-.6, ¿qué hay que hacer con la .7?",
+      "options": {
+        "a": "Borrarla",
+        "b": "Anunciarla en otra máscara",
+        "c": "Nada",
+        "d": "Reservarla"
+      },
+      "answer": "d",
+      "feedback": "Queda dentro del bloque."
+    },
+    {
+      "topic": "Cálculo",
+      "repaso": "#calculo",
+      "text": "¿Última dirección de 192.168.8.0/22?",
+      "options": {
+        "a": "192.168.11.255",
+        "b": "192.168.8.255",
+        "c": "192.168.12.255",
+        "d": "192.168.11.0"
+      },
+      "answer": "a",
+      "feedback": "8+4−1."
+    },
+    {
+      "topic": "Cálculo",
+      "repaso": "#calculo",
+      "text": "¿Primer host de 192.168.16.0/21?",
+      "options": {
+        "a": "192.168.16.0",
+        "b": "192.168.16.1",
+        "c": "192.168.17.1",
+        "d": "192.168.8.1"
+      },
+      "answer": "b",
+      "feedback": "Red + 1."
+    },
+    {
+      "topic": "Alineación",
+      "repaso": "#condiciones",
+      "text": "¿.2 .3 .4 .5 es un /22?",
+      "options": {
+        "a": "Sí",
+        "b": "Solo con /23",
+        "c": "No",
+        "d": "Solo con clase B"
+      },
+      "answer": "c",
+      "feedback": "2 no es múltiplo de 4."
+    },
+    {
+      "topic": "Elegir",
+      "repaso": "#calculo",
+      "text": "Se necesitan 1500 equipos. ¿Cuántas C consecutivas?",
+      "options": {
+        "a": "4",
+        "b": "6",
+        "c": "16",
+        "d": "8"
+      },
+      "answer": "d",
+      "feedback": "/21 = 2046; 4 darían 1022."
+    },
+    {
+      "topic": "Repaso",
+      "repaso": "#calculo",
+      "text": "(Repaso) ¿Máscara de /23?",
+      "options": {
+        "a": "255.255.254.0",
+        "b": "255.255.252.0",
+        "c": "255.255.255.128",
+        "d": "255.254.0.0"
+      },
+      "answer": "a",
+      "feedback": "Salto 2 en el tercer octeto."
+    },
+    {
+      "topic": "Repaso",
+      "repaso": "#condiciones",
+      "text": "(Repaso) ¿Qué significa alineado?",
+      "options": {
+        "a": "Que las redes son privadas",
+        "b": "Que el inicio es múltiplo del tamaño",
+        "c": "Que usan el mismo cable",
+        "d": "Que tienen la misma clase"
+      },
+      "answer": "b",
+      "feedback": "Regla de los bloques CIDR."
+    }
+  ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

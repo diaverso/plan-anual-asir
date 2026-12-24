@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ejercicios de CIDR</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>Ejercicios de CIDR</h1>
+        <p>Cada caso es un operador y un cliente nuevos: bloques, huecos, resúmenes, solapes y tablas de rutas</p>
+    </div>
+    <div class="content herr">
+
+        <div class="destacado"><strong>Método</strong>
+            <ol><li><em>Bloque de una dirección:</em> salto = 256 − máscara en el octeto interesante; la red es el múltiplo igual o menor.</li><li><em>Resumen:</em> escribe en binario el primer y el último valor y cuenta los bits iniciales comunes.</li><li><em>Prefijo para N equipos:</em> menor h con 2<sup>h</sup> − 2 ≥ N; prefijo = 32 − h.</li><li><em>Varias rutas:</em> gana la de prefijo más largo que contenga el destino.</li></ol>
+            <pre><code>192.168.8.0/24 … 192.168.11.0/24 → 8=00001000, 11=00001011 → 6 bits comunes → /22</code></pre></div>
+        <div class="herr-fila"><label>Nivel <select id="nivel"><option value="0">Fácil</option><option value="1" selected>Medio</option><option value="2">Difícil</option></select></label><button type="button" id="nuevo">Otro caso</button></div>
+        <p id="historia"></p>
+        <ol id="lista"></ol>
+        <div class="buttons"><button type="button" id="corregir">Corregir</button><button type="button" id="ver">Ver soluciones</button></div>
+        <div class="feedback" id="aviso" aria-live="polite"></div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="index.html">🏠 Centro de Aprendizaje</a></span>
+        <span><a href="juego.html">Juego de subnetting →</a></span>
+    </div>
+</div>
+<script src="../assets/interactivo.js"></script>
+<script src="../assets/redes.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const { texto, mascara, red, tamano, difusion, hosts, prefijoPara, azar, elegir, ipPrivada, mapa, empresa } = Redes;
+let estado = [];
+const cp = (n, p) => texto(n) + '/' + p;
+const cubre = (a, b) => { let p = 32; while (red(a, p) !== red(b, p)) p--; return [red(a, p), p]; };
+const bloque = (min, max) => { const p = azar(min, max); return [red(ipPrivada(), p), p]; };
+/* Parte el tramo [a, b) en bloques alineados, para dibujarlo. */
+const trozos = (a, b) => { const l = []; while (a < b) { let p = 32; while (p > 0 && a % tamano(p - 1) === 0 && a + tamano(p - 1) <= b) p--; l.push({ ip: a, p, nombre: 'ocupado' }); a += tamano(p); } return l; };
+const RANGO = [[24, 29], [19, 28], [12, 27]];
+const TIPOS = [
+    [0, n => { const p = azar(...RANGO[n]), ip = ipPrivada();
+        return { q: `Un equipo tiene ${cp(ip, p)}. ¿A qué bloque pertenece? (red/prefijo)`, s: cp(red(ip, p), p), e: `Máscara ${texto(mascara(p))}; va de ${texto(red(ip, p))} a ${texto(difusion(ip, p))}.` }; }],
+    [0, n => { const k = azar(1, n + 2), p = azar(...[[24, 24], [22, 26], [18, 27]][n]), [r] = bloque(p - k, p - k), cuantas = 2 ** k;
+        return { q: `Resume en una sola ruta las ${cuantas} redes /${p} que van de ${cp(r, p)} a ${cp(r + (cuantas - 1) * tamano(p), p)}.`, s: cp(r, p - k), e: `${cuantas} = 2^${k}: se quitan ${k} bits, /${p - k}.` }; }],
+    [1, n => { const p = n === 2 ? azar(20, 24) : 24, [r0] = bloque(p - 7, p - 7), x = azar(0, 110), y = x + azar(1, n === 2 ? 14 : 6);
+        const a = r0 + x * tamano(p), b = r0 + y * tamano(p), [r, q] = cubre(a, b + tamano(p) - 1);
+        return { q: `¿Cuál es la ruta más ajustada que contiene ${cp(a, p)} y ${cp(b, p)}?`, s: cp(r, q), e: `Solo comparten ${q} bits. El bloque va de ${texto(r)} a ${texto(difusion(r, q))}.` }; }],
+    [1, n => { const [r0] = bloque(16, 16), ini = azar(1, 60), num = azar(3, n === 2 ? 12 : 6), a = r0 + ini * 256, b = r0 + (ini + num - 1) * 256, [r, q] = cubre(a, b + 255), extra = tamano(q) / 256 - num;
+        return { q: `Anuncias una sola ruta para las redes ${cp(a, 24)} a ${cp(b, 24)} (${num} redes /24). ¿Cuántas /24 que no son tuyas quedan incluidas?`, s: String(extra), e: `La ruta es ${cp(r, q)}, que abarca ${tamano(q) / 256} redes /24; ${tamano(q) / 256} − ${num} = ${extra}.` }; }],
+    [0, n => { const x = azar(...[[3, 120], [30, 1000], [200, 30000]][n]), p = prefijoPara(x);
+        return { q: `Un cliente necesita ${x} equipos. ¿Qué prefijo le das para desperdiciar lo mínimo? (/número)`, s: '/' + p, e: `/${p} da ${hosts(p)} hosts; /${p + 1} solo ${hosts(p + 1)}.` }; }],
+    [1, n => { const p = azar(...[[26, 27], [24, 27], [20, 25]][n]), [r0, p0] = bloque(p - 6, p - 6), pos = red(r0 + azar(1, 30) * tamano(p + 1) + tamano(p + 2), p + 2), s = Math.ceil((pos - r0) / tamano(p)) * tamano(p) + r0;
+        return { q: `En ${cp(r0, p0)} está ocupado todo lo anterior a ${texto(pos)}. ¿Cuál es el primer bloque /${p} libre que puedes entregar?`, s: cp(s, p), e: `Un /${p} solo puede empezar en múltiplos de ${tamano(p)} direcciones.` + (s !== pos ? ` ${texto(pos)} no está alineada: hay que saltar hasta ${texto(s)}.` : ' Esta vez la primera libre ya está alineada.'), m: mapa(r0, p0, [...trozos(r0, pos), { ip: s, p, nombre: 'tu bloque' }]) }; }],
+    [1, n => { const a = azar(1, 250), b = azar(1, 250), salidas = elegir([['ISP', 'Sede', 'Planta', 'Taller'], ['Norte', 'Sur', 'Este', 'Oeste'], ['Fibra', 'Radio', 'VPN', 'ADSL']]);
+        const rutas = [[`0.0.0.0`, 0], [`10.0.0.0`, 8], [`10.${a}.0.0`, 16], [`10.${a}.${b & 0xE0}.0`, n === 2 ? 19 : 24]].map((r, i) => ({ ip: Redes.numero(r[0]), p: r[1], s: salidas[i] }));
+        const dst = elegir([Redes.numero(`10.${a}.${b & 0xE0}.${azar(1, 254)}`), Redes.numero(`10.${a}.${(b + 64) % 256}.7`), Redes.numero(`10.${(a + 9) % 256}.3.3`), Redes.numero(`172.31.${b}.1`)]);
+        const g = rutas.filter(r => red(dst, r.p) === r.ip).sort((x, y) => y.p - x.p)[0];
+        return { q: `Tabla: ${[...rutas].sort(() => Math.random() - .5).map(r => `${cp(r.ip, r.p)} → ${r.s}`).join('; ')}. ¿Por qué salida va un paquete a ${texto(dst)}?`, s: g.s, e: `La coincidencia más larga es ${cp(g.ip, g.p)}.` }; }],
+    [0, n => { const [r, p] = bloque(...RANGO[n]), dentro = Math.random() < .5, ip = dentro ? r + azar(0, tamano(p) - 1) : r + tamano(p) + azar(0, Math.min(tamano(p) - 1, 200));
+        return { q: `¿Está ${texto(ip)} dentro de ${cp(r, p)}? (sí/no)`, s: dentro ? 'si' : 'no', e: `El bloque va de ${texto(r)} a ${texto(difusion(r, p))}.` }; }],
+    [1, n => { const [r, p] = bloque(...[[24, 26], [20, 25], [14, 24]][n]), q = p + azar(1, 3), dentro = Math.random() < .5, o = dentro ? r + azar(0, 2 ** (q - p) - 1) * tamano(q) : r + tamano(p) + azar(0, 3) * tamano(q);
+        return { q: `Vas a anunciar ${cp(r, p)} y ya existe ${cp(o, q)}. ¿Se solapan? (sí/no)`, s: dentro ? 'si' : 'no', e: `${cp(r, p)} termina en ${texto(difusion(r, p))}.` }; }],
+    [0, n => { const p = azar(...[[24, 24], [18, 22], [10, 20]][n]), q = p + azar(2, [3, 6, 10][n]);
+        return { q: `¿Cuántas subredes /${q} salen de un bloque /${p}?`, s: String(2 ** (q - p)), e: `2^(${q} − ${p}) = ${2 ** (q - p)}.` }; }],
+    [2, n => { const p = azar(18, 22), malas = azar(0, 2), ops = [0, 1, 2].map(i => { const [r] = bloque(p, p); return i === malas ? r + tamano(p + azar(1, 3)) : r; });
+        return { q: `Solo una de estas NO puede ser dirección de red: A) ${cp(ops[0], p)}  B) ${cp(ops[1], p)}  C) ${cp(ops[2], p)}. ¿Cuál? (letra)`, s: 'ABC'[malas], e: `En /${p} la red tiene que ser múltiplo de ${tamano(p)}; ${cp(ops[malas], p)} cae dentro de ${cp(red(ops[malas], p), p)}.` }; }]
+];
+const limpio = v => { const t = v.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); return /^\d/.test(t) || t.startsWith('/') ? Redes.normalizar(t) : t; };
+const igual = (v, s) => limpio(v) === limpio(s);
+function generar() {
+    const n = +$('nivel').value, emp = empresa();
+    const bolsa = TIPOS.filter(t => t[0] <= n).sort(() => Math.random() - 0.5).slice(0, [4, 6, 8][n]);
+    estado = bolsa.map(t => t[1](n));
+    $('historia').innerHTML = `Hoy trabajas en un operador y tu cliente es <strong>${emp.nombre}</strong>. ${estado.length} problemas:`;
+    $('lista').innerHTML = estado.map((x, i) => `<li><p>${x.q}</p><input autocomplete="off" aria-label="Respuesta ${i + 1}" data-i="${i}"><div class="feedback" data-f="${i}"></div></li>`).join('');
+    $('aviso').className = 'feedback';
+}
+function explicar(i, ok) {
+    const f = document.querySelector(`[data-f="${i}"]`);
+    f.innerHTML = (ok ? '✔ ' : `✘ Solución: ${estado[i].s}. `) + estado[i].e + (estado[i].m || '');
+    f.className = 'feedback show ' + (ok ? 'correct' : 'incorrect');
+}
+$('corregir').addEventListener('click', () => {
+    let bien = 0, hechas = 0;
+    document.querySelectorAll('#lista input').forEach(c => {
+        if (!c.value.trim()) return;
+        const i = +c.dataset.i, ok = igual(c.value, estado[i].s);
+        hechas++; bien += ok;
+        c.classList.toggle('bien', ok); c.classList.toggle('mal', !ok);
+        explicar(i, ok);
+    });
+    const a = $('aviso');
+    a.textContent = hechas ? `${bien} de ${estado.length} correctos.` : 'Responde al menos uno antes de corregir.';
+    a.className = 'feedback show ' + (bien === estado.length ? 'correct' : 'incorrect');
+});
+$('ver').addEventListener('click', () => estado.forEach((x, i) => explicar(i, igual(document.querySelector(`[data-i="${i}"]`).value, x.s))));
+$('nuevo').addEventListener('click', generar);
+$('nivel').addEventListener('change', generar);
+generar();
+</script>
+</body>
+</html>

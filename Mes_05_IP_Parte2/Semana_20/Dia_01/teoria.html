@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 1 — El modelo con clases</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>Direccionamiento classful</h1>
+        <p>Semana 20 · Día 1 · la clase decide la máscara</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 58 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 58 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 20 min</div>
+        <div class="info-item"><strong>Capa:</strong> Capa de red</div>
+    </div>
+
+    <div class="content">
+
+        <div id="repaso-fallos"></div>
+
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#clases">Las clases</a></li>
+                <li><a href="#calculo">Calcular la red</a></li>
+                <li><a href="#problema">Por qué se quedó corto</a></li>
+                <li><a href="#resumen">Resumen</a></li>
+                <li><a href="#repaso">Flashcards</a></li>
+            </ol>
+        </div>
+
+        <div class="teoria">
+
+            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>Clases, rangos y prefijos salen del libro (apartados 5.2 y 5.2.1).</p>
+            <p>⚠️ <strong>Errores del libro:</strong> dice que las clases D y E empiezan las dos por <code>1110</code> (la E empieza por <code>1111</code>) y acaba la clase E en 247.255.255.255 (llega a 255.255.255.255).</p></div>
+
+            <h2 id="clases">1. Las clases</h2>
+            <p>En el modelo <strong>con clases</strong> (<em>classful</em>), los primeros bits de la dirección dicen la clase, y la clase dice la máscara. Nadie la escribe: se deduce.</p>
+<pre><code>Clase  Empieza  1.er octeto  Máscara por clase
+  A      0        1 - 126     /8    255.0.0.0
+  B      10     128 - 191     /16   255.255.0.0
+  C      110    192 - 223     /24   255.255.255.0
+  D      1110   224 - 239     multidifusión
+  E      1111   240 - 255     reservada</code></pre>
+            <figure class="figura">
+                <img src="../../../imagenes/m05_s20_d01_clases.png" width="1344" height="756" loading="lazy"
+                     alt="Barras de 32 bits: la clase A tiene 8 bits de red, la B 16 y la C 24; las clases D y E no se dividen.">
+                <figcaption>En A, B y C la clase fija cuántos bits son de red.</figcaption>
+            </figure>
+            <p>El 0 y el 127 no se asignan: 0 es «esta red» y 127 es el bucle local.</p>
+
+            <h2 id="calculo">2. Calcular la red con clases</h2>
+            <ol><li>Mira el primer octeto y saca la clase.</li><li>Copia los octetos de red (1, 2 o 3).</li><li>Pon a 0 el resto: es la red. Pon a 255 el resto: es la difusión.</li></ol>
+<pre><code>172.20.5.9   → 172 es clase B → /16
+Red:       172.20.0.0
+Difusión:  172.20.255.255</code></pre>
+            <div data-checkpoint="0"></div>
+
+            <h2 id="problema">3. Por qué se quedó corto</h2>
+<pre><code>Clase   Hosts por red     Para 300 equipos
+  C          254          no llega
+  B       65 534          sobran 65 234</code></pre>
+            <p>Solo hay tres tamaños. Además, cada red de clase ocupa una línea en las tablas de rutas de Internet. Por eso apareció CIDR (Semana 18).</p>
+            <p>💡 Las subredes (Mes 4) alargan la máscara dentro de la organización. Desde fuera se sigue viendo la red de clase.</p>
+            <div data-checkpoint="1"></div>
+
+            <h2 id="resumen">4. Resumen y errores frecuentes</h2>
+            <ul><li>Con clases, la máscara sale del primer octeto.</li><li>❌ Creer que 172.20.5.9 es clase C porque el tercer octeto parece de host.</li><li>❌ Contar 127 como red de clase A utilizable.</li></ul>
+            <h2 id="repaso">5. Repaso con flashcards</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio">
+            <h2>Quiz del día</h2>
+            <p>14 preguntas · 20 minutos</p>
+        </div>
+
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="quiz"></div>
+
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a></span>
+        <span><a href="../../../Mes_05_IP_Parte2/Semana_19/Dia_05/teoria.html">← Semana 19</a> · <a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+
+</div>
+
+<script>
+    const interactivoData = {
+  "checkpoints": [
+    {
+      "pregunta": "Explica cómo saca un router con clases la máscara de 150.10.3.4.",
+      "modelo": "150 está entre 128 y 191: clase B, /16. Red 150.10.0.0."
+    },
+    {
+      "pregunta": "¿Por qué 300 equipos son un problema con clases?",
+      "modelo": "C da 254 (no llega); B da 65534 y desperdicia más de 65000."
+    }
+  ],
+  "flashcards": [
+    {
+      "frente": "Classful",
+      "dorso": "La clase decide la máscara."
+    },
+    {
+      "frente": "Clase A",
+      "dorso": "1-126, /8."
+    },
+    {
+      "frente": "Clase B",
+      "dorso": "128-191, /16."
+    },
+    {
+      "frente": "Clase C",
+      "dorso": "192-223, /24."
+    },
+    {
+      "frente": "Clase D",
+      "dorso": "224-239, multidifusión."
+    },
+    {
+      "frente": "Clase E",
+      "dorso": "240-255, reservada."
+    },
+    {
+      "frente": "127",
+      "dorso": "Bucle local."
+    },
+    {
+      "frente": "Hosts C",
+      "dorso": "254."
+    },
+    {
+      "frente": "Hosts B",
+      "dorso": "65 534."
+    },
+    {
+      "frente": "Bits A",
+      "dorso": "0"
+    },
+    {
+      "frente": "Bits B",
+      "dorso": "10"
+    },
+    {
+      "frente": "Bits C",
+      "dorso": "110"
+    },
+    {
+      "frente": "Problema",
+      "dorso": "Tres tamaños."
+    }
+  ]
+};
+
+    const quizData = {
+  "titulo": "Quiz Día 1 — Modelo con clases",
+  "tiempo": "20 minutos",
+  "minutos": 20,
+  "questions": [
+    {
+      "topic": "Clases",
+      "repaso": "#clases",
+      "text": "¿Qué clase es 130.5.6.7?",
+      "options": {
+        "a": "B",
+        "b": "A",
+        "c": "C",
+        "d": "D"
+      },
+      "answer": "a",
+      "feedback": "128-191."
+    },
+    {
+      "topic": "Clases",
+      "repaso": "#clases",
+      "text": "Máscara por clase de 200.1.1.9:",
+      "options": {
+        "a": "255.255.0.0",
+        "b": "255.255.255.0",
+        "c": "255.0.0.0",
+        "d": "255.255.255.128"
+      },
+      "answer": "b",
+      "feedback": "Clase C."
+    },
+    {
+      "topic": "Clases",
+      "repaso": "#clases",
+      "text": "¿Cuál es una dirección de multidifusión?",
+      "options": {
+        "a": "192.0.0.5",
+        "b": "245.0.0.5",
+        "c": "230.0.0.5",
+        "d": "126.0.0.5"
+      },
+      "answer": "c",
+      "feedback": "Clase D."
+    },
+    {
+      "topic": "Clases",
+      "repaso": "#clases",
+      "text": "¿Con qué bits empieza una clase C?",
+      "options": {
+        "a": "10",
+        "b": "0",
+        "c": "1110",
+        "d": "110"
+      },
+      "answer": "d",
+      "feedback": "Tabla."
+    },
+    {
+      "topic": "Clases",
+      "repaso": "#clases",
+      "text": "¿Por qué 127.0.0.1 no es una red A normal?",
+      "options": {
+        "a": "Es el bucle local",
+        "b": "Es privada",
+        "c": "Es de difusión",
+        "d": "Es multidifusión"
+      },
+      "answer": "a",
+      "feedback": "127/8."
+    },
+    {
+      "topic": "Cálculo",
+      "repaso": "#calculo",
+      "text": "Red con clases de 172.20.5.9:",
+      "options": {
+        "a": "172.20.5.0",
+        "b": "172.20.0.0",
+        "c": "172.0.0.0",
+        "d": "172.20.5.9"
+      },
+      "answer": "b",
+      "feedback": "Clase B."
+    },
+    {
+      "topic": "Cálculo",
+      "repaso": "#calculo",
+      "text": "Difusión con clases de 10.4.5.6:",
+      "options": {
+        "a": "10.4.255.255",
+        "b": "10.4.5.255",
+        "c": "10.255.255.255",
+        "d": "10.0.0.255"
+      },
+      "answer": "c",
+      "feedback": "Clase A."
+    },
+    {
+      "topic": "Cálculo",
+      "repaso": "#calculo",
+      "text": "¿Están en la misma red con clases 150.1.2.3 y 150.1.200.4?",
+      "options": {
+        "a": "No: tercer octeto distinto",
+        "b": "Solo si hay un router",
+        "c": "No: son de clase A",
+        "d": "Sí"
+      },
+      "answer": "d",
+      "feedback": "/16."
+    },
+    {
+      "topic": "Cálculo",
+      "repaso": "#calculo",
+      "text": "¿Están en la misma red con clases 193.1.1.5 y 193.1.2.5?",
+      "options": {
+        "a": "No",
+        "b": "Sí, siempre",
+        "c": "Sí, por ser clase C",
+        "d": "Depende del cable"
+      },
+      "answer": "a",
+      "feedback": "/24 distinto."
+    },
+    {
+      "topic": "Límites",
+      "repaso": "#problema",
+      "text": "Para 300 equipos con clases hace falta…",
+      "options": {
+        "a": "una clase C",
+        "b": "una clase B",
+        "c": "una clase D",
+        "d": "una clase E"
+      },
+      "answer": "b",
+      "feedback": "C da 254."
+    },
+    {
+      "topic": "Límites",
+      "repaso": "#problema",
+      "text": "¿Cuántos hosts útiles tiene una clase B?",
+      "options": {
+        "a": "65 536",
+        "b": "254",
+        "c": "65 534",
+        "d": "16 384"
+      },
+      "answer": "c",
+      "feedback": "2^16 − 2."
+    },
+    {
+      "topic": "Límites",
+      "repaso": "#problema",
+      "text": "¿Qué técnica permitió salir de los tres tamaños fijos?",
+      "options": {
+        "a": "ARP",
+        "b": "NAT de capa 2",
+        "c": "Ethernet",
+        "d": "CIDR"
+      },
+      "answer": "d",
+      "feedback": "Semana 18."
+    },
+    {
+      "topic": "Repaso",
+      "repaso": "#clases",
+      "text": "(Repaso) ¿Cuál es privada?",
+      "options": {
+        "a": "192.168.4.1",
+        "b": "192.169.4.1",
+        "c": "172.32.0.1",
+        "d": "11.0.0.1"
+      },
+      "answer": "a",
+      "feedback": "RFC 1918."
+    },
+    {
+      "topic": "Repaso",
+      "repaso": "#calculo",
+      "text": "(Repaso) ¿Cuántas subredes da pasar de /24 a /27?",
+      "options": {
+        "a": "4",
+        "b": "8",
+        "c": "6",
+        "d": "32"
+      },
+      "answer": "b",
+      "feedback": "2^3."
+    }
+  ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

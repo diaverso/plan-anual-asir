@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 4 — Ruta por defecto, bucles y Null0</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>Resúmenes que fallan</h1>
+        <p>Semana 19 · Día 4 · defecto, bucle y Null0</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 53 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 58 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 22 min</div>
+        <div class="info-item"><strong>Capa:</strong> Capa de red</div>
+    </div>
+
+    <div class="content">
+
+        <div id="repaso-fallos"></div>
+
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#defecto">Ruta por defecto</a></li>
+                <li><a href="#bucle">El bucle</a></li>
+                <li><a href="#null">Null0</a></li>
+                <li><a href="#resumen">Resumen</a></li>
+                <li><a href="#repaso">Flashcards</a></li>
+            </ol>
+        </div>
+
+        <div class="teoria">
+
+            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>La agregación es del libro (10.3.1). ⚠️ La <strong>ruta por defecto</strong>, el <strong>bucle</strong> y la <strong>ruta a Null0</strong> no salen de la bibliografía: se basan en el funcionamiento de Cisco IOS y se han medido en Packet Tracer 9.2.</p></div>
+            <h2 id="defecto">1. La superred de todo: 0.0.0.0/0</h2>
+            <p>Si el prefijo se acorta hasta cero, el bloque contiene <strong>todas</strong> las direcciones. Es la <strong>ruta por defecto</strong>: se usa cuando ninguna otra coincide, porque es la menos específica.</p>
+<pre><code>ip route 0.0.0.0 0.0.0.0 10.0.0.2
+S*   0.0.0.0/0 [1/0] via 10.0.0.2</code></pre>
+            <div data-checkpoint="0"></div>
+            <h2 id="bucle">2. El bucle</h2>
+            <p>R2 resume <code>192.168.0.0/21</code> hacia R1. R1 manda por defecto a R2. Un destino del resumen que no existe va y viene hasta que caduca el TTL.</p>
+<pre><code>PC4 → R2  (192.168.0.0/21 → R1)
+R1  no tiene 192.168.5.0 → por defecto a R2
+R2  → R1 → R2 → R1 …
+tracert: 192.168.10.1, 10.0.0.1, 192.168.10.1, 10.0.0.1 … (30 saltos)</code></pre>
+            <figure class="figura">
+                <img src="../../../imagenes/m05_s19_d04_bucle.png" width="1344" height="756" loading="lazy"
+                     alt="R2 envía a R1 por el resumen /21 y R1 devuelve a R2 por la ruta por defecto.">
+                <figcaption>El paquete a 192.168.5.1 rebota entre R2 y R1.</figcaption>
+            </figure>
+            <h2 id="null">3. La solución: descartar en casa</h2>
+            <p>En el router que anuncia el resumen se pone una ruta <strong>del propio bloque a Null0</strong> («la papelera»). Las redes reales tienen prefijo más largo y siguen funcionando; el resto se descarta ahí.</p>
+<pre><code>ip route 192.168.0.0 255.255.248.0 Null0
+S    192.168.0.0/21 is directly connected, Null0
+C    192.168.0.0/23 is directly connected, GigabitEthernet0/1</code></pre>
+            <figure class="figura">
+                <img src="../../../imagenes/m05_s19_d04_null0.png" width="1344" height="756" loading="lazy"
+                     alt="R1 descarta en Null0 el tráfico del /21 que no pertenece a sus redes 192.168.0.0/23 y 192.168.2.0/24.">
+                <figcaption>Null0 descarta lo que el resumen cubre y no existe.</figcaption>
+            </figure>
+            <p>Medido: con la ruta a Null0, el ping a 192.168.5.1 responde <code>Destination host unreachable</code> desde 10.0.0.1, sin bucle.</p>
+            <div data-checkpoint="1"></div>
+            <h2 id="resumen">4. Resumen</h2>
+            <ul><li>0.0.0.0/0 = menos específica.</li><li>Resumen + defecto puede crear bucle.</li><li>Ruta a Null0 del bloque resumido.</li></ul>
+            <h2 id="repaso">5. Repaso con flashcards</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio">
+            <h2>Quiz del día</h2>
+            <p>14 preguntas · 22 minutos</p>
+        </div>
+
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="quiz"></div>
+
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a></span>
+        <span><a href="../Dia_03/teoria.html">← Día 3</a> · <a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+
+</div>
+
+<script>
+    const interactivoData = {
+  "checkpoints": [
+    {
+      "pregunta": "Explica por qué un resumen y una ruta por defecto pueden formar un bucle.",
+      "modelo": "El router que recibe el resumen no tiene la red concreta y la envía por defecto de vuelta al que anunció el resumen."
+    },
+    {
+      "pregunta": "¿Para qué sirve la ruta a Null0 del bloque resumido y por qué no rompe las redes reales?",
+      "modelo": "Descarta lo que no existe; las redes reales tienen prefijo más largo y ganan."
+    }
+  ],
+  "flashcards": [
+    {
+      "frente": "0.0.0.0/0",
+      "dorso": "Ruta por defecto."
+    },
+    {
+      "frente": "S*",
+      "dorso": "Candidata por defecto."
+    },
+    {
+      "frente": "Menos específica",
+      "dorso": "La /0."
+    },
+    {
+      "frente": "Bucle",
+      "dorso": "Paquete que va y vuelve."
+    },
+    {
+      "frente": "TTL",
+      "dorso": "Acaba con el bucle."
+    },
+    {
+      "frente": "Null0",
+      "dorso": "Interfaz que descarta."
+    },
+    {
+      "frente": "Ruta a Null0",
+      "dorso": "Del bloque resumido."
+    },
+    {
+      "frente": "Más larga",
+      "dorso": "Gana."
+    },
+    {
+      "frente": "tracert",
+      "dorso": "Muestra los saltos repetidos."
+    },
+    {
+      "frente": "Resumen",
+      "dorso": "Puede prometer de más."
+    },
+    {
+      "frente": "/21",
+      "dorso": "Ocho redes /24."
+    },
+    {
+      "frente": "Fuente",
+      "dorso": "Null0 no es bibliografía."
+    }
+  ]
+};
+
+    const quizData = {
+  "titulo": "Quiz Día 4 — Defecto, bucle y Null0",
+  "tiempo": "22 minutos",
+  "minutos": 22,
+  "questions": [
+    {
+      "topic": "Defecto",
+      "repaso": "#defecto",
+      "text": "¿Qué destinos cubre 0.0.0.0/0?",
+      "options": {
+        "a": "Todos",
+        "b": "Ninguno",
+        "c": "Solo los privados",
+        "d": "Solo la LAN"
+      },
+      "answer": "a",
+      "feedback": "Cero bits de red."
+    },
+    {
+      "topic": "Defecto",
+      "repaso": "#defecto",
+      "text": "¿Cuándo usa el router la ruta por defecto?",
+      "options": {
+        "a": "Siempre",
+        "b": "Cuando no hay ninguna otra coincidencia",
+        "c": "Antes que las conectadas",
+        "d": "Nunca"
+      },
+      "answer": "b",
+      "feedback": "Menos específica."
+    },
+    {
+      "topic": "Defecto",
+      "repaso": "#defecto",
+      "text": "¿Cómo aparece en la tabla?",
+      "options": {
+        "a": "C",
+        "b": "L",
+        "c": "S*",
+        "d": "R sin asterisco"
+      },
+      "answer": "c",
+      "feedback": "Ver la teoría de hoy."
+    },
+    {
+      "topic": "Bucle",
+      "repaso": "#bucle",
+      "text": "R2 anuncia /21, R1 tiene defecto a R2 y falta 192.168.5.0. ¿Qué pasa con 192.168.5.1?",
+      "options": {
+        "a": "Se entrega en PC1",
+        "b": "R2 lo responde",
+        "c": "Se difunde",
+        "d": "Va y viene hasta agotar el TTL"
+      },
+      "answer": "d",
+      "feedback": "Medido."
+    },
+    {
+      "topic": "Bucle",
+      "repaso": "#bucle",
+      "text": "¿Qué muestra tracert en un bucle?",
+      "options": {
+        "a": "Dos IP que se alternan",
+        "b": "Un solo salto",
+        "c": "Ningún salto",
+        "d": "La MAC"
+      },
+      "answer": "a",
+      "feedback": "Ver la teoría de hoy."
+    },
+    {
+      "topic": "Bucle",
+      "repaso": "#bucle",
+      "text": "¿Qué evita que el paquete circule eternamente?",
+      "options": {
+        "a": "El ARP",
+        "b": "El TTL",
+        "c": "El switch",
+        "d": "La máscara"
+      },
+      "answer": "b",
+      "feedback": "Ver la teoría de hoy."
+    },
+    {
+      "topic": "Null0",
+      "repaso": "#null",
+      "text": "¿Qué hace una ruta a Null0?",
+      "options": {
+        "a": "Los difunde",
+        "b": "Los guarda",
+        "c": "Descarta los paquetes",
+        "d": "Los envía al DHCP"
+      },
+      "answer": "c",
+      "feedback": "Ver la teoría de hoy."
+    },
+    {
+      "topic": "Null0",
+      "repaso": "#null",
+      "text": "¿Por qué las redes reales siguen funcionando con Null0?",
+      "options": {
+        "a": "Null0 no se usa",
+        "b": "Son públicas",
+        "c": "El switch decide",
+        "d": "Tienen un prefijo más largo"
+      },
+      "answer": "d",
+      "feedback": "Ver la teoría de hoy."
+    },
+    {
+      "topic": "Null0",
+      "repaso": "#null",
+      "text": "¿Dónde se configura la ruta a Null0 del resumen?",
+      "options": {
+        "a": "En el router que posee las redes resumidas",
+        "b": "En el PC",
+        "c": "En el switch",
+        "d": "En el router que recibe el resumen"
+      },
+      "answer": "a",
+      "feedback": "Ver la teoría de hoy."
+    },
+    {
+      "topic": "Comando",
+      "repaso": "#null",
+      "text": "Orden para descartar 10.4.0.0/22:",
+      "options": {
+        "a": "ip route Null0 10.4.0.0 /22",
+        "b": "ip route 10.4.0.0 255.255.252.0 Null0",
+        "c": "no ip route 10.4.0.0",
+        "d": "ip drop 10.4.0.0"
+      },
+      "answer": "b",
+      "feedback": "Ver la teoría de hoy."
+    },
+    {
+      "topic": "Resumen",
+      "repaso": "#bucle",
+      "text": "¿Qué causa el riesgo?",
+      "options": {
+        "a": "Que sea demasiado corto el cable",
+        "b": "Que haya VLAN",
+        "c": "Que el resumen incluya redes inexistentes",
+        "d": "Que use /30"
+      },
+      "answer": "c",
+      "feedback": "Ver la teoría de hoy."
+    },
+    {
+      "topic": "Elegir",
+      "repaso": "#defecto",
+      "text": "Rutas /0, /21 y /23. Destino .0.10 (dentro de los tres). ¿Gana?",
+      "options": {
+        "a": "La /21",
+        "b": "La /0",
+        "c": "La primera escrita",
+        "d": "La /23"
+      },
+      "answer": "d",
+      "feedback": "Ver la teoría de hoy."
+    },
+    {
+      "topic": "Repaso",
+      "repaso": "#bucle",
+      "text": "(Repaso) ¿TTL inicial típico de un PC de Packet Tracer?",
+      "options": {
+        "a": "128",
+        "b": "64 siempre",
+        "c": "255",
+        "d": "32"
+      },
+      "answer": "a",
+      "feedback": "Ver la teoría de hoy."
+    },
+    {
+      "topic": "Repaso",
+      "repaso": "#defecto",
+      "text": "(Repaso) ¿Qué es agregación?",
+      "options": {
+        "a": "Partir una red",
+        "b": "Una ruta para varias redes",
+        "c": "Unir cables",
+        "d": "Cambiar MAC"
+      },
+      "answer": "b",
+      "feedback": "Ver la teoría de hoy."
+    }
+  ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

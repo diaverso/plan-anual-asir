@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 3 — Laboratorio: hosts y máscaras</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>Laboratorio — Dentro de la superred</h1>
+        <p>Semana 19 · Día 3 · direcciones intermedias y máscaras desiguales</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Tiempo:</strong> 64 min</div>
+        <div class="info-item"><strong>Partes:</strong> 4</div>
+        <div class="info-item"><strong>Herramienta:</strong> Packet Tracer</div>
+    </div>
+
+    <div class="content">
+
+        <div class="aviso"><strong>Antes de empezar</strong><ul><li>Red <code>packet_tracer/s19_supernetting.pkt</code>.</li><li>Salidas medidas en Packet Tracer 9.2.</li></ul></div>
+
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="ejercicios"></div>
+
+        <div class="buttons">
+            <button onclick="corregirTodo()">Corregir todo</button>
+            <button onclick="reiniciar()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+
+        <div class="dato"><strong>Criterios de finalización</strong><ul><li>Has probado las dos direcciones intermedias.</li><li>Has visto el TTL=127 y lo has arreglado.</li></ul></div>
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a> · <a href="ejercicios.html">Ejercicios</a></span>
+        <span><a href="../Dia_04/README.md">Día 4 →</a></span>
+    </div>
+
+</div>
+
+<script>
+const ejerciciosData = {
+  "ejercicios": [
+    {
+      "titulo": "PARTE 1: Host .0.255",
+      "tiempo": "16 min",
+      "enunciado": "<p>En PC2 pon <code>192.168.0.255</code> con máscara <code>255.255.254.0</code>. Desde PC1:</p><div class=\"comando\"><pre><code>ping 192.168.0.255</code></pre></div><p>Salida real: 4 de 4 con <code>TTL=128</code>.</p>",
+      "items": [
+        {
+          "tipo": "validado",
+          "validador": "salida",
+          "multilinea": true,
+          "filas": 6,
+          "minimo": 30,
+          "debe": [
+            [
+              "192.168.0.255"
+            ],
+            [
+              "TTL=128"
+            ]
+          ],
+          "placeholder": "Pega aquí",
+          "pregunta": "<strong>a)</strong> Pega tu salida.",
+          "explicacion": "Es un host normal."
+        }
+      ]
+    },
+    {
+      "titulo": "PARTE 2: Host .1.0",
+      "tiempo": "14 min",
+      "enunciado": "<p>Cambia PC2 a <code>192.168.1.0</code>. Desde PC4:</p><div class=\"comando\"><pre><code>ping 192.168.1.0</code></pre></div><p>Responde (el primer paquete se pierde por ARP), <code>TTL=126</code>.</p>",
+      "items": [
+        {
+          "tipo": "opcion",
+          "pregunta": "<strong>a)</strong> ¿Por qué funciona?",
+          "opciones": {
+            "a": "Con /23 los bits de host no son todos cero",
+            "b": "PT tiene un fallo",
+            "c": "Porque es la red",
+            "d": "Porque es difusión"
+          },
+          "respuesta": "a",
+          "explicacion": "Solo .0.0 y .1.255 son especiales."
+        }
+      ]
+    },
+    {
+      "titulo": "PARTE 3: La máscara desigual",
+      "tiempo": "22 min",
+      "enunciado": "<p>PC2: <code>192.168.1.20</code> con <code>255.255.255.0</code> (puerta 192.168.0.1). Desde PC1:</p><div class=\"comando\"><pre><code>ping 192.168.1.20</code></pre></div><p>Salida real: <code>TTL=127</code>. Desde PC2, <code>ping 192.168.0.10</code> da <code>TTL=128</code>.</p>",
+      "items": [
+        {
+          "tipo": "texto",
+          "ancho": "260px",
+          "pregunta": "<strong>a)</strong> ¿Cuántos routers cruza la respuesta de PC2? (número)",
+          "respuestas": [
+            "1"
+          ],
+          "explicacion": "128 − 127."
+        },
+        {
+          "tipo": "opcion",
+          "pregunta": "<strong>b)</strong> ¿Quién decide usar el router?",
+          "opciones": {
+            "a": "PC1",
+            "b": "PC2, por su máscara /24",
+            "c": "El switch",
+            "d": "R2"
+          },
+          "respuesta": "b",
+          "explicacion": "Ve a PC1 como remoto."
+        }
+      ]
+    },
+    {
+      "titulo": "PARTE 4: Arréglalo",
+      "tiempo": "12 min",
+      "enunciado": "<p>Devuelve a PC2 la máscara <code>255.255.254.0</code> y repite el ping.</p>",
+      "items": [
+        {
+          "tipo": "validado",
+          "validador": "mascara",
+          "pregunta": "<strong>a)</strong> Máscara correcta de PC2.",
+          "explicacion": "255.255.254.0."
+        },
+        {
+          "tipo": "texto",
+          "ancho": "260px",
+          "pregunta": "<strong>b)</strong> ¿Qué TTL esperas ahora? (número)",
+          "respuestas": [
+            "128"
+          ],
+          "explicacion": "Directo."
+        }
+      ]
+    }
+  ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

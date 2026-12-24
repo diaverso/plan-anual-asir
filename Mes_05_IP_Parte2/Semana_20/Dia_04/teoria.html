@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 4 — Redes discontiguas</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>Cuando las subredes quedan separadas</h1>
+        <p>Semana 20 · Día 4 · auto-summary y diagnóstico</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 00 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 48 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 20 min</div>
+        <div class="info-item"><strong>Capa:</strong> Capa de red</div>
+    </div>
+
+    <div class="content">
+
+        <div id="repaso-fallos"></div>
+
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#discontigua">Red discontigua</a></li>
+                <li><a href="#resumen-auto">El resumen automático</a></li>
+                <li><a href="#diagnostico">Diagnóstico</a></li>
+                <li><a href="#resumen">Resumen</a></li>
+                <li><a href="#repaso">Flashcards</a></li>
+            </ol>
+        </div>
+
+        <div class="teoria">
+
+            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>La bibliografía del curso no desarrolla las redes discontiguas ni <code>auto-summary</code>: esta sesión sale del comportamiento medido en Packet Tracer 9.2 y de la documentación de Cisco IOS.</p>
+            <p>⚠️ Packet Tracer no reproduce exactamente a un equipo real en uno de los estados. Se indica en la sección 2.</p></div>
+
+            <h2 id="discontigua">1. Red discontigua</h2>
+            <p>Las subredes de una misma red de clase son <strong>discontiguas</strong> si para ir de una a otra hay que cruzar otra red de clase.</p>
+<pre><code>172.16.1.0/24 ── R1 ══ 10.0.0.0/30 ══ R2 ── 172.16.2.0/24
+  subred de 172.16       otra red        subred de 172.16</code></pre>
+            <figure class="figura">
+                <img src="../../../imagenes/m05_s20_d04_discontigua.png" width="1344" height="756" loading="lazy"
+                     alt="Las redes 172.16.1.0/24 y 172.16.2.0/24 separadas por el enlace 10.0.0.0/30 entre R1 y R2.">
+                <figcaption>Dos subredes de 172.16 con otra red en medio.</figcaption>
+            </figure>
+            <div data-checkpoint="0"></div>
+
+            <h2 id="resumen-auto">2. El resumen automático</h2>
+            <p>Con <code>auto-summary</code>, al pasar un aviso a una red de clase distinta el router lo resume a la red de clase. R1 y R2 anuncian los dos <code>172.16.0.0/16</code>: ninguno dice qué subred tiene.</p>
+<pre><code>auto-summary      R1 recibe  R 172.16.0.0/16 via 10.0.0.2
+no auto-summary   R1 recibe  R 172.16.2.0/24 via 10.0.0.2</code></pre>
+            <figure class="figura">
+                <img src="../../../imagenes/m05_s20_d04_autosummary.png" width="1344" height="756" loading="lazy"
+                     alt="Con auto-summary R2 anuncia 172.16.0.0/16; sin él anuncia 172.16.2.0/24.">
+                <figcaption>El resumen automático oculta la subred.</figcaption>
+            </figure>
+            <p>En un IOS real, un router con subredes propias de 172.16 descarta el resumen <code>/16</code> y se queda sin ruta. Packet Tracer 9.2 <strong>sí la instala</strong> y el ping funciona. No te fíes de ese éxito: con tres routers y dos resúmenes iguales, el tráfico se repartiría entre caminos equivocados.</p>
+            <p>Con <strong>RIPv1</strong> no hay solución: en Packet Tracer no se aprende ninguna ruta y el ping responde <code>Destination host unreachable</code>.</p>
+            <div data-checkpoint="1"></div>
+
+            <h2 id="diagnostico">3. Diagnóstico</h2>
+            <ol><li><code>show ip route</code>: ¿la subred remota aparece con su prefijo, resumida o no aparece?</li><li><code>show ip protocols</code>: versión y si el resumen automático está activo.</li><li>Arreglo: <code>version 2</code> y <code>no auto-summary</code> en <strong>todos</strong> los routers.</li></ol>
+
+            <h2 id="resumen">4. Resumen y errores frecuentes</h2>
+            <ul><li>Discontigua = otra red de clase en medio.</li><li>❌ Dar por buena la red porque el ping pasa: mira la tabla.</li><li>❌ Corregir solo un router.</li></ul>
+            <h2 id="repaso">5. Repaso con flashcards</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio">
+            <h2>Quiz del día</h2>
+            <p>14 preguntas · 20 minutos</p>
+        </div>
+
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="quiz"></div>
+
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a></span>
+        <span><a href="../Dia_03/teoria.html">← Día 3</a> · <a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+
+</div>
+
+<script>
+    const interactivoData = {
+  "checkpoints": [
+    {
+      "pregunta": "Define red discontigua con un ejemplo.",
+      "modelo": "Subredes de una misma red de clase separadas por otra: 172.16.1.0 y 172.16.2.0 unidas por un enlace 10.0.0.0."
+    },
+    {
+      "pregunta": "¿Por qué no basta con un ping para dar la red por buena?",
+      "modelo": "Puede funcionar por casualidad o por el simulador; la tabla dice si la ruta es la subred real o un resumen."
+    }
+  ],
+  "flashcards": [
+    {
+      "frente": "Discontigua",
+      "dorso": "Otra red de clase en medio."
+    },
+    {
+      "frente": "auto-summary",
+      "dorso": "Resume a la red de clase."
+    },
+    {
+      "frente": "no auto-summary",
+      "dorso": "Anuncia subredes."
+    },
+    {
+      "frente": "172.16.0.0/16",
+      "dorso": "Resumen de clase B."
+    },
+    {
+      "frente": "RIPv1",
+      "dorso": "No puede."
+    },
+    {
+      "frente": "Arreglo",
+      "dorso": "v2 + no auto-summary."
+    },
+    {
+      "frente": "show ip route",
+      "dorso": "Qué se aprendió."
+    },
+    {
+      "frente": "show ip protocols",
+      "dorso": "Si resume."
+    },
+    {
+      "frente": "En todos",
+      "dorso": "Los routers."
+    },
+    {
+      "frente": "PT",
+      "dorso": "Instala el /16."
+    },
+    {
+      "frente": "IOS real",
+      "dorso": "Lo descarta."
+    },
+    {
+      "frente": "R",
+      "dorso": "Ruta RIP."
+    },
+    {
+      "frente": "Unreachable",
+      "dorso": "Sin ruta."
+    }
+  ]
+};
+
+    const quizData = {
+  "titulo": "Quiz Día 4 — Redes discontiguas",
+  "tiempo": "20 minutos",
+  "minutos": 20,
+  "questions": [
+    {
+      "topic": "Discontigua",
+      "repaso": "#discontigua",
+      "text": "¿Cuál es un caso discontiguo?",
+      "options": {
+        "a": "Dos subredes de 172.16 unidas por 172.16.3.0",
+        "b": "Dos redes 192.168.1.0 y 192.168.2.0 en un router",
+        "c": "Una LAN con dos switches",
+        "d": "Dos subredes de 172.16 unidas por un enlace 10.0.0.0"
+      },
+      "answer": "d",
+      "feedback": "Otra red de clase."
+    },
+    {
+      "topic": "Discontigua",
+      "repaso": "#discontigua",
+      "text": "¿Qué significa discontigua?",
+      "options": {
+        "a": "Separadas por otra red de clase",
+        "b": "Sin cables",
+        "c": "Con distinta MAC",
+        "d": "Con direcciones no consecutivas"
+      },
+      "answer": "a",
+      "feedback": "Definición."
+    },
+    {
+      "topic": "Resumen",
+      "repaso": "#resumen-auto",
+      "text": "¿Qué hace auto-summary en la frontera de clase?",
+      "options": {
+        "a": "Anuncia cada /32",
+        "b": "Anuncia la red de clase",
+        "c": "Borra las rutas",
+        "d": "Cambia las IP"
+      },
+      "answer": "b",
+      "feedback": "Resume."
+    },
+    {
+      "topic": "Resumen",
+      "repaso": "#resumen-auto",
+      "text": "¿Qué aprende R1 con auto-summary en el laboratorio de PT?",
+      "options": {
+        "a": "172.16.2.0/24",
+        "b": "10.0.0.0/8",
+        "c": "172.16.0.0/16",
+        "d": "Nada nunca"
+      },
+      "answer": "c",
+      "feedback": "Medido."
+    },
+    {
+      "topic": "Resumen",
+      "repaso": "#resumen-auto",
+      "text": "¿Y con no auto-summary?",
+      "options": {
+        "a": "172.16.0.0/16",
+        "b": "172.0.0.0/8",
+        "c": "10.0.0.0/8",
+        "d": "172.16.2.0/24"
+      },
+      "answer": "d",
+      "feedback": "La subred real."
+    },
+    {
+      "topic": "Resumen",
+      "repaso": "#resumen-auto",
+      "text": "Con RIPv1 y la red discontigua, el ping…",
+      "options": {
+        "a": "responde «Destination host unreachable»",
+        "b": "funciona",
+        "c": "da TTL=128",
+        "d": "cambia la IP"
+      },
+      "answer": "a",
+      "feedback": "Medido."
+    },
+    {
+      "topic": "Diagnóstico",
+      "repaso": "#diagnostico",
+      "text": "¿Dónde ves si el resumen automático está activo?",
+      "options": {
+        "a": "ipconfig /all",
+        "b": "show ip protocols",
+        "c": "show mac address-table",
+        "d": "ping"
+      },
+      "answer": "b",
+      "feedback": "Última línea del bloque RIP."
+    },
+    {
+      "topic": "Diagnóstico",
+      "repaso": "#diagnostico",
+      "text": "¿Dónde hay que poner no auto-summary?",
+      "options": {
+        "a": "Solo en el central",
+        "b": "En los switches",
+        "c": "En todos los routers con RIP",
+        "d": "En los PC"
+      },
+      "answer": "c",
+      "feedback": "Consistencia."
+    },
+    {
+      "topic": "Diagnóstico",
+      "repaso": "#diagnostico",
+      "text": "Además de no auto-summary hace falta…",
+      "options": {
+        "a": "version 1",
+        "b": "apagar RIP",
+        "c": "DHCP",
+        "d": "version 2"
+      },
+      "answer": "d",
+      "feedback": "v1 no envía máscara."
+    },
+    {
+      "topic": "Diagnóstico",
+      "repaso": "#diagnostico",
+      "text": "Si el ping pasa pero la ruta es un /16 resumido…",
+      "options": {
+        "a": "hay que corregirlo igualmente",
+        "b": "todo está bien",
+        "c": "se borra el /30",
+        "d": "se cambia el switch"
+      },
+      "answer": "a",
+      "feedback": "No es la subred real."
+    },
+    {
+      "topic": "Resumen",
+      "repaso": "#resumen-auto",
+      "text": "¿En un IOS real, qué hace R1 con ese resumen teniendo subredes 172.16?",
+      "options": {
+        "a": "Lo usa para todo",
+        "b": "Lo descarta",
+        "c": "Se reinicia",
+        "d": "Lo convierte en /30"
+      },
+      "answer": "b",
+      "feedback": "Documentación de IOS."
+    },
+    {
+      "topic": "Discontigua",
+      "repaso": "#discontigua",
+      "text": "¿Qué red separa las LAN del laboratorio?",
+      "options": {
+        "a": "172.16.3.0/24",
+        "b": "192.168.0.0/24",
+        "c": "10.0.0.0/30",
+        "d": "127.0.0.0/8"
+      },
+      "answer": "c",
+      "feedback": "El enlace."
+    },
+    {
+      "topic": "Repaso",
+      "repaso": "#diagnostico",
+      "text": "(Repaso) ¿Qué guarda «network 172.16.1.0»?",
+      "options": {
+        "a": "network 172.16.1.0",
+        "b": "network 172.0.0.0",
+        "c": "nada",
+        "d": "network 172.16.0.0"
+      },
+      "answer": "d",
+      "feedback": "Día 3."
+    },
+    {
+      "topic": "Repaso",
+      "repaso": "#discontigua",
+      "text": "(Repaso) Red con clases de 172.16.2.10:",
+      "options": {
+        "a": "172.16.0.0",
+        "b": "172.16.2.0",
+        "c": "172.0.0.0",
+        "d": "172.16.2.10"
+      },
+      "answer": "a",
+      "feedback": "Clase B."
+    }
+  ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

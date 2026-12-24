@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generador de ejercicios</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>Generador de ejercicios</h1>
+        <p>Teoría y cálculo de las Semanas 1 a 20, con tres niveles</p>
+    </div>
+    <div class="content herr">
+
+        <div class="destacado"><strong>Niveles</strong>
+            <ul><li><strong>Fácil:</strong> teoría con dos opciones; cálculo con números pequeños.</li>
+            <li><strong>Medio:</strong> preguntas de los quizzes diarios con cuatro opciones; cálculo habitual.</li>
+            <li><strong>Difícil:</strong> preguntas de los tests semanales; cálculo con redes grandes o varios pasos.</li></ul></div>
+        <div class="herr-fila">
+            <label>Tema <select id="tema"></select></label>
+            <label>Dificultad <select id="nivel"><option value="0">Fácil</option><option value="1" selected>Medio</option><option value="2">Difícil</option></select></label>
+            <label>Tipo <select id="tipo"><option value="mezcla">Teoría y cálculo</option><option value="teoria">Solo teoría</option><option value="calculo">Solo cálculo</option></select></label>
+            <label>Cantidad <select id="cantidad"><option>5</option><option selected>10</option><option>20</option></select></label>
+            <button type="button" id="generar">Generar</button>
+        </div>
+        <div class="destacado" id="metodo" hidden><strong>Método de cálculo</strong>
+            <ol><li>Escribe la fórmula y pon los datos en sus unidades básicas.</li><li>En redes: salto = 256 − octeto de la máscara; red = múltiplo del salto igual o menor.</li><li>Convierte al final a la unidad pedida: 1 s = 1 000 ms = 1 000 000 µs.</li></ol>
+            <pre><code>10.0.0.77/27 → salto 32 → red 10.0.0.64, difusión 10.0.0.95</code></pre></div>
+        <ol id="lista"></ol>
+        <div class="buttons"><button type="button" id="corregir">Corregir</button></div>
+        <div class="feedback" id="aviso" aria-live="polite"></div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="index.html">🏠 Centro de Aprendizaje</a></span>
+        <span><a href="vlsm.html">Reparto VLSM completo →</a></span>
+    </div>
+</div>
+<script src="../assets/interactivo.js"></script>
+<script src="../assets/redes.js"></script>
+<script src="../assets/banco.js"></script>
+<script src="../assets/generador.js"></script>
+<script>
+
+const $ = id => document.getElementById(id);
+const TEMAS = ['Introducción a las redes', 'Componentes de una red', 'Arquitecturas y modelos', 'Dispositivos de red', 'Transmisión y señales', 'Medios cableados', 'Medios inalámbricos', 'Cableado estructurado', 'Capa de enlace', 'Ethernet', 'Switches', 'Wi-Fi', 'Sistemas de numeración', 'IPv4 y clases', 'Máscaras de red', 'Subnetting FLSM', 'VLSM', 'CIDR', 'Supernetting', 'Classful y classless'];
+const MESES = ['Fundamentos', 'Capa física', 'Capa de enlace', 'IP (parte 1)', 'IP (parte 2)'];
+$('tema').innerHTML = '<option value="1-20">Todo (Semanas 1 a 20)</option>' +
+    '<optgroup label="Por mes">' + MESES.map((m, i) => `<option value="${i * 4 + 1}-${i * 4 + 4}">Mes ${i + 1} · ${m}</option>`).join('') + '</optgroup>' +
+    '<optgroup label="Por semana">' + TEMAS.map((t, i) => `<option value="${i + 1}-${i + 1}">Semana ${i + 1} · ${t}</option>`).join('') + '</optgroup>';
+let estado = [];
+const mezclar = l => { const a = [...l]; for (let i = a.length - 1; i > 0; i--) { const j = Redes.azar(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const limpiar = v => Redes.normalizar(v).toLowerCase().replace(/\s+/g, '').replace(/[áàâ]/g, 'a').replace(/[éè]/g, 'e').replace(/[íì]/g, 'i').replace(/[óò]/g, 'o').replace(/[úù]/g, 'u');
+function correcto(x, v) {
+    if (x.num) { const n = Number(v.replace(/\s/g, '').replace(',', '.')); return v.trim() !== '' && Math.abs(n - x.s) <= Math.abs(x.s) * 0.01; }
+    return limpiar(v) === limpiar(x.s);
+}
+function deTeoria(p, nivel) {
+    let claves = Object.keys(p.o);
+    if (nivel === 0) claves = [p.a, Redes.elegir(claves.filter(k => k !== p.a))];
+    return { q: p.q.replace(/^\(Repaso\)\s*/i, ''), s: p.o[p.a], e: p.f, semana: p.s, opciones: mezclar(claves.map(k => p.o[k])), eleccion: true };
+}
+function generar() {
+    const [a, b] = $('tema').value.split('-').map(Number), nivel = +$('nivel').value, tipo = $('tipo').value, n = +$('cantidad').value;
+    const semanas = Object.keys(CALCULO).map(Number).filter(s => s >= a && s <= b);
+    const banco = mezclar(BANCO.filter(p => p.s >= a && p.s <= b && p.x === (nivel === 2 ? 1 : 0)));
+    const nCalc = !semanas.length || tipo === 'teoria' ? 0 : tipo === 'calculo' ? n : Math.round(n / 2);
+    const calculos = [], vistos = new Set();
+    for (let i = 0; calculos.length < nCalc && i < n * 30; i++) {
+        const s = Redes.elegir(semanas), x = CALCULO[s](nivel);
+        if (vistos.has(x.q)) continue;
+        vistos.add(x.q);
+        calculos.push({ ...x, semana: s, eleccion: !!x.opciones });
+    }
+    const teoria = tipo === 'calculo' ? [] : banco.slice(0, n - calculos.length).map(p => deTeoria(p, nivel));
+    estado = mezclar([...calculos, ...teoria]);
+    $('lista').innerHTML = estado.map((x, i) => `<li><p><small>Semana ${x.semana}</small><br>${x.q}</p>` + (x.eleccion
+        ? `<div role="radiogroup">${x.opciones.map((o, j) => `<div class="option"><input type="radio" name="r${i}" id="r${i}_${j}" value="${j}"><label for="r${i}_${j}">${o}</label></div>`).join('')}</div>`
+        : `<input autocomplete="off" aria-label="Respuesta ${i + 1}" id="t${i}">`) + `<div class="feedback" id="f${i}"></div></li>`).join('');
+    $('metodo').hidden = !calculos.length;
+    const a2 = $('aviso');
+    a2.className = 'feedback';
+    if (!estado.length) { a2.textContent = 'Este tema no tiene ejercicios de cálculo. Elige «Solo teoría» o «Teoría y cálculo».'; a2.className = 'feedback show incorrect'; }
+}
+$('corregir').addEventListener('click', () => {
+    let bien = 0, hechas = 0;
+    estado.forEach((x, i) => {
+        let v;
+        if (x.eleccion) { const m = document.querySelector(`input[name="r${i}"]:checked`); if (!m) return; v = x.opciones[+m.value]; }
+        else { v = $('t' + i).value; if (!v.trim()) return; }   // sin responder no se enseña la solución
+        const ok = x.eleccion ? v === x.s : correcto(x, v);
+        hechas++; bien += ok;
+        if (!x.eleccion) { $('t' + i).classList.toggle('bien', ok); $('t' + i).classList.toggle('mal', !ok); }
+        $('f' + i).innerHTML = (ok ? '✔ ' : `✘ Solución: <strong>${x.s}</strong>. `) + x.e;
+        $('f' + i).className = 'feedback show ' + (ok ? 'correct' : 'incorrect');
+    });
+    const a = $('aviso');
+    a.textContent = hechas ? `${bien} de ${estado.length} correctos.` : 'Responde al menos uno antes de corregir.';
+    a.className = 'feedback show ' + (estado.length && bien === estado.length ? 'correct' : 'incorrect');
+});
+$('generar').addEventListener('click', generar);
+generar();
+</script>
+</body>
+</html>

@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 2 — Laboratorio: tabla sin clases</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>Laboratorio — Leer la tabla</h1>
+        <p>Semana 20 · Día 2 · prefijos en IOS</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Tiempo:</strong> 60 min</div>
+        <div class="info-item"><strong>Partes:</strong> 3</div>
+        <div class="info-item"><strong>Herramienta:</strong> Packet Tracer</div>
+    </div>
+
+    <div class="content">
+
+        <div class="aviso"><strong>Antes de empezar</strong><ul><li>Abre <code>packet_tracer/s20_classful_classless.pkt</code> o monta: R1 Gi0/1 172.16.1.1/24 con SW1 (PC1 .10, PC2 .20); R2 Gi0/1 172.16.2.1/24 con SW3 (PC4 .10); enlace R1 Gi0/0 10.0.0.1/30 – R2 Gi0/0 10.0.0.2/30.</li><li>El archivo trae RIPv2 con <code>no auto-summary</code> en los dos routers.</li><li>Salidas medidas en Packet Tracer 9.2.</li></ul></div>
+
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="ejercicios"></div>
+
+        <div class="buttons">
+            <button onclick="corregirTodo()">Corregir todo</button>
+            <button onclick="reiniciar()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+
+        <div class="dato"><strong>Criterios de finalización</strong><ul><li>Explicas cada línea de <code>show ip route</code>.</li></ul></div>
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a> · <a href="ejercicios.html">Ejercicios</a></span>
+        <span><a href="../Dia_03/README.md">Día 3 →</a></span>
+    </div>
+
+</div>
+
+<script>
+const ejerciciosData = {
+  "ejercicios": [
+    {
+      "titulo": "PARTE 1: Lee la tabla de R1",
+      "tiempo": "18 min",
+      "enunciado": "<p>En R1:</p><div class=\"comando\"><pre><code>show ip route</code></pre></div><p>Salida real (extracto):</p><pre><code>     10.0.0.0/8 is variably subnetted, 2 subnets, 2 masks\nC       10.0.0.0/30 is directly connected, GigabitEthernet0/0\nL       10.0.0.1/32 is directly connected, GigabitEthernet0/0\n     172.16.0.0/16 is variably subnetted, 3 subnets, 2 masks\nC       172.16.1.0/24 is directly connected, GigabitEthernet0/1\nL       172.16.1.1/32 is directly connected, GigabitEthernet0/1\nR       172.16.2.0/24 [120/1] via 10.0.0.2</code></pre>",
+      "items": [
+        {
+          "tipo": "validado",
+          "validador": "salida",
+          "multilinea": true,
+          "filas": 6,
+          "minimo": 30,
+          "debe": [
+            [
+              "variably subnetted"
+            ],
+            [
+              "172.16.2.0"
+            ]
+          ],
+          "placeholder": "Pega aquí",
+          "pregunta": "<strong>a)</strong> Pega tu <code>show ip route</code>.",
+          "explicacion": "Debe verse la red remota."
+        },
+        {
+          "tipo": "texto",
+          "ancho": "260px",
+          "pregunta": "<strong>b)</strong> ¿Qué máscara tiene el enlace entre routers? (decimal)",
+          "respuestas": [
+            "255.255.255.252"
+          ],
+          "explicacion": "/30."
+        }
+      ]
+    },
+    {
+      "titulo": "PARTE 2: La máscara de la interfaz",
+      "tiempo": "14 min",
+      "enunciado": "<p>En R1:</p><div class=\"comando\"><pre><code>show ip interface GigabitEthernet0/1</code></pre></div><p>Salida real: <code>Internet address is 172.16.1.1/24</code> — la red es clase B pero el router usa /24.</p>",
+      "items": [
+        {
+          "tipo": "opcion",
+          "pregunta": "<strong>a)</strong> ¿Qué máscara usa la interfaz?",
+          "opciones": {
+            "a": "/16, la de clase",
+            "b": "/8",
+            "c": "/24, la configurada",
+            "d": "/32"
+          },
+          "respuesta": "c",
+          "explicacion": "Sin clases."
+        }
+      ]
+    },
+    {
+      "titulo": "PARTE 3: Camino hasta la otra LAN",
+      "tiempo": "16 min",
+      "enunciado": "<p>Desde PC1:</p><div class=\"comando\"><pre><code>tracert 172.16.2.10</code></pre></div><p>Salida real: saltos <code>172.16.1.1</code>, <code>10.0.0.2</code>, <code>172.16.2.10</code>.</p>",
+      "items": [
+        {
+          "tipo": "validado",
+          "validador": "salida",
+          "multilinea": true,
+          "filas": 6,
+          "minimo": 30,
+          "debe": [
+            [
+              "10.0.0.2"
+            ],
+            [
+              "172.16.2.10"
+            ]
+          ],
+          "placeholder": "Pega aquí",
+          "pregunta": "<strong>a)</strong> Pega tu tracert.",
+          "explicacion": "Tres saltos."
+        },
+        {
+          "tipo": "texto",
+          "ancho": "260px",
+          "pregunta": "<strong>b)</strong> ¿Cuántos routers hay en el camino? (número)",
+          "respuestas": [
+            "2"
+          ],
+          "explicacion": "R1 y R2."
+        }
+      ]
+    }
+  ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>
