@@ -12,7 +12,7 @@
 
     <div class="header">
         <h1>Subred de una IP, router y diagnóstico</h1>
-        <p>Semana 16 · Día 4 · localizar la subred, tabla de direccionamiento y averías</p>
+        <p>Semana 16 · Día 4 · localizar la subred y encontrar fallos</p>
     </div>
 
     <div class="info-bar">
@@ -31,9 +31,9 @@
             <ol>
                 <li><a href="#pertenece">¿A qué subred pertenece esta IP?</a></li>
                 <li><a href="#misma">¿Están en la misma subred?</a></li>
-                <li><a href="#router">Entre subredes, siempre un router</a></li>
+                <li><a href="#router">Entre subredes, un router</a></li>
                 <li><a href="#tabla-final">La tabla de direccionamiento</a></li>
-                <li><a href="#averias">Cómo falla un plan mal aplicado</a></li>
+                <li><a href="#averias">Cuando el plan se aplica mal</a></li>
                 <li><a href="#resumen">Resumen y errores frecuentes</a></li>
                 <li><a href="#repaso">Repaso con flashcards</a></li>
             </ol>
@@ -42,138 +42,107 @@
         <div class="teoria">
 
             <div class="aviso">
-                <strong>📚 Sobre las fuentes de hoy</strong>
-                <p>Los ejemplos «¿a qué subred pertenece 199.134.3.72?» y los dos ejercicios finales (¿pertenecen 174.25.129.45/18 y 174.25.190.33/18 a la misma subred? y ¿qué máscara para direccionar 4095 equipos?) salen de los apuntes de subredes de clase. El enrutamiento entre subredes (puerta de enlace en cada subred, un router entre ellas) sale del libro (apartado 5.2.3, ejemplo 5.6: «el algoritmo de encaminamiento no es capaz de comunicar dos estaciones que tengan un número de red distinto, a no ser que exista un encaminador intermedio»). La tabla de síntomas de averías procede de <strong>pruebas en Packet Tracer 9.2</strong> y no de la bibliografía; se indica dónde el simulador difiere de un equipo real. 🟡 Los consejos de diagnóstico en orden son práctica habitual, no una sección del libro.</p>
+                <strong>📚 Fuentes de hoy</strong>
+                <p>Libro, apartado 5.2.3 y ejemplo 5.6, y presentaciones de Cisco ITN, capítulos 8 y 9. El apartado de averías recoge pruebas hechas en Packet Tracer 9.2, no bibliografía.</p>
             </div>
 
             <h2 id="pertenece">1. ¿A qué subred pertenece esta IP?</h2>
 
-            <p>Es la pregunta inversa a la de ayer: te dan una <strong>IP con su máscara</strong> y quieres saber la <strong>subred</strong>. El método es el de la Semana 15 (octeto interesante y bloque), ahora con el nombre de «subred»:</p>
+            <p>Se aplica el <strong>AND</strong> entre la dirección y la máscara: el resultado es la dirección de subred.</p>
 
-<pre><code>Ejemplo de los apuntes: 199.134.3.72 con 255.255.255.224 (/27)
-  1) Octeto interesante: el 4.º (224). Bloque: 256 − 224 = 32.
-  2) 72 ÷ 32 = 2,25 → parte entera 2 → red = 2 × 32 = 64.
-  3) Subred: 199.134.3.64/27   (es la 3.ª subred: 0, 32, 64)
-  4) Difusión: 64 + 32 − 1 = 95   Hosts: .65 a .94</code></pre>
-<figure class="figura">
-    <img src="../../../imagenes/m04_s16_d04_subred_de_una_ip.png"
-         width="1344" height="756" loading="lazy"
-         alt="Método en cuatro pasos para hallar la subred de 199.134.3.72/27: bloque 32, 72 dividido entre 32 da 2, red 64, difusión 95 y hosts de .65 a .94, con una regla que marca el 72 dentro del tramo 64 a 95.">
-    <figcaption>Subred de una IP: bloque, división entera, red y difusión.</figcaption>
-</figure>
+<pre><code>192.168.1.72 /27
 
+  72   = 010 01000
+  224  = 111 00000
+  AND  = 010 00000  =  64
 
-            <div class="destacado">
-                <strong>Número de subred = (valor del octeto interesante ÷ bloque, parte entera) + 1</strong>
-                <p>Y la dirección de red de esa subred es <code>parte entera × bloque</code>. Los octetos de la derecha valen 0.</p>
-            </div>
+Subred      192.168.1.64
+Difusión    192.168.1.95    (bits de host a 1: 010 11111)
+Hosts       de .65 a .94</code></pre>
 
-<pre><code>Otros dos:
-  172.31.200.10/20  → 3.er octeto, bloque 16 → 200 ÷ 16 = 12 → red 172.31.192.0/20 (subred 13)
-  10.77.3.4/12      → 2.º octeto, bloque 16 → 77 ÷ 16 = 4  → red 10.64.0.0/12 (subred 5)</code></pre>
+            <p>Los tres primeros bits (010) son el número de subred: la subred 2 de la tabla, contando desde 0.</p>
 
-            <div data-checkpoint="0"></div>
+<pre><code>Con los bits en el tercer octeto: 163.18.26.7 /21
+
+  26   = 00011 010
+  248  = 11111 000
+  AND  = 00011 000  =  24    →  163.18.24.0</code></pre>
 
             <h2 id="misma">2. ¿Están en la misma subred?</h2>
 
-            <p>Dos equipos están en la misma subred si, aplicando la <strong>misma máscara</strong>, obtienen la <strong>misma dirección de red</strong>. Es el ejercicio 1 de los apuntes:</p>
+            <p>Dos equipos están en la misma subred si, con la misma máscara, el AND da la <strong>misma dirección de red</strong>.</p>
 
-<pre><code>174.25.129.45/18  y  174.25.190.33/18
-  /18 → 255.255.192.0 → 3.er octeto, bloque 256 − 192 = 64
-  129 ÷ 64 = 2 → red 128     190 ÷ 64 = 2 → red 128
-  Las dos dan 174.25.128.0/18  →  MISMA subred</code></pre>
+<pre><code>174.25.129.45 /18   y   174.25.190.33 /18
 
-            <p>Fíjate en que los terceros octetos (129 y 190) son <strong>muy distintos</strong>: no basta con mirar a ojo. Si estuvieran en subredes distintas, habría que pasar por un router.</p>
+  129 = 10 000001  →  AND con 192  =  128
+  190 = 10 111110  →  AND con 192  =  128
+  Las dos: 174.25.128.0  →  misma subred</code></pre>
 
-            <p>El otro ejercicio de los apuntes: <em>«¿qué máscara para direccionar 4 095 equipos?»</em>. 2<sup>12</sup> − 2 = 4 094 no llega; 2<sup>13</sup> − 2 = 8 190 sí → <code>h = 13</code> → <strong>/19</strong> (255.255.224.0).</p>
+            <div data-checkpoint="0"></div>
 
-            <h2 id="router">3. Entre subredes, siempre un router</h2>
+            <h2 id="router">3. Entre subredes, un router</h2>
 
-            <p>El libro lo dice con claridad (ejemplo 5.6): dos estaciones con distinto número de red <strong>no pueden comunicarse sin un encaminador intermedio</strong>. Con subredes ocurre lo mismo: cada subred es una red distinta, y para salir de ella hace falta una <strong>puerta de enlace</strong>, una interfaz de router <em>dentro de la propia subred</em>.</p>
+            <p>El libro (ejemplo 5.6): el algoritmo de encaminamiento no comunica dos estaciones con distinto número de red a no ser que exista un <strong>encaminador intermedio</strong>. Cada subred es una red distinta: para salir de ella se usa la puerta de enlace, una interfaz del router dentro de la misma subred.</p>
 
-<pre><code>PC1 192.168.20.10/26 ──► misma subred que PC2 (192.168.20.0/26): comunicación directa (TTL 128)
-PC1 192.168.20.10/26 ──► PC4 192.168.20.140/26: otra subred → puerta de enlace 192.168.20.1
+<pre><code>PC1 192.168.20.10/26 → PC2 .20     misma subred: directo
+PC1 192.168.20.10/26 → PC4 .140    otra subred: a la puerta .1
 
 tracert de PC1 a PC4 (Packet Tracer 9.2):
-  1   192.168.20.1       ← R1, la puerta de enlace de PC1
-  2   192.168.20.194     ← R2, al otro lado del enlace
-  3   192.168.20.140     ← PC4</code></pre>
+  1   192.168.20.1       R1
+  2   192.168.20.194     R2
+  3   192.168.20.140     PC4</code></pre>
+
 <figure class="figura">
     <img src="../../../imagenes/m04_s16_d04_recorrido_tracert.png"
          width="1344" height="756" loading="lazy"
-         alt="Recorrido de PC1 a PC4 a través de SW1, R1, R2 y SW3, con los saltos del tracert: 192.168.20.1, 192.168.20.194 y 192.168.20.140; PC1 y PC2 están en la misma subred y se hablan directamente.">
+         alt="Recorrido de PC1 a PC4 a través de SW1, R1, R2 y SW3, con los saltos 192.168.20.1, 192.168.20.194 y 192.168.20.140.">
     <figcaption>PC1 a PC4 cruza dos routers; a PC2 llega directo.</figcaption>
 </figure>
 
+            <h2 id="tabla-final">4. La tabla de direccionamiento</h2>
 
-            <p>De ahí salen tres reglas que cumple toda red subdividida:</p>
-
-            <ul>
-                <li>La <strong>puerta de enlace</strong> de un equipo tiene que estar en <strong>su misma subred</strong>.</li>
-                <li>Cada subred, con su prefijo, tiene <strong>exactamente una interfaz de router</strong> (o una virtual) como salida.</li>
-                <li>Las subredes de una misma red <strong>no pueden solaparse</strong> (el router lo rechaza: «overlaps with…»).</li>
-            </ul>
-
-            <h2 id="tabla-final">4. La tabla de direccionamiento de la empresa</h2>
-
-            <p>El entregable del administrador es una <strong>tabla de direccionamiento</strong>: el plan completo, una fila por subred. Es la del laboratorio de esta semana:</p>
+            <p>El plan completo, una fila por subred. El del laboratorio de la semana:</p>
 
             <div class="tabla-wrap">
             <table>
-                <thead><tr><th>Subred</th><th>Uso</th><th>Red / prefijo</th><th>Puerta de enlace</th><th>Hosts (rango)</th><th>Difusión</th></tr></thead>
+                <thead><tr><th>Subred</th><th>Uso</th><th>Red</th><th>Puerta</th><th>Hosts</th><th>Difusión</th></tr></thead>
                 <tbody>
-                    <tr><td>1</td><td>Ventas</td><td><code>192.168.20.0/26</code></td><td><code>192.168.20.1</code> (R1 Gi0/1)</td><td>.1 a .62</td><td><code>192.168.20.63</code></td></tr>
-                    <tr><td>2</td><td>Administración</td><td><code>192.168.20.64/26</code></td><td><code>192.168.20.65</code> (R1 Gi0/2)</td><td>.65 a .126</td><td><code>192.168.20.127</code></td></tr>
-                    <tr><td>3</td><td>Técnicos</td><td><code>192.168.20.128/26</code></td><td><code>192.168.20.129</code> (R2 Gi0/1)</td><td>.129 a .190</td><td><code>192.168.20.191</code></td></tr>
-                    <tr><td>4</td><td>Enlace R1–R2</td><td><code>192.168.20.192/26</code></td><td>— (.193 y .194 son los routers)</td><td>.193 a .254</td><td><code>192.168.20.255</code></td></tr>
+                    <tr><td>0</td><td>LAN PC1, PC2</td><td>192.168.20.0/26</td><td>.1</td><td>.1–.62</td><td>.63</td></tr>
+                    <tr><td>1</td><td>LAN PC3</td><td>192.168.20.64/26</td><td>.65</td><td>.65–.126</td><td>.127</td></tr>
+                    <tr><td>2</td><td>LAN PC4</td><td>192.168.20.128/26</td><td>.129</td><td>.129–.190</td><td>.191</td></tr>
+                    <tr><td>3</td><td>Enlace R1–R2</td><td>192.168.20.192/26</td><td>—</td><td>.193–.254</td><td>.255</td></tr>
                 </tbody>
             </table>
             </div>
 
-            <div class="dato">
-                <strong>Convención: la puerta de enlace es el primer host</strong>
-                <p>Nada obliga a ello, pero casi todos los planes usan la <strong>primera</strong> (o la última) dirección utilizable de cada subred como puerta de enlace. Así, ante cualquier subred, ya sabes cuál es.</p>
-            </div>
+            <h2 id="averias">5. Cuando el plan se aplica mal</h2>
 
-            <div data-checkpoint="1"></div>
-
-            <h2 id="averias">5. Cómo falla un plan mal aplicado</h2>
-
-            <p>Estas pruebas se hicieron con la red del laboratorio (Packet Tracer 9.2). Cada fila es un fallo real y lo que se ve:</p>
+            <p>Pruebas hechas sobre esa red en Packet Tracer 9.2:</p>
 
             <div class="tabla-wrap">
             <table>
                 <thead><tr><th>Fallo</th><th>Qué se ve</th></tr></thead>
                 <tbody>
-                    <tr><td>PC4 (de la subred 3) con una IP de la subred 2 (<code>192.168.20.100</code>)</td><td>100 % de pérdida hacia su puerta (192.168.20.129), hacia PC3 y hacia cualquier destino. Desde fuera, nadie llega a ella.</td></tr>
-                    <tr><td>Falta en R2 la ruta hacia la subred 1</td><td>PC4 hace ping a PC1 y recibe <code>Reply from 192.168.20.129: Destination host unreachable</code>; hacia PC3 (subred 2) sigue funcionando.</td></tr>
-                    <tr><td>PC con máscara de menos prefijo (/25 en vez de /26)</td><td>En Packet Tracer <strong>sigue funcionando</strong>: el router contesta por proxy ARP. El TTL de las respuestas (127 en lugar de 128) delata que el tráfico pasa por el router aunque el PC crea que el destino es local.</td></tr>
-                    <tr><td>PC con puerta de enlace de otra subred (<code>192.168.20.1</code> en la subred 2)</td><td>En Packet Tracer <strong>sigue funcionando</strong> (ping a PC1 con TTL 127). Un equipo real no puede alcanzar una puerta que no está en su subred: aquí el simulador se desvía.</td></tr>
-                    </tbody>
+                    <tr><td>PC4 con una IP de otra subred (.100)</td><td>Pérdida total: ni su puerta ni los demás.</td></tr>
+                    <tr><td>R2 sin la ruta a la subred 0</td><td><code>Reply from 192.168.20.129: Destination host unreachable.</code> hacia PC1; hacia PC3 funciona.</td></tr>
+                    <tr><td>PC con máscara /25 en vez de /26</td><td>En el simulador sigue respondiendo, con TTL 127: pasa por el router.</td></tr>
+                    <tr><td>PC con puerta de otra subred</td><td>En el simulador también responde; no cuentes con ello en un equipo real.</td></tr>
+                </tbody>
             </table>
             </div>
 
-            <div class="destacado">
-                <strong>Diagnóstico en orden</strong>
-                <ol>
-                    <li>¿La <strong>IP</strong> pertenece a la subred de ese equipo? (aplica la máscara).</li>
-                    <li>¿La <strong>máscara</strong> es la de la subred?</li>
-                    <li>¿La <strong>puerta de enlace</strong> está en la misma subred que la IP?</li>
-                    <li><code>ping</code> a la puerta de enlace. Si falla, el problema es local.</li>
-                    <li><code>ping</code> a un equipo de otra subred. Si falla con «Destination host unreachable» desde la puerta, falta una ruta.</li>
-                </ol>
-            </div>
+            <p>Para localizar el fallo, comprueba en cada equipo: dirección IP, máscara, puerta de enlace, ping a la puerta y ping a otra subred.</p>
+
+            <div data-checkpoint="1"></div>
 
             <h2 id="resumen">6. Resumen y errores frecuentes</h2>
 
             <div class="destacado">
-                <strong>Conceptos clave</strong>
+                <strong>Lo que hay que llevarse</strong>
                 <ul>
-                    <li>Subred de una IP: <strong>octeto interesante ÷ bloque</strong>, parte entera × bloque = red.</li>
-                    <li>Misma subred ⇔ <strong>misma red con la misma máscara</strong>.</li>
-                    <li>Entre subredes hace falta un <strong>router</strong>; su interfaz es la puerta de enlace de cada subred.</li>
-                    <li>Las subredes <strong>no se solapan</strong> y cada una lleva su <strong>tabla de direccionamiento</strong>.</li>
-                    <li>Se diagnostica en orden: IP, máscara, puerta, ping local, ping remoto.</li>
+                    <li>Subred de una IP: AND con la máscara.</li>
+                    <li>Misma subred: misma dirección de red.</li>
+                    <li>Entre subredes, un router.</li>
                 </ul>
             </div>
 
@@ -181,11 +150,9 @@ tracert de PC1 a PC4 (Packet Tracer 9.2):
             <table>
                 <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
                 <tbody>
-                    <tr><td>Comparar a ojo el octeto interesante (129 y 190 «son muy distintos»)</td><td>Hay que aplicar el bloque: con /18 los dos dan 128.</td></tr>
-                    <tr><td>Poner como IP de un equipo la <strong>red</strong> o la <strong>difusión</strong> de su subred</td><td>No son direcciones de host, aunque el simulador las acepte.</td></tr>
-                    <tr><td>Puerta de enlace fuera de la subred del equipo</td><td>Debe estar en la misma subred que la IP.</td></tr>
-                    <tr><td>Olvidar la ruta de vuelta en el otro router</td><td>Ida sin vuelta: «Destination host unreachable» desde la puerta de enlace.</td></tr>
-                    <tr><td>Fiarse de que «funciona en Packet Tracer»</td><td>El simulador perdona errores (proxy ARP, puerta de otra subred) que un equipo real no perdona.</td></tr>
+                    <tr><td>Comparar octetos a ojo (129 y 190)</td><td>Hay que hacer el AND.</td></tr>
+                    <tr><td>Puerta de enlace fuera de la subred</td><td>Debe estar en la misma.</td></tr>
+                    <tr><td>Asignar a un equipo la red o la difusión</td><td>No son direcciones de host.</td></tr>
                 </tbody>
             </table>
             </div>
@@ -197,7 +164,7 @@ tracert de PC1 a PC4 (Packet Tracer 9.2):
 
         <div class="separador-quiz" id="quiz-inicio">
             <h2>Quiz del día</h2>
-            <p>14 preguntas · 22 minutos</p>
+            <p>12 preguntas · 22 minutos</p>
         </div>
 
         <div class="quiz-barra-sup">
@@ -241,256 +208,66 @@ tracert de PC1 a PC4 (Packet Tracer 9.2):
 </div>
 
 <script>
-    const interactivoData = {
+const interactivoData = {
   "checkpoints": [
-    {
-      "pregunta": "¿A qué subred pertenece 172.31.200.10/20? Escribe el bloque, la división y la dirección de red.",
-      "modelo": "/20 = 255.255.240.0: el octeto interesante es el 3.º, bloque 256 − 240 = 16. 200 ÷ 16 = 12 (parte entera) → 12 × 16 = 192. Subred 172.31.192.0/20 (la 13.ª contando desde 1)."
-    },
-    {
-      "pregunta": "PC4 está en 192.168.20.128/26 y hace ping a PC1, de otra subred, pero recibe «Destination host unreachable» desde su puerta de enlace. ¿Qué falla y dónde?",
-      "modelo": "El paquete sale de PC4 y llega a su puerta (R2), pero R2 no tiene ruta hacia la subred de PC1 (192.168.20.0/26): falta esa ruta en R2. El mensaje lo envía el propio router, no PC1."
-    }
+    { "pregunta": "¿En qué subred está 192.168.20.200 /26? Haz el AND del último octeto.",
+      "modelo": "200 = 11001000; AND con 11000000 = 11000000 = 192. Subred 192.168.20.192." },
+    { "pregunta": "Un PC no llega a nada, ni a su puerta. ¿Qué revisas primero?",
+      "modelo": "Que su IP y su máscara lo coloquen en la misma subred que la puerta de enlace." }
   ],
   "flashcards": [
-    {
-      "frente": "¿A qué subred pertenece una IP?",
-      "dorso": "Octeto interesante ÷ bloque (entera) × bloque = <strong>red</strong>."
-    },
-    {
-      "frente": "Número de subred",
-      "dorso": "<strong>(octeto ÷ bloque) + 1</strong> contando desde 1."
-    },
-    {
-      "frente": "Misma subred",
-      "dorso": "Misma <strong>red</strong> con la <strong>misma máscara</strong>."
-    },
-    {
-      "frente": "4 095 equipos",
-      "dorso": "h = 13 → <strong>/19</strong> (255.255.224.0)."
-    },
-    {
-      "frente": "Entre subredes",
-      "dorso": "Siempre un <strong>router</strong>."
-    },
-    {
-      "frente": "Puerta de enlace",
-      "dorso": "Interfaz de router <strong>en la misma subred</strong> del equipo."
-    },
-    {
-      "frente": "Convención",
-      "dorso": "Puerta de enlace = <strong>primer host</strong> de la subred."
-    },
-    {
-      "frente": "Subredes solapadas",
-      "dorso": "El router lo rechaza: <strong>«overlaps with…»</strong>."
-    },
-    {
-      "frente": "Falta la ruta de vuelta",
-      "dorso": "«Destination host unreachable» desde la puerta de enlace."
-    },
-    {
-      "frente": "IP de otra subred en la LAN",
-      "dorso": "100 % de pérdida hasta la puerta de enlace."
-    },
-    {
-      "frente": "Diagnóstico en orden",
-      "dorso": "IP → máscara → puerta → ping local → ping remoto."
-    },
-    {
-      "frente": "Packet Tracer perdona",
-      "dorso": "Proxy ARP y puertas de otra subred: <strong>un equipo real no</strong>."
-    }
+    { "frente": "Subred de una IP", "dorso": "IP AND máscara." },
+    { "frente": "Difusión", "dorso": "Bits de host a 1." },
+    { "frente": "Misma subred", "dorso": "Mismo resultado del AND." },
+    { "frente": "Comunicar dos subredes", "dorso": "Hace falta un encaminador." },
+    { "frente": "Puerta de enlace", "dorso": "Interfaz del router en la misma subred." },
+    { "frente": "192.168.1.72 /27", "dorso": "Subred .64" },
+    { "frente": "Tabla de direccionamiento", "dorso": "Red, puerta, hosts y difusión de cada subred." },
+    { "frente": "Destination host unreachable desde la puerta", "dorso": "El router no tiene camino al destino." }
   ]
 };
 
-    const quizData = {
-  "titulo": "Quiz del Día 4 — Subred de una IP, router y diagnóstico",
+const quizData = {
+  "titulo": "Quiz del Día 4 — Subred y diagnóstico",
   "tiempo": "22 minutos",
   "minutos": 22,
   "questions": [
-    {
-      "topic": "Subred de una IP",
-      "repaso": "#pertenece",
-      "text": "¿A qué subred pertenece 199.134.3.72 con máscara 255.255.255.224?",
-      "options": {
-        "a": "199.134.3.64/27",
-        "b": "199.134.3.32/27",
-        "c": "199.134.3.72/27",
-        "d": "199.134.3.96/27"
-      },
-      "answer": "a",
-      "feedback": "Bloque 32; 72 ÷ 32 = 2 → 2 × 32 = 64."
-    },
-    {
-      "topic": "Subred de una IP",
-      "repaso": "#pertenece",
-      "text": "¿Cuál es la dirección de difusión de la subred de 199.134.3.72/27?",
-      "options": {
-        "a": "199.134.3.63",
-        "b": "199.134.3.95",
-        "c": "199.134.3.94",
-        "d": "199.134.3.127"
-      },
-      "answer": "b",
-      "feedback": "La subred es .64 y el bloque 32: 64 + 32 − 1 = 95."
-    },
-    {
-      "topic": "Subred de una IP",
-      "repaso": "#pertenece",
-      "text": "172.31.200.10/20. ¿Cuál es la dirección de red?",
-      "options": {
-        "a": "172.31.200.0",
-        "b": "172.31.208.0",
-        "c": "172.31.192.0",
-        "d": "172.31.128.0"
-      },
-      "answer": "c",
-      "feedback": "Bloque 16 en el 3.er octeto: 200 ÷ 16 = 12 → 12 × 16 = 192."
-    },
-    {
-      "topic": "Número de subred",
-      "repaso": "#pertenece",
-      "text": "En 192.168.1.0/27, la IP 192.168.1.100, ¿en qué subred está contando desde 1?",
-      "options": {
-        "a": "En la 3.ª (192.168.1.64/27)",
-        "b": "En la 5.ª",
-        "c": "En la 1.ª",
-        "d": "En la 4.ª (192.168.1.96/27)"
-      },
-      "answer": "d",
-      "feedback": "100 ÷ 32 = 3 → red 96, que es la cuarta: 0, 32, 64, 96."
-    },
-    {
-      "topic": "Misma subred",
-      "repaso": "#misma",
-      "text": "¿Están 174.25.129.45/18 y 174.25.190.33/18 en la misma subred?",
-      "options": {
-        "a": "Sí: las dos dan 174.25.128.0/18",
-        "b": "No: los terceros octetos son distintos",
-        "c": "No: una es de clase B y la otra no",
-        "d": "Sí, porque ambas son clase B por defecto"
-      },
-      "answer": "a",
-      "feedback": "Con /18 el bloque en el 3.er octeto es 64: 129 y 190 caen en el bloque que empieza en 128."
-    },
-    {
-      "topic": "Misma subred",
-      "repaso": "#misma",
-      "text": "192.168.1.100/25 y 192.168.1.200/25. ¿Misma subred?",
-      "options": {
-        "a": "Sí: los dos empiezan por 192.168.1",
-        "b": "No: la primera es 192.168.1.0/25 y la segunda 192.168.1.128/25",
-        "c": "Sí: la máscara es la misma",
-        "d": "No: tienen distinto último octeto, no importa la máscara"
-      },
-      "answer": "b",
-      "feedback": "Bloque 128: 100 → 0 y 200 → 128."
-    },
-    {
-      "topic": "Máscara por equipos",
-      "repaso": "#misma",
-      "text": "¿Qué máscara se necesita para direccionar 4 095 equipos en una sola subred?",
-      "options": {
-        "a": "/20",
-        "b": "/18",
-        "c": "/19",
-        "d": "/21"
-      },
-      "answer": "c",
-      "feedback": "2¹² − 2 = 4 094 no llega; 2¹³ − 2 = 8 190 sí → h = 13 → /19."
-    },
-    {
-      "topic": "Router entre subredes",
-      "repaso": "#router",
-      "text": "Dos PC están en subredes distintas de la misma red. ¿Qué necesitan para comunicarse?",
-      "options": {
-        "a": "Un switch con el mismo prefijo",
-        "b": "Solo estar en la misma clase",
-        "c": "Una máscara de red más corta en cada PC",
-        "d": "Un router que encamine entre ambas subredes"
-      },
-      "answer": "d",
-      "feedback": "Cada subred es una red distinta: hace falta un encaminador intermedio."
-    },
-    {
-      "topic": "Puerta de enlace",
-      "repaso": "#router",
-      "text": "¿Dónde debe estar la puerta de enlace de un PC?",
-      "options": {
-        "a": "En la misma subred que su IP",
-        "b": "En cualquier subred de la empresa",
-        "c": "En la subred del servidor",
-        "d": "En la dirección de difusión"
-      },
-      "answer": "a",
-      "feedback": "El PC solo puede alcanzar directamente direcciones de su propia subred."
-    },
-    {
-      "topic": "Tabla de direccionamiento",
-      "repaso": "#tabla-final",
-      "text": "En un plan de subredes, ¿qué dirección suele usarse como puerta de enlace por convención?",
-      "options": {
-        "a": "La dirección de red",
-        "b": "El primer host utilizable (red + 1)",
-        "c": "La dirección de difusión",
-        "d": "Una cualquiera sin relación"
-      },
-      "answer": "b",
-      "feedback": "Es una convención de documentación: facilita saber cuál es en cada subred."
-    },
-    {
-      "topic": "Solapamiento",
-      "repaso": "#router",
-      "text": "Intentas configurar 192.168.20.30/27 en un router que ya tiene 192.168.20.1/26. ¿Qué pasa?",
-      "options": {
-        "a": "Lo acepta y crea una subred nueva",
-        "b": "Lo acepta pero ignora la máscara",
-        "c": "Lo rechaza: la nueva subred se solapa con la existente",
-        "d": "Cambia el /26 por /27 en la otra interfaz"
-      },
-      "answer": "c",
-      "feedback": "192.168.20.0/27 está dentro de 192.168.20.0/26: es el error «overlaps with»."
-    },
-    {
-      "topic": "Diagnóstico",
-      "repaso": "#averias",
-      "text": "PC4 hace ping a PC1 (otra subred) y recibe «Destination host unreachable» desde su propia puerta de enlace. ¿Qué falla?",
-      "options": {
-        "a": "El cable de PC4",
-        "b": "La máscara de PC1",
-        "c": "El DNS",
-        "d": "Falta una ruta hacia la subred de PC1 en el router de PC4"
-      },
-      "answer": "d",
-      "feedback": "El mensaje lo genera el router que no sabe cómo llegar: falta una ruta."
-    },
-    {
-      "topic": "Diagnóstico",
-      "repaso": "#averias",
-      "text": "PC4 con una IP de otra subred pierde el 100 % hasta su puerta de enlace. ¿Por qué?",
-      "options": {
-        "a": "Porque no está en la subred de esa interfaz del router",
-        "b": "Porque el switch no reenvía tramas",
-        "c": "Porque el ping está bloqueado",
-        "d": "Porque falta la ruta de vuelta"
-      },
-      "answer": "a",
-      "feedback": "El router descarta ARP de equipos que no son de la subred de esa interfaz."
-    },
-    {
-      "topic": "Packet Tracer",
-      "repaso": "#averias",
-      "text": "Una máscara /25 en lugar de /26 «funciona» en Packet Tracer pero el TTL de las respuestas es 127. ¿Qué indica?",
-      "options": {
-        "a": "Que el cable es defectuoso",
-        "b": "Que el tráfico pasa por el router aunque el PC crea que el destino es local",
-        "c": "Que PT está roto",
-        "d": "Que la IP es de clase D"
-      },
-      "answer": "b",
-      "feedback": "El router contesta por proxy ARP: un equipo real no perdonaría tanto."
-    }
+    { "topic": "Subred de una IP", "repaso": "#pertenece", "text": "¿A qué subred pertenece 192.168.1.72 /27?",
+      "options": { "a": "192.168.1.32", "b": "192.168.1.72", "c": "192.168.1.64", "d": "192.168.1.96" },
+      "answer": "c", "feedback": "AND: 64." },
+    { "topic": "Subred de una IP", "repaso": "#pertenece", "text": "¿Difusión de esa subred?",
+      "options": { "a": "192.168.1.95", "b": "192.168.1.96", "c": "192.168.1.127", "d": "192.168.1.63" },
+      "answer": "a", "feedback": "Bits de host a 1." },
+    { "topic": "Subred de una IP", "repaso": "#pertenece", "text": "163.18.26.7 /21 pertenece a:",
+      "options": { "a": "163.18.26.0", "b": "163.18.24.0", "c": "163.18.16.0", "d": "163.18.0.0" },
+      "answer": "b", "feedback": "26 AND 248 = 24." },
+    { "topic": "Misma subred", "repaso": "#misma", "text": "174.25.129.45/18 y 174.25.190.33/18:",
+      "options": { "a": "Subredes distintas", "b": "Redes de clase distinta", "c": "No se puede saber", "d": "Misma subred" },
+      "answer": "d", "feedback": "Las dos dan .128.0." },
+    { "topic": "Misma subred", "repaso": "#misma", "text": "192.168.20.60/26 y 192.168.20.70/26:",
+      "options": { "a": "Misma subred", "b": "Difusión y host", "c": "Subredes distintas", "d": "Las dos son redes" },
+      "answer": "c", "feedback": ".0 y .64." },
+    { "topic": "Router", "repaso": "#router", "text": "Para comunicar dos subredes hace falta:",
+      "options": { "a": "Un encaminador", "b": "Un cable cruzado", "c": "La misma MAC", "d": "Otro switch" },
+      "answer": "a", "feedback": "Ejemplo 5.6." },
+    { "topic": "Router", "repaso": "#router", "text": "La puerta de enlace de 192.168.20.70/26 puede ser:",
+      "options": { "a": "192.168.20.1", "b": "192.168.20.129", "c": "192.168.20.63", "d": "192.168.20.65" },
+      "answer": "d", "feedback": "Debe estar en la subred .64." },
+    { "topic": "Plan", "repaso": "#tabla-final", "text": "Último host de 192.168.20.128/26:",
+      "options": { "a": ".191", "b": ".190", "c": ".192", "d": ".254" },
+      "answer": "b", "feedback": "Difusión − 1." },
+    { "topic": "Averías", "repaso": "#averias", "text": "PC4, en la subred .128, se configura con .100. ¿Qué ocurre?",
+      "options": { "a": "Todo funciona", "b": "Solo falla Internet", "c": "No llega ni a su puerta", "d": "El switch lo corrige" },
+      "answer": "c", "feedback": ".100 es de otra subred." },
+    { "topic": "Averías", "repaso": "#averias", "text": "«Reply from 192.168.20.129: Destination host unreachable» significa que:",
+      "options": { "a": "El router responde que no puede llegar", "b": "El PC está apagado", "c": "El cable del PC está suelto", "d": "La máscara del destino es /32" },
+      "answer": "a", "feedback": "Contesta la puerta, no el destino." },
+    { "topic": "Razonamiento", "repaso": "#tabla-final", "text": "¿Puede 192.168.20.127 asignarse a un PC con /26?",
+      "options": { "a": "Sí", "b": "No: es la subred", "c": "Solo al router", "d": "No: es la difusión de su subred" },
+      "answer": "d", "feedback": "Bits de host a 1." },
+    { "topic": "Razonamiento", "repaso": "#misma", "text": "¿Qué se compara para saber si el envío es directo?",
+      "options": { "a": "Las MAC", "b": "El resultado del AND de origen y destino", "c": "El último octeto", "d": "La clase" },
+      "answer": "b", "feedback": "Misma red: directo." }
   ]
 };
 </script>

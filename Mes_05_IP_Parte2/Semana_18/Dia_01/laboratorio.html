@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Día 1 — Laboratorio: una ruta para cuatro redes</title>
+    <title>Día 1 — Laboratorio: diez redes, diez rutas</title>
     <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
     <link rel="stylesheet" href="../../../assets/estudio.css">
 </head>
@@ -11,20 +11,26 @@
 <div class="container">
 
     <div class="header">
-        <h1>Laboratorio — CIDR en la red</h1>
-        <p>Semana 18 · Día 1 · prefijos y una sola ruta</p>
+        <h1>Laboratorio — Diez redes, diez rutas</h1>
+        <p>Semana 18 · Día 1 · el punto de partida del ejemplo 10.2 del libro</p>
     </div>
 
     <div class="info-bar">
         <div class="info-item"><strong>Tiempo:</strong> 66 min</div>
-        <div class="info-item"><strong>Partes:</strong> 4</div>
+        <div class="info-item"><strong>Partes:</strong> 3</div>
         <div class="info-item"><strong>Herramienta:</strong> Packet Tracer</div>
     </div>
 
     <div class="content">
 
-        <div class="aviso"><strong>Antes de empezar</strong><ul><li>Abre <code>packet_tracer/s18_cidr.pkt</code> o monta la red con los datos de abajo (cables como en la Semana 17).</li><li>Las salidas son reales de Packet Tracer 9.2.</li></ul></div>
-
+        <div class="aviso">
+            <strong>Antes de empezar</strong>
+            <ul>
+                <li>Montas el escenario del ejemplo 10.2: diez redes de clase B (<code>130.16.0.0</code> a <code>130.25.0.0</code>) detrás de un router. Servirá toda la semana: <strong>guárdalo</strong>.</li>
+                <li>Las redes se simulan con <strong>interfaces loopback</strong>: interfaces virtuales del router, siempre activas.</li>
+                <li>La red terminada está en <code>packet_tracer/s18_cidr_libro.pkt</code>. Salidas medidas en Packet Tracer 9.2.</li>
+            </ul>
+        </div>
 
         <div class="progress-bar">
             <div class="progress-fill" id="progressBar" style="width: 0%"></div>
@@ -48,7 +54,7 @@
             </div>
         </div>
 
-        <div class="dato"><strong>Criterios de finalización</strong><ul><li>Red montada con sus prefijos.</li><li>R2 con una sola ruta para cuatro redes.</li><li>PC4 llega a PC1.</li></ul></div>
+        <div class="dato"><strong>Criterios de finalización</strong><ul><li>R2 tiene diez rutas estáticas.</li><li>PC1 hace ping a 130.20.0.1.</li><li>Archivo guardado.</li></ul></div>
 
     </div>
 
@@ -61,153 +67,34 @@
 
 <script>
 const ejerciciosData = {
-  "ejercicios": [
-    {
-      "titulo": "PARTE 1: Prepara las direcciones",
-      "tiempo": "20 min",
-      "enunciado": "<p>Configura según la tabla (entra con <code>enable</code> y <code>configure terminal</code>; las interfaces físicas necesitan <code>no shutdown</code>).</p><div class=\"tabla-wrap\"><table><thead><tr><th>Equipo · interfaz</th><th>IP</th><th>Puerta</th></tr></thead><tbody>\n<tr><td>R1 Gi0/0 ↔ R2 Gi0/0</td><td>10.0.0.1/30 ↔ 10.0.0.2/30</td><td>—</td></tr>\n<tr><td>R1 Gi0/1</td><td>172.16.8.1/24</td><td>—</td></tr><tr><td>R1 Gi0/2</td><td>172.16.9.1/24</td><td>—</td></tr>\n<tr><td>R1 Loopback10, Loopback11</td><td>172.16.10.1/24, 172.16.11.1/24</td><td>—</td></tr>\n<tr><td>R2 Gi0/1</td><td>172.16.20.1/24</td><td>—</td></tr>\n<tr><td>PC1, PC2</td><td>172.16.8.10, .20 /24</td><td>172.16.8.1</td></tr><tr><td>PC3</td><td>172.16.9.10/24</td><td>172.16.9.1</td></tr><tr><td>PC4</td><td>172.16.20.10/24</td><td>172.16.20.1</td></tr></tbody></table></div><div class=\"comando\"><pre><code>! R1\ninterface Loopback10\n ip address 172.16.10.1 255.255.255.0\ninterface Loopback11\n ip address 172.16.11.1 255.255.255.0\nip route 172.16.20.0 255.255.255.0 10.0.0.2\n! R2\nip route 172.16.8.0 255.255.252.0 10.0.0.1</code></pre></div>",
-      "items": [
+    ejercicios: [
         {
-          "tipo": "validado",
-          "validador": "mascara",
-          "pregunta": "<strong>a)</strong> Máscara del enlace entre R1 y R2.",
-          "explicacion": "255.255.255.252."
-        },
-        {
-          "tipo": "texto",
-          "ancho": "260px",
-          "pregunta": "<strong>b)</strong> ¿Cuántas redes /24 de R1 cubre la única ruta de R2? (número)",
-          "respuestas": [
-            "4"
-          ],
-          "explicacion": ".8, .9, .10 y .11."
-        }
-      ]
-    },
-    {
-      "titulo": "PARTE 2: Comprueba",
-      "tiempo": "18 min",
-      "enunciado": "<p>En R2: <code>show ip route</code>. Salida real (líneas clave):</p><div class=\"comando\"><pre><code>S       172.16.8.0/22 [1/0] via 10.0.0.1\nC       172.16.20.0/24 is directly connected, GigabitEthernet0/1</code></pre></div><p>Desde PC4:</p><div class=\"comando\"><pre><code>ping 172.16.8.10\nping 172.16.10.1\ntracert 172.16.9.10</code></pre></div>",
-      "items": [
-        {
-          "tipo": "validado",
-          "validador": "salida",
-          "multilinea": true,
-          "filas": 6,
-          "minimo": 30,
-          "debe": [
-            [
-              "172.16.20.1"
-            ],
-            [
-              "10.0.0.1"
-            ],
-            [
-              "172.16.9.10"
+            titulo: 'PARTE 1: Monta',
+            tiempo: '16 min',
+            enunciado: '<div class="tabla-wrap"><table><thead><tr><th>Extremo A</th><th>Extremo B</th><th>Cable</th></tr></thead><tbody><tr><td>R1 (2911) Gi0/0</td><td>R2 (2911) Gi0/0</td><td>cruzado</td></tr><tr><td>R2 Gi0/1</td><td>SW2 (2960) Gi0/1</td><td>directo</td></tr><tr><td>PC1 Fa0</td><td>SW2 Fa0/1</td><td>directo</td></tr></tbody></table></div><p>R1 es el router de la organización; R2, uno externo. PC1: <code>200.1.1.10</code>, máscara <code>255.255.255.0</code>, puerta <code>200.1.1.1</code>.</p>',
+            items: [
+                { tipo: 'numero', pregunta: '<strong>a)</strong> ¿Cuántos routers hay?', respuesta: 2, explicacion: 'R1 y R2.' }
             ]
-          ],
-          "placeholder": "Pega aquí la salida",
-          "pregunta": "<strong>a)</strong> Pega tu <code>tracert 172.16.9.10</code>.",
-          "explicacion": "R2, R1 y PC3."
         },
         {
-          "tipo": "opcion",
-          "pregunta": "<strong>b)</strong> El primer ping a .8.10 perdió 2 de 4 paquetes (medido). ¿Por qué?",
-          "opciones": {
-            "a": "Se estaba resolviendo ARP",
-            "b": "La ruta está mal",
-            "c": "El prefijo /22 es inválido",
-            "d": "El enlace está caído"
-          },
-          "respuesta": "a",
-          "explicacion": "El segundo ping ya responde entero."
-        }
-      ]
-    },
-    {
-      "titulo": "PARTE 3: Lee la entrada",
-      "tiempo": "14 min",
-      "enunciado": "<p>En R2:</p><div class=\"comando\"><pre><code>show ip route 172.16.10.1</code></pre></div><p>Salida real: <code>Routing entry for 172.16.8.0/22</code>.</p>",
-      "items": [
-        {
-          "tipo": "texto",
-          "ancho": "260px",
-          "pregunta": "<strong>a)</strong> ¿Qué prefijo de la entrada usa R2 para ese destino? (con barra)",
-          "respuestas": [
-            "/22"
-          ],
-          "explicacion": "La ruta resumen."
+            titulo: 'PARTE 2: Configura',
+            tiempo: '30 min',
+            enunciado: '<p>R1:</p><div class="comando"><pre><code>enable\nconfigure terminal\nhostname R1\ninterface g0/0\n ip address 216.89.3.1 255.255.255.0\n no shutdown\ninterface loopback 0\n ip address 130.16.0.1 255.255.0.0\ninterface loopback 1\n ip address 130.17.0.1 255.255.0.0\n! ... repite hasta loopback 9 con 130.25.0.1\nexit\nip route 200.1.1.0 255.255.255.0 216.89.3.2\nend</code></pre></div><p>R2:</p><div class="comando"><pre><code>enable\nconfigure terminal\nhostname R2\ninterface g0/0\n ip address 216.89.3.2 255.255.255.0\n no shutdown\ninterface g0/1\n ip address 200.1.1.1 255.255.255.0\n no shutdown\nexit\nip route 130.16.0.0 255.255.0.0 216.89.3.1\nip route 130.17.0.0 255.255.0.0 216.89.3.1\n! ... una por red, hasta 130.25.0.0\nend</code></pre></div>',
+            items: [
+                { tipo: 'texto', ancho: '260px', pregunta: '<strong>a)</strong> ¿Qué siguiente salto usan las rutas de R2?', respuestas: ['216.89.3.1'], explicacion: 'La interfaz de R1.' },
+                { tipo: 'texto', ancho: '260px', pregunta: '<strong>b)</strong> Máscara de cada ruta.', respuestas: ['255.255.0.0'], explicacion: 'Cada red es una /16.' }
+            ]
         },
         {
-          "tipo": "texto",
-          "ancho": "260px",
-          "pregunta": "<strong>b)</strong> ¿Última dirección que cubre 172.16.8.0/22?",
-          "respuestas": [
-            "172.16.11.255"
-          ],
-          "explicacion": "8 + 4 − 1 = 11."
+            titulo: 'PARTE 3: Mira la tabla y prueba',
+            tiempo: '20 min',
+            enunciado: '<p>En R2 ejecuta <code>show ip route static</code>. Salida real (principio):</p><pre><code>S    130.16.0.0/16 [1/0] via 216.89.3.1\nS    130.17.0.0/16 [1/0] via 216.89.3.1\nS    130.18.0.0/16 [1/0] via 216.89.3.1\n...</code></pre><p>Desde PC1: <code>ping 130.20.0.1</code>. El primer intento perdió un paquete (ARP); el segundo respondió 4 de 4 con <code>TTL=254</code>.</p>',
+            items: [
+                { tipo: 'validado', validador: 'salida', multilinea: true, filas: 6, minimo: 30, debe: [['130.20.0.1'], ['Reply from', 'Respuesta desde']], placeholder: 'Pega aquí la salida', pregunta: '<strong>a)</strong> Pega la salida de tu ping.', explicacion: 'Responde la loopback de R1.' },
+                { tipo: 'numero', pregunta: '<strong>b)</strong> ¿Cuántas líneas <code>S</code> aparecen?', respuesta: 10, explicacion: 'Una por red. El Día 4 las reducirás.' }
+            ]
         }
-      ]
-    },
-    {
-      "titulo": "PARTE 4: Calcula en la red",
-      "tiempo": "14 min",
-      "enunciado": "<p>Sin teclear nada.</p>",
-      "items": [
-        {
-          "tipo": "tabla",
-          "pregunta": "<strong>a)</strong> ¿Está cada destino dentro de 172.16.8.0/22?",
-          "esquina": "Destino",
-          "cabecera": [
-            "Sí / No"
-          ],
-          "filas": [
-            {
-              "etiqueta": "172.16.11.200",
-              "celdas": [
-                {
-                  "respuestas": [
-                    "sí"
-                  ]
-                }
-              ]
-            },
-            {
-              "etiqueta": "172.16.12.1",
-              "celdas": [
-                {
-                  "respuestas": [
-                    "no"
-                  ]
-                }
-              ]
-            },
-            {
-              "etiqueta": "172.16.7.255",
-              "celdas": [
-                {
-                  "respuestas": [
-                    "no"
-                  ]
-                }
-              ]
-            },
-            {
-              "etiqueta": "172.16.9.0",
-              "celdas": [
-                {
-                  "respuestas": [
-                    "sí"
-                  ]
-                }
-              ]
-            }
-          ],
-          "explicacion": "El bloque va de .8.0 a .11.255."
-        }
-      ]
-    }
-  ]
+    ]
 };
 </script>
 <script src="../../../assets/interactivo.js"></script>

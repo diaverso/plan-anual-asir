@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 3 — DR, BDR e identificador de router</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>DR, BDR e identificador de router</h1><p>Semana 31 · Día 3 · quién reparte</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 26 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 60 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 20 min</div>
+        <div class="info-item"><strong>Capa:</strong> Capa de red</div>
+    </div>
+    <div class="content">
+        <div id="repaso-fallos"></div>
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#problema">El problema</a></li>
+                <li><a href="#eleccion">Cómo se elige</a></li>
+                <li><a href="#routerid">El router ID</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
+                <li><a href="#repaso">Flashcards</a></li>
+            </ol>
+        </div>
+        <div class="teoria">
+            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>LIBRO, §10.7.1; Cisco, Routing &amp; Switching, capítulo 8; las reglas de elección se completan con la documentación de Cisco (RFC 2328).</p></div>
+
+            <h2 id="problema">1. El problema</h2>
+            <p>En una red de acceso múltiple (una LAN) con <em>n</em> routers, si todos se sincronizan con todos hay <code>n(n−1)/2</code> adyacencias.</p>
+<pre><code>n = 5 → 5·4/2 = 10 adyacencias
+con DR y BDR: cada uno solo con esos dos = 7</code></pre>
+            <p>El <strong>DR</strong> recoge y reparte los LSA; el <strong>BDR</strong> lo sustituye si cae. El resto (DROTHER) les envía a <strong>224.0.0.6</strong>. Solo se elige en redes de acceso múltiple; en enlaces punto a punto no.</p>
+            <div data-checkpoint="0"></div>
+
+            <h2 id="eleccion">2. Cómo se elige</h2>
+            <ol>
+                <li>Mayor <strong>prioridad</strong> de interfaz (1 por defecto; 0 = no participa).</li>
+                <li>Si empatan, mayor <strong>router ID</strong>.</li>
+            </ol>
+            <p><strong>No hay desalojo</strong>: un router mejor que llega tarde no quita al DR. Para repetir la elección hay que reiniciar el proceso (<code>clear ip ospf process</code>).</p>
+<pre><code>R2(config)# interface g0/0
+R2(config-if)# ip ospf priority 100</code></pre>
+            <div data-checkpoint="1"></div>
+
+            <h2 id="routerid">3. El router ID</h2>
+            <p>32 bits con forma de IPv4. Se toma, por este orden:</p>
+            <ol>
+                <li>El de <code>router-id</code>.</li>
+                <li>La IP más alta de una interfaz loopback.</li>
+                <li>La IP más alta de una interfaz física activa.</li>
+            </ol>
+<pre><code>R1(config)# router ospf 10
+R1(config-router)# router-id 1.1.1.1</code></pre>
+            <div class="aviso"><strong>⚠️ Error del libro</strong><p>Su ejemplo pone como loopback una IP que ya usa una interfaz, y el propio IOS responde «overlaps»: ese comando no se aplica. La loopback debe tener una dirección que no se repita.</p></div>
+            <div data-checkpoint="2"></div>
+            <div data-checkpoint="3"></div>
+
+            <h2 id="resumen">4. Resumen y errores frecuentes</h2>
+            <div class="destacado">
+                <strong>Lo que hay que llevarse</strong>
+                <ul>
+                    <li>DR y BDR reducen adyacencias en LAN.</li>
+                    <li>Prioridad, luego router ID, sin desalojo.</li>
+                    <li>router-id, loopback, física.</li>
+                </ul>
+            </div>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
+                <tbody>
+                    <tr><td>Prioridad 0 es la mejor</td><td>No participa.</td></tr>
+                    <tr><td>Al subir la prioridad cambia el DR al momento</td><td>No hay desalojo.</td></tr>
+                    <tr><td>Hay un DR por red OSPF entera</td><td>Uno por cada red de acceso múltiple.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">5. Repaso con flashcards</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio"><h2>Quiz del día</h2><p>12 preguntas · 20 minutos</p></div>
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+        <div id="quiz"></div>
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a></span>
+        <span><a href="../Dia_02/teoria.html">← Día 2</a> · <a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+</div>
+<script>
+    const interactivoData = {
+        checkpoints: [
+            { pregunta: '¿Cuántas adyacencias hay entre 6 routers en una LAN sin DR?', modelo: '6·5/2 = 15.' },
+            { pregunta: 'Di el criterio de elección del DR.', modelo: 'Mayor prioridad y, en empate, mayor router ID; prioridad 0 no participa.' },
+            { pregunta: '¿Qué significa que no hay desalojo?', modelo: 'Un router mejor que llega tarde no quita al DR.' },
+            { pregunta: 'Orden para obtener el router ID.', modelo: 'router-id, loopback más alta, física activa más alta.' }
+        ],
+        flashcards: [
+            { frente: 'DR', dorso: 'Reparte los LSA.' },
+            { frente: 'BDR', dorso: 'Suplente.' },
+            { frente: 'DROTHER', dorso: 'El resto.' },
+            { frente: '224.0.0.6', dorso: 'DR y BDR.' },
+            { frente: 'Prioridad por defecto', dorso: '1.' },
+            { frente: 'Prioridad 0', dorso: 'No participa.' },
+            { frente: 'router-id', dorso: 'Primero en la elección del ID.' },
+            { frente: 'clear ip ospf process', dorso: 'Repite la elección.' }
+        ]
+    };
+    const quizData = {
+        titulo: 'Quiz del Día 3 — DR y router ID',
+        tiempo: '20 minutos',
+        minutos: 20,
+        questions: [
+            { topic: 'Problema', repaso: '#problema', text: 'Adyacencias entre 4 routers sin DR:', options: { a: '4', b: '6', c: '8', d: '12' }, answer: 'b', feedback: '4·3/2.' },
+            { topic: 'Problema', repaso: '#problema', text: 'El DR sirve para:', options: { a: 'Reducir adyacencias', b: 'Cifrar', c: 'Asignar IP', d: 'Elegir el área' }, answer: 'a', feedback: 'Recoge y reparte.' },
+            { topic: 'Problema', repaso: '#problema', text: 'Los DROTHER envían a:', options: { a: '224.0.0.5', b: '224.0.0.9', c: '224.0.0.6', d: '255.255.255.255' }, answer: 'c', feedback: 'DR y BDR.' },
+            { topic: 'Problema', repaso: '#problema', text: 'En un enlace punto a punto:', options: { a: 'Hay dos DR', b: 'Manda el mayor ID', c: 'Hay BDR solo', d: 'No se elige DR' }, answer: 'd', feedback: 'No hace falta.' },
+            { topic: 'Elección', repaso: '#eleccion', text: 'Primer criterio:', options: { a: 'Router ID', b: 'IP más baja', c: 'Prioridad', d: 'Antigüedad' }, answer: 'c', feedback: 'Prioridad de interfaz.' },
+            { topic: 'Elección', repaso: '#eleccion', text: 'Prioridad 0:', options: { a: 'No puede ser DR ni BDR', b: 'Es DR seguro', c: 'Es BDR', d: 'Apaga OSPF' }, answer: 'a', feedback: 'No participa.' },
+            { topic: 'Elección', repaso: '#eleccion', text: 'Llega un router con prioridad 200 tras la elección:', options: { a: 'Pasa a DR', b: 'Pasa a BDR al momento', c: 'Reinicia a todos', d: 'No desaloja al DR' }, answer: 'd', feedback: 'Sin desalojo.' },
+            { topic: 'Elección', repaso: '#eleccion', text: 'La prioridad se configura en:', options: { a: 'router ospf', b: 'La interfaz', c: 'La consola', d: 'El área' }, answer: 'b', feedback: 'ip ospf priority.' },
+            { topic: 'Router ID', repaso: '#routerid', text: 'Lo que más pesa para el ID:', options: { a: 'Loopback', b: 'Física más alta', c: 'El comando router-id', d: 'La MAC' }, answer: 'c', feedback: 'Primero.' },
+            { topic: 'Router ID', repaso: '#routerid', text: 'Sin router-id, con loopback 10.1.1.1 y física 192.168.0.1:', options: { a: '192.168.0.1', b: '10.1.1.1', c: '0.0.0.0', d: 'La menor' }, answer: 'b', feedback: 'La loopback gana.' },
+            { topic: 'Router ID', repaso: '#routerid', text: 'El router ID tiene forma de:', options: { a: 'IPv4 de 32 bits', b: 'MAC de 48 bits', c: 'Número de puerto', d: 'Nombre' }, answer: 'a', feedback: '32 bits.' },
+            { topic: 'Router ID', repaso: '#routerid', text: 'Para que la elección se repita:', options: { a: 'Guardar la configuración', b: 'Hacer ping', c: 'Cambiar el nombre', d: 'Reiniciar el proceso OSPF' }, answer: 'd', feedback: 'clear ip ospf process.' }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

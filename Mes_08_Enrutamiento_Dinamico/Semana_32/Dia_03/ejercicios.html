@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 3 — Ejercicios: diagnóstico OSPF</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Ejercicios — Diagnóstico OSPF</h1><p>Semana 32 · Día 3</p></div>
+    <div class="info-bar"><div class="info-item"><strong>Tiempo:</strong> 70 min</div><div class="info-item"><strong>Ejercicios:</strong> 6</div></div>
+    <div class="content">
+        <div class="progress-bar"><div class="progress-fill" id="progressBar" style="width: 0%"></div><span class="progress-texto" id="progressTexto"></span></div>
+        <div id="ejercicios"></div>
+        <div class="buttons"><button onclick="corregirTodo()">Corregir todo</button><button onclick="reiniciar()">Reiniciar</button></div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a></span>
+        <span><a href="laboratorio.html">Laboratorio →</a></span>
+    </div>
+</div>
+<script>
+const ejerciciosData = {
+    ejercicios: [
+        { titulo: 'EJERCICIO 1: La ruta por defecto', tiempo: '10 min', enunciado: '<pre><code>O*E2 0.0.0.0/0 [110/1] via 10.0.23.1, 00:00:29, GigabitEthernet0/2</code></pre>', items: [
+            { tipo: 'numero', pregunta: '<strong>a)</strong> Distancia administrativa', respuesta: 110, explicacion: 'La de OSPF.' },
+            { tipo: 'texto', pregunta: '<strong>b)</strong> Siguiente salto', respuestas: ['10.0.23.1'], ancho: 14 },
+            { tipo: 'opcion', pregunta: '<strong>c)</strong> E2 indica que la ruta…', opciones: { a: 'es de otra área', b: 'viene de fuera de OSPF', c: 'está conectada' }, respuesta: 'b', explicacion: 'Externa.' }
+        ] },
+        { titulo: 'EJERCICIO 2: ¿Habrá vecindad?', tiempo: '15 min', enunciado: '<p>Dos routers en la misma LAN. Decide en cada caso.</p>', items: [
+            { tipo: 'opcion', pregunta: '<strong>a)</strong> Proceso 1 en uno y 100 en el otro.', opciones: { a: 'Sí', b: 'No' }, respuesta: 'a', explicacion: 'El proceso es local.' },
+            { tipo: 'opcion', pregunta: '<strong>b)</strong> 10.1.1.1/24 y 10.1.1.2/30.', opciones: { a: 'Sí', b: 'No' }, respuesta: 'b', explicacion: 'La máscara no coincide.' },
+            { tipo: 'opcion', pregunta: '<strong>c)</strong> Área 0 y área 1.', opciones: { a: 'Sí', b: 'No' }, respuesta: 'b', explicacion: 'El área debe coincidir.' },
+            { tipo: 'opcion', pregunta: '<strong>d)</strong> Costes 1 y 100.', opciones: { a: 'Sí', b: 'No' }, respuesta: 'a', explicacion: 'El coste no afecta a la adyacencia.' },
+            { tipo: 'opcion', pregunta: '<strong>e)</strong> Claves «clave1» y «clave2» con autenticación.', opciones: { a: 'Sí', b: 'No' }, respuesta: 'b', explicacion: 'La clave debe ser la misma.' }
+        ] },
+        { titulo: 'EJERCICIO 3: Ordena el diagnóstico', tiempo: '8 min', enunciado: '<p>De abajo arriba.</p>', items: [
+            { tipo: 'ordenar', pregunta: 'Ordena.', elementos: ['Mirar la tabla de rutas', 'Comprobar up/up', 'Mirar los vecinos', 'Ver que OSPF está activo en la interfaz', 'Comparar temporizadores y autenticación'], orden: ['Comprobar up/up', 'Ver que OSPF está activo en la interfaz', 'Comparar temporizadores y autenticación', 'Mirar los vecinos', 'Mirar la tabla de rutas'], explicacion: 'Cada paso depende del anterior.' }
+        ] },
+        { titulo: 'EJERCICIO 4: Escribe las órdenes', tiempo: '10 min', enunciado: '<p>R1 tiene la salida por 203.0.113.1.</p>', items: [
+            { tipo: 'huecos', pregunta: 'Completa.', frase: 'ip route {{0}} {{1}} 203.0.113.1 · router ospf 10 · {{2}} originate · interfaz g0/1: ip ospf {{3}} clave1 · ip ospf {{4}}', respuestas: [['0.0.0.0'], ['0.0.0.0'], ['default-information'], ['authentication-key'], ['authentication']], explicacion: 'Red y máscara 0.0.0.0; después clave y activación.' }
+        ] },
+        { titulo: 'EJERCICIO 5: Incidencia', tiempo: '12 min', enunciado: '<p>«Desde esta mañana R2 no ve a R1 por el Gigabit. El enlace está up/up y el ping entre 10.0.12.1 y 10.0.12.2 funciona.»</p>', items: [
+            { tipo: 'desarrollo', pregunta: 'Di qué descartas ya, qué miras después y tres causas posibles.', modelo: '<p>Descartado el cable y el direccionamiento básico. Miro show ip ospf interface g0/1 en los dos y show ip protocols. Causas: interfaz pasiva, hello/dead distintos, autenticación en un solo extremo, área o máscara distinta.</p>', rubrica: ['Capa 1 y 3 descartadas', 'Comparar ambos extremos', 'Tres causas'] }
+        ] },
+        { titulo: 'EJERCICIO 6: Repaso, cinco subredes', tiempo: '15 min', enunciado: '<div class="destacado"><strong>Método</strong><ol><li>Bits de equipo = 32 − prefijo.</li><li>Equipos útiles = 2<sup>bits</sup> − 2.</li></ol></div><pre><code>/27 → 5 bits → 32 − 2 = 30</code></pre>', items: [
+            { tipo: 'numero', pregunta: '<strong>a)</strong> Equipos útiles en /26', respuesta: 62, explicacion: '64 − 2.' },
+            { tipo: 'numero', pregunta: '<strong>b)</strong> En /30', respuesta: 2, explicacion: '4 − 2.' },
+            { tipo: 'numero', pregunta: '<strong>c)</strong> En /23', respuesta: 510, explicacion: '512 − 2.' },
+            { tipo: 'numero', pregunta: '<strong>d)</strong> Prefijo más largo para 50 equipos', respuesta: 26, explicacion: '/26 da 62; /27 solo 30.' },
+            { tipo: 'numero', pregunta: '<strong>e)</strong> Subredes /28 que salen de una /24', respuesta: 16, explicacion: '2 elevado a 4.' }
+        ] }
+    ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

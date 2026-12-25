@@ -11,20 +11,19 @@
 <div class="container">
 
     <div class="header">
-        <h1>Laboratorio — Superred en la LAN</h1>
-        <p>Semana 19 · Día 1 · dos redes C como una</p>
+        <h1>Laboratorio — Una LAN /23</h1>
+        <p>Semana 19 · Día 1 · la red que usarás toda la semana</p>
     </div>
 
     <div class="info-bar">
         <div class="info-item"><strong>Tiempo:</strong> 75 min</div>
-        <div class="info-item"><strong>Partes:</strong> 4</div>
+        <div class="info-item"><strong>Partes:</strong> 5</div>
         <div class="info-item"><strong>Herramienta:</strong> Packet Tracer</div>
     </div>
 
     <div class="content">
 
-        <div class="aviso"><strong>Antes de empezar</strong><ul><li>Abre <code>packet_tracer/s19_supernetting.pkt</code> o monta: R1 Gi0/1 192.168.0.1/23 con SW1 (PC1, PC2); R2 Gi0/1 192.168.10.1/24 (PC4); enlace R1–R2 10.0.0.0/30.</li><li>Salidas medidas en Packet Tracer 9.2.</li></ul></div>
-
+        <div class="aviso"><strong>Antes de empezar</strong><p>Al conectar un switch, sus puertos tardan unos 30 segundos en ponerse verdes. Si haces ping antes, verás cuatro «Request timed out» aunque todo esté bien. Salidas medidas en Packet Tracer 9.2.</p></div>
 
         <div class="progress-bar">
             <div class="progress-fill" id="progressBar" style="width: 0%"></div>
@@ -48,7 +47,7 @@
             </div>
         </div>
 
-        <div class="dato"><strong>Criterios de finalización</strong><ul><li>PC1 y PC2 en la misma LAN /23.</li><li>PC4 llega a PC2.</li></ul></div>
+        <div class="dato"><strong>Criterios de finalización</strong><ul><li>PC1 y PC2 se responden con TTL=128.</li><li>Has visto un equipo funcionando con 193.16.0.255.</li><li>Has guardado la red: mañana sigues con ella.</li></ul></div>
 
     </div>
 
@@ -61,99 +60,55 @@
 
 <script>
 const ejerciciosData = {
-  "ejercicios": [
-    {
-      "titulo": "PARTE 1: Configura",
-      "tiempo": "18 min",
-      "enunciado": "<p>En R1 y R2:</p><div class=\"comando\"><pre><code>! R1\ninterface GigabitEthernet0/1\n ip address 192.168.0.1 255.255.254.0\nip route 0.0.0.0 0.0.0.0 10.0.0.2\n! R2\nip route 192.168.0.0 255.255.252.0 10.0.0.1</code></pre></div><div class=\"tabla-wrap\"><table><thead><tr><th>PC</th><th>IP</th><th>Máscara</th><th>Puerta</th></tr></thead><tbody><tr><td>PC1</td><td>192.168.0.10</td><td>255.255.254.0</td><td>192.168.0.1</td></tr><tr><td>PC2</td><td>192.168.1.20</td><td>255.255.254.0</td><td>192.168.0.1</td></tr><tr><td>PC4</td><td>192.168.10.10</td><td>255.255.255.0</td><td>192.168.10.1</td></tr></tbody></table></div>",
-      "items": [
+    ejercicios: [
         {
-          "tipo": "validado",
-          "validador": "mascara",
-          "pregunta": "<strong>a)</strong> Máscara de PC2.",
-          "explicacion": "255.255.254.0."
-        }
-      ]
-    },
-    {
-      "titulo": "PARTE 2: Una sola LAN",
-      "tiempo": "18 min",
-      "enunciado": "<p>Desde PC1:</p><div class=\"comando\"><pre><code>ping 192.168.1.20\ntracert 192.168.1.20</code></pre></div><p>Salida real: 4 de 4 con <code>TTL=128</code> y un solo salto: <code>192.168.1.20</code>.</p>",
-      "items": [
-        {
-          "tipo": "validado",
-          "validador": "salida",
-          "multilinea": true,
-          "filas": 4,
-          "minimo": 30,
-          "debe": [
-            [
-              "192.168.1.20"
+            titulo: 'PARTE 1: Monta la red',
+            tiempo: '20 min',
+            enunciado: '<p>Coloca dos routers <strong>2911</strong> (R1 y R2), un switch <strong>2960-24TT</strong> (SW1) y tres PC.</p><div class="tabla-wrap"><table><thead><tr><th>Extremo A</th><th>Extremo B</th><th>Cable</th></tr></thead><tbody><tr><td>R1 Gi0/1</td><td>SW1 Gi0/1</td><td>directo</td></tr><tr><td>PC1 Fa0</td><td>SW1 Fa0/1</td><td>directo</td></tr><tr><td>PC2 Fa0</td><td>SW1 Fa0/2</td><td>directo</td></tr><tr><td>R1 Gi0/0</td><td>R2 Gi0/0</td><td>cruzado</td></tr><tr><td>R2 Gi0/1</td><td>PC3 Fa0</td><td>cruzado</td></tr></tbody></table></div><p>R1 es el router de la empresa. R2 y PC3 son «el exterior».</p>',
+            items: [
+                { tipo: 'numero', pregunta: '<strong>a)</strong> ¿Cuántos puertos de R1 usa la LAN de la empresa?', respuesta: 1, explicacion: 'Uno: Gi0/1. Es una sola red.' },
+                { tipo: 'opcion', pregunta: '<strong>b)</strong> ¿Por qué PC3 y R2 llevan cable cruzado?', opciones: { a: 'Porque son de marcas distintas', b: 'Porque es una red externa', c: 'Porque se conectan un PC y un router sin switch en medio', d: 'Porque es un enlace Gigabit' }, respuesta: 'c', explicacion: 'Los dos transmiten por el mismo par.' }
             ]
-          ],
-          "placeholder": "Pega aquí",
-          "pregunta": "<strong>a)</strong> Pega tu <code>tracert 192.168.1.20</code>.",
-          "explicacion": "No hay router en medio."
         },
         {
-          "tipo": "opcion",
-          "pregunta": "<strong>b)</strong> PC1 está en .0.x y PC2 en .1.x. ¿Por qué no pasan por R1?",
-          "opciones": {
-            "a": "Con /23 ambos están en la misma red",
-            "b": "El switch hace de router",
-            "c": "Por el TTL",
-            "d": "Porque usan la misma MAC"
-          },
-          "respuesta": "a",
-          "explicacion": "La máscara decide."
-        }
-      ]
-    },
-    {
-      "titulo": "PARTE 3: Desde fuera",
-      "tiempo": "16 min",
-      "enunciado": "<p>Desde PC4:</p><div class=\"comando\"><pre><code>ping 192.168.1.20</code></pre></div><p>Salida real: el primero se pierde (ARP) y luego responde con <code>TTL=126</code>.</p>",
-      "items": [
-        {
-          "tipo": "texto",
-          "ancho": "260px",
-          "pregunta": "<strong>a)</strong> ¿Cuántos routers atraviesa la respuesta? (número)",
-          "respuestas": [
-            "2"
-          ],
-          "explicacion": "128 − 126."
+            titulo: 'PARTE 2: Direcciona',
+            tiempo: '20 min',
+            enunciado: '<p>R1:</p><div class="comando"><pre><code>enable\nconfigure terminal\nhostname R1\ninterface g0/1\n ip address 193.16.0.1 255.255.254.0\n no shutdown\ninterface g0/0\n ip address 216.89.3.1 255.255.255.0\n no shutdown\nend</code></pre></div><p>R2:</p><div class="comando"><pre><code>enable\nconfigure terminal\nhostname R2\ninterface g0/0\n ip address 216.89.3.2 255.255.255.0\n no shutdown\ninterface g0/1\n ip address 200.1.1.1 255.255.255.0\n no shutdown\nend</code></pre></div><p>PC, en <em>Desktop → IP Configuration</em>:</p><div class="tabla-wrap"><table><thead><tr><th>PC</th><th>Dirección</th><th>Máscara</th><th>Puerta</th></tr></thead><tbody><tr><td>PC1</td><td>193.16.0.10</td><td>255.255.254.0</td><td>193.16.0.1</td></tr><tr><td>PC2</td><td>193.16.1.10</td><td>255.255.254.0</td><td>193.16.0.1</td></tr><tr><td>PC3</td><td>200.1.1.10</td><td>255.255.255.0</td><td>200.1.1.1</td></tr></tbody></table></div>',
+            items: [
+                { tipo: 'texto', ancho: '220px', pregunta: '<strong>a)</strong> ¿Cuál es la puerta de enlace de PC2, aunque su dirección empiece por 193.16.1?', respuestas: ['193.16.0.1'], explicacion: 'Está en su misma red /23.' },
+                { tipo: 'validado', validador: 'salida', multilinea: true, filas: 6, minimo: 40, debe: [['193.16.0.10'], ['255.255.254.0']], placeholder: 'Pega ipconfig de PC1', pregunta: '<strong>b)</strong> Pega la salida de <code>ipconfig</code> en PC1.', explicacion: 'Debe aparecer 255.255.254.0.' }
+            ]
         },
         {
-          "tipo": "texto",
-          "ancho": "260px",
-          "pregunta": "<strong>b)</strong> ¿Qué ruta de R2 cubre 192.168.1.20? (red/prefijo)",
-          "respuestas": [
-            "192.168.0.0/22"
-          ],
-          "explicacion": "La estática."
-        }
-      ]
-    },
-    {
-      "titulo": "PARTE 4: Una diferencia de Packet Tracer",
-      "tiempo": "16 min",
-      "enunciado": "<p>En R2:</p><div class=\"comando\"><pre><code>show ip route 192.168.0.20\nshow ip route 192.168.3.1</code></pre></div><p>Salida real: la primera responde <code>Routing entry for 192.168.0.0/22</code>; la segunda, <code>% Network not in table</code>, aunque el ping a 192.168.3.1 <strong>sí responde</strong>. Es una limitación del simulador al consultar rutas de superred: fíate de la tabla completa y del ping.</p>",
-      "items": [
+            titulo: 'PARTE 3: Dos mitades, una red',
+            tiempo: '15 min',
+            enunciado: '<p>En PC1:</p><div class="comando"><pre><code>ping 193.16.1.10\ntracert 193.16.1.10\narp -a</code></pre></div>',
+            items: [
+                { tipo: 'validado', validador: 'salida', multilinea: true, filas: 8, minimo: 40, debe: [['193.16.1.10'], ['Reply from', 'Respuesta desde']], placeholder: 'Pega el ping', pregunta: '<strong>a)</strong> Pega el ping.', explicacion: 'Reply from 193.16.1.10: bytes=32 time<1ms TTL=128' },
+                { tipo: 'numero', pregunta: '<strong>b)</strong> TTL de la respuesta', respuesta: 128, explicacion: 'Sale con 128 y ningún router lo ha restado.' },
+                { tipo: 'numero', pregunta: '<strong>c)</strong> Saltos que muestra <code>tracert</code>', respuesta: 1, explicacion: 'Directamente el destino.' }
+            ]
+        },
         {
-          "tipo": "opcion",
-          "pregunta": "<strong>a)</strong> ¿Cómo compruebas de verdad que 192.168.3.1 tiene camino?",
-          "opciones": {
-            "a": "Con show ip route 192.168.3.1 en PT",
-            "b": "Con ping y mirando que la entrada /22 lo contiene",
-            "c": "Mirando las luces",
-            "d": "Reiniciando el router"
-          },
-          "respuesta": "b",
-          "explicacion": "La tabla y el ping."
+            titulo: 'PARTE 4: Un .255 que es un equipo',
+            tiempo: '10 min',
+            enunciado: '<p>Cambia la dirección de PC2 a <code>193.16.0.255</code>, con la misma máscara y la misma puerta. Desde PC1:</p><div class="comando"><pre><code>ping 193.16.0.255</code></pre></div><p>Después <strong>devuelve a PC2 su dirección</strong>, 193.16.1.10.</p>',
+            items: [
+                { tipo: 'numero', pregunta: '<strong>a)</strong> Respuestas recibidas de 4', respuesta: 4, explicacion: 'Es un equipo como otro cualquiera.' },
+                { tipo: 'texto', ancho: '220px', pregunta: '<strong>b)</strong> ¿Cuál es la verdadera difusión de esta LAN?', respuestas: ['193.16.1.255'], explicacion: 'Los nueve bits de equipo a 1.' }
+            ]
+        },
+        {
+            titulo: 'PARTE 5: Lo que IOS no admite',
+            tiempo: '10 min',
+            enunciado: '<p>En R2, crea una interfaz de prueba y escribe estas cuatro direcciones, una tras otra:</p><div class="comando"><pre><code>configure terminal\ninterface loopback 0\nip address 193.16.8.0 255.255.254.0\nip address 193.16.9.255 255.255.254.0\nip address 193.16.9.0 255.255.254.0\nip address 193.16.8.255 255.255.254.0\nexit\nno interface loopback 0\nend</code></pre></div><p>Guarda el archivo: <em>File → Save As</em>. Puedes compararlo con <a href="../../../packet_tracer/s19_libro.pkt">s19_libro.pkt</a>, que ya lleva también las rutas del Día 4.</p>',
+            items: [
+                { tipo: 'numero', pregunta: '<strong>a)</strong> ¿Cuántas rechaza?', respuesta: 2, explicacion: '193.16.8.0 (red) y 193.16.9.255 (difusión).' },
+                { tipo: 'texto', ancho: '320px', pregunta: '<strong>b)</strong> Copia el mensaje que da para 193.16.8.0.', respuestas: ['Bad mask /23 for address 193.16.8.0'], explicacion: 'La máscara es válida, pero esa dirección es la de la red.' },
+                { tipo: 'desarrollo', pregunta: '<strong>c)</strong> Explica por qué acepta 193.16.9.0 y no 193.16.8.0.', modelo: '<p>El bloque es 193.16.8.0/23, de .8.0 a .9.255. 193.16.8.0 tiene los nueve bits de equipo a 0: es la dirección de red. 193.16.9.0 tiene el primero a 1, así que es un equipo.</p>', rubrica: ['Doy el rango del bloque', 'Hablo de los nueve bits de equipo', 'Digo que .8.0 es la red'] }
+            ]
         }
-      ]
-    }
-  ]
+    ]
 };
 </script>
 <script src="../../../assets/interactivo.js"></script>

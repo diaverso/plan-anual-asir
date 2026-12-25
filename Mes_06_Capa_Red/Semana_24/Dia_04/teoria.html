@@ -9,84 +9,103 @@
 </head>
 <body>
 <div class="container">
-
-    <div class="header">
-        <h1>Prefijos y autoconfiguración</h1>
-        <p>Semana 24 · Día 4 · IPv6, introducción</p>
-    </div>
-
+    <div class="header"><h1>Prefijos y autoconfiguración</h1><p>Semana 24 · Día 4 · el equipo se hace su dirección</p></div>
     <div class="info-bar">
         <div class="info-item"><strong>Duración:</strong> 4 h 50 min</div>
         <div class="info-item"><strong>Teoría:</strong> 60 min</div>
         <div class="info-item"><strong>Quiz:</strong> 20 min</div>
         <div class="info-item"><strong>Capa:</strong> Capa de red</div>
     </div>
-
     <div class="content">
-
         <div id="repaso-fallos"></div>
-
         <div class="toc">
             <h2>Contenido del día</h2>
             <ol>
                 <li><a href="#prefijo">Prefijo /64</a></li>
                 <li><a href="#auto">Autoconfiguración</a></li>
                 <li><a href="#cisco">En Cisco</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
                 <li><a href="#repaso">Flashcards</a></li>
             </ol>
         </div>
-
         <div class="teoria">
-
             <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>Cisco ITN, capítulo 8 (longitud de prefijo y NDP). ⚠️ EUI-64 y la configuración de IOS se completan con RFC 4291 y RFC 4862.</p></div>
+
             <h2 id="prefijo">1. Prefijo /64</h2>
-<p>No hay máscara decimal: solo longitud, de 0 a 128. En una LAN se usa <strong>/64</strong>.</p><pre><code>2001:db8:acad:0001 : 0000:0000:0000:0010  /64
-└─ prefijo (64) ──┘  └ id. de interfaz (64) ┘</code></pre><p>Con un <strong>/48</strong> del proveedor, el cuarto hexteto numera las subredes: 65 536 redes.</p><pre><code>2001:db8:acad::/48
-  2001:db8:acad:0::/64
-  2001:db8:acad:1::/64 … 2001:db8:acad:ffff::/64</code></pre>
-            <div data-checkpoint="0"></div>
+            <p>No hay máscara decimal: solo longitud, de 0 a 128. En una LAN se usa <strong>/64</strong>.</p>
+<pre><code>2001:db8:acad:0001 : 0000:0000:0000:0010  /64
+└─ prefijo (64) ──┘  └ id. de interfaz (64) ┘</code></pre>
+            <p>Con un <strong>/48</strong> del proveedor, el cuarto hexteto numera las subredes: 65 536 redes.</p>
+<pre><code>2001:db8:acad::/48
+2001:db8:acad:0::/64
+2001:db8:acad:1::/64 … 2001:db8:acad:ffff::/64</code></pre>
             <figure class="figura">
-    <img src="../../../imagenes/m06_s24_d04_prefijo64.png" width="1344" height="756" loading="lazy"
-         alt="La dirección 2001:0db8:acad:0001::0010 dividida en 48 bits de prefijo global, 16 de subred y 64 de identificador de interfaz.">
-    <figcaption>Los primeros 64 bits son la red; los últimos 64, la interfaz.</figcaption>
-</figure>
+                <img src="../../../imagenes/m06_s24_d04_prefijo64.png" width="1344" height="756" loading="lazy"
+                     alt="La dirección 2001:0db8:acad:0001::0010 dividida en 48 bits de prefijo global, 16 de subred y 64 de identificador de interfaz.">
+                <figcaption>Los primeros 64 bits son la red; los últimos 64, la interfaz.</figcaption>
+            </figure>
+            <div data-checkpoint="0"></div>
+
             <h2 id="auto">2. Autoconfiguración</h2>
-<p>El router anuncia el prefijo (RA) y el equipo se construye la dirección: es <strong>SLAAC</strong>. El identificador puede ser aleatorio (habitual en Windows) o <strong>EUI-64</strong>:</p><ol><li>Parte la MAC en dos mitades.</li><li>Inserta <code>FFFE</code> en medio.</li><li>Invierte el séptimo bit del primer byte.</li></ol><pre><code>MAC 00-1A-2B-3C-4D-5E
+            <p>El router anuncia el prefijo (RA) y el equipo se construye la dirección: es <strong>SLAAC</strong>. El identificador puede ser aleatorio (habitual en Windows) o <strong>EUI-64</strong>:</p>
+            <ol>
+                <li>Parte la MAC en dos mitades.</li>
+                <li>Inserta <code>FFFE</code> en medio.</li>
+                <li>Invierte el séptimo bit del primer byte.</li>
+            </ol>
+<pre><code>MAC 00-1A-2B-3C-4D-5E
 → 021A:2BFF:FE3C:4D5E</code></pre>
             <div data-checkpoint="1"></div>
+            <div data-checkpoint="2"></div>
+
             <h2 id="cisco">3. En Cisco</h2>
 <pre><code>R1(config)# ipv6 unicast-routing
 R1(config)# interface g0/0
 R1(config-if)# ipv6 address 2001:db8:acad:1::1/64
 R1(config-if)# ipv6 address fe80::1 link-local
 R1(config-if)# no shutdown
-R1# show ipv6 interface brief</code></pre><p>Sin <code>ipv6 unicast-routing</code> el router no reenvía IPv6 ni envía RA.</p>
-            <h2 id="repaso">4. Repaso con flashcards</h2>
+R1# show ipv6 interface brief</code></pre>
+            <p>Sin <code>ipv6 unicast-routing</code> el router no reenvía IPv6 ni envía RA.</p>
+            <div data-checkpoint="3"></div>
+
+            <h2 id="resumen">4. Resumen y errores frecuentes</h2>
+            <div class="destacado">
+                <strong>Lo que hay que llevarse</strong>
+                <ul>
+                    <li>/64 en cada LAN.</li>
+                    <li>SLAAC: prefijo del RA más identificador propio.</li>
+                    <li>EUI-64: FFFE y séptimo bit.</li>
+                </ul>
+            </div>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
+                <tbody>
+                    <tr><td>Hacer subredes dentro del identificador</td><td>Se hacen en el hexteto de subred.</td></tr>
+                    <tr><td>El router envía RA sin más</td><td>Necesita <code>ipv6 unicast-routing</code>.</td></tr>
+                    <tr><td>EUI-64 solo inserta FFFE</td><td>También invierte un bit.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">5. Repaso con flashcards</h2>
             <div id="flashcards"></div>
         </div>
 
-        <div class="separador-quiz" id="quiz-inicio">
-            <h2>Quiz del día</h2>
-            <p>10 preguntas · 20 minutos</p>
-        </div>
-
+        <div class="separador-quiz" id="quiz-inicio"><h2>Quiz del día</h2><p>12 preguntas · 20 minutos</p></div>
         <div class="quiz-barra-sup">
             <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
             <span class="contador-revision" id="contadorRevision"></span>
         </div>
-
         <div class="progress-bar">
             <div class="progress-fill" id="progressBar" style="width: 0%"></div>
             <span class="progress-texto" id="progressTexto"></span>
         </div>
-
         <div id="quiz"></div>
-
         <div class="buttons">
             <button onclick="checkAnswers()">Corregir quiz</button>
             <button onclick="resetQuiz()">Reiniciar</button>
         </div>
-
         <div class="results" id="results">
             <h2>Resultados</h2>
             <div class="score" id="score">0%</div>
@@ -100,197 +119,50 @@ R1# show ipv6 interface brief</code></pre><p>Sin <code>ipv6 unicast-routing</cod
                 <div id="breakdownRows"></div>
             </div>
         </div>
-
     </div>
-
     <div class="nav-footer">
-        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="../Dia_03/teoria.html">← Día 3</a></span>
-        <span><a href="ejercicios.html">Ejercicios →</a></span>
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a></span>
+        <span><a href="../Dia_03/teoria.html">← Día 3</a> · <a href="ejercicios.html">Ejercicios →</a></span>
     </div>
-
 </div>
-
 <script>
     const interactivoData = {
-  "checkpoints": [
-    {
-      "pregunta": "¿Cuántas subredes /64 salen de un /56?",
-      "modelo": "2^8 = 256."
-    },
-    {
-      "pregunta": "Los PC no obtienen dirección global del router. ¿Qué comando olvidaste probablemente?",
-      "modelo": "ipv6 unicast-routing."
-    }
-  ],
-  "flashcards": [
-    {
-      "frente": "Prefijo de LAN",
-      "dorso": "/64."
-    },
-    {
-      "frente": "Id. de interfaz",
-      "dorso": "64 bits."
-    },
-    {
-      "frente": "/48 en /64",
-      "dorso": "65 536 subredes."
-    },
-    {
-      "frente": "SLAAC",
-      "dorso": "Autoconfiguración con RA."
-    },
-    {
-      "frente": "EUI-64 inserta",
-      "dorso": "FFFE."
-    },
-    {
-      "frente": "Bit que se invierte",
-      "dorso": "El séptimo."
-    },
-    {
-      "frente": "Activar routing",
-      "dorso": "ipv6 unicast-routing"
-    }
-  ]
-};
-
+        checkpoints: [
+            { pregunta: 'Con un /48, ¿cuántas redes /64 salen y en qué hexteto se numeran?', modelo: '65 536, en el cuarto hexteto.' },
+            { pregunta: '¿Qué es SLAAC?', modelo: 'El equipo forma su dirección con el prefijo del anuncio de router y un identificador propio.' },
+            { pregunta: 'Calcula el EUI-64 de 00-1A-2B-3C-4D-5E.', modelo: '021A:2BFF:FE3C:4D5E' },
+            { pregunta: '¿Qué pasa sin ipv6 unicast-routing?', modelo: 'El router no reenvía IPv6 ni envía RA.' }
+        ],
+        flashcards: [
+            { frente: 'Prefijo de LAN', dorso: '/64.' },
+            { frente: 'Identificador de interfaz', dorso: 'Los 64 bits bajos.' },
+            { frente: '/48', dorso: '16 bits de subred.' },
+            { frente: 'RA', dorso: 'Anuncio de router.' },
+            { frente: 'SLAAC', dorso: 'Autoconfiguración sin estado.' },
+            { frente: 'EUI-64', dorso: 'MAC con FFFE.' },
+            { frente: 'Séptimo bit', dorso: 'Se invierte.' },
+            { frente: 'ipv6 unicast-routing', dorso: 'Activa el reenvío IPv6.' }
+        ]
+    };
     const quizData = {
-  "titulo": "Quiz Día 4 — Prefijos y autoconfiguración",
-  "tiempo": "20 minutos",
-  "minutos": 20,
-  "questions": [
-    {
-      "topic": "Prefijo",
-      "repaso": "#prefijo",
-      "text": "Prefijo habitual de una LAN:",
-      "options": {
-        "a": "/24",
-        "b": "/128",
-        "c": "/64",
-        "d": "/48"
-      },
-      "answer": "c",
-      "feedback": "SLAAC lo exige."
-    },
-    {
-      "topic": "Prefijo",
-      "repaso": "#prefijo",
-      "text": "¿Cuántas /64 hay en un /48?",
-      "options": {
-        "a": "48",
-        "b": "256",
-        "c": "64",
-        "d": "65 536"
-      },
-      "answer": "d",
-      "feedback": "2^16."
-    },
-    {
-      "topic": "Prefijo",
-      "repaso": "#prefijo",
-      "text": "En 2001:db8:acad:5::20/64 el prefijo es…",
-      "options": {
-        "a": "2001:db8:acad:5::/64",
-        "b": "2001:db8::/64",
-        "c": "2001:db8:acad::/64",
-        "d": "::20/64"
-      },
-      "answer": "a",
-      "feedback": "Cuatro hextetos."
-    },
-    {
-      "topic": "SLAAC",
-      "repaso": "#auto",
-      "text": "SLAAC usa el mensaje…",
-      "options": {
-        "a": "echo",
-        "b": "RA",
-        "c": "ARP",
-        "d": "IGMP"
-      },
-      "answer": "b",
-      "feedback": "Anuncio de router."
-    },
-    {
-      "topic": "SLAAC",
-      "repaso": "#auto",
-      "text": "EUI-64 inserta…",
-      "options": {
-        "a": "FF02",
-        "b": "FE80",
-        "c": "FFFE",
-        "d": "0000"
-      },
-      "answer": "c",
-      "feedback": "En el centro."
-    },
-    {
-      "topic": "SLAAC",
-      "repaso": "#auto",
-      "text": "Primer byte 00 tras invertir el séptimo bit:",
-      "options": {
-        "a": "01",
-        "b": "04",
-        "c": "80",
-        "d": "02"
-      },
-      "answer": "d",
-      "feedback": "Bit de valor 2."
-    },
-    {
-      "topic": "SLAAC",
-      "repaso": "#auto",
-      "text": "Windows genera por defecto identificadores…",
-      "options": {
-        "a": "aleatorios",
-        "b": "EUI-64",
-        "c": "iguales a la IPv4",
-        "d": "fijos 1"
-      },
-      "answer": "a",
-      "feedback": "Privacidad."
-    },
-    {
-      "topic": "Cisco",
-      "repaso": "#cisco",
-      "text": "Sin ipv6 unicast-routing el router…",
-      "options": {
-        "a": "no enciende",
-        "b": "no reenvía ni anuncia",
-        "c": "borra IPv4",
-        "d": "solo usa NAT"
-      },
-      "answer": "b",
-      "feedback": "Comando global."
-    },
-    {
-      "topic": "Cisco",
-      "repaso": "#cisco",
-      "text": "Ver las direcciones IPv6 de las interfaces:",
-      "options": {
-        "a": "show ip interface brief",
-        "b": "show ipv6 route brief",
-        "c": "show ipv6 interface brief",
-        "d": "ipconfig"
-      },
-      "answer": "c",
-      "feedback": "IOS."
-    },
-    {
-      "topic": "Repaso",
-      "repaso": "#prefijo",
-      "text": "(Repaso) Equivalente IPv4 de dividir un /48 en /64:",
-      "options": {
-        "a": "NAT",
-        "b": "ARP",
-        "c": "fragmentación",
-        "d": "subnetting"
-      },
-      "answer": "d",
-      "feedback": "Meses 4 y 5."
-    }
-  ]
-};
+        titulo: 'Quiz del Día 4 — Prefijos y SLAAC',
+        tiempo: '20 minutos',
+        minutos: 20,
+        questions: [
+            { topic: 'Prefijo', repaso: '#prefijo', text: 'Longitud habitual de prefijo en una LAN:', options: { a: '/24', b: '/48', c: '/64', d: '/128' }, answer: 'c', feedback: '/64.' },
+            { topic: 'Prefijo', repaso: '#prefijo', text: 'Con un /48, ¿cuántas subredes /64?', options: { a: '65 536', b: '256', c: '48', d: '1024' }, answer: 'a', feedback: '16 bits.' },
+            { topic: 'Prefijo', repaso: '#prefijo', text: 'En 2001:db8:acad:7::10/64 el hexteto de subred es:', options: { a: '2001', b: 'db8', c: 'acad', d: '7' }, answer: 'd', feedback: 'El cuarto.' },
+            { topic: 'Prefijo', repaso: '#prefijo', text: '¿Cuántos bits tiene el identificador de interfaz con /64?', options: { a: '48', b: '64', c: '32', d: '16' }, answer: 'b', feedback: '128 − 64.' },
+            { topic: 'Auto', repaso: '#auto', text: 'El prefijo lo recibe el equipo en:', options: { a: 'El anuncio de router', b: 'Una respuesta ARP', c: 'El DNS', d: 'La tabla MAC' }, answer: 'a', feedback: 'RA.' },
+            { topic: 'Auto', repaso: '#auto', text: '¿Qué se inserta en EUI-64?', options: { a: 'FF02', b: 'FE80', c: 'FFFE', d: '0000' }, answer: 'c', feedback: 'En medio de la MAC.' },
+            { topic: 'Auto', repaso: '#auto', text: 'El primer byte 00 queda, tras invertir el séptimo bit:', options: { a: '01', b: '02', c: '04', d: '80' }, answer: 'b', feedback: '00000010.' },
+            { topic: 'Auto', repaso: '#auto', text: 'Windows suele usar un identificador:', options: { a: 'Siempre EUI-64', b: 'Igual al IPv4', c: 'Puesto por el switch', d: 'Aleatorio' }, answer: 'd', feedback: 'Por privacidad.' },
+            { topic: 'Cisco', repaso: '#cisco', text: 'Para que un router reenvíe IPv6 hace falta:', options: { a: 'ip routing', b: 'ipv6 enable en el PC', c: 'ipv6 unicast-routing', d: 'ipv6 route ::/0' }, answer: 'c', feedback: 'Global.' },
+            { topic: 'Cisco', repaso: '#cisco', text: 'Para fijar la local de enlace:', options: { a: 'ipv6 address fe80::1', b: 'ipv6 address fe80::1 link-local', c: 'ipv6 link fe80::1', d: 'link-local fe80::1' }, answer: 'b', feedback: 'Palabra link-local.' },
+            { topic: 'Cisco', repaso: '#cisco', text: 'Resumen de interfaces IPv6:', options: { a: 'show ipv6 interface brief', b: 'show ip interface brief', c: 'show ipv6 route', d: 'show ipv6 neighbors' }, answer: 'a', feedback: 'Con ipv6.' },
+            { topic: 'Cisco', repaso: '#cisco', text: 'La orden que levanta la interfaz es:', options: { a: 'enable', b: 'ipv6 up', c: 'start', d: 'no shutdown' }, answer: 'd', feedback: 'no shutdown.' }
+        ]
+    };
 </script>
 <script src="../../../assets/interactivo.js"></script>
 <script src="../../../assets/progreso.js"></script>

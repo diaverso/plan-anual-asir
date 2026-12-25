@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Día 4 — Agregación de rutas</title>
+    <title>Día 4 — Agregación de ruta</title>
     <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
     <link rel="stylesheet" href="../../../assets/estudio.css">
 </head>
@@ -11,8 +11,8 @@
 <div class="container">
 
     <div class="header">
-        <h1>Resumir rutas</h1>
-        <p>Semana 18 · Día 4 · bits comunes y cobertura</p>
+        <h1>Agregación de ruta</h1>
+        <p>Semana 18 · Día 4 · resumir muchas entradas en una</p>
     </div>
 
     <div class="info-bar">
@@ -29,65 +29,127 @@
         <div class="toc">
             <h2>Contenido del día</h2>
             <ol>
-                <li><a href="#agregar">Agregar rutas</a></li>
-                <li><a href="#metodo">El método</a></li>
-                <li><a href="#sobra">De más y de menos</a></li>
-                <li><a href="#resumen">Resumen</a></li>
+                <li><a href="#idea">Qué es agregar</a></li>
+                <li><a href="#ejemplo">El ejemplo de las diez redes</a></li>
+                <li><a href="#sobra">Lo que el /12 se lleva de más</a></li>
+                <li><a href="#ganancia">Qué se gana</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
                 <li><a href="#repaso">Flashcards</a></li>
             </ol>
         </div>
 
         <div class="teoria">
 
-            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>La <strong>agregación de ruta</strong> sale del libro (apartado 10.3.1). Las superredes (supernetting) se trabajan a fondo en la Semana 19.</p>
-            <p>⚠️ <strong>Dos errores del libro:</strong> el ejemplo 10.2 resume 130.16.0.0 – 130.25.0.0 en <code>/12</code>, que cubre hasta 130.31 (seis redes de más); y la superred de 193.16.1.0 y 193.16.2.0 no es <code>193.16.0.0/15</code> sino, como mínimo, <code>/22</code>.</p></div>
+            <div class="aviso">
+                <strong>📚 Sobre las fuentes de hoy</strong>
+                <p>Libro, apartado 10.3.1 y ejemplo 10.2. El cálculo de los bloques exactos (sección 3) aplica el mismo método del libro para señalar lo que su resumen abarca de más.</p>
+            </div>
 
-            <h2 id="agregar">1. Agregar rutas</h2>
-            <p>Varias redes que <strong>comparten los primeros bits</strong> y van por el mismo camino se anuncian como una.</p>
-<pre><code>3.er octeto de 172.16.8.0 … 172.16.11.0
-   8 = 000010|00
-   9 = 000010|01
-  10 = 000010|10
-  11 = 000010|11
-       comunes: 16 + 6 = 22 bits  →  172.16.8.0/22</code></pre>
-            <figure class="figura">
-                <img src="../../../imagenes/m05_s18_d04_bits_comunes.png" width="1344" height="756" loading="lazy"
-                     alt="Los terceros octetos 8, 9, 10 y 11 en binario comparten los seis primeros bits.">
-                <figcaption>16 + 6 bits comunes dan el prefijo /22.</figcaption>
-            </figure>
+            <h2 id="idea">1. Qué es agregar</h2>
+
+            <p>Como el prefijo acompaña a la dirección, el encaminador sabe dónde está la división entre red y equipo. Por eso puede <strong>agregar</strong> (resumir) muchas entradas de su tabla usando un <strong>prefijo menor</strong>, que agrupe las direcciones con la misma numeración en la parte de red.</p>
+
             <div data-checkpoint="0"></div>
 
-            <h2 id="metodo">2. El método</h2>
-            <ol>
-                <li>Pasa a binario el primer octeto que cambie.</li>
-                <li>Cuenta los bits comunes desde la izquierda y súmalos a los de los octetos iguales.</li>
-                <li>La red resumen son esos bits y ceros detrás.</li>
-                <li>Comprueba <strong>hasta dónde llega</strong>: que no incluya redes ajenas.</li>
-            </ol>
+            <h2 id="ejemplo">2. El ejemplo de las diez redes</h2>
 
-            <h2 id="sobra">3. Resumir de más y de menos</h2>
-<pre><code>Redes reales:     .8  .9  .10  .11
-/22 (.8-.11)      exacto
-/21 (.8-.15)      de más: promete .12-.15, que no existen
-/23 (.8-.9)       de menos: .10 y .11 quedan fuera</code></pre>
-            <figure class="figura">
-                <img src="../../../imagenes/m05_s18_d04_resumen_cobertura.png" width="1344" height="756" loading="lazy"
-                     alt="Casillas 8 a 15: /23 cubre 8-9, /22 cubre las redes reales 8-11 y /21 llega hasta 15.">
-                <figcaption>Un resumen puede quedarse corto o pasarse.</figcaption>
-            </figure>
-            <p>Medido en Packet Tracer: con el <code>/21</code>, un ping a <code>172.16.12.1</code> llega hasta R1, que responde <code>Destination host unreachable</code>. Con el <code>/23</code>, R2 ni siquiera tiene ruta a <code>172.16.10.1</code>: <code>% Subnet not in table</code>.</p>
-            <p>Cuando no hay resumen exacto se usan <strong>varias entradas</strong>. 130.16 – 130.25 es exactamente <code>130.16.0.0/13</code> (16-23) + <code>130.24.0.0/15</code> (24-25).</p>
+            <p>Un router sin CIDR tiene que registrar diez redes de clase B. Todas salen por el mismo sitio:</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Red destino</th><th>Máscara</th><th>Siguiente</th><th>Saltos</th></tr></thead>
+                <tbody>
+                    <tr><td><code>130.16.0.0</code></td><td>255.255.0.0</td><td>216.89.3.1</td><td>3</td></tr>
+                    <tr><td><code>130.17.0.0</code></td><td>255.255.0.0</td><td>216.89.3.1</td><td>3</td></tr>
+                    <tr><td>… de 130.18 a 130.24 …</td><td>255.255.0.0</td><td>216.89.3.1</td><td>3</td></tr>
+                    <tr><td><code>130.25.0.0</code></td><td>255.255.0.0</td><td>216.89.3.1</td><td>3</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <p>En binario, las diez coinciden en los primeros <strong>12 bits</strong>:</p>
+
+<pre><code>  130.16  =  10000010.0001|0000
+  130.23  =  10000010.0001|0111
+  130.24  =  10000010.0001|1000
+  130.25  =  10000010.0001|1001
+             └── 12 bits iguales ──┘</code></pre>
+
+            <p>Con CIDR, las diez entradas pasan a ser una:</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Red destino</th><th>Máscara</th><th>Siguiente</th><th>Saltos</th></tr></thead>
+                <tbody>
+                    <tr><td><code>130.16.0.0/12</code></td><td>255.240.0.0</td><td>216.89.3.1</td><td>3</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <p>Se puede resumir porque comparten <strong>prefijo</strong> y, además, <strong>siguiente salto</strong>: el router haría lo mismo con todas.</p>
+
             <div data-checkpoint="1"></div>
 
-            <h2 id="resumen">4. Resumen</h2>
-            <ul><li>Bits comunes → prefijo.</li><li>Comprueba el final del bloque.</li><li>De más: promete redes inexistentes. De menos: deja redes fuera.</li></ul>
-            <h2 id="repaso">5. Repaso con flashcards</h2>
+            <h2 id="sobra">3. Lo que el /12 se lleva de más</h2>
+
+            <p><code>130.16.0.0/12</code> no acaba en 130.25. Acaba en <strong>130.31.255.255</strong>.</p>
+
+<pre><code>  130.16 ────────── 130.25 │ 130.26 ── 130.31
+  └──── las diez redes ────┘ └─ seis que no están ─┘
+  └──────────────── 130.16.0.0/12 ────────────────┘</code></pre>
+
+            <p>Un paquete para 130.26.0.1 coincide con la entrada y el router lo envía a 216.89.3.1, aunque nadie haya anunciado esa red. Para cubrir <strong>solo</strong> las diez hacen falta dos bloques:</p>
+
+<pre><code>  130.16.0.0/13   →  130.16 a 130.23   (8 redes)
+  130.24.0.0/15   →  130.24 y 130.25   (2 redes)</code></pre>
+
+            <div class="destacado">
+                <strong>Elegir</strong>
+                <p>Una entrada /12: la tabla más corta, con redes de más. Dos entradas /13 y /15: exactas. El libro usa la primera.</p>
+            </div>
+
+            <div data-checkpoint="2"></div>
+
+            <h2 id="ganancia">4. Qué se gana</h2>
+
+            <ul>
+                <li>Se necesita <strong>menos tiempo de cálculo</strong> de las rutas, así que la red funciona de forma más eficiente.</li>
+                <li>El encaminador tiene <strong>menos requerimientos de procesador y memoria</strong>.</li>
+            </ul>
+
+            <div data-checkpoint="3"></div>
+
+            <h2 id="resumen">5. Resumen y errores frecuentes</h2>
+
+            <div class="destacado">
+                <strong>Lo que hay que llevarse</strong>
+                <ul>
+                    <li>Agregar es usar un prefijo menor para varias entradas.</li>
+                    <li>Diez redes 130.16 a 130.25 → 130.16.0.0/12.</li>
+                    <li>El /12 llega hasta 130.31: exacto es /13 + /15.</li>
+                    <li>Menos cálculo, menos CPU y memoria.</li>
+                </ul>
+            </div>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
+                <tbody>
+                    <tr><td>El resumen acaba en la última red de la lista</td><td>Acaba donde acaba el bloque.</td></tr>
+                    <tr><td>Resumir rutas con distinto siguiente salto</td><td>Una entrada solo tiene un destino.</td></tr>
+                    <tr><td>Agregar es hacer subredes</td><td>Es lo contrario: se acorta el prefijo.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">6. Repaso con flashcards</h2>
+
             <div id="flashcards"></div>
         </div>
 
         <div class="separador-quiz" id="quiz-inicio">
             <h2>Quiz del día</h2>
-            <p>14 preguntas · 22 minutos</p>
+            <p>12 preguntas · 22 minutos</p>
         </div>
 
         <div class="quiz-barra-sup">
@@ -132,257 +194,43 @@
 
 <script>
     const interactivoData = {
-  "checkpoints": [
-    {
-      "pregunta": "Resume 192.168.32.0/24 a 192.168.35.0/24 explicando los bits.",
-      "modelo": "32-35 = 001000 00..11: comunes 6 bits del tercer octeto, 16 + 6 = 22 → 192.168.32.0/22."
-    },
-    {
-      "pregunta": "¿Qué riesgo tiene un resumen demasiado amplio?",
-      "modelo": "Atrae tráfico hacia redes que no existen; el router lo reenvía y acaba descartándose."
-    }
-  ],
-  "flashcards": [
-    {
-      "frente": "Agregar",
-      "dorso": "Una entrada para varias redes."
-    },
-    {
-      "frente": "Bits comunes",
-      "dorso": "Dan el prefijo."
-    },
-    {
-      "frente": ".8 a .11",
-      "dorso": "/22"
-    },
-    {
-      "frente": "Resumen de más",
-      "dorso": "Promete redes inexistentes."
-    },
-    {
-      "frente": "Resumen de menos",
-      "dorso": "Deja redes fuera."
-    },
-    {
-      "frente": "Sin resumen exacto",
-      "dorso": "Varias entradas."
-    },
-    {
-      "frente": "Condición",
-      "dorso": "Redes contiguas y alineadas."
-    },
-    {
-      "frente": "4 redes /24",
-      "dorso": "/22"
-    },
-    {
-      "frente": "8 redes /24",
-      "dorso": "/21"
-    },
-    {
-      "frente": "2 redes /24",
-      "dorso": "/23"
-    },
-    {
-      "frente": "130.16-25",
-      "dorso": "/13 + /15"
-    },
-    {
-      "frente": "% Subnet not in table",
-      "dorso": "No hay ruta."
-    }
-  ]
-};
+        checkpoints: [
+            { pregunta: '¿Qué permite al router resumir entradas?', modelo: 'Que el prefijo acompaña a la dirección: sabe la división red/equipo y puede agrupar con un prefijo menor las que comparten la parte de red.' },
+            { pregunta: '¿Cuántos bits comparten 130.16 a 130.25 y qué entrada resulta?', modelo: '12 bits. Resulta 130.16.0.0/12, máscara 255.240.0.0, siguiente 216.89.3.1.' },
+            { pregunta: '¿Qué redes abarca de más el /12 y cómo se evita?', modelo: 'De 130.26 a 130.31. Con dos entradas: 130.16.0.0/13 y 130.24.0.0/15.' },
+            { pregunta: 'Da los dos beneficios de reducir las tablas.', modelo: 'Menos tiempo de cálculo de rutas y menos requerimientos de procesador y memoria.' }
+        ],
+        flashcards: [
+            { frente: 'Agregar', dorso: 'Resumir varias entradas con un <strong>prefijo menor</strong>.' },
+            { frente: '130.16 a 130.25', dorso: '<strong>130.16.0.0/12</strong> (libro).' },
+            { frente: 'Máscara /12', dorso: '255.240.0.0' },
+            { frente: 'Hasta dónde llega 130.16.0.0/12', dorso: '130.31.255.255' },
+            { frente: 'Resumen exacto', dorso: '130.16.0.0/13 + 130.24.0.0/15' },
+            { frente: 'Condición además del prefijo', dorso: 'Mismo <strong>siguiente salto</strong>.' },
+            { frente: 'Beneficio 1', dorso: 'Menos tiempo de cálculo.' },
+            { frente: 'Beneficio 2', dorso: 'Menos CPU y memoria.' }
+        ]
+    };
 
     const quizData = {
-  "titulo": "Quiz Día 4 — Agregación de rutas",
-  "tiempo": "22 minutos",
-  "minutos": 22,
-  "questions": [
-    {
-      "topic": "Bits",
-      "repaso": "#agregar",
-      "text": "Resumen de 172.16.8.0 a 172.16.11.0 (/24):",
-      "options": {
-        "a": "172.16.8.0/22",
-        "b": "172.16.8.0/21",
-        "c": "172.16.8.0/23",
-        "d": "172.16.0.0/22"
-      },
-      "answer": "a",
-      "feedback": "6 bits comunes."
-    },
-    {
-      "topic": "Bits",
-      "repaso": "#metodo",
-      "text": "¿Qué prefijo resume 8 redes /24 alineadas?",
-      "options": {
-        "a": "/22",
-        "b": "/21",
-        "c": "/20",
-        "d": "/16"
-      },
-      "answer": "b",
-      "feedback": "Tres bits menos."
-    },
-    {
-      "topic": "Bits",
-      "repaso": "#metodo",
-      "text": "Resumen de 192.168.0.0 a 192.168.3.0:",
-      "options": {
-        "a": "192.168.0.0/23",
-        "b": "192.168.0.0/24",
-        "c": "192.168.0.0/22",
-        "d": "192.168.0.0/21"
-      },
-      "answer": "c",
-      "feedback": "4 redes."
-    },
-    {
-      "topic": "Alineación",
-      "repaso": "#metodo",
-      "text": "¿Se pueden resumir 10.0.1.0/24 y 10.0.2.0/24 en un solo /23 exacto?",
-      "options": {
-        "a": "Sí, 10.0.1.0/23",
-        "b": "Sí, 10.0.2.0/23",
-        "c": "Sí, 10.0.0.0/23",
-        "d": "No: no forman un bloque alineado"
-      },
-      "answer": "d",
-      "feedback": "1 y 2 cruzan la frontera."
-    },
-    {
-      "topic": "De más",
-      "repaso": "#sobra",
-      "text": "R2 resume .8-.11 como /21. ¿Qué pasa con 172.16.12.1?",
-      "options": {
-        "a": "Lo envía a R1, que no tiene ruta",
-        "b": "Se entrega en PC3",
-        "c": "R2 lo descarta sin enviar",
-        "d": "Va a la LAN de R2"
-      },
-      "answer": "a",
-      "feedback": "Medido: unreachable desde 10.0.0.1."
-    },
-    {
-      "topic": "De menos",
-      "repaso": "#sobra",
-      "text": "Con /23 en R2, ¿qué pasa con 172.16.10.1?",
-      "options": {
-        "a": "Llega por el /23",
-        "b": "R2 no tiene ruta",
-        "c": "Lo responde PC3",
-        "d": "Se difunde"
-      },
-      "answer": "b",
-      "feedback": "El /23 solo cubre .8 y .9."
-    },
-    {
-      "topic": "Libro",
-      "repaso": "#sobra",
-      "text": "¿Qué resume exactamente 130.16.0.0 a 130.25.0.0?",
-      "options": {
-        "a": "Solo 130.16.0.0/12",
-        "b": "Solo 130.16.0.0/13",
-        "c": "130.16.0.0/13 y 130.24.0.0/15",
-        "d": "Diez entradas obligatorias"
-      },
-      "answer": "c",
-      "feedback": "/12 incluye 26-31."
-    },
-    {
-      "topic": "Cobertura",
-      "repaso": "#sobra",
-      "text": "¿Hasta dónde llega 172.16.8.0/21?",
-      "options": {
-        "a": "172.16.11.255",
-        "b": "172.16.16.255",
-        "c": "172.16.9.255",
-        "d": "172.16.15.255"
-      },
-      "answer": "d",
-      "feedback": "8 + 8 − 1."
-    },
-    {
-      "topic": "Ventaja",
-      "repaso": "#agregar",
-      "text": "¿Qué ventaja tiene resumir?",
-      "options": {
-        "a": "Tablas más pequeñas",
-        "b": "Más hosts por red",
-        "c": "Más direcciones públicas",
-        "d": "Cifrado"
-      },
-      "answer": "a",
-      "feedback": "Menos CPU y memoria."
-    },
-    {
-      "topic": "Requisito",
-      "repaso": "#agregar",
-      "text": "¿Qué deben cumplir las redes para compartir una ruta?",
-      "options": {
-        "a": "Ser de la misma clase",
-        "b": "Salir por el mismo camino",
-        "c": "Tener el mismo número de PC",
-        "d": "Usar el mismo switch"
-      },
-      "answer": "b",
-      "feedback": "Siguiente salto común."
-    },
-    {
-      "topic": "Más específica",
-      "repaso": "#agregar",
-      "text": "Hay resumen /22 y ruta /24 a .10 por otro camino. ¿Cuál gana para .10.5?",
-      "options": {
-        "a": "La /22",
-        "b": "Ninguna",
-        "c": "La /24",
-        "d": "Ambas"
-      },
-      "answer": "c",
-      "feedback": "Prefijo más largo."
-    },
-    {
-      "topic": "Binario",
-      "repaso": "#agregar",
-      "text": "¿Cuántos bits comunes tienen 8 (00001000) y 11 (00001011)?",
-      "options": {
-        "a": "4",
-        "b": "5",
-        "c": "8",
-        "d": "6"
-      },
-      "answer": "d",
-      "feedback": "Difieren los dos últimos."
-    },
-    {
-      "topic": "Repaso",
-      "repaso": "#metodo",
-      "text": "(Repaso) ¿Direcciones de 172.16.8.0/22?",
-      "options": {
-        "a": "1024",
-        "b": "512",
-        "c": "2048",
-        "d": "256"
-      },
-      "answer": "a",
-      "feedback": "2^10."
-    },
-    {
-      "topic": "Repaso",
-      "repaso": "#metodo",
-      "text": "(Repaso) ¿Qué es 172.16.11.255 en /22?",
-      "options": {
-        "a": "La red",
-        "b": "La difusión",
-        "c": "Un host",
-        "d": "Otro bloque"
-      },
-      "answer": "b",
-      "feedback": "Último del bloque."
-    }
-  ]
-};
+        titulo: 'Quiz del Día 4 — Agregación',
+        tiempo: '22 minutos',
+        minutos: 22,
+        questions: [
+            { topic: 'Idea', repaso: '#idea', text: 'Para agregar rutas el router usa…', options: { a: 'un prefijo mayor', b: 'la clase de la dirección', c: 'la dirección MAC', d: 'un prefijo menor' }, answer: 'd', feedback: 'Agrupa las que comparten la parte de red.' },
+            { topic: 'Idea', repaso: '#idea', text: '¿Qué hace posible la agregación?', options: { a: 'Que el prefijo acompaña a la dirección', b: 'Que las redes sean de clase C', c: 'Que haya un switch', d: 'Que no haya máscara' }, answer: 'a', feedback: 'Sabe dónde cortar.' },
+            { topic: 'Ejemplo', repaso: '#ejemplo', text: '¿Cuántas entradas tiene el router sin CIDR en el ejemplo?', options: { a: '1', b: '10', c: '12', d: '16' }, answer: 'b', feedback: 'Una por red de clase B.' },
+            { topic: 'Ejemplo', repaso: '#ejemplo', text: '¿Cuántos bits iniciales coinciden en las diez direcciones?', options: { a: '8', b: '16', c: '12', d: '10' }, answer: 'c', feedback: '10000010.0001.' },
+            { topic: 'Ejemplo', repaso: '#ejemplo', text: '¿Qué máscara lleva la entrada resumida?', options: { a: '255.240.0.0', b: '255.255.0.0', c: '255.248.0.0', d: '255.0.0.0' }, answer: 'a', feedback: '/12.' },
+            { topic: 'Ejemplo', repaso: '#ejemplo', text: 'Dos redes comparten prefijo pero salen por routers distintos. ¿Se resumen en una entrada?', options: { a: 'Sí, siempre', b: 'Sí, con /12', c: 'Solo si son clase B', d: 'No: la entrada solo tiene un siguiente salto' }, answer: 'd', feedback: 'El router debe hacer lo mismo con todas.' },
+            { topic: 'Sobra', repaso: '#sobra', text: '¿Cuál es la última dirección de 130.16.0.0/12?', options: { a: '130.25.255.255', b: '130.31.255.255', c: '130.16.255.255', d: '130.255.255.255' }, answer: 'b', feedback: 'Bloque de 16.' },
+            { topic: 'Sobra', repaso: '#sobra', text: 'Llega un paquete para 130.26.0.1 a un router con la entrada /12. ¿Qué hace?', options: { a: 'Lo descarta por no estar en la lista', b: 'Lo devuelve', c: 'Lo envía a 216.89.3.1', d: 'Lo difunde' }, answer: 'c', feedback: 'Coincide con la entrada.' },
+            { topic: 'Sobra', repaso: '#sobra', text: '¿Qué par de bloques cubre exactamente las diez redes?', options: { a: '130.16.0.0/13 y 130.24.0.0/15', b: '130.16.0.0/14 y 130.20.0.0/14', c: '130.16.0.0/15 y 130.24.0.0/13', d: '130.16.0.0/13 y 130.24.0.0/13' }, answer: 'a', feedback: '8 + 2.' },
+            { topic: 'Ganancia', repaso: '#ganancia', text: '¿Cuál es un beneficio de reducir entradas?', options: { a: 'Más ancho de banda en el cable', b: 'Direcciones MAC más cortas', c: 'Menos requerimientos de procesador y memoria', d: 'No hacer falta máscara' }, answer: 'c', feedback: 'Y menos tiempo de cálculo.' },
+            { topic: 'Ganancia', repaso: '#ganancia', text: '¿Qué problema de Internet ataca la agregación?', options: { a: 'La atenuación', b: 'La saturación de las tablas de encaminamiento', c: 'Las colisiones', d: 'El cifrado' }, answer: 'b', feedback: 'El segundo problema del Día 1.' },
+            { topic: 'Error', repaso: '#resumen', text: 'Agregar respecto a hacer subredes es…', options: { a: 'lo mismo', b: 'alargar el prefijo', c: 'cambiar de clase', d: 'lo contrario: acortar el prefijo' }, answer: 'd', feedback: 'Se juntan redes.' }
+        ]
+    };
 </script>
 <script src="../../../assets/interactivo.js"></script>
 <script src="../../../assets/progreso.js"></script>

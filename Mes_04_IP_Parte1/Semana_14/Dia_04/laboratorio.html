@@ -18,20 +18,20 @@
     <div class="info-bar">
         <div class="info-item"><strong>Tiempo:</strong> 115 min</div>
         <div class="info-item"><strong>Partes:</strong> 3</div>
-        <div class="info-item"><strong>Herramienta:</strong> terminal y Python 3</div>
+        <div class="info-item"><strong>Herramienta:</strong> terminal</div>
     </div>
 
     <div class="content">
 
         <div class="destacado">
             <strong>Qué vas a hacer</strong>
-            <p>Comprobar que <strong>tu puerta de enlace está en tu red</strong>, probar la conectividad en el orden de diagnóstico (de lo más cercano a lo más lejano) y programar la decisión «directo o router» de un equipo.</p>
+            <p>Comprobar que <strong>tu puerta de enlace está en tu red</strong>, probar la conectividad en el orden de diagnóstico (de lo más cercano a lo más lejano) y decidir a mano cuándo se envía directo y cuándo al router.</p>
         </div>
 
         <div class="aviso">
             <strong>Antes de empezar</strong>
             <ul>
-                <li>Los comandos de <strong>Windows</strong> y el programa de <strong>Python</strong> se han ejecutado y su salida coincide con lo descrito. Los de <strong>Linux</strong> no se han podido ejecutar.</li>
+                <li>Los comandos de <strong>Windows</strong> se han ejecutado y su salida coincide con lo descrito. Los de <strong>Linux</strong> no se han podido ejecutar.</li>
                 <li>Usa los datos del adaptador con salida a internet. Si <code>ipconfig</code> muestra varios (VPN, VirtualBox…), ignora los virtuales.</li>
                 <li>El <code>ping</code> a una IP de internet envía paquetes a un servidor externo. Si no quieres hacerlo, usa solo los pasos locales; el resto se puede razonar sin ejecutar.</li>
                 <li>No publiques tu IP ni la de tu router en foros.</li>
@@ -75,39 +75,10 @@ ping -c 2 TU_PUERTA_DE_ENLACE</code></pre></div>
             <p>Sustituye <code>TU_PUERTA_DE_ENLACE</code> por la dirección que has anotado. Si responde, estás por detrás del router y funcionando.</p>
 
             <h2>Parte 3 — La decisión «directo o router» (20 min)</h2>
+            <p>Lo que hace tu equipo antes de enviar: AND de su IP y del destino con su máscara. Mismo resultado, envío directo; distinto, a la puerta de enlace.</p>
+<pre><code>192.168.1.10 → 192.168.2.10, máscara 255.255.255.0
+  redes 192.168.1.0 y 192.168.2.0: distintas → router</code></pre>
 
-            <p>Guarda este programa como <code>decide.py</code>. Recibe tu IP, tu máscara y un destino, y hace lo mismo que tu equipo antes de enviar un paquete.</p>
-
-            <div class="comando"><pre><code>import sys
-
-def octetos(texto):
-    return [int(x) for x in texto.split(".")]
-
-ip = octetos(sys.argv[1])
-mascara = octetos(sys.argv[2])
-destino = octetos(sys.argv[3])
-
-mi_red = [a & m for a, m in zip(ip, mascara)]
-red_destino = [a & m for a, m in zip(destino, mascara)]
-
-print("Mi red       ", ".".join(map(str, mi_red)))
-print("Red destino  ", ".".join(map(str, red_destino)))
-if mi_red == red_destino:
-    print("Decisión      directo (ARP del destino)")
-else:
-    print("Decisión      puerta de enlace (ARP del router)")</code></pre></div>
-
-            <div class="comando"><pre><code>python decide.py 192.168.1.10 255.255.255.0 192.168.2.10</code></pre></div>
-
-            <p>Salida esperada:</p>
-            <div class="comando"><pre><code>Mi red        192.168.1.0
-Red destino   192.168.2.0
-Decisión      puerta de enlace (ARP del router)</code></pre></div>
-
-        </div>
-
-
-        <div class="teoria">
             <h2>Escenario en Packet Tracer</h2>
             <p>Segunda parte del laboratorio (70 min): lo mismo, pero sobre una red simulada. Sus apartados aparecen al final como «PT · PARTE n».</p>
         </div>
@@ -168,7 +139,7 @@ PC2 10.1.1.20/8 ─┘       R1 Gi0/0 192.168.12.1/24 ═══ 192.168.12.2/24 
             <ul>
                 <li>Has comprobado que tu puerta de enlace está en tu red.</li>
                 <li>Has ejecutado el diagnóstico en orden: loopback y puerta de enlace.</li>
-                <li>Has ejecutado un programa que decide «directo» o «router» y lo has explicado.</li>
+                <li>Has decidido a mano «directo» o «router» y lo has explicado.</li>
             </ul>
         </div>
 
@@ -295,50 +266,12 @@ const ejerciciosData = {
         {
             titulo: 'PARTE 3: La decisión «directo o router»',
             tiempo: '20 min',
-            enunciado: '<p>Guarda <code>decide.py</code> y ejecútalo. Antes de cada ejecución, haz tú el AND y compara.</p>',
+            enunciado: '<p>Sin máquina.</p><div class="destacado"><strong>Método:</strong> AND de origen y de destino con la máscara del origen; compara.</div>',
             items: [
-                {
-                    tipo: 'opcion',
-                    pregunta: '<strong>a)</strong> <code>python decide.py 192.168.1.10 255.255.255.0 192.168.1.200</code>. ¿Qué decisión da?',
-                    opciones: { a: 'Puerta de enlace', b: 'Error', c: 'Directo', d: 'Difusión' },
-                    respuesta: 'c',
-                    explicacion: 'Las dos IP dan la red 192.168.1.0.'
-                },
-                {
-                    tipo: 'opcion',
-                    pregunta: '<strong>b)</strong> <code>python decide.py 172.16.8.20 255.255.0.0 172.17.8.20</code>. ¿Qué decisión da?',
-                    opciones: { a: 'Puerta de enlace', b: 'Directo', c: 'Error', d: 'Difusión' },
-                    respuesta: 'a',
-                    explicacion: '172.16.0.0 frente a 172.17.0.0: son redes distintas aunque las IP se parezcan.'
-                },
-                {
-                    tipo: 'texto',
-                    ancho: '260px',
-                    pregunta: '<strong>c)</strong> <code>python decide.py 10.1.1.5 255.0.0.0 10.200.3.4</code>. ¿Qué red de destino aparece en «Red destino»?',
-                    respuestas: ['10.0.0.0'],
-                    explicacion: 'Con 255.0.0.0 solo se conserva el primer octeto.'
-                },
-                {
-                    tipo: 'validado',
-                    validador: 'salida',
-                    multilinea: true,
-                    filas: 4,
-                    minimo: 50,
-                    debe: [['Mi red'], ['Red destino'], ['Decisión']],
-                    placeholder: 'Pega aquí la salida de: python decide.py 172.30.1.33 255.255.0.0 172.30.9.9',
-                    pregunta: '<strong>d)</strong> Pega la salida de <code>python decide.py 172.30.1.33 255.255.0.0 172.30.9.9</code>.',
-                    explicacion: 'Debe verse «Mi red 172.30.0.0», «Red destino 172.30.0.0» y la decisión «directo».'
-                },
-                {
-                    tipo: 'desarrollo',
-                    pregunta: '<strong>e)</strong> Ejecuta el programa con <strong>tu</strong> IP, <strong>tu</strong> máscara y la IP de un vecino de tu red (o una inventada de la misma red). Después, otra vez con un destino de otra red. Explica las dos decisiones.',
-                    modelo: '<p>Con un destino de mi propia red (mismas redes tras el AND) el programa dice <strong>directo</strong>: mi equipo hace ARP del destino y le envía la trama. Con un destino de otra red, las redes son distintas y dice <strong>puerta de enlace</strong>: mi equipo hace ARP del router y le entrega el paquete para que lo encamine. El resultado depende solo de mi máscara.</p>',
-                    rubrica: [
-                        'Ejecuto el programa con mi IP y máscara',
-                        'Obtengo «directo» para un destino de mi red y «puerta de enlace» para otro',
-                        'Relaciono cada decisión con el ARP del destino o del router'
-                    ]
-                }
+                { tipo: 'opcion', pregunta: '<strong>a)</strong> <code>192.168.1.10/24</code> → <code>192.168.1.200</code>', opciones: { a: 'Directo', b: 'Por el router' }, respuesta: 'a', explicacion: 'Las dos en 192.168.1.0.' },
+                { tipo: 'opcion', pregunta: '<strong>b)</strong> <code>172.16.8.20/16</code> → <code>172.17.8.20</code>', opciones: { a: 'Directo', b: 'Por el router' }, respuesta: 'b', explicacion: '172.16.0.0 y 172.17.0.0.' },
+                { tipo: 'texto', ancho: '260px', pregunta: '<strong>c)</strong> Red del destino <code>10.200.3.4</code> con máscara 255.0.0.0.', respuestas: ['10.0.0.0'], explicacion: 'Solo queda el primer octeto.' },
+                { tipo: 'desarrollo', pregunta: '<strong>d)</strong> ¿Qué hace el equipo en cada caso antes de enviar la trama?', modelo: '<p>Si es directo, averigua la MAC del destino y le envía la trama. Si no, envía la trama a la MAC de la puerta de enlace, con la IP del destino final en el paquete.</p>', rubrica: ['Digo que directo usa la MAC del destino', 'Digo que si no usa la MAC del router', 'La IP de destino no cambia'] }
             ]
         }
     ]

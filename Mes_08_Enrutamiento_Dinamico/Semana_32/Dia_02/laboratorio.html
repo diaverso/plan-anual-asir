@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 2 — Laboratorio: coste OSPF</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Laboratorio — Mover el tráfico con el coste</h1><p>Semana 32 · Día 2</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Tiempo:</strong> 77 min</div>
+        <div class="info-item"><strong>Partes:</strong> 3</div>
+        <div class="info-item"><strong>Herramienta:</strong> Packet Tracer</div>
+    </div>
+    <div class="content">
+        <div class="aviso"><strong>Antes de empezar</strong><p>Usa la red del <a href="../Dia_01/laboratorio.html">Día 1</a>. Tras cambiar un coste, la tabla tarda unos segundos: usa el avance rápido y vuelve a mirar. Deshaz cada cambio al terminar su parte.</p></div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+        <div id="ejercicios"></div>
+        <div class="buttons">
+            <button onclick="corregirTodo()">Corregir todo</button>
+            <button onclick="reiniciar()">Reiniciar</button>
+        </div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+        <div class="dato"><strong>Criterios de finalización</strong><ul><li>Has desviado y devuelto el tráfico, y has dejado la referencia en 100 en los tres routers.</li></ul></div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a> · <a href="ejercicios.html">Ejercicios</a></span>
+        <span><a href="../Dia_03/teoria.html">Día 3 →</a></span>
+    </div>
+</div>
+<script>
+const ejerciciosData = {
+    ejercicios: [
+        { titulo: 'PARTE 1: Coste manual', tiempo: '30 min', enunciado: '<div class="comando"><pre><code>R1(config)# interface g0/1\nR1(config-if)# ip ospf cost 100</code></pre></div>', items: [
+            { tipo: 'validado', validador: 'salida', multilinea: true, filas: 6, minimo: 80, debe: [['[110/66] via 10.0.13.2'], ['[110/65] via 10.0.13.2']], placeholder: 'Pega show ip route ospf de R1', pregunta: '<strong>a)</strong> Rutas con el Gigabit encarecido.', explicacion: 'Todo sale por el serie.' },
+            { tipo: 'validado', validador: 'salida', multilinea: true, filas: 8, minimo: 60, debe: [['10.0.23.2'], ['192.168.3.10']], placeholder: 'Pega tracert 192.168.3.10 desde PC1', pregunta: '<strong>b)</strong> Camino desde PC1.', explicacion: 'Tres líneas. Packet Tracer muestra 10.0.23.2 como dirección de R3, aunque se llega por el serie; un router real respondería con 10.0.13.2.' }
+        ] },
+        { titulo: 'PARTE 2: bandwidth', tiempo: '22 min', enunciado: '<p>Sin quitar el coste anterior:</p><div class="comando"><pre><code>R1(config)# interface s0/0/0\nR1(config-if)# bandwidth 128</code></pre></div>', items: [
+            { tipo: 'numero', pregunta: '<strong>a)</strong> Nuevo coste de S0/0/0', respuesta: 781, explicacion: '100 000/128.' },
+            { tipo: 'validado', validador: 'salida', multilinea: true, filas: 6, minimo: 80, debe: [['[110/102] via 10.0.12.2']], placeholder: 'Pega show ip route ospf de R1', pregunta: '<strong>b)</strong> Vuelve a mirar las rutas.', explicacion: 'Ahora 101 es menor que 782: se vuelve al Gigabit.' },
+            { tipo: 'desarrollo', pregunta: '<strong>c)</strong> ¿Ha cambiado la velocidad de la línea serie? Justifícalo.', modelo: '<p>No. bandwidth solo cambia el dato del cálculo; la velocidad la fija clock rate.</p>', rubrica: ['No', 'Solo cálculo', 'clock rate'] }
+        ] },
+        { titulo: 'PARTE 3: Referencia 1000', tiempo: '25 min', enunciado: '<p>Deshaz lo anterior (<code>no bandwidth</code>, <code>no ip ospf cost</code>). Después, en R1, R2 y R3:</p><div class="comando"><pre><code>R1(config)# router ospf 10\nR1(config-router)# auto-cost reference-bandwidth 1000</code></pre></div>', items: [
+            { tipo: 'validado', validador: 'salida', multilinea: true, filas: 5, minimo: 100, debe: [['647']], placeholder: 'Pega show ip ospf interface brief de R1', pregunta: '<strong>a)</strong> Costes nuevos.', explicacion: 'G0/0 10, serie 647, G0/1 1.' },
+            { tipo: 'numero', pregunta: '<strong>b)</strong> Métrica de R1 a 192.168.3.0', respuesta: 12, explicacion: '1 + 1 + 10.' },
+            { tipo: 'desarrollo', pregunta: '<strong>c)</strong> ¿Por qué G0/0 cuesta 10 y G0/1 cuesta 1? Después, vuelve a auto-cost reference-bandwidth 100 en los tres.', modelo: '<p>El PC negocia a 100 Mb/s, así que G0/0 funciona como Fast Ethernet; entre routers el enlace es Gigabit.</p>', rubrica: ['PC a 100 Mb/s', 'Entre routers, 1000'] }
+        ] }
+    ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

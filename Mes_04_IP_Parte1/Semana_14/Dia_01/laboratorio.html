@@ -18,21 +18,21 @@
     <div class="info-bar">
         <div class="info-item"><strong>Tiempo:</strong> 120 min</div>
         <div class="info-item"><strong>Partes:</strong> 3</div>
-        <div class="info-item"><strong>Herramienta:</strong> terminal y Python 3</div>
+        <div class="info-item"><strong>Herramienta:</strong> terminal</div>
     </div>
 
     <div class="content">
 
         <div class="destacado">
             <strong>Qué vas a hacer</strong>
-            <p>Mirar <strong>tu propia IPv4</strong>, decidir de qué clase es según el primer octeto, calcular su red y su difusión «por clases» y comprobarlo con un programa de Python.</p>
+            <p>Mirar <strong>tu propia IPv4</strong>, decidir de qué clase es según el primer octeto, calcular su red y su difusión «por clases», a mano.</p>
         </div>
 
         <div class="aviso">
             <strong>Antes de empezar</strong>
             <ul>
                 <li>El direccionamiento por clases es el sistema <strong>histórico</strong>. Tu red real casi seguro usa una máscara distinta de la de la clase (por ejemplo una 10.x.x.x con máscara /24). En la parte 3 comparas las dos cosas.</li>
-                <li>Los comandos de <strong>Windows</strong> y el programa de <strong>Python</strong> se han ejecutado en el equipo de desarrollo y la salida coincide con lo descrito. Los de <strong>Linux</strong> no se han podido ejecutar.</li>
+                <li>Los comandos de <strong>Windows</strong> se han ejecutado y la salida coincide con lo descrito. Los de <strong>Linux</strong> no se han podido ejecutar.</li>
                 <li>La página comprueba tus respuestas <strong>contra la IP que escribas</strong>, no contra un valor fijo.</li>
                 <li>Si tu equipo tiene varios adaptadores, usa el que tenga salida a internet. No publiques tu IP en foros.</li>
             </ul>
@@ -57,45 +57,10 @@
 
             <p>Con tu IP, decide la clase mirando el primer octeto y calcula, <strong>con la máscara por defecto de esa clase</strong>, la dirección de red y la de difusión.</p>
 
-            <h2>Parte 2 — Un programa que lo hace por ti (20 min)</h2>
-
-            <p>Guarda este programa como <code>clase_ip.py</code>. Decide la clase por el primer octeto y calcula la red, la difusión y los hosts.</p>
-
-            <div class="comando"><pre><code>import sys
-
-ip = [int(x) for x in sys.argv[1].split(".")]
-p = ip[0]
-
-if p < 128:
-    clase, n = "A", 1
-elif p < 192:
-    clase, n = "B", 2
-elif p < 224:
-    clase, n = "C", 3
-else:
-    print("Clase D o E: no tiene parte de red ni de host")
-    sys.exit()
-
-bits_red = 8 * n
-bits_host = 32 - bits_red
-red = ip[:n] + [0] * (4 - n)             # host todo a 0
-difusion = ip[:n] + [255] * (4 - n)      # host todo a 1
-hosts = 2 ** bits_host - 2
-
-print("Clase            ", clase, f"(/{bits_red})")
-print("Bits de red/host ", bits_red, "/", bits_host)
-print("Dirección de red ", ".".join(map(str, red)))
-print("Difusión         ", ".".join(map(str, difusion)))
-print("Hosts            ", hosts)</code></pre></div>
-
-            <div class="comando"><pre><code>python clase_ip.py 172.30.1.33</code></pre></div>
-
-            <p>Salida esperada:</p>
-            <div class="comando"><pre><code>Clase             B (/16)
-Bits de red/host  16 / 16
-Dirección de red  172.30.0.0
-Difusión          172.30.255.255
-Hosts             65534</code></pre></div>
+            <h2>Parte 2 — Clase, red y difusión a mano (20 min)</h2>
+            <p>El primer octeto da la clase y la clase dice cuántos octetos son de red. La red tiene los bits de host a 0; la difusión, a 1.</p>
+<pre><code>172.30.1.33  →  clase B (128-191)  →  2 octetos de red
+  red 172.30.0.0 · difusión 172.30.255.255 · hosts 2¹⁶ − 2 = 65534</code></pre>
 
             <h2>Parte 3 — Clases frente a realidad (15 min)</h2>
 
@@ -229,7 +194,7 @@ end</code></pre></div>
             <strong>Criterios de finalización</strong>
             <ul>
                 <li>Has decidido la clase de tu IP mirando el primer octeto.</li>
-                <li>Has calculado su red y su difusión por clases y las has comprobado con el programa.</li>
+                <li>Has calculado su red y su difusión por clases a mano.</li>
                 <li>Sabes explicar si tu máscara real coincide con la de la clase.</li>
             </ul>
         </div>
@@ -297,49 +262,14 @@ const ejerciciosData = {
             ]
         },
         {
-            titulo: 'PARTE 2: Un programa que lo hace por ti',
+            titulo: 'PARTE 2: Clase, red y difusión a mano',
             tiempo: '20 min',
-            enunciado: '<p>Guarda <code>clase_ip.py</code> y ejecútalo. Antes de cada ejecución, calcula a mano el resultado y compáralo.</p>',
+            enunciado: '<p>Sin máquina.</p><div class="destacado"><strong>Método:</strong> primer octeto → clase (A 1-126, B 128-191, C 192-223) → octetos de red → host a 0 (red) y a 1 (difusión) → hosts 2<sup>h</sup> − 2.<pre><code>200.1.1.9 → C → red 200.1.1.0 · difusión 200.1.1.255 · 254 hosts</code></pre></div>',
             items: [
-                {
-                    tipo: 'texto',
-                    ancho: '260px',
-                    pregunta: '<strong>a)</strong> Ejecuta <code>python clase_ip.py 10.4.7.9</code>. ¿Qué dirección sale en «Dirección de red»?',
-                    respuestas: ['10.0.0.0'],
-                    explicacion: 'Clase A: solo se conserva el primer octeto.'
-                },
-                {
-                    tipo: 'texto',
-                    ancho: '260px',
-                    pregunta: '<strong>b)</strong> Ejecuta <code>python clase_ip.py 192.168.77.200</code>. ¿Qué sale en «Difusión»?',
-                    respuestas: ['192.168.77.255'],
-                    explicacion: 'Clase C: se conservan tres octetos y el host pasa a 255.'
-                },
-                {
-                    tipo: 'numero',
-                    pregunta: '<strong>c)</strong> Ejecuta <code>python clase_ip.py 150.20.3.7</code>. ¿Qué número sale en «Hosts»?',
-                    respuesta: 65534,
-                    tolerancia: 0,
-                    explicacion: 'Clase B: 2¹⁶ − 2 = 65 534.'
-                },
-                {
-                    tipo: 'validado',
-                    validador: 'salida',
-                    multilinea: true,
-                    filas: 6,
-                    minimo: 60,
-                    debe: [['Clase'], ['Difusión'], ['Hosts'], ['172.30.0.0']],
-                    placeholder: 'Pega aquí la salida de: python clase_ip.py 172.30.1.33',
-                    pregunta: '<strong>d)</strong> Pega la salida completa de <code>python clase_ip.py 172.30.1.33</code>.',
-                    explicacion: 'Deben verse las cinco líneas: clase B (/16), 16/16 bits, red 172.30.0.0, difusión 172.30.255.255 y 65534 hosts.'
-                },
-                {
-                    tipo: 'texto',
-                    ancho: '420px',
-                    pregunta: '<strong>e)</strong> Ejecuta <code>python clase_ip.py 224.0.0.5</code>. ¿Qué mensaje da y por qué? (Una frase corta; basta con la palabra «multicast» o «clase D».)',
-                    respuestas: ['clase d', 'multicast', 'es clase d', 'clase d o e'],
-                    explicacion: 'La 224.0.0.5 es de clase D (multicast): no tiene parte de red ni de host.'
-                }
+                { tipo: 'texto', ancho: '260px', pregunta: '<strong>a)</strong> Red de <code>10.4.7.9</code>.', respuestas: ['10.0.0.0'], explicacion: 'Clase A: un octeto de red.' },
+                { tipo: 'texto', ancho: '260px', pregunta: '<strong>b)</strong> Difusión de <code>192.168.77.200</code>.', respuestas: ['192.168.77.255'], explicacion: 'Clase C.' },
+                { tipo: 'numero', pregunta: '<strong>c)</strong> Hosts de la red de <code>150.20.3.7</code>.', respuesta: 65534, tolerancia: 0, explicacion: 'Clase B: 2¹⁶ − 2.' },
+                { tipo: 'opcion', pregunta: '<strong>d)</strong> ¿Tiene <code>224.0.0.5</code> red y host?', opciones: { a: 'Sí, clase C', b: 'No: es clase D, multidifusión', c: 'Sí, clase A', d: 'Es la difusión' }, respuesta: 'b', explicacion: 'La clase D identifica grupos.' }
             ]
         },
         {

@@ -13,7 +13,7 @@
 
 El prefijo manda y la tabla de rutas lo muestra.
 
-> 🟡 **Fuentes.** Libro 10.3 y 10.4; errores del libro señalados.
+> 🟡 **Fuentes.** Libro 10.3 y 10.4, Cisco ITN cap. 8 y apuntes de Óscar Maestre (tema 6).
 >
 > ⚠️ Las salidas de Packet Tracer se han medido en la versión 9.2 con el MCP.
 

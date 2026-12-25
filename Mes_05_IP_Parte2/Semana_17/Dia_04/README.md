@@ -3,7 +3,7 @@
 ```text
 📅 Día: Semana 17 — Día 4
 ⏱️ Duración prevista: 4 h 19 min
-📚 Objetivo: Prefijo más largo, RIP y averías
+📚 Objetivo: Encaminamiento con VLSM y plan de direccionamiento
 🛠️ Práctica: 6 ejercicios y laboratorio en Packet Tracer
 ```
 
@@ -11,11 +11,11 @@
 
 ## De qué va hoy
 
-El router con varias máscaras: ruta más específica, RIPv1 frente a RIPv2 y mensajes de error.
+El router con varias máscaras, la ruta mayor proporcionada y el plan de direccionamiento.
 
-> 🟡 **Fuentes.** Libro 10.4.2; salidas medidas en Packet Tracer.
+> 🟡 **Fuentes.** Libro 10.4.2 y Cisco ITN capítulo 9; salidas medidas en Packet Tracer.
 >
-> ⚠️ Los comandos de Packet Tracer y el programa de Python se han ejecutado en Packet Tracer 9.2 / este equipo.
+> ⚠️ Los comandos se han ejecutado en Packet Tracer 9.2.
 
 ---
 
@@ -23,7 +23,7 @@ El router con varias máscaras: ruta más específica, RIPv1 frente a RIPv2 y me
 
 - Elegir la ruta más específica.
 - Explicar por qué RIPv1 no vale.
-- Leer los errores de solapamiento.
+- Planificar el direccionamiento de una LAN.
 
 ---
 
@@ -36,7 +36,7 @@ El router con varias máscaras: ruta más específica, RIPv1 frente a RIPv2 y me
 | 🃏 Flashcards | 12 min | En la misma página |
 | ❓ Quiz | 22 min | Al final de la teoría |
 | 🛠️ Ejercicios | 75 min | [ejercicios.html](ejercicios.html) |
-| 💻 Laboratorio | 66 min | [laboratorio.html](laboratorio.html) · [s17_vlsm.pkt](../../../packet_tracer/s17_vlsm.pkt) |
+| 💻 Laboratorio | 66 min | [laboratorio.html](laboratorio.html) · [s17_vlsm_cisco.pkt](../../../packet_tracer/s17_vlsm_cisco.pkt) |
 | 🧾 Cierre | 14 min | — |
 | | **259 min** | **4 h 19 min** |
 

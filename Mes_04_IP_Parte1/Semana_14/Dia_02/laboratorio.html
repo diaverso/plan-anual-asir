@@ -18,21 +18,21 @@
     <div class="info-bar">
         <div class="info-item"><strong>Tiempo:</strong> 117 min</div>
         <div class="info-item"><strong>Partes:</strong> 3</div>
-        <div class="info-item"><strong>Herramienta:</strong> terminal y Python 3</div>
+        <div class="info-item"><strong>Herramienta:</strong> terminal</div>
     </div>
 
     <div class="content">
 
         <div class="destacado">
             <strong>Qué vas a hacer</strong>
-            <p>Rellenar la <strong>ficha completa de tu IP</strong> con el sistema de clases, comprobarla con un programa y localizar tu red en la <strong>tabla de rutas</strong> de tu propio equipo.</p>
+            <p>Rellenar la <strong>ficha completa de tu IP</strong> con el sistema de clases y localizar tu red en la <strong>tabla de rutas</strong> de tu propio equipo.</p>
         </div>
 
         <div class="aviso">
             <strong>Antes de empezar</strong>
             <ul>
                 <li>Si tu IP no es de clase C, tu red real puede usar una máscara distinta de la de la clase. Hoy calculas con la máscara <strong>por defecto</strong>; en la Parte 3 ves la real.</li>
-                <li>Los comandos de <strong>Windows</strong> y el programa de <strong>Python</strong> se han ejecutado y su salida coincide con lo descrito. Los de <strong>Linux</strong> no se han podido ejecutar.</li>
+                <li>Los comandos de <strong>Windows</strong> se han ejecutado y su salida coincide con lo descrito. Los de <strong>Linux</strong> no se han podido ejecutar.</li>
                 <li><code>route print</code> muestra además las interfaces virtuales (VirtualBox, VPN, WSL…) que tengas. Centra la mirada en la línea de <strong>tu</strong> adaptador con salida a internet.</li>
                 <li>No publiques tu IP ni tu tabla de rutas en foros.</li>
             </ul>
@@ -56,54 +56,10 @@
 
             <p>Con tu IPv4 y siguiendo el método del Día 2, rellena <strong>a mano</strong> la clase, la red, la difusión, el primer host y el último host con la máscara por defecto.</p>
 
-            <h2>Parte 2 — Un programa que rellena la ficha (22 min)</h2>
-
-            <p>Guarda este programa como <code>ficha_ip.py</code>. Calcula la red como <strong>IP AND máscara</strong> y la difusión como <strong>red OR NOT máscara</strong>, igual que has hecho a mano.</p>
-
-            <div class="comando"><pre><code>import sys
-
-ip = [int(x) for x in sys.argv[1].split(".")]
-p = ip[0]
-
-if p < 128:
-    clase, n = "A", 1
-elif p < 192:
-    clase, n = "B", 2
-elif p < 224:
-    clase, n = "C", 3
-else:
-    print("Clase D o E: no tiene parte de red ni de host")
-    sys.exit()
-
-mascara = [255] * n + [0] * (4 - n)
-red = [a & m for a, m in zip(ip, mascara)]            # IP AND máscara
-no_mascara = [255 - m for m in mascara]               # NOT de la máscara
-difusion = [r | h for r, h in zip(red, no_mascara)]   # red OR NOT máscara
-primero = red[:3] + [red[3] + 1]
-ultimo = difusion[:3] + [difusion[3] - 1]
-hosts = 2 ** (8 * (4 - n)) - 2
-
-def txt(o):
-    return ".".join(map(str, o))
-
-print("Clase            ", clase)
-print("Máscara          ", txt(mascara))
-print("Dirección de red ", txt(red))
-print("Difusión         ", txt(difusion))
-print("Primer host      ", txt(primero))
-print("Último host      ", txt(ultimo))
-print("Hosts            ", hosts)</code></pre></div>
-
-            <div class="comando"><pre><code>python ficha_ip.py 200.15.7.130</code></pre></div>
-
-            <p>Salida esperada:</p>
-            <div class="comando"><pre><code>Clase             C
-Máscara           255.255.255.0
-Dirección de red  200.15.7.0
-Difusión          200.15.7.255
-Primer host       200.15.7.1
-Último host       200.15.7.254
-Hosts             254</code></pre></div>
+            <h2>Parte 2 — La ficha a mano (22 min)</h2>
+            <p>Red: <strong>IP AND máscara</strong>. Difusión: todos los bits de host a 1. Primer host: red + 1. Último: difusión − 1.</p>
+<pre><code>200.15.7.130 /24
+  red 200.15.7.0 · difusión 200.15.7.255 · hosts de .1 a .254</code></pre>
 
             <h2>Parte 3 — Tu red en la tabla de rutas (20 min)</h2>
 
@@ -182,7 +138,7 @@ PC2 10.1.1.20/8 ─┘       R1 Gi0/0 192.168.12.1/24 ═══ 192.168.12.2/24 
         <div class="dato">
             <strong>Criterios de finalización</strong>
             <ul>
-                <li>Has rellenado a mano la ficha de tu IP y el programa la confirma.</li>
+                <li>Has rellenado a mano la ficha de tu IP.</li>
                 <li>Has localizado tu red y tu puerta de enlace en la tabla de rutas.</li>
                 <li>Sabes explicar por qué la puerta de enlace debe estar en tu misma red.</li>
             </ul>
@@ -263,52 +219,14 @@ const ejerciciosData = {
             ]
         },
         {
-            titulo: 'PARTE 2: Un programa que rellena la ficha',
+            titulo: 'PARTE 2: La ficha a mano',
             tiempo: '22 min',
-            enunciado: '<p>Guarda <code>ficha_ip.py</code> y ejecútalo. Calcula a mano antes de comparar.</p>',
+            enunciado: '<p>Máscara por defecto de la clase.</p><div class="destacado"><strong>Método:</strong> clase → máscara → red (AND) → difusión (bits de host a 1) → primer y último host.<pre><code>10.1.2.3 → A → 255.0.0.0 → red 10.0.0.0, difusión 10.255.255.255, hosts 10.0.0.1 a 10.255.255.254</code></pre></div>',
             items: [
-                {
-                    tipo: 'texto',
-                    ancho: '260px',
-                    pregunta: '<strong>a)</strong> Ejecuta <code>python ficha_ip.py 145.88.201.7</code>. ¿Qué sale en «Último host»?',
-                    respuestas: ['145.88.255.254'],
-                    explicacion: 'Clase B: difusión 145.88.255.255; el último host es la difusión − 1.'
-                },
-                {
-                    tipo: 'texto',
-                    ancho: '260px',
-                    pregunta: '<strong>b)</strong> Ejecuta <code>python ficha_ip.py 100.50.7.9</code>. ¿Qué sale en «Primer host»?',
-                    respuestas: ['100.0.0.1'],
-                    explicacion: 'Clase A: red 100.0.0.0; el primer host es 100.0.0.1.'
-                },
-                {
-                    tipo: 'numero',
-                    pregunta: '<strong>c)</strong> Ejecuta <code>python ficha_ip.py 198.64.126.31</code>. ¿Qué número sale en «Hosts»?',
-                    respuesta: 254,
-                    tolerancia: 0,
-                    explicacion: 'Clase C: 2⁸ − 2 = 254.'
-                },
-                {
-                    tipo: 'validado',
-                    validador: 'salida',
-                    multilinea: true,
-                    filas: 8,
-                    minimo: 80,
-                    debe: [['Clase'], ['Máscara'], ['Difusión'], ['Primer host'], ['Último host'], ['172.30.0.0']],
-                    placeholder: 'Pega aquí la salida de: python ficha_ip.py 172.30.1.33',
-                    pregunta: '<strong>d)</strong> Pega la salida completa de <code>python ficha_ip.py 172.30.1.33</code>.',
-                    explicacion: 'Siete líneas: clase B, máscara 255.255.0.0, red 172.30.0.0, difusión 172.30.255.255, primer host 172.30.0.1, último 172.30.255.254 y 65534 hosts.'
-                },
-                {
-                    tipo: 'desarrollo',
-                    pregunta: '<strong>e)</strong> En el programa, ¿qué línea calcula la difusión y qué dos operaciones lógicas combina? Explica por qué da el resultado correcto.',
-                    modelo: '<p>La línea <code>difusion = [r | h for r, h in zip(red, no_mascara)]</code> calcula la difusión combinando un <strong>NOT</strong> (el <code>no_mascara</code> = 255 − máscara, que tiene unos justo en la parte de host) y un <strong>OR</strong> con la red. El OR conserva los bits de red y pone a 1 todos los de host, que es la definición de difusión (host todo a 1).</p>',
-                    rubrica: [
-                        'Identifico la línea de difusion y la de no_mascara',
-                        'Nombro las operaciones NOT y OR',
-                        'Explico que el NOT de la máscara tiene unos en el host y el OR los pone a 1'
-                    ]
-                }
+                { tipo: 'texto', ancho: '260px', pregunta: '<strong>a)</strong> Último host de <code>145.88.201.7</code>.', respuestas: ['145.88.255.254'], explicacion: 'Clase B.' },
+                { tipo: 'texto', ancho: '260px', pregunta: '<strong>b)</strong> Primer host de <code>100.50.7.9</code>.', respuestas: ['100.0.0.1'], explicacion: 'Clase A.' },
+                { tipo: 'numero', pregunta: '<strong>c)</strong> Hosts de la red de <code>198.64.126.31</code>.', respuesta: 254, tolerancia: 0, explicacion: 'Clase C.' },
+                { tipo: 'texto', ancho: '260px', pregunta: '<strong>d)</strong> Difusión de <code>172.30.1.33</code>.', respuestas: ['172.30.255.255'], explicacion: 'Los dos octetos de host a 1.' }
             ]
         },
         {

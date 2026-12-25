@@ -3,28 +3,27 @@
 ```text
 📅 Día: Semana 13 — Día 4
 ⏱️ Duración prevista: 4 h 43 min
-📚 Objetivo: Las tres bases en una IP, lógica binaria (AND, OR, NOT), potencias de 2 y suma binaria
-🛠️ Práctica: 8 ejercicios y laboratorio con tu IP y tu máscara
+📚 Objetivo: Las tres bases en una IP, AND y potencias de 2
+🛠️ Práctica: 7 ejercicios y laboratorio con tu IP y tu máscara
 ```
 
 ---
 
 ## De qué va hoy
 
-Se junta todo lo de la semana: una IPv4 en **decimal, binario y hexadecimal**, y se añade lo que falta para la Semana 15: las operaciones **AND, OR y NOT** bit a bit, la tabla de **potencias de 2** y la
-**suma binaria**. El AND con una máscara se practica como operación; su significado (la dirección de red) se desarrolla en la Semana 15.
+Se junta todo lo de la semana: una IPv4 en **decimal, binario y hexadecimal**, y se añade lo que falta para la Semana 15: la operación **AND** bit a bit y la tabla de **potencias de 2**.
+El AND con una máscara se practica como operación; su significado (la dirección de red) se desarrolla en la Semana 15.
 
-> ⚠️ **Fuentes.** El libro no trata las operaciones lógicas ni la suma binaria. Esas secciones salen de la presentación Cisco ITN (capítulo 8) y de la lógica booleana estándar (🟡).
+> ⚠️ **Fuentes.** El libro no trata el AND. Esa sección sale de la presentación Cisco ITN (capítulo 8) 🟡.
 
 ---
 
 ## Objetivos concretos
 
 - Escribir una IPv4 en las tres bases.
-- Calcular **AND, OR y NOT** entre octetos, en binario.
+- Calcular el **AND** entre octetos, en binario.
 - Aplicar **IP AND máscara** octeto a octeto cuando la máscara tiene 255 y 0.
 - Saber de memoria las potencias de 2 hasta 2¹⁶.
-- Sumar en binario con llevadas y reconocer el desbordamiento de un octeto.
 
 ---
 

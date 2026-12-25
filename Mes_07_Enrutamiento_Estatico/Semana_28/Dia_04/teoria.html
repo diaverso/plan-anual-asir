@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 4 — Distancia, respaldo y diagnóstico</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Distancia y diagnóstico</h1><p>Semana 28 · Día 4 · Un segundo camino y cómo buscar fallos</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 18 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 55 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 20 min</div>
+        <div class="info-item"><strong>Capa:</strong> Capa 3</div>
+    </div>
+    <div class="content">
+        <div id="repaso-fallos"></div>
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#distancia">El parámetro distancia</a></li>
+                <li><a href="#respaldo">Un camino de respaldo</a></li>
+                <li><a href="#diagnostico">Diagnóstico en orden</a></li>
+                <li><a href="#casos">Cuatro fallos y su síntoma</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
+                <li><a href="#repaso">Flashcards</a></li>
+            </ol>
+        </div>
+        <div class="teoria">
+            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>LIBRO, §9.5; Cisco, Routing &amp; Switching, capítulo 4. Las salidas son de Packet Tracer 9.</p></div>
+
+            <h2 id="distancia">1. El parámetro distancia</h2>
+            <p>La <strong>distancia administrativa</strong> mide la confianza en el origen de una ruta: entre dos entradas para la misma red, entra en la tabla la de <strong>menor</strong> distancia. Conectada 0, estática 1; y la estática admite otro valor:</p>
+<pre><code>R1(config)# ip route 192.168.2.0 255.255.255.0 10.0.0.2
+R1(config)# ip route 192.168.2.0 255.255.255.0 10.0.0.6 5</code></pre>
+            <p>Las dos órdenes quedan en la configuración, pero en la tabla solo está la primera:</p>
+<pre><code>S    192.168.2.0/24 [1/0] via 10.0.0.2</code></pre>
+            <div data-checkpoint="0"></div>
+
+            <h2 id="respaldo">2. Un camino de respaldo</h2>
+<pre><code>        S0/0/0  10.0.0.0/30   (distancia 1)
+   R1 ═══════════════════════ R2
+        S0/0/1  10.0.0.4/30   (distancia 5)</code></pre>
+            <p>Al apagar S0/0/0, la red 10.0.0.0/30 desaparece, la ruta por 10.0.0.2 deja de valer y entra la otra:</p>
+<pre><code>S    192.168.2.0/24 [5/0] via 10.0.0.6</code></pre>
+            <p>Al volver a encender la interfaz, regresa la de distancia 1. No hay protocolo: el router solo aplica lo escrito a las redes que tiene activas. Hay que poner el respaldo <strong>en los dos routers</strong>.</p>
+            <div data-checkpoint="1"></div>
+
+            <h2 id="diagnostico">3. Diagnóstico en orden</h2>
+            <ol>
+                <li><code>show ip interface brief</code>: ¿up/up?</li>
+                <li><code>show ip route</code>: ¿está la red de destino, con el vecino correcto?</li>
+                <li><code>show running-config | include ip route</code>: ¿qué se escribió?</li>
+                <li><code>ping</code> al siguiente salto.</li>
+                <li><code>tracert</code> desde el PC: ¿en qué salto se corta?</li>
+                <li>Repetir 2 en el otro extremo: la vuelta.</li>
+            </ol>
+            <div data-checkpoint="2"></div>
+
+            <h2 id="casos">4. Cuatro fallos y su síntoma</h2>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Síntoma</th><th>Causa probable</th></tr></thead>
+                <tbody>
+                    <tr><td>«Destination host unreachable» desde un router</td><td>Ese router no tiene ruta</td></tr>
+                    <tr><td>«Request timed out» tras el primer salto</td><td>Falta la ruta de vuelta o el camino se pierde más allá</td></tr>
+                    <tr><td>Saltos que se repiten hasta 30</td><td>Bucle</td></tr>
+                    <tr><td>Ruta en la configuración pero no en la tabla</td><td>Siguiente salto inalcanzable, o hay otra de menor distancia</td></tr>
+                </tbody>
+            </table>
+            </div>
+            <div data-checkpoint="3"></div>
+
+            <h2 id="resumen">5. Resumen y errores frecuentes</h2>
+            <div class="destacado">
+                <strong>Lo que hay que llevarse</strong>
+                <ul>
+                    <li>Menor distancia, preferida.</li>
+                    <li>Una estática con distancia mayor queda a la espera.</li>
+                    <li>Diagnosticar de abajo arriba: interfaz, tabla, configuración, pruebas.</li>
+                </ul>
+            </div>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
+                <tbody>
+                    <tr><td>Mayor distancia, mejor ruta</td><td>Al revés.</td></tr>
+                    <tr><td>Respaldo solo en un extremo</td><td>El otro sigue sin vuelta.</td></tr>
+                    <tr><td>Creer que la orden guardada está en la tabla</td><td>Hay que mirar <code>show ip route</code>.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">6. Repaso con flashcards</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio"><h2>Quiz del día</h2><p>12 preguntas · 20 minutos</p></div>
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+        <div id="quiz"></div>
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a></span>
+        <span><a href="../Dia_03/teoria.html">← Día 3</a> · <a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+</div>
+<script>
+    const interactivoData = {
+        checkpoints: [
+            { pregunta: 'Dos estáticas a la misma red, con distancia 1 y 10. ¿Cuál se ve en la tabla?', modelo: 'La de distancia 1.' },
+            { pregunta: '¿Qué hace aparecer la ruta de respaldo?', modelo: 'Que la principal deje de valer, por ejemplo al caer la interfaz de su red.' },
+            { pregunta: 'Enumera los tres primeros pasos del diagnóstico.', modelo: 'Interfaces, tabla de rutas y configuración.' },
+            { pregunta: 'Un tracert repite dos direcciones hasta el salto 30. ¿Qué miras?', modelo: 'La tabla de esos dos routers para el destino: se apuntan el uno al otro.' }
+        ],
+        flashcards: [
+            { frente: 'Distancia 0', dorso: 'Red conectada.' },
+            { frente: 'Distancia 1', dorso: 'Estática por defecto.' },
+            { frente: 'ip route … 5', dorso: 'Estática con distancia 5.' },
+            { frente: '[5/0]', dorso: 'Distancia 5, métrica 0.' },
+            { frente: 'show ip interface brief', dorso: 'Primer paso del diagnóstico.' },
+            { frente: '| include ip route', dorso: 'Filtrar las rutas escritas.' },
+            { frente: 'Request timed out', dorso: 'No llega respuesta.' },
+            { frente: 'Host unreachable', dorso: 'Un router no sabe llegar.' }
+        ]
+    };
+    const quizData = {
+        titulo: 'Quiz del Día 4 — Distancia y diagnóstico',
+        tiempo: '20 minutos',
+        minutos: 20,
+        questions: [
+            { topic: 'Distancia', repaso: '#distancia', text: 'Entre dos rutas a la misma red entra en la tabla:', options: { a: 'La de menor distancia', b: 'La de mayor distancia', c: 'La escrita al final', d: 'Ninguna' }, answer: 'a', feedback: 'Más confianza.' },
+            { topic: 'Distancia', repaso: '#distancia', text: 'En <code>ip route 10.9.0.0 255.255.0.0 10.0.0.6 5</code>, el 5 es:', options: { a: 'La métrica', b: 'La interfaz', c: 'La distancia', d: 'Los saltos' }, answer: 'c', feedback: 'Último parámetro opcional.' },
+            { topic: 'Distancia', repaso: '#distancia', text: 'La estática de distancia mayor, mientras la principal vale:', options: { a: 'Reparte carga', b: 'Está en la configuración pero no en la tabla', c: 'Se borra', d: 'Sale como C' }, answer: 'b', feedback: 'Espera.' },
+            { topic: 'Respaldo', repaso: '#respaldo', text: 'Cae S0/0/0. La tabla de R1 muestra:', options: { a: '[1/0] via 10.0.0.2', b: 'Ninguna ruta posible', c: '[0/0] conectada', d: '[5/0] via 10.0.0.6' }, answer: 'd', feedback: 'El respaldo.' },
+            { topic: 'Respaldo', repaso: '#respaldo', text: 'Al volver S0/0/0:', options: { a: 'Sigue el respaldo para siempre', b: 'Se borran las dos', c: 'Vuelve la de distancia 1', d: 'Hay que reiniciar' }, answer: 'c', feedback: 'Menor distancia.' },
+            { topic: 'Respaldo', repaso: '#respaldo', text: 'El respaldo se configura:', options: { a: 'En los dos routers', b: 'Solo en el DCE', c: 'En los PC', d: 'En el switch' }, answer: 'a', feedback: 'Ida y vuelta.' },
+            { topic: 'Diagnóstico', repaso: '#diagnostico', text: 'Primera comprobación:', options: { a: 'Borrar la configuración', b: 'Estado de las interfaces', c: 'Cambiar de router', d: 'Poner otra ruta' }, answer: 'b', feedback: 'De abajo arriba.' },
+            { topic: 'Diagnóstico', repaso: '#diagnostico', text: 'Para ver qué rutas se escribieron:', options: { a: 'show flash', b: 'show users', c: 'show clock', d: 'show running-config | include ip route' }, answer: 'd', feedback: 'La configuración.' },
+            { topic: 'Diagnóstico', repaso: '#diagnostico', text: 'La orden del PC que indica dónde se corta el camino:', options: { a: 'ipconfig', b: 'arp -a', c: 'tracert', d: 'netstat -r' }, answer: 'c', feedback: 'Salto a salto.' },
+            { topic: 'Casos', repaso: '#casos', text: 'Saltos repetidos hasta el 30:', options: { a: 'Falta el cable', b: 'Bucle', c: 'PC apagado', d: 'Distancia 5' }, answer: 'b', feedback: 'Dos routers enfrentados.' },
+            { topic: 'Casos', repaso: '#casos', text: '«Destination host unreachable» desde 10.0.0.2 significa:', options: { a: 'Ese router no tiene ruta al destino', b: 'El PC origen está mal cableado', c: 'El destino respondió', d: 'Hay un bucle' }, answer: 'a', feedback: 'Lo dice él.' },
+            { topic: 'Casos', repaso: '#casos', text: 'La ruta no está en la tabla pero sí en la configuración, sin otra para esa red:', options: { a: 'Falta banner', b: 'Sobra distancia 0', c: 'La orden no existe', d: 'El siguiente salto no es alcanzable' }, answer: 'd', feedback: 'No pertenece a una red activa.' }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

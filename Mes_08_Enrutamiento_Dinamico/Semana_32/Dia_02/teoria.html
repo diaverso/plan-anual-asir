@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 2 — Coste, ancho de banda y prioridad</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Coste, ancho de banda y prioridad</h1><p>Semana 32 · Día 2 · elegir el camino</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 32 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 60 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 20 min</div>
+        <div class="info-item"><strong>Capa:</strong> Capa de red</div>
+    </div>
+    <div class="content">
+        <div id="repaso-fallos"></div>
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#coste">Repaso: cómo se calcula el coste</a></li>
+                <li><a href="#manual">Coste manual</a></li>
+                <li><a href="#banda">bandwidth</a></li>
+                <li><a href="#referencia">Ancho de banda de referencia</a></li>
+                <li><a href="#prioridad">Prioridad y DR</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
+                <li><a href="#repaso">Flashcards</a></li>
+            </ol>
+        </div>
+        <div class="teoria">
+            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>LIBRO, §10.7.2; Cisco, Routing &amp; Switching, capítulo 8, apartado 8.2; Óscar Maestre, <a href="https://oscarmaestre.github.io/apuntes_redes/">apuntes de redes</a> (velocidad de las líneas serie). Las salidas se han obtenido en Packet Tracer.</p></div>
+
+            <h2 id="coste">1. Repaso: cómo se calcula el coste</h2>
+<pre><code>coste = ancho de banda de referencia / ancho de banda de la interfaz
+        (se quitan los decimales; el mínimo es 1)
+
+referencia por defecto: 100 Mb/s
+serie de 1544 kb/s:  100 000 kb/s / 1 544 kb/s = 64,7 → 64</code></pre>
+            <p>La métrica de una ruta es la <strong>suma de los costes de las interfaces de salida</strong> hasta el destino. Gana la menor. En la red del triángulo, de R1 a la LAN de R3:</p>
+<pre><code>Por R2:    salida R1→R2 (1) + salida R2→R3 (1) + LAN de R3 (1) = 3
+Directo:   salida serie de R1 (64) + LAN de R3 (1)              = 65</code></pre>
+            <p>Hay tres formas de influir en el resultado. No son equivalentes.</p>
+
+            <h2 id="manual">2. Coste manual</h2>
+<pre><code>R1(config)# interface g0/1
+R1(config-if)# ip ospf cost 100</code></pre>
+            <p>Fija el coste de esa interfaz y se salta la fórmula. Solo afecta a lo que <strong>sale</strong> por ella desde ese router. Se quita con <code>no ip ospf cost</code>. Resultado medido en R1:</p>
+<pre><code>O       10.0.23.0 [110/65] via 10.0.13.2, Serial0/0/0
+O    192.168.2.0 [110/66] via 10.0.13.2, Serial0/0/0
+O    192.168.3.0 [110/65] via 10.0.13.2, Serial0/0/0</code></pre>
+            <p>El camino por R2 pasa a costar 102 y el tráfico se va por el serie. El enlace Gigabit no está apagado: queda de <strong>respaldo</strong>. Incluso la LAN de R2 se alcanza ahora dando la vuelta por R3 (64 + 1 + 1 = 66).</p>
+            <p>El cambio solo vale en un sentido. R2 sigue enviando a R1 por el Gigabit mientras no se toque su coste.</p>
+            <div data-checkpoint="0"></div>
+
+            <h2 id="banda">3. bandwidth</h2>
+            <p>Cada interfaz tiene un valor de ancho de banda que los protocolos usan para calcular. Las series de un router Cisco declaran 1544 kb/s aunque la línea vaya a otra velocidad. Se corrige con <code>bandwidth</code>, en <strong>kb/s</strong>:</p>
+<pre><code>R1(config)# interface s0/0/0
+R1(config-if)# bandwidth 128
+
+Coste: 100 000 / 128 = 781,25 → 781</code></pre>
+            <p><code>bandwidth</code> <strong>no cambia la velocidad real</strong>. La velocidad de una línea serie la marca el extremo que pone el reloj, con <code>clock rate</code>. Maestre propone hacer las dos cosas a la vez, para que el dato coincida con la línea:</p>
+<pre><code>Router(config-if)# clock rate 56000    ← velocidad real, en b/s
+Router(config-if)# bandwidth 56        ← dato para el cálculo, en kb/s</code></pre>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Orden</th><th>Qué cambia</th><th>Unidad</th></tr></thead>
+                <tbody>
+                    <tr><td><code>clock rate</code></td><td>La velocidad de la línea serie</td><td>b/s</td></tr>
+                    <tr><td><code>bandwidth</code></td><td>El dato que entra en la fórmula</td><td>kb/s</td></tr>
+                    <tr><td><code>ip ospf cost</code></td><td>El coste, directamente</td><td>sin unidad</td></tr>
+                </tbody>
+            </table>
+            </div>
+            <p>La presentación muestra que se puede llegar al mismo coste por las dos vías: <code>bandwidth 64</code> o <code>ip ospf cost 15625</code>.</p>
+            <div data-checkpoint="1"></div>
+
+            <h2 id="referencia">4. Ancho de banda de referencia</h2>
+            <p>Con una referencia de 100 Mb/s, Fast Ethernet, Gigabit y 10 Gigabit cuestan todos 1: OSPF no los distingue. La solución es subir la referencia, <strong>en Mb/s</strong>:</p>
+<pre><code>R1(config)# router ospf 10
+R1(config-router)# auto-cost reference-bandwidth 1000
+% OSPF: Reference bandwidth is changed.
+        Please ensure reference bandwidth is consistent across all routers.</code></pre>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Interfaz</th><th>Referencia 100</th><th>Referencia 1000</th><th>Referencia 10000</th></tr></thead>
+                <tbody>
+                    <tr><td>10 Gigabit</td><td>1</td><td>1</td><td>1</td></tr>
+                    <tr><td>Gigabit</td><td>1</td><td>1</td><td>10</td></tr>
+                    <tr><td>Fast Ethernet</td><td>1</td><td>10</td><td>100</td></tr>
+                    <tr><td>Serie 1544 kb/s</td><td>64</td><td>647</td><td>6476</td></tr>
+                </tbody>
+            </table>
+            </div>
+            <p>Debe cambiarse <strong>en todos los routers</strong>. Si no, cada uno mide con una regla distinta. Con 1000 en los tres, R1 muestra:</p>
+<pre><code>Interface     Cost
+Gig0/0        10      ← el PC negocia a 100 Mb/s
+Se0/0/0       647
+Gig0/1        1
+
+O    192.168.2.0 [110/11] via 10.0.12.2, GigabitEthernet0/1
+O    192.168.3.0 [110/12] via 10.0.12.2, GigabitEthernet0/1</code></pre>
+            <p>La interfaz G0/0 cuesta 10 y no 1 porque al otro lado hay un PC y el enlace funciona a 100 Mb/s. Los costes 647 que aparecen en la presentación salen de esta referencia de 1000.</p>
+            <div data-checkpoint="2"></div>
+
+            <h2 id="prioridad">5. Prioridad y DR</h2>
+            <p>En redes de acceso múltiple se eligen DR y BDR. El libro indica cómo influir:</p>
+<pre><code>R1(config-if)# ip ospf priority 100</code></pre>
+            <p>Gana la prioridad más alta; con empate, el router ID mayor. La prioridad por defecto es 1 y con 0 el router nunca es candidato. No tiene nada que ver con el coste: <strong>la prioridad no cambia ninguna ruta</strong>.</p>
+            <div data-checkpoint="3"></div>
+
+            <h2 id="resumen">6. Resumen y errores frecuentes</h2>
+            <div class="destacado">
+                <strong>Lo que hay que llevarse</strong>
+                <ul>
+                    <li><code>ip ospf cost</code> fija el coste de una interfaz.</li>
+                    <li><code>bandwidth</code> (kb/s) cambia el dato de la fórmula, no la velocidad.</li>
+                    <li><code>auto-cost reference-bandwidth</code> (Mb/s) va igual en todos.</li>
+                    <li>La prioridad decide el DR, no la ruta.</li>
+                </ul>
+            </div>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
+                <tbody>
+                    <tr><td>«bandwidth acelera la línea»</td><td>Solo cambia el cálculo.</td></tr>
+                    <tr><td>Cambiar el coste en un extremo y esperar ida y vuelta</td><td>Solo cambia la salida de ese router.</td></tr>
+                    <tr><td>Cambiar la referencia en un router</td><td>En todos.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">7. Repaso con flashcards</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio"><h2>Quiz del día</h2><p>12 preguntas · 20 minutos</p></div>
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+        <div id="quiz"></div>
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="../Dia_01/teoria.html">← Día 1</a></span>
+        <span><a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+</div>
+<script>
+    const interactivoData = {
+        checkpoints: [
+            { pregunta: 'Quieres que R1 y R2 dejen de usar su enlace Gigabit en los dos sentidos. ¿Dónde escribes ip ospf cost?', modelo: 'En las dos interfaces: la de R1 y la de R2.' },
+            { pregunta: 'Coste con bandwidth 64 y referencia 100.', modelo: '100 000 / 64 = 1562,5 → 1562.' },
+            { pregunta: '¿Por qué hay que subir la referencia en redes con Gigabit?', modelo: 'Con 100 Mb/s, Fast Ethernet y Gigabit cuestan lo mismo, 1.' },
+            { pregunta: 'Di cómo harías que R3 no sea nunca DR en su LAN.', modelo: 'ip ospf priority 0 en la interfaz.' }
+        ],
+        flashcards: [
+            { frente: 'ip ospf cost', dorso: 'Coste fijo de la interfaz.' },
+            { frente: 'bandwidth', dorso: 'kb/s, solo para el cálculo.' },
+            { frente: 'clock rate', dorso: 'Velocidad real de la serie, b/s.' },
+            { frente: 'reference-bandwidth', dorso: 'Mb/s, igual en todos.' },
+            { frente: 'Ref 100, serie 1544', dorso: '64.' },
+            { frente: 'Ref 1000, serie 1544', dorso: '647.' },
+            { frente: 'Ref 1000, Fast Ethernet', dorso: '10.' },
+            { frente: 'ip ospf priority 0', dorso: 'Nunca DR ni BDR.' }
+        ]
+    };
+    const quizData = {
+        titulo: 'Quiz del Día 2 — Coste y prioridad',
+        tiempo: '20 minutos',
+        minutos: 20,
+        questions: [
+            { topic: 'Coste', repaso: '#coste', text: 'Con referencia 100, el coste de una serie de 1544 kb/s es:', options: { a: '65', b: '647', c: '64', d: '1544' }, answer: 'c', feedback: '64,7 sin decimales.' },
+            { topic: 'Coste', repaso: '#coste', text: 'Camino X: 1+1+1. Camino Y: 64+1. ¿Cuál usa OSPF?', options: { a: 'X, por menor coste', b: 'Y, por menos saltos', c: 'Los dos a la vez', d: 'Ninguno' }, answer: 'a', feedback: '3 es menor que 65.' },
+            { topic: 'Manual', repaso: '#manual', text: 'ip ospf cost 100 en R1 G0/1 afecta a:', options: { a: 'ambos extremos', b: 'toda el área', c: 'la velocidad del enlace', d: 'lo que R1 calcula al salir por G0/1' }, answer: 'd', feedback: 'El coste es de salida.' },
+            { topic: 'Manual', repaso: '#manual', text: 'El enlace con coste alto:', options: { a: 'queda apagado', b: 'sigue disponible como respaldo', c: 'deja de tener vecinos', d: 'sale de la LSDB' }, answer: 'b', feedback: 'Se usa si cae el preferido.' },
+            { topic: 'bandwidth', repaso: '#banda', text: 'La unidad de bandwidth es:', options: { a: 'kb/s', b: 'b/s', c: 'Mb/s', d: 'bytes/s' }, answer: 'a', feedback: 'kb/s.' },
+            { topic: 'bandwidth', repaso: '#banda', text: 'bandwidth 56 en una serie que va a 2 Mb/s:', options: { a: 'la limita a 56 kb/s', b: 'la apaga', c: 'cambia solo el dato del cálculo', d: 'cambia el reloj' }, answer: 'c', feedback: 'La velocidad la marca clock rate.' },
+            { topic: 'bandwidth', repaso: '#banda', text: 'clock rate se expresa en:', options: { a: 'kb/s', b: 'b/s', c: 'Mb/s', d: 'Hz de la CPU' }, answer: 'b', feedback: 'clock rate 56000 son 56 kb/s.' },
+            { topic: 'Referencia', repaso: '#referencia', text: 'Con referencia 10000, el coste de Gigabit es:', options: { a: '1', b: '100', c: '1000', d: '10' }, answer: 'd', feedback: '10000 / 1000.' },
+            { topic: 'Referencia', repaso: '#referencia', text: 'auto-cost reference-bandwidth se configura:', options: { a: 'en cada interfaz', b: 'solo en el DR', c: 'en todos los routers', d: 'en los PC' }, answer: 'c', feedback: 'Misma regla para todos.' },
+            { topic: 'Referencia', repaso: '#referencia', text: 'La orden reference-bandwidth se escribe en el modo:', options: { a: 'configuración de router', b: 'de interfaz', c: 'privilegiado', d: 'de línea' }, answer: 'a', feedback: 'router ospf.' },
+            { topic: 'Prioridad', repaso: '#prioridad', text: 'Para forzar quién es DR se usa:', options: { a: 'ip ospf cost', b: 'ip ospf priority', c: 'bandwidth', d: 'passive-interface' }, answer: 'b', feedback: 'La más alta gana.' },
+            { topic: 'Prioridad', repaso: '#prioridad', text: 'Subir la prioridad de un router cambia:', options: { a: 'las métricas', b: 'el área', c: 'el router ID', d: 'la elección de DR, no las rutas' }, answer: 'd', feedback: 'No entra en el coste.' }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

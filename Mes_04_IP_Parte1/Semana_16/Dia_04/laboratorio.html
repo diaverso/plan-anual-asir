@@ -18,7 +18,7 @@
     <div class="info-bar">
         <div class="info-item"><strong>Tiempo:</strong> 76 min</div>
         <div class="info-item"><strong>Partes:</strong> 5</div>
-        <div class="info-item"><strong>Herramienta:</strong> Packet Tracer y Python 3</div>
+        <div class="info-item"><strong>Herramienta:</strong> Packet Tracer</div>
     </div>
 
     <div class="content">
@@ -28,7 +28,6 @@
             <ul>
                 <li>Usa la red del Día 1 (o abre <code>packet_tracer/s16_subnetting_flsm.pkt</code>). Las salidas de esta página se han ejecutado en Packet Tracer 9.2 sobre esa red.</li>
                 <li>Hoy <strong>provocas averías</strong> a propósito y las reparas. Al final de cada parte devuelves la configuración original; si te pierdes, vuelve a abrir el <code>.pkt</code>.</li>
-                <li>Los programas de Python se han ejecutado y su salida coincide. Los comandos de Linux, no.</li>
                 <li>Packet Tracer <strong>simula</strong>: donde se desvía de un equipo real, se avisa.</li>
             </ul>
         </div>
@@ -61,7 +60,7 @@
             <ul>
                 <li>Has provocado y reparado las dos averías y has explicado qué ve el usuario en cada una.</li>
                 <li>Has comprobado que Packet Tracer perdona errores que un equipo real no perdona.</li>
-                <li>Has usado el programa que decide si dos IP están en la misma subred.</li>
+                <li>Has localizado la subred de cada equipo con el AND.</li>
                 <li>Has dejado la red como estaba al empezar.</li>
             </ul>
         </div>
@@ -127,7 +126,7 @@ const ejerciciosData = {
           "respuestas": [
             "192.168.20.64"
           ],
-          "explicacion": "100 está en el bloque 64-127: subred 2 (Administración)."
+          "explicacion": "100 = 01100100; AND con 11000000 = 64."
         },
         {
           "tipo": "opcion",
@@ -235,59 +234,22 @@ const ejerciciosData = {
       ]
     },
     {
-      "titulo": "PARTE 5: Un programa que compara subredes",
+      "titulo": "PARTE 5: Localiza cada equipo",
       "tiempo": "16 min",
-      "enunciado": "<p>Guarda como <code>misma.py</code>:</p><div class=\"comando\"><pre><code>import sys\n\n\ndef a_num(ip):\n    o = [int(x) for x in ip.split(\".\")]\n    return (o[0] &lt;&lt; 24) | (o[1] &lt;&lt; 16) | (o[2] &lt;&lt; 8) | o[3]\n\n\ndef a_ip(n):\n    return \".\".join(str((n &gt;&gt; s) & 255) for s in (24, 16, 8, 0))\n\n\npref = int(sys.argv[3])\nmascara = (0xFFFFFFFF &lt;&lt; (32 - pref)) & 0xFFFFFFFF\nr1 = a_num(sys.argv[1]) & mascara\nr2 = a_num(sys.argv[2]) & mascara\n\nprint(sys.argv[1], \"-&gt;\", a_ip(r1) + \"/\" + str(pref))\nprint(sys.argv[2], \"-&gt;\", a_ip(r2) + \"/\" + str(pref))\nprint(\"Misma subred\" if r1 == r2 else \"Subredes distintas: hace falta un router\")</code></pre></div><p>Argumentos: dos IP y el prefijo. Salida esperada:</p><div class=\"comando\"><pre><code>python misma.py 174.25.129.45 174.25.190.33 18</code></pre></div><div class=\"comando\"><pre><code>174.25.129.45 -> 174.25.128.0/18\n174.25.190.33 -> 174.25.128.0/18\nMisma subred</code></pre></div><div class=\"comando\"><pre><code>python misma.py 192.168.20.10 192.168.20.140 26</code></pre></div><div class=\"comando\"><pre><code>192.168.20.10 -> 192.168.20.0/26\n192.168.20.140 -> 192.168.20.128/26\nSubredes distintas: hace falta un router</code></pre></div>",
+      "enunciado": "<p>En papel, con la máscara <code>255.255.255.192</code> de la red del laboratorio.</p><div class=\"destacado\"><strong>Método:</strong> AND del último octeto con 192 (conserva los dos primeros bits).<pre><code>Ejemplo: .100 = 01100100 ; AND 11000000 = 01000000 = 64</code></pre></div>",
       "items": [
-        {
-          "tipo": "validado",
-          "validador": "salida",
-          "multilinea": true,
-          "filas": 5,
-          "minimo": 30,
-          "debe": [
-            [
-              "192.168.20.64"
-            ],
-            [
-              "Misma subred"
-            ]
+        { "tipo": "tabla", "pregunta": "<strong>a)</strong> Escribe la dirección de subred de cada equipo.", "esquina": "Equipo",
+          "cabecera": ["Subred"],
+          "filas": [
+            { "etiqueta": "PC1 (.10)", "celdas": [ { "respuestas": ["192.168.20.0"] } ] },
+            { "etiqueta": "PC3 (.70)", "celdas": [ { "respuestas": ["192.168.20.64"] } ] },
+            { "etiqueta": "PC4 (.140)", "celdas": [ { "respuestas": ["192.168.20.128"] } ] },
+            { "etiqueta": "R2 G0/0 (.194)", "celdas": [ { "respuestas": ["192.168.20.192"] } ] }
           ],
-          "placeholder": "Pega aquí la salida",
-          "pregunta": "<strong>a)</strong> Pega la salida de <code>python misma.py 192.168.20.70 192.168.20.100 26</code>.",
-          "explicacion": "Con /26 el 70 y el 100 caen en el bloque 64-127: misma subred, 192.168.20.64/26."
-        },
-        {
-          "tipo": "validado",
-          "validador": "salida",
-          "multilinea": true,
-          "filas": 5,
-          "minimo": 30,
-          "debe": [
-            [
-              "172.16.4.0"
-            ],
-            [
-              "172.16.8.0"
-            ],
-            [
-              "router"
-            ]
-          ],
-          "placeholder": "Pega aquí la salida",
-          "pregunta": "<strong>b)</strong> Pega la salida de <code>python misma.py 172.16.4.1 172.16.8.1 22</code>.",
-          "explicacion": "Con /22 el bloque es 4 en el 3.er octeto: 4 y 8 son redes distintas, hace falta un router."
-        },
-        {
-          "tipo": "desarrollo",
-          "pregunta": "<strong>c)</strong> Explica con tus palabras qué hace la línea <code>mascara = (0xFFFFFFFF << (32 - pref)) & 0xFFFFFFFF</code>.",
-          "modelo": "<p>Construye la máscara como un número de 32 bits: toma 32 unos y los desplaza a la izquierda tantas posiciones como bits de host (<code>32 − pref</code>), lo que deja <code>pref</code> unos seguidos y ceros a la derecha. El AND con <code>0xFFFFFFFF</code> recorta el resultado a 32 bits.</p>",
-          "rubrica": [
-            "Digo que crea la máscara en binario",
-            "Relaciono el desplazamiento con los bits de host",
-            "Menciono que el AND recorta a 32 bits"
-          ]
-        }
+          "explicacion": "Los dos primeros bits del último octeto dan la subred." },
+        { "tipo": "opcion", "pregunta": "<strong>b)</strong> ¿Qué pares de equipos se comunican sin pasar por un router?",
+          "opciones": { "a": "PC1 y PC3", "b": "PC3 y PC4", "c": "PC1 y PC2" },
+          "respuesta": "c", "explicacion": "Solo ellos comparten subred." }
       ]
     }
   ]

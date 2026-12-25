@@ -11,11 +11,11 @@
 
 ## De qué va hoy
 
-Ayer se aprendió qué es la clase. Hoy se convierte en un **procedimiento**: dada una IP cualquiera, se calcula su clase, su máscara por defecto, su red, su difusión, el primer y último host y cuántos hosts caben. Se aplica el AND, el OR y el NOT de la Semana 13.
+Ayer se aprendió qué es la clase. Hoy se convierte en un **procedimiento**: dada una IP cualquiera, se calcula su clase, su máscara por defecto, su red, su difusión, el primer y último host y cuántos hosts caben. Se aplica el AND de la Semana 13.
 
-> 🟡 **Fuentes.** La máscara por defecto y la red salen del libro (apartados 5.2.1 y 5.2.2); la **difusión como red OR NOT máscara** y el **primer/último host** salen del material de clase y de Cisco ITN (capítulo 8).
+> 🟡 **Fuentes.** La máscara por defecto y la red salen del libro (apartados 5.2.1 y 5.2.2); la **difusión** y el **primer/último host** salen de Cisco ITN (capítulo 8).
 >
-> ⚠️ Los comandos de Windows y el programa de Python se han ejecutado; los de Linux, no.
+> ⚠️ Los comandos de Windows se han ejecutado; los de Linux, no.
 
 ---
 

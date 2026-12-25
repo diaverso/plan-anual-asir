@@ -44,7 +44,7 @@ Se introduce el **hexadecimal**: por qué existe, los 16 símbolos, la conversi�
 
 ## Cierre de la sesión
 
-Apunta qué conversión te cuesta más (binario ↔ hex, hex ↔ decimal) y repásala mañana. El Día 4 junta las tres bases en una dirección IP y añade las **operaciones lógicas** (AND, OR, NOT),
+Apunta qué conversión te cuesta más (binario ↔ hex, hex ↔ decimal) y repásala mañana. El Día 4 junta las tres bases en una dirección IP y añade el **AND**,
 imprescindibles para la Semana 15.
 
 ---

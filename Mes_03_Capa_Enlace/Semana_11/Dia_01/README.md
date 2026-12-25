@@ -2,7 +2,7 @@
 
 ```text
 📅 Día: Semana 11 — Día 1
-⏱️ Duración prevista: 4 h 13 min
+⏱️ Duración prevista: 4 h 37 min
 📚 Objetivo: El conmutador por dentro: aprender, reenviar y la tabla CAM
 🛠️ Práctica: Medir en tu red cuántas tramas ajenas te llegan y simular un conmutador
 ```
@@ -40,10 +40,10 @@ ahí sale el ataque de desbordamiento de la CAM.
 | 📖 Teoría con paradas de escritura | 62 min | [teoria.html](teoria.html) |
 | 🃏 Flashcards | 12 min | En la misma página |
 | ❓ Quiz cronometrado | 20 min | Al final de la teoría |
-| 🛠️ Ejercicios | 70 min | [ejercicios.html](ejercicios.html) |
-| 💻 Laboratorio: tu conmutador, medido | 56 min | [laboratorio.html](laboratorio.html) |
+| 🛠️ Ejercicios | 80 min | [ejercicios.html](ejercicios.html) |
+| 💻 Laboratorio: tu conmutador, medido | 70 min | [laboratorio.html](laboratorio.html) · [s11_dos_switches.pkt](../../../packet_tracer/s11_dos_switches.pkt) |
 | 🧾 Cierre | 17 min | — |
-| | **253 min** | **4 h 13 min** |
+| | **277 min** | **4 h 37 min** |
 
 ---
 

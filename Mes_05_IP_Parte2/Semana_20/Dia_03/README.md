@@ -13,7 +13,7 @@
 
 Qué protocolos envían la máscara.
 
-> 🟡 **Fuentes.** Libro 10.4.2 y 10.5; salidas medidas.
+> 🟡 **Fuentes.** Libro 10.5, Cisco RS (routing dinámico) y apuntes de Óscar Maestre (tema 6); salidas medidas.
 >
 > ⚠️ Las salidas de Packet Tracer se han medido en la versión 9.2 con el MCP.
 

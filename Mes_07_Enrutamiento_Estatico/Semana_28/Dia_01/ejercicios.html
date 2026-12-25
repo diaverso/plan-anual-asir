@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 1 — Ejercicios: ip route</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Ejercicios — ip route</h1><p>Semana 28 · Día 1</p></div>
+    <div class="info-bar"><div class="info-item"><strong>Tiempo:</strong> 70 min</div><div class="info-item"><strong>Ejercicios:</strong> 3</div></div>
+    <div class="content">
+        <div class="progress-bar"><div class="progress-fill" id="progressBar" style="width: 0%"></div><span class="progress-texto" id="progressTexto"></span></div>
+        <div id="ejercicios"></div>
+        <div class="buttons"><button onclick="corregirTodo()">Corregir todo</button><button onclick="reiniciar()">Reiniciar</button></div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a></span>
+        <span><a href="laboratorio.html">Laboratorio →</a></span>
+    </div>
+</div>
+<script>
+const ejerciciosData = {
+    ejercicios: [
+        { titulo: 'EJERCICIO 1: Dos routers', tiempo: '25 min', enunciado: '<pre><code>172.20.1.0/24 ── A ── 10.9.9.0/30 ── B ── 172.20.2.0/24\n                   .1            .2</code></pre><div class="destacado"><strong>Método</strong><ol><li>Tacha las redes conectadas a cada router.</li><li>Para la que queda: destino = esa red; siguiente salto = la IP del vecino en el enlace.</li></ol></div><pre><code>192.168.50.0/24 detrás de B, vecino .2\nA(config)# ip route 192.168.50.0 255.255.255.0 10.9.9.2</code></pre>', items: [
+            { tipo: 'tabla', pregunta: 'Completa las dos rutas.', esquina: 'Router', cabecera: ['Red de destino', 'Máscara', 'Siguiente salto'], filas: [
+                { etiqueta: 'A', celdas: [{ respuestas: ['172.20.2.0'] }, { respuestas: ['255.255.255.0'] }, { respuestas: ['10.9.9.2'] }] },
+                { etiqueta: 'B', celdas: [{ respuestas: ['172.20.1.0'] }, { respuestas: ['255.255.255.0'] }, { respuestas: ['10.9.9.1'] }] }
+            ], explicacion: 'Cada uno necesita la LAN del otro, por la IP del vecino.' },
+            { tipo: 'numero', pregunta: '¿Cuántas entradas S tendrá la tabla de A?', respuesta: 1, explicacion: 'Las otras dos redes están conectadas.' }
+        ] },
+        { titulo: 'EJERCICIO 2: Tres routers en línea', tiempo: '30 min', enunciado: '<pre><code>10.1.0.0/24 ─ R1 ─ 10.0.12.0/30 ─ R2 ─ 10.0.23.0/30 ─ R3 ─ 10.3.0.0/24\n                 .1           .2     .1           .2</code></pre><p>Cuenta todas las redes (4) y resta las conectadas de cada router.</p>', items: [
+            { tipo: 'tabla', pregunta: 'Cuántas rutas estáticas necesita cada router.', esquina: 'Router', cabecera: ['Redes conectadas', 'Rutas estáticas'], filas: [
+                { etiqueta: 'R1', celdas: [{ respuestas: ['2'] }, { respuestas: ['2'] }] },
+                { etiqueta: 'R2', celdas: [{ respuestas: ['2'] }, { respuestas: ['2'] }] },
+                { etiqueta: 'R3', celdas: [{ respuestas: ['2'] }, { respuestas: ['2'] }] }
+            ], explicacion: '4 redes menos 2 conectadas.' },
+            { tipo: 'huecos', pregunta: 'Completa las rutas de R2.', frase: 'ip route 10.1.0.0 255.255.255.0 {{0}} — ip route 10.3.0.0 255.255.255.0 {{1}}', respuestas: [['10.0.12.1'], ['10.0.23.2']], explicacion: 'A la izquierda está R1 (.1) y a la derecha R3 (.2).' },
+            { tipo: 'texto', ancho: '140px', pregunta: 'Siguiente salto de la ruta de R1 hacia 10.3.0.0/24', respuestas: ['10.0.12.2'], explicacion: 'Siempre el vecino inmediato, no el router final.' }
+        ] },
+        { titulo: 'EJERCICIO 3: Diagnóstico', tiempo: '15 min', enunciado: '<p>Con la red del ejercicio 1.</p>', items: [
+            { tipo: 'opcion', pregunta: '<strong>a)</strong> En A se escribió <code>ip route 172.20.2.0 255.255.255.0 10.9.9.1</code>. ¿Qué falla?', opciones: { a: 'La máscara', b: 'La red de destino', c: 'El siguiente salto es la IP del propio A', d: 'Falta la distancia' }, respuesta: 'c', explicacion: 'Debe ser la de B.' },
+            { tipo: 'desarrollo', pregunta: '<strong>b)</strong> Explica cómo comprobarías, paso a paso, que las rutas de A y B están bien.', modelo: '<p>show ip route en los dos (una S en cada uno, con la red y el vecino correctos); ping de PC a PC en la otra LAN; si falla, tracert para ver en qué salto se corta.</p>', rubrica: ['show ip route en ambos', 'Ping entre LAN', 'tracert si falla'] }
+        ] }
+    ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

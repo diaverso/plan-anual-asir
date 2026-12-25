@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 3 — Ejercicios: elegir la ruta</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Ejercicios — Elegir la ruta</h1><p>Semana 25 · Día 3</p></div>
+    <div class="info-bar"><div class="info-item"><strong>Tiempo:</strong> 70 min</div><div class="info-item"><strong>Ejercicios:</strong> 4</div></div>
+    <div class="content">
+        <div class="progress-bar"><div class="progress-fill" id="progressBar" style="width: 0%"></div><span class="progress-texto" id="progressTexto"></span></div>
+        <div id="ejercicios"></div>
+        <div class="buttons"><button onclick="corregirTodo()">Corregir todo</button><button onclick="reiniciar()">Reiniciar</button></div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a></span>
+        <span><a href="laboratorio.html">Laboratorio →</a></span>
+    </div>
+</div>
+<script>
+const ejerciciosData = {
+    ejercicios: [
+        { titulo: 'EJERCICIO 1: Aplica la máscara', tiempo: '20 min', enunciado: '<div class="destacado"><strong>Método</strong><ol><li>Busca el octeto partido del prefijo.</li><li>Salto = 256 − máscara de ese octeto.</li><li>Baja al múltiplo del salto.</li><li>Pon a 0 los octetos que quedan a la derecha.</li></ol></div><pre><code>172.20.77.10 con /19 -> máscara .224 en el 3.º, salto 32\n77 baja a 64 -> red 172.20.64.0</code></pre>', items: [
+            { tipo: 'tabla', pregunta: 'Escribe la red.', esquina: 'Destino y prefijo', cabecera: ['Red'], filas: [
+                { etiqueta: '192.168.10.99 /27', celdas: [{ respuestas: ['192.168.10.96'] }] },
+                { etiqueta: '10.45.200.7 /12', celdas: [{ respuestas: ['10.32.0.0'] }] },
+                { etiqueta: '172.16.130.250 /22', celdas: [{ respuestas: ['172.16.128.0'] }] },
+                { etiqueta: '200.1.1.14 /30', celdas: [{ respuestas: ['200.1.1.12'] }] }
+            ], explicacion: 'Múltiplos: 96 (salto 32), 32 (salto 16), 128 (salto 4), 12 (salto 4).' }
+        ] },
+        { titulo: 'EJERCICIO 2: El prefijo más largo', tiempo: '18 min', enunciado: '<pre><code>A  0.0.0.0/0\nB  172.16.0.0/16\nC  172.16.8.0/22\nD  172.16.9.0/24\nE  172.16.9.128/26</code></pre><p>Escribe la letra de la fila que se usa.</p>', items: [
+            { tipo: 'texto', ancho: '60px', pregunta: '<strong>a)</strong> 172.16.9.150', respuestas: ['E'], explicacion: '.128–.191 está en E.' },
+            { tipo: 'texto', ancho: '60px', pregunta: '<strong>b)</strong> 172.16.9.200', respuestas: ['D'], explicacion: 'Fuera de E, dentro de D.' },
+            { tipo: 'texto', ancho: '60px', pregunta: '<strong>c)</strong> 172.16.11.1', respuestas: ['C'], explicacion: 'C cubre de 8.0 a 11.255.' },
+            { tipo: 'texto', ancho: '60px', pregunta: '<strong>d)</strong> 172.16.12.1', respuestas: ['B'], explicacion: 'Fuera de C.' },
+            { tipo: 'texto', ancho: '60px', pregunta: '<strong>e)</strong> 172.17.9.150', respuestas: ['A'], explicacion: 'Solo la ruta por defecto.' }
+        ] },
+        { titulo: 'EJERCICIO 3: ¿Qué entra en la tabla?', tiempo: '17 min', enunciado: '<p>Para la red 10.7.0.0/16 llegan estas ofertas.</p>', items: [
+            { tipo: 'opcion', pregunta: '<strong>a)</strong> RIP con 2 saltos y OSPF con coste 65.', opciones: { a: 'RIP, por métrica menor', b: 'OSPF, por distancia menor', c: 'Las dos', d: 'Ninguna' }, respuesta: 'b', explicacion: 'Las métricas de protocolos distintos no se comparan.' },
+            { tipo: 'opcion', pregunta: '<strong>b)</strong> Estática y OSPF.', opciones: { a: 'OSPF', b: 'Las dos', c: 'Estática', d: 'La más antigua' }, respuesta: 'c', explicacion: '1 frente a 110.' },
+            { tipo: 'opcion', pregunta: '<strong>c)</strong> RIP por un camino de 3 saltos y por otro de 2.', opciones: { a: 'El de 3', b: 'Los dos', c: 'Ninguno', d: 'El de 2' }, respuesta: 'd', explicacion: 'Menor métrica.' },
+            { tipo: 'opcion', pregunta: '<strong>d)</strong> Dos estáticas con distancia 1 y distinto siguiente salto.', opciones: { a: 'Las dos: balanceo', b: 'La primera escrita', c: 'La última escrita', d: 'Ninguna' }, respuesta: 'a', explicacion: 'Empate.' },
+            { tipo: 'ordenar', pregunta: 'Ordena de más a menos fiable.', elementos: ['RIP', 'Estática', 'OSPF', 'Conectada', 'EIGRP'], orden: ['Conectada', 'Estática', 'EIGRP', 'OSPF', 'RIP'], explicacion: '0, 1, 90, 110, 120.' }
+        ] },
+        { titulo: 'EJERCICIO 4: Justifica', tiempo: '15 min', enunciado: '<p>Caso completo.</p>', items: [
+            { tipo: 'desarrollo', pregunta: 'Tabla: S 10.0.0.0/8 por R2; R 10.3.0.0/16 por R3; S* por R4. Di a quién va cada paquete y por qué: 10.3.1.1, 10.4.1.1 y 8.8.8.8.', modelo: '<p>10.3.1.1 a R3 (prefijo /16, más largo que /8). 10.4.1.1 a R2 (coincide con /8). 8.8.8.8 a R4 (solo la ruta por defecto).</p>', rubrica: ['R3 por prefijo', 'R2', 'R4 por defecto'] }
+        ] }
+    ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

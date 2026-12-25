@@ -3,30 +3,26 @@
 ```text
 📅 Día: Semana 16 — Día 3
 ⏱️ Duración prevista: 4 h 28 min
-📚 Objetivo: FLSM: dado el número de hosts, y subredes y hosts a la vez
-🛠️ Práctica: 8 ejercicios y laboratorio en Packet Tracer (extremos de la subred y cabida)
+📚 Objetivo: Subredes a partir del número de hosts
+🛠️ Práctica: 7 ejercicios y laboratorio en Packet Tracer
 ```
 
 ---
 
 ## De qué va hoy
 
-Hoy se parte de los **equipos** que necesita cada red: se elige la máscara, se cuentan las subredes que salen y, cuando piden las dos cosas a la vez, se comprueba si **cabe**. Se estudia también el defecto de FLSM: una sola máscara para todas.
+El problema inverso: **«cada departamento tiene H equipos»**. Qué máscara poner, cuántas subredes salen, cuándo una petición no cabe y cuántas direcciones se desperdician.
 
-> 🟡 **Fuentes.** El cálculo por hosts sale de Cisco ITN (capítulo 9). El ejercicio «8 subredes con al menos 25 hosts» sale del enunciado «Ejercicio CIDR» de clase. El desperdicio de una sola máscara sale del libro (ejemplo 10.3).
->
-> ⚠️ **Dos errores detectados en las fuentes:** la solución de alumno del Ejercicio CIDR da 32 hosts asignables por /27 (son **30**), y el libro da 954 direcciones libres en la tercera subred del ejemplo 10.3 (2 046 − 1 200 = **846**). Aquí se usan las cifras recalculadas.
->
-> ⚠️ Los comandos de Packet Tracer y los programas de Python se han ejecutado; los de Linux, no.
+> **Fuentes.** Libro, apartados 5.2.3 y 10.4.1, y presentaciones de Cisco ITN, capítulo 9. El libro da 954 direcciones libres en el ejemplo 10.3; la resta da 846. Las salidas del laboratorio se obtuvieron en Packet Tracer 9.2.
 
 ---
 
 ## Objetivos concretos
 
-- Calcular la **máscara y las subredes** a partir de los equipos de cada red.
-- Decidir si una petición de **N subredes con M hosts** cabe, con el prefijo mínimo y el máximo.
-- Ver el **desperdicio** de FLSM (el enlace entre routers ocupa una subred entera).
-- Comprobar en Packet Tracer qué pasa con la **red, la difusión y el último host** de una subred.
+- Elegir la máscara por **número de hosts**.
+- Comprobar **a la vez** subredes y hosts.
+- Cuantificar el **desperdicio** de usar subredes iguales.
+- Probar en Packet Tracer las direcciones extremas de una subred.
 
 ---
 
@@ -47,7 +43,7 @@ Hoy se parte de los **equipos** que necesita cada red: se elige la máscara, se 
 
 ## Cierre de la sesión
 
-Mañana se pone todo junto: dada una IP, **a qué subred pertenece**, cómo se comunican las subredes por un router y cómo se diagnostican las averías. Repasa el cálculo de la red con el bloque.
+Mañana: **¿a qué subred pertenece una IP?** y diagnóstico de una red dividida. Repasa el AND.
 
 ---
 

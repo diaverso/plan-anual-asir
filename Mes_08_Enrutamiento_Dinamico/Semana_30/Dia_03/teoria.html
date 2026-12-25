@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 3 — Convergencia y ajuste de RIP</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Convergencia y ajuste de RIP</h1><p>Semana 30 · Día 3 · callar, repartir y recuperar</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 15 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 60 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 20 min</div>
+        <div class="info-item"><strong>Capa:</strong> Capa de red</div>
+    </div>
+    <div class="content">
+        <div id="repaso-fallos"></div>
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#pasiva">Interfaces pasivas</a></li>
+                <li><a href="#defecto">Ruta por defecto</a></li>
+                <li><a href="#caida">Cuando cae un enlace</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
+                <li><a href="#repaso">Flashcards</a></li>
+            </ol>
+        </div>
+        <div class="teoria">
+            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>LIBRO (Planificación y administración de redes), §10.5 (passive-interface, neighbor, update-timer). El significado de <code>passive-interface</code> y <code>default-information originate</code> se ha tomado de Cisco, porque el libro lo explica al revés.</p></div>
+
+            <h2 id="pasiva">1. Interfaces pasivas</h2>
+            <p><code>passive-interface</code> hace que el router <strong>deje de enviar</strong> actualizaciones por esa interfaz, pero sigue anunciando su red a los vecinos. Se usa en las LAN de usuarios.</p>
+<pre><code>R1(config)# router rip
+R1(config-router)# passive-interface g0/2</code></pre>
+            <div class="aviso"><strong>⚠️ Error del libro</strong><p>Dice que <code>passive-interface</code> indica por dónde se envían las actualizaciones. Es lo contrario: las suprime.</p></div>
+            <div data-checkpoint="0"></div>
+
+            <h2 id="defecto">2. Ruta por defecto</h2>
+            <p>El router de salida crea la ruta y la reparte; los demás la aprenden sin configurar nada.</p>
+<pre><code>R1(config)# ip route 0.0.0.0 0.0.0.0 203.0.113.1
+R1(config)# router rip
+R1(config-router)# default-information originate
+
+R2# show ip route
+R*   0.0.0.0/0 [120/1] via 10.0.12.1</code></pre>
+            <div data-checkpoint="1"></div>
+
+            <h2 id="caida">3. Cuando cae un enlace</h2>
+            <p>El router conectado lo detecta al momento, borra lo que usaba ese enlace y acepta el siguiente camino que le anuncien.</p>
+<pre><code>Antes:        192.168.2.0 [120/1] vía R2
+Cae R1–R2
+Después:      192.168.2.0 [120/2] vía R3</code></pre>
+            <p>Si un vecino desaparece sin que caiga la interfaz (por ejemplo, detrás de un switch), hay que esperar a los temporizadores: inválida a los 180 s. Es la parte lenta de RIP.</p>
+            <div data-checkpoint="2"></div>
+            <div data-checkpoint="3"></div>
+
+            <h2 id="resumen">4. Resumen y errores frecuentes</h2>
+            <div class="destacado">
+                <strong>Lo que hay que llevarse</strong>
+                <ul>
+                    <li>Pasiva: no envía, pero la red se anuncia.</li>
+                    <li><code>default-information originate</code> reparte la salida.</li>
+                    <li>Temporizadores 30 / 180 / 240.</li>
+                </ul>
+            </div>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
+                <tbody>
+                    <tr><td>La pasiva deja de anunciarse</td><td>Se sigue anunciando.</td></tr>
+                    <tr><td>Hacer pasivo un enlace entre routers</td><td>El vecino deja de recibir.</td></tr>
+                    <tr><td>Configurar la ruta por defecto en todos</td><td>Basta en el de salida.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">5. Repaso con flashcards</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio"><h2>Quiz del día</h2><p>12 preguntas · 20 minutos</p></div>
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+        <div id="quiz"></div>
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a></span>
+        <span><a href="../Dia_02/teoria.html">← Día 2</a> · <a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+</div>
+<script>
+    const interactivoData = {
+        checkpoints: [
+            { pregunta: '¿Qué hace passive-interface?', modelo: 'Deja de enviar actualizaciones por esa interfaz; su red se sigue anunciando.' },
+            { pregunta: '¿Qué dos órdenes reparten la salida?', modelo: 'ip route 0.0.0.0 0.0.0.0 y default-information originate.' },
+            { pregunta: '¿Qué ocurre al caer un enlace conectado?', modelo: 'Se borran sus rutas y se acepta el siguiente camino anunciado.' },
+            { pregunta: '¿Cuándo hay que esperar 180 s?', modelo: 'Cuando el vecino desaparece sin que caiga la interfaz.' }
+        ],
+        flashcards: [
+            { frente: 'Pasiva', dorso: 'No envía.' },
+            { frente: 'Dónde pasiva', dorso: 'LAN sin routers.' },
+            { frente: 'default-information originate', dorso: 'Reparte la ruta por defecto.' },
+            { frente: 'R*', dorso: 'Por defecto aprendida por RIP.' },
+            { frente: '0.0.0.0/0', dorso: 'Cualquier destino.' },
+            { frente: 'Inválida', dorso: '180 s.' },
+            { frente: 'Borrada', dorso: '240 s.' },
+            { frente: 'update-timer', dorso: 'Periodo de envío.' }
+        ]
+    };
+    const quizData = {
+        titulo: 'Quiz del Día 3 — Ajuste de RIP',
+        tiempo: '20 minutos',
+        minutos: 20,
+        questions: [
+            { topic: 'Pasivas', repaso: '#pasiva', text: 'En una interfaz pasiva el router:', options: { a: 'La apaga', b: 'No anuncia su red', c: 'No envía actualizaciones por ella', d: 'Cambia la métrica' }, answer: 'c', feedback: 'Solo calla.' },
+            { topic: 'Pasivas', repaso: '#pasiva', text: '¿Dónde conviene?', options: { a: 'LAN de alumnos', b: 'Enlace entre routers', c: 'Enlace de respaldo', d: 'En todas' }, answer: 'a', feedback: 'No hay vecinos.' },
+            { topic: 'Pasivas', repaso: '#pasiva', text: 'Si se hace pasivo el enlace con un vecino:', options: { a: 'No pasa nada', b: 'El vecino deja de aprender por él', c: 'Sube el ancho de banda', d: 'Se borra la IP' }, answer: 'b', feedback: 'No recibe.' },
+            { topic: 'Pasivas', repaso: '#pasiva', text: 'La red de una interfaz pasiva:', options: { a: 'Desaparece', b: 'Queda con métrica 16', c: 'Pasa a estática', d: 'Se sigue anunciando' }, answer: 'd', feedback: 'Por las demás interfaces.' },
+            { topic: 'Defecto', repaso: '#defecto', text: 'La orden para repartir la salida:', options: { a: 'redistribute all', b: 'default-information originate', c: 'network 0.0.0.0 0', d: 'passive-interface default' }, answer: 'b', feedback: 'En router rip.' },
+            { topic: 'Defecto', repaso: '#defecto', text: 'Los demás routers ven:', options: { a: 'R* 0.0.0.0/0', b: 'S* 0.0.0.0/0', c: 'C 0.0.0.0', d: 'Nada' }, answer: 'a', feedback: 'Aprendida por RIP.' },
+            { topic: 'Defecto', repaso: '#defecto', text: '¿En cuántos routers se configura?', options: { a: 'En todos', b: 'En ninguno', c: 'En el de salida', d: 'En los que no tienen Internet' }, answer: 'c', feedback: 'Los demás aprenden.' },
+            { topic: 'Defecto', repaso: '#defecto', text: '0.0.0.0/0 coincide con:', options: { a: 'Solo redes privadas', b: 'La red local', c: 'Ninguna', d: 'Cualquier destino' }, answer: 'd', feedback: 'Prefijo 0.' },
+            { topic: 'Caídas', repaso: '#caida', text: 'Cae el enlace directo en un triángulo:', options: { a: 'Se pierde el destino', b: 'Se llega con métrica 16', c: 'Se llega por el otro router con un salto más', d: 'Se apaga RIP' }, answer: 'c', feedback: '[120/2].' },
+            { topic: 'Caídas', repaso: '#caida', text: 'Vecino mudo con la interfaz arriba: inválida a los:', options: { a: '180 s', b: '30 s', c: '60 s', d: '15 s' }, answer: 'a', feedback: 'Temporizador.' },
+            { topic: 'Caídas', repaso: '#caida', text: 'La ruta se borra a los:', options: { a: '180 s', b: '240 s', c: '30 s', d: '16 s' }, answer: 'b', feedback: 'Flush.' },
+            { topic: 'Caídas', repaso: '#caida', text: 'La convergencia de RIP es lenta sobre todo cuando:', options: { a: 'Cae mi propia interfaz', b: 'Hay pocos routers', c: 'Uso v2', d: 'Depende de temporizadores' }, answer: 'd', feedback: 'Hay que esperar.' }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

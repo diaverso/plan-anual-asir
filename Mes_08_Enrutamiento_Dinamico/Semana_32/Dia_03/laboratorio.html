@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 3 — Laboratorio: salida a Internet y averías</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Laboratorio — Salida por defecto y averías</h1><p>Semana 32 · Día 3</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Tiempo:</strong> 81 min</div>
+        <div class="info-item"><strong>Partes:</strong> 4</div>
+        <div class="info-item"><strong>Herramienta:</strong> Packet Tracer</div>
+    </div>
+    <div class="content">
+        <div class="aviso"><strong>Antes de empezar</strong><p>Usa la red del <a href="../Dia_01/laboratorio.html">Día 1</a> con la referencia de coste en 100. Comprueba que ISP tiene sus dos rutas estáticas. Repara cada avería antes de pasar a la siguiente.</p></div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+        <div id="ejercicios"></div>
+        <div class="buttons">
+            <button onclick="corregirTodo()">Corregir todo</button>
+            <button onclick="reiniciar()">Reiniciar</button>
+        </div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+        <div class="dato"><strong>Criterios de finalización</strong><ul><li>PC3 llega a 8.8.8.8 y R1 vuelve a tener sus dos vecinos en FULL.</li></ul></div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a> · <a href="ejercicios.html">Ejercicios</a></span>
+        <span><a href="../Dia_04/teoria.html">Día 4 →</a></span>
+    </div>
+</div>
+<script>
+const ejerciciosData = {
+    ejercicios: [
+        { titulo: 'PARTE 1: Ruta por defecto', tiempo: '30 min', enunciado: '<div class="comando"><pre><code>R1(config)# ip route 0.0.0.0 0.0.0.0 203.0.113.1\nR1(config)# router ospf 10\nR1(config-router)# default-information originate</code></pre></div>', items: [
+            { tipo: 'validado', validador: 'salida', multilinea: true, filas: 8, minimo: 60, debe: [['O*E2 0.0.0.0/0 [110/1]']], placeholder: 'Pega show ip route de R3', pregunta: '<strong>a)</strong> Tabla de R3.', explicacion: 'Además verás «Gateway of last resort».' },
+            { tipo: 'validado', validador: 'salida', multilinea: true, filas: 8, minimo: 60, debe: [['192.168.3.1'], ['8.8.8.8']], placeholder: 'Pega tracert 8.8.8.8 desde PC3', pregunta: '<strong>b)</strong> Camino a Internet.', explicacion: 'R3, R2, R1 y 8.8.8.8. El primer ping puede perder un paquete.' }
+        ] },
+        { titulo: 'PARTE 2: Autenticación', tiempo: '20 min', enunciado: '<p>Configúrala <strong>solo en R2</strong>:</p><div class="comando"><pre><code>R2(config)# interface g0/1\nR2(config-if)# ip ospf authentication-key clave1\nR2(config-if)# ip ospf authentication</code></pre></div>', items: [
+            { tipo: 'validado', validador: 'salida', multilinea: true, filas: 4, minimo: 30, debe: [['3.3.3.3']], placeholder: 'Pega show ip ospf neighbor de R2 (tras un minuto)', pregunta: '<strong>a)</strong> Vecinos de R2.', explicacion: 'Solo queda 3.3.3.3.' },
+            { tipo: 'validado', validador: 'salida', multilinea: true, filas: 8, minimo: 60, debe: [['2.2.2.2'], ['FULL']], placeholder: 'Configura R1 y pega show ip ospf neighbor de R1', pregunta: '<strong>b)</strong> Repáralo desde R1.', explicacion: 'Las mismas dos órdenes en R1 G0/1. Al terminar, quítalas en los dos con no.' }
+        ] },
+        { titulo: 'PARTE 3: Saludo distinto', tiempo: '16 min', enunciado: '<div class="comando"><pre><code>R1(config)# interface g0/1\nR1(config-if)# ip ospf hello-interval 5</code></pre></div>', items: [
+            { tipo: 'validado', validador: 'salida', multilinea: true, filas: 12, minimo: 100, debe: [['Hello 5']], placeholder: 'Pega show ip ospf interface g0/1 de R1', pregunta: '<strong>a)</strong> La prueba del fallo.', explicacion: 'R2 sigue en Hello 10. Deshaz con no ip ospf hello-interval.' }
+        ] },
+        { titulo: 'PARTE 4: Pasiva por error', tiempo: '15 min', enunciado: '<div class="comando"><pre><code>R1(config-router)# passive-interface g0/1</code></pre></div>', items: [
+            { tipo: 'desarrollo', pregunta: 'Anota qué vecinos quedan en R1, por dónde va ahora el tráfico a 192.168.2.0 y repáralo.', modelo: '<p>Queda 3.3.3.3 por el serie; el tráfico a la LAN de R2 va por R3. Se repara con no passive-interface g0/1.</p>', rubrica: ['Solo R3', 'Camino por el serie', 'Orden de reparación'] }
+        ] }
+    ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

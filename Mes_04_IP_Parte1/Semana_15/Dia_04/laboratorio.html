@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Día 4 — Laboratorio en Packet Tracer: máscaras erróneas</title>
+    <title>Día 4 — Laboratorio en Packet Tracer: elegir y equivocar la máscara</title>
     <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
     <link rel="stylesheet" href="../../../assets/estudio.css">
 </head>
@@ -11,14 +11,14 @@
 <div class="container">
 
     <div class="header">
-        <h1>Laboratorio — Máscaras erróneas y elección de máscara</h1>
-        <p>Semana 15 · Día 4 · máscara ancha, máscara estrecha, TTL y programa que elige la máscara</p>
+        <h1>Laboratorio — Elegir la máscara y ver qué pasa si está mal</h1>
+        <p>Semana 15 · Día 4</p>
     </div>
 
     <div class="info-bar">
         <div class="info-item"><strong>Tiempo:</strong> 66 min</div>
         <div class="info-item"><strong>Partes:</strong> 3</div>
-        <div class="info-item"><strong>Herramienta:</strong> Packet Tracer y Python 3</div>
+        <div class="info-item"><strong>Herramienta:</strong> Packet Tracer</div>
     </div>
 
     <div class="content">
@@ -26,13 +26,11 @@
         <div class="aviso">
             <strong>Antes de empezar</strong>
             <ul>
-                <li>Usa la red del <strong>Día 1</strong> (Parte 1 de su laboratorio) o ábrela desde <code>packet_tracer/s15_mascaras.pkt</code> (raíz del proyecto).</li>
-                <li>Las salidas se han ejecutado en Packet Tracer 9.2 y Python 3. Los comandos de <strong>Linux</strong> no.</li>
-                <li>Hoy se <strong>provocan averías</strong> a propósito. Antes de cada una, anota la IP, máscara y puerta de enlace originales y <strong>restáuralas</strong> al terminar.</li>
-                <li>Un error de máscara no siempre se nota en un simulador. Los resultados de abajo son los <strong>medidos</strong> en esta red; en un equipo real pueden diferir.</li>
+                <li>Usa la red del <strong>Día 1</strong> o ábrela desde <code>packet_tracer/s15_mascaras.pkt</code>.</li>
+                <li>Las salidas se han ejecutado en Packet Tracer 9.2; en un equipo real los síntomas de una máscara errónea pueden diferir.</li>
+                <li>Anota los valores originales antes de cambiarlos y restáuralos al terminar.</li>
             </ul>
         </div>
-
 
         <div class="progress-bar">
             <div class="progress-fill" id="progressBar" style="width: 0%"></div>
@@ -59,10 +57,9 @@
         <div class="dato">
             <strong>Criterios de finalización</strong>
             <ul>
-                <li>Has provocado una máscara ancha y una estrecha y has distinguido su síntoma.</li>
-                <li>Has usado el TTL para saber si un ping cruzó un router.</li>
-                <li>Has ejecutado el programa que elige la máscara y has comprobado un caso a mano.</li>
-                <li>Has restaurado la red a su estado original.</li>
+                <li>Has elegido un prefijo y lo has configurado en una interfaz.</li>
+                <li>Has provocado una máscara ancha y una estrecha y distinguido su síntoma.</li>
+                <li>Has restaurado la red.</li>
             </ul>
         </div>
 
@@ -79,163 +76,54 @@
 const ejerciciosData = {
   "ejercicios": [
     {
-      "titulo": "PARTE 1: Una máscara demasiado ancha",
-      "tiempo": "15 min",
-      "enunciado": "<p>En <strong>PC1</strong> (Desktop → IP Configuration) cambia <strong>solo la máscara</strong> a <code>255.255.255.0</code> (IP 192.168.10.10 sin tocar). Después, desde el Command Prompt de PC1:</p><div class=\"comando\"><pre><code>ping 192.168.10.20\nping 192.168.10.70</code></pre></div><p><strong>Medido:</strong> los dos funcionan (4 de 4). El primero responde con <code>TTL=128</code>; el segundo con <code>TTL=126</code>. Restaura la máscara <code>255.255.255.192</code>.</p>",
+      "titulo": "PARTE 1: Elige y configura",
+      "tiempo": "22 min",
+      "enunciado": "<p>R1 va a tener una tercera LAN, <code>192.168.50.0</code>, con <strong>25 equipos</strong> y el router. Elige el prefijo y configúralo en <code>GigabitEthernet0/2</code> con la dirección <code>192.168.50.1</code>:</p><div class=\"comando\"><pre><code>enable\nconfigure terminal\ninterface GigabitEthernet0/2\n ip address 192.168.50.1 TU_MASCARA\nend\nshow ip interface GigabitEthernet0/2</code></pre></div><p>Al terminar: <code>no ip address</code> en la interfaz.</p>",
       "items": [
-        {
-          "tipo": "texto",
-          "ancho": "260px",
-          "pregunta": "<strong>a)</strong> ¿Qué TTL tiene la respuesta de PC2 (misma LAN)?",
-          "respuestas": [
-            "128"
-          ],
-          "explicacion": "Un PC de Packet Tracer responde con TTL inicial 128 y no ha cruzado ningún router."
-        },
-        {
-          "tipo": "texto",
-          "ancho": "260px",
-          "pregunta": "<strong>b)</strong> ¿Qué TTL tiene la de PC3 (otra LAN)?",
-          "respuestas": [
-            "126"
-          ],
-          "explicacion": "128 − 2: pasó por R1 y R2."
-        },
-        {
-          "tipo": "opcion",
-          "pregunta": "<strong>c)</strong> ¿Qué indica el TTL 126 sobre la ruta?",
-          "opciones": {
-            "a": "Que el paquete pasó por dos routers",
-            "b": "Que PC3 está apagado",
-            "c": "Que el ping falló",
-            "d": "Que usa la difusión"
-          },
-          "respuesta": "a",
-          "explicacion": "Cada router resta 1 al TTL."
-        },
-        {
-          "tipo": "opcion",
-          "pregunta": "<strong>d)</strong> Con la máscara ancha, el ping a PC3 funciona. ¿Es correcta la configuración?",
-          "opciones": {
-            "a": "Sí: si el ping responde está bien",
-            "b": "No: funciona de rebote por el Proxy ARP del router, pero la máscara es errónea",
-            "c": "Sí: /24 es la máscara de la clase C",
-            "d": "No hay forma de saberlo"
-          },
-          "respuesta": "b",
-          "explicacion": "PC1 cree que PC3 es local; el router responde en su nombre. El error queda escondido."
-        }
+        { "tipo": "validado", "validador": "mascara", "ancho": "260px",
+          "pregunta": "<strong>a)</strong> Máscara que has elegido (la más ajustada).",
+          "explicacion": "26 direcciones: 255.255.255.224 (/27, 30 hosts)." },
+        { "tipo": "validado", "validador": "salida", "multilinea": true, "filas": 8, "minimo": 40,
+          "debe": [["192.168.50.1/27"]],
+          "placeholder": "Pega aquí las primeras líneas",
+          "pregunta": "<strong>b)</strong> Pega la salida de <code>show ip interface GigabitEthernet0/2</code>.",
+          "explicacion": "Internet address is 192.168.50.1/27. La interfaz no tiene cable, así que el protocolo de línea sale down." },
+        { "tipo": "texto", "ancho": "260px", "pregunta": "<strong>c)</strong> ¿Cuál es la difusión de esa LAN?",
+          "respuestas": ["192.168.50.31"], "explicacion": "La red siguiente es la .32." }
       ]
     },
     {
-      "titulo": "PARTE 2: Una máscara demasiado estrecha",
-      "tiempo": "15 min",
-      "enunciado": "<p>Restaura PC1. En <strong>PC4</strong> cambia solo la máscara a <code>255.255.255.240</code> (IP 192.168.10.80, puerta de enlace 192.168.10.65). Desde el Command Prompt de PC4:</p><div class=\"comando\"><pre><code>ping 192.168.10.70\nping 192.168.10.65\nping 192.168.10.10</code></pre></div><p><strong>Medido:</strong> a PC3 (<code>.70</code>, el vecino de LAN): <code>Request timed out</code> (100 % de pérdida). A la puerta de enlace (<code>.65</code>): responde con <code>TTL=255</code>. A PC1 (<code>.10</code>, otra LAN): responde con <code>TTL=126</code>. Restaura la máscara <code>255.255.255.192</code>.</p>",
+      "titulo": "PARTE 2: Una máscara demasiado ancha",
+      "tiempo": "22 min",
+      "enunciado": "<p>En <strong>PC1</strong> cambia solo la máscara a <code>255.255.255.0</code>. Desde PC1:</p><div class=\"comando\"><pre><code>ping 192.168.10.20\nping 192.168.10.70</code></pre></div><p><strong>Medido:</strong> los dos funcionan; el primero con <code>TTL=128</code> y el segundo con <code>TTL=126</code>. Restaura <code>255.255.255.192</code>.</p>",
       "items": [
-        {
-          "tipo": "texto",
-          "ancho": "260px",
-          "pregunta": "<strong>a)</strong> ¿Cuál es la red de PC4 con la máscara /28 (IP 192.168.10.80)?",
-          "respuestas": [
-            "192.168.10.80"
-          ],
-          "explicacion": "Bloque 16: 80 es múltiplo de 16 → red .80/28 (de .80 a .95)."
-        },
-        {
-          "tipo": "opcion",
-          "pregunta": "<strong>b)</strong> ¿Con esa máscara, dónde cree PC4 que está PC3 (192.168.10.70)?",
-          "opciones": {
-            "a": "En su misma red",
-            "b": "En la puerta de enlace",
-            "c": "Fuera de su red",
-            "d": "No existe"
-          },
-          "respuesta": "c",
-          "explicacion": "La red de PC4 es .80/28 (80-95): el .70 queda fuera."
-        },
-        {
-          "tipo": "opcion",
-          "pregunta": "<strong>c)</strong> ¿Qué patrón de síntomas resume esta avería?",
-          "opciones": {
-            "a": "Falla todo",
-            "b": "Falla solo el DNS",
-            "c": "No falla nada",
-            "d": "Falla el vecino de LAN, pero funcionan la puerta de enlace y otras LAN"
-          },
-          "respuesta": "d",
-          "explicacion": "Es el patrón típico de una máscara más estrecha de lo correcto."
-        },
-        {
-          "tipo": "validado",
-          "validador": "salida",
-          "multilinea": true,
-          "filas": 6,
-          "minimo": 30,
-          "debe": [
-            [
-              "request timed out"
-            ]
-          ],
-          "placeholder": "Pega aquí la salida",
-          "pregunta": "<strong>d)</strong> Pega la salida del <code>ping 192.168.10.70</code> desde PC4 con la máscara estrecha.",
-          "explicacion": "Debe verse «Request timed out» en los cuatro intentos."
-        }
+        { "tipo": "texto", "ancho": "120px", "pregunta": "<strong>a)</strong> TTL de la respuesta de PC2.",
+          "respuestas": ["128"], "explicacion": "Misma LAN: no atraviesa routers." },
+        { "tipo": "texto", "ancho": "120px", "pregunta": "<strong>b)</strong> TTL de la respuesta de PC3.",
+          "respuestas": ["126"], "explicacion": "Ha pasado por dos routers: cada uno resta 1." },
+        { "tipo": "opcion", "pregunta": "<strong>c)</strong> El ping a PC3 funciona. ¿Es correcta la configuración?",
+          "opciones": { "a": "Sí: si responde, está bien", "b": "No: PC1 cree que PC3 está en su red; funciona porque el router contesta por él (Proxy ARP is enabled)", "c": "Sí: /24 es la máscara de clase C", "d": "No hay forma de saberlo" },
+          "respuesta": "b", "explicacion": "show ip interface muestra «Proxy ARP is enabled». Esta parte es observación del simulador, no temario." }
       ]
     },
     {
-      "titulo": "PARTE 3: Elegir la máscara con un programa",
-      "tiempo": "20 min",
-      "enunciado": "<p>Guarda como <code>elige.py</code>:</p><div class=\"comando\"><pre><code>import sys\n\nnecesarios = int(sys.argv[1])\n\nh = 2\nwhile 2 ** h - 2 < necesarios:\n    h += 1\n\nn = 32 - h\nbits = \"1\" * n + \"0\" * h\nmascara = \".\".join(str(int(bits[i:i + 8], 2)) for i in range(0, 32, 8))\n\nprint(\"Necesarios   \" + str(necesarios))\nprint(\"Bits de host \" + str(h))\nprint(\"Prefijo      /\" + str(n))\nprint(\"Máscara      \" + mascara)\nprint(\"Hosts caben  \" + str(2 ** h - 2))</code></pre></div><div class=\"comando\"><pre><code>python elige.py 60</code></pre></div><p>Salida esperada:</p><div class=\"comando\"><pre><code>Necesarios   60\nBits de host 6\nPrefijo      /26\nMáscara      255.255.255.192\nHosts caben  62</code></pre></div><p>El bucle <code>while</code> hace lo que tú hiciste a mano: sube <code>h</code> hasta que 2<sup>h</sup> − 2 alcanza.</p>",
+      "titulo": "PARTE 3: Una máscara demasiado estrecha",
+      "tiempo": "22 min",
+      "enunciado": "<p>En <strong>PC4</strong> cambia solo la máscara a <code>255.255.255.240</code>. Desde PC4:</p><div class=\"comando\"><pre><code>ping 192.168.10.70\nping 192.168.10.65\nping 192.168.10.10</code></pre></div><p><strong>Medido:</strong> a PC3 (<code>.70</code>): <code>Request timed out</code>. A la puerta de enlace: responde (<code>TTL=255</code>). A PC1: responde (<code>TTL=126</code>). Restaura <code>255.255.255.192</code>.</p>",
       "items": [
-        {
-          "tipo": "validado",
-          "validador": "salida",
-          "multilinea": true,
-          "filas": 6,
-          "minimo": 60,
-          "debe": [
-            [
-              "255.255.224.0"
-            ],
-            [
-              "/19"
-            ],
-            [
-              "8190"
-            ]
-          ],
+        { "tipo": "texto", "ancho": "260px", "pregunta": "<strong>a)</strong> Red de PC4 (192.168.10.80) con /28.",
+          "respuestas": ["192.168.10.80"], "explicacion": "Las redes /28 empiezan cada 16: 80 es una de ellas." },
+        { "tipo": "opcion", "pregunta": "<strong>b)</strong> Con esa máscara, ¿dónde cree PC4 que está PC3 (.70)?",
+          "opciones": { "a": "En su red", "b": "En la puerta de enlace", "c": "En otra red", "d": "No existe" },
+          "respuesta": "c", "explicacion": "La .70 es de la red .64/28." },
+        { "tipo": "validado", "validador": "salida", "multilinea": true, "filas": 6, "minimo": 30,
+          "debe": [["Request timed out"]],
           "placeholder": "Pega aquí la salida",
-          "pregunta": "<strong>a)</strong> Pega la salida de <code>python elige.py 4095</code>.",
-          "explicacion": "4095 → h = 13, /19, 255.255.224.0, caben 8190."
-        },
-        {
-          "tipo": "texto",
-          "ancho": "260px",
-          "pregunta": "<strong>b)</strong> Predice sin ejecutar: ¿qué prefijo dará <code>python elige.py 29</code>?",
-          "respuestas": [
-            "/27"
-          ],
-          "explicacion": "29 hosts → 2⁵ − 2 = 30 ≥ 29."
-        },
-        {
-          "tipo": "texto",
-          "ancho": "260px",
-          "pregunta": "<strong>c)</strong> ¿Qué prefijo dará <code>python elige.py 2</code>?",
-          "respuestas": [
-            "/30"
-          ],
-          "explicacion": "Dos direcciones: h = 2."
-        },
-        {
-          "tipo": "desarrollo",
-          "pregunta": "<strong>d)</strong> Explica por qué el programa empieza con <code>h = 2</code> y no con <code>h = 0</code>.",
-          "modelo": "<p>Una red necesita al menos 2 bits de host para tener 2 equipos utilizables: con h = 1, 2<sup>1</sup> − 2 = 0 hosts, y con h = 0 saldría −1. Empezar en 2 evita prefijos que no sirven para ningún equipo.</p>",
-          "rubrica": [
-            "Digo que con h = 1 o 0 no hay hosts utilizables",
-            "Relaciono con el − 2 de la red y la difusión",
-            "Concluyo que h = 2 es el mínimo útil"
-          ]
-        }
+          "pregunta": "<strong>c)</strong> Pega el ping a PC3 con la máscara estrecha.",
+          "explicacion": "Falla el vecino aunque el exterior responde." },
+        { "tipo": "desarrollo", "pregunta": "<strong>d)</strong> Describe cómo diagnosticarías este fallo.",
+          "modelo": "<p><code>ipconfig</code> en los dos equipos, calcular la red de cada uno con su máscara y compararlas; comparar también con la de la puerta de enlace.</p>",
+          "rubrica": ["Miro IP y máscara", "Calculo las redes", "Las comparo"] }
       ]
     }
   ]

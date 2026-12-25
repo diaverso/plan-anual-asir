@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Día 3 — Laboratorio: RIPv1 frente a RIPv2</title>
+    <title>Día 3 — Laboratorio: de RIPv1 a RIPv2</title>
     <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
     <link rel="stylesheet" href="../../../assets/estudio.css">
 </head>
@@ -11,8 +11,8 @@
 <div class="container">
 
     <div class="header">
-        <h1>Laboratorio — La máscara viaja o no</h1>
-        <p>Semana 20 · Día 3 · dos versiones de RIP</p>
+        <h1>Laboratorio — De RIPv1 a RIPv2</h1>
+        <p>Semana 20 · Día 3</p>
     </div>
 
     <div class="info-bar">
@@ -23,8 +23,7 @@
 
     <div class="content">
 
-        <div class="aviso"><strong>Antes de empezar</strong><ul><li>Abre <code>packet_tracer/s20_classful_classless.pkt</code> o monta: R1 Gi0/1 172.16.1.1/24 con SW1 (PC1 .10, PC2 .20); R2 Gi0/1 172.16.2.1/24 con SW3 (PC4 .10); enlace R1 Gi0/0 10.0.0.1/30 – R2 Gi0/0 10.0.0.2/30.</li><li>El archivo trae RIPv2 con <code>no auto-summary</code> en los dos routers.</li><li>Salidas medidas en Packet Tracer 9.2.</li></ul></div>
-
+        <div class="aviso"><strong>Antes de empezar</strong><p>Abre <a href="../../../packet_tracer/s20_classful_classless.pkt">s20_classful_classless.pkt</a> sin guardar los cambios de ayer. Salidas medidas en Packet Tracer 9.2.</p></div>
 
         <div class="progress-bar">
             <div class="progress-fill" id="progressBar" style="width: 0%"></div>
@@ -48,102 +47,49 @@
             </div>
         </div>
 
-        <div class="dato"><strong>Criterios de finalización</strong><ul><li>Reproduces el fallo con v1 y lo arreglas con v2.</li></ul></div>
+        <div class="dato"><strong>Criterios de finalización</strong><ul><li>Has visto la red sin rutas con RIPv1 y recuperada con RIPv2.</li></ul></div>
 
     </div>
 
     <div class="nav-footer">
         <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a> · <a href="ejercicios.html">Ejercicios</a></span>
-        <span><a href="../Dia_04/README.md">Día 4 →</a></span>
+        <span><a href="../Dia_04/teoria.html">Día 4 →</a></span>
     </div>
 
 </div>
 
 <script>
 const ejerciciosData = {
-  "ejercicios": [
-    {
-      "titulo": "PARTE 1: network convierte",
-      "tiempo": "14 min",
-      "enunciado": "<p>En R1:</p><div class=\"comando\"><pre><code>router rip\n network 172.16.1.0\nend\nshow running-config | section router rip</code></pre></div><p>Salida real: <code>network 172.16.0.0</code>.</p>",
-      "items": [
+    ejercicios: [
         {
-          "tipo": "validado",
-          "validador": "salida",
-          "multilinea": true,
-          "filas": 6,
-          "minimo": 30,
-          "debe": [
-            [
-              "network 172.16.0.0"
+            titulo: 'PARTE 1: network convierte',
+            tiempo: '15 min',
+            enunciado: '<p>En R1:</p><div class="comando"><pre><code>enable\nconfigure terminal\nrouter rip\n network 172.16.1.0\nend\nshow running-config | section router rip</code></pre></div>',
+            items: [
+                { tipo: 'validado', validador: 'salida', multilinea: true, filas: 6, minimo: 30, debe: [['network 172.16.0.0']], placeholder: 'Pega la salida', pregunta: '<strong>a)</strong> Pega la salida.', explicacion: 'Se guarda la red de clase.' }
             ]
-          ],
-          "placeholder": "Pega aquí",
-          "pregunta": "<strong>a)</strong> Pega la salida.",
-          "explicacion": "Se guarda la red de clase."
-        }
-      ]
-    },
-    {
-      "titulo": "PARTE 2: Vuelve a RIPv1",
-      "tiempo": "22 min",
-      "enunciado": "<p>En R1 y R2:</p><div class=\"comando\"><pre><code>router rip\n auto-summary\n version 1\nend</code></pre></div><p>Después, en los dos routers: <code>clear ip route *</code> y espera medio minuto.</p><p>Comprueba:</p><div class=\"comando\"><pre><code>show ip route\nshow ip protocols</code></pre></div><p>Salida real en R1: <strong>ninguna línea R</strong>; <code>send version 1, receive any version</code>. Desde PC1, <code>ping 172.16.2.10</code> responde 4 veces <code>Destination host unreachable</code> desde 172.16.1.1.</p>",
-      "items": [
-        {
-          "tipo": "validado",
-          "validador": "salida",
-          "multilinea": true,
-          "filas": 6,
-          "minimo": 30,
-          "debe": [
-            [
-              "unreachable"
-            ]
-          ],
-          "placeholder": "Pega aquí",
-          "pregunta": "<strong>a)</strong> Pega tu ping.",
-          "explicacion": "R1 no tiene ruta."
         },
         {
-          "tipo": "opcion",
-          "pregunta": "<strong>b)</strong> ¿Quién responde «unreachable»?",
-          "opciones": {
-            "a": "PC4",
-            "b": "R2",
-            "c": "R1, la puerta de enlace",
-            "d": "El switch"
-          },
-          "respuesta": "c",
-          "explicacion": "172.16.1.1."
-        }
-      ]
-    },
-    {
-      "titulo": "PARTE 3: Pasa a RIPv2",
-      "tiempo": "20 min",
-      "enunciado": "<p>En R1 y R2:</p><div class=\"comando\"><pre><code>router rip\n version 2\n no auto-summary\nend</code></pre></div><p>Después, en los dos routers: <code>clear ip route *</code> y espera medio minuto.</p><p>Salida real en R1: <code>R 172.16.2.0/24 [120/1] via 10.0.0.2</code> y ping con <code>TTL=126</code>.</p>",
-      "items": [
-        {
-          "tipo": "texto",
-          "ancho": "260px",
-          "pregunta": "<strong>a)</strong> ¿Qué red aparece con R en R2? (red/prefijo)",
-          "respuestas": [
-            "172.16.1.0/24"
-          ],
-          "explicacion": "La LAN de R1."
+            titulo: 'PARTE 2: Vuelve a RIPv1',
+            tiempo: '35 min',
+            enunciado: '<p>En R1 y R2:</p><div class="comando"><pre><code>configure terminal\nrouter rip\n auto-summary\n version 1\nend\nclear ip route *</code></pre></div><p>Espera medio minuto y ejecuta en los dos:</p><div class="comando"><pre><code>show ip route\nshow ip protocols</code></pre></div><p>Desde PC1: <code>ping 172.16.2.10</code>.</p>',
+            items: [
+                { tipo: 'opcion', pregunta: '<strong>a)</strong> ¿Cuántas rutas R aparecen en R1?', opciones: { a: 'Ninguna', b: 'Una', c: 'Dos' }, respuesta: 'a', explicacion: 'R1 ya tiene subredes de 172.16 conectadas y el aviso llega sin máscara.' },
+                { tipo: 'validado', validador: 'salida', multilinea: true, filas: 8, minimo: 40, debe: [['unreachable', 'inaccesible']], placeholder: 'Pega el ping', pregunta: '<strong>b)</strong> Pega tu ping.', explicacion: 'R1 no tiene ruta.' },
+                { tipo: 'opcion', pregunta: '<strong>c)</strong> ¿Quién responde «unreachable»?', opciones: { a: 'PC4', b: 'R2', c: 'R1, la puerta de enlace', d: 'El switch' }, respuesta: 'c', explicacion: '172.16.1.1.' }
+            ]
         },
         {
-          "tipo": "texto",
-          "ancho": "260px",
-          "pregunta": "<strong>b)</strong> ¿Qué número de saltos marca [120/x]?",
-          "respuestas": [
-            "1"
-          ],
-          "explicacion": "Un router de distancia."
+            titulo: 'PARTE 3: Pasa a RIPv2',
+            tiempo: '25 min',
+            enunciado: '<p>En R1 y R2:</p><div class="comando"><pre><code>configure terminal\nrouter rip\n version 2\n no auto-summary\nend\nclear ip route *</code></pre></div><p>Espera medio minuto, mira las dos tablas y repite el ping.</p>',
+            items: [
+                { tipo: 'texto', ancho: '260px', pregunta: '<strong>a)</strong> ¿Qué red aparece con R en R2? (red/prefijo)', respuestas: ['172.16.1.0/24'], explicacion: 'La LAN de R1.' },
+                { tipo: 'numero', pregunta: '<strong>b)</strong> ¿Qué métrica marca [120/x]?', respuesta: 1, explicacion: 'Un router de distancia.' },
+                { tipo: 'validado', validador: 'salida', multilinea: true, filas: 8, minimo: 60, debe: [['TTL=126']], placeholder: 'Pega el ping', pregunta: '<strong>c)</strong> Pega el ping.', explicacion: 'Recuperado.' }
+            ]
         }
-      ]
-    }
-  ]
+    ]
 };
 </script>
 <script src="../../../assets/interactivo.js"></script>

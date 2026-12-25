@@ -13,7 +13,7 @@
 
 Resumir sin pasarse ni quedarse corto.
 
-> 🟡 **Fuentes.** Libro 10.3.1, con dos errores señalados en la teoría.
+> 🟡 **Fuentes.** Libro 10.3.1. Su resumen /12 abarca redes de más: se señala en la teoría.
 >
 > ⚠️ Las salidas de Packet Tracer se han medido en la versión 9.2 con el MCP.
 
@@ -35,7 +35,7 @@ Resumir sin pasarse ni quedarse corto.
 | 🃏 Flashcards | 12 min | En la misma página |
 | ❓ Quiz | 22 min | Al final de la teoría |
 | 🛠️ Ejercicios | 75 min | [ejercicios.html](ejercicios.html) |
-| 💻 Laboratorio | 60 min | [laboratorio.html](laboratorio.html) · [s18_cidr.pkt](../../../packet_tracer/s18_cidr.pkt) |
+| 💻 Laboratorio | 60 min | [laboratorio.html](laboratorio.html) · [s18_cidr_libro.pkt](../../../packet_tracer/s18_cidr_libro.pkt) |
 | 🔁 Repaso acumulativo: tablas VLSM y FLSM en papel | 19 min | Sin mirar |
 | 🧾 Cierre | 15 min | — |
 | | **281 min** | **4 h 41 min** |

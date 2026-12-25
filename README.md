@@ -33,9 +33,11 @@ Además: **modo oscuro**, seguimiento de progreso guardado en el navegador y des
 | **Mes 4 · Direccionamiento IP, parte 1** (Semanas 13-16) | ✅ Terminado — **binario, clases, máscaras y subnetting FLSM**. Las Semanas 14 a 16 llevan **laboratorios en Cisco Packet Tracer** (archivos `.pkt` en `packet_tracer/`), más el **examen mensual** |
 | **Mes 5 · Direccionamiento IP, parte 2** (Semanas 17-20) | ✅ Terminado — **VLSM, CIDR, supernetting y classful frente a classless**, con laboratorios en Cisco Packet Tracer y **examen mensual** |
 | **Mes 6 · Capa de red** (Semanas 21-24) | ✅ Terminado — **IP, ARP e ICMP, multicast e IPv6**, con laboratorios en Cisco Packet Tracer y **examen mensual** |
-| Meses 7 a 12 | ⏳ Planificados en el calendario, sin desarrollar. Siguiente: **Semana 25 (Tabla de enrutamiento)** |
+| **Mes 7 · Enrutamiento estático** (Semanas 25-28) | ✅ Terminado — **tabla de rutas, el router, configuración básica y rutas estáticas**, con laboratorios en Cisco Packet Tracer y **examen mensual** |
+| Mes 8 · Enrutamiento dinámico (Semanas 29-32) | 🔧 En revisión |
+| Meses 9 a 12 | ⏳ Planificados en el calendario, sin desarrollar |
 
-Lo publicado cubre **24 de las 48 semanas**: los **Meses 1 a 6 están completos**. Desde la Semana 3 cada semana tiene cinco días (cuatro de contenido y el viernes de evaluación); las Semanas 1 y 2 conservan siete.
+Lo publicado cubre **28 de las 48 semanas** terminadas: los **Meses 1 a 7 están completos**. Desde la Semana 3 cada semana tiene cinco días (cuatro de contenido y el viernes de evaluación); las Semanas 1 y 2 conservan siete.
 
 > Nota: los tipos de red y las topologías que el calendario original asignaba a la Semana 2 ya se cubrieron en la Semana 1, así que la Semana 2 desarrolla la otra mitad de su título: los **componentes** de una red.
 
@@ -239,6 +241,7 @@ Lo publicado cubre **24 de las 48 semanas**: los **Meses 1 a 6 están completos*
 ### Documentación de Referencia
 - Archivos markdown en `pdf_markdown/`
 - [GitHub - jamj2000/PlanificacionAdministracionRedes](https://github.com/jamj2000/PlanificacionAdministracionRedes)
+- [Apuntes de PAR de Óscar Maestre](https://oscarmaestre.github.io/apuntes_redes/) (GPLv3)
 - [Wikibooks - PAR](https://es.wikibooks.org/wiki/Planificaci%C3%B3n_y_Administraci%C3%B3n_de_Redes/Texto_completo)
 - [Buscador de OUI](https://maclookup.app/) — para identificar el fabricante de una dirección MAC
 

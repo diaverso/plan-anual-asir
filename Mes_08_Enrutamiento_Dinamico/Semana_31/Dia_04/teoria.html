@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 4 — Áreas: única y multiárea</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Áreas: única y multiárea</h1><p>Semana 31 · Día 4 · contener los cambios</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 18 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 60 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 20 min</div>
+        <div class="info-item"><strong>Capa:</strong> Capa de red</div>
+    </div>
+    <div class="content">
+        <div id="repaso-fallos"></div>
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#porque">Por qué dividir</a></li>
+                <li><a href="#reglas">Reglas</a></li>
+                <li><a href="#unica">Área única</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
+                <li><a href="#repaso">Flashcards</a></li>
+            </ol>
+        </div>
+        <div class="teoria">
+            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>LIBRO, §10.7.1; Cisco, Routing &amp; Switching, capítulo 8, apartado 8.1. Los tipos de router por función y la sumarización en ABR se amplían con el RFC 2328.</p></div>
+
+            <h2 id="porque">1. Por qué dividir</h2>
+            <p>En una red grande de una sola área, cada cambio obliga a todos a recalcular SPF y la LSDB crece. Las áreas limitan la inundación: dentro del área se conoce el detalle; fuera llegan resúmenes.</p>
+<pre><code>  área 1                área 0               área 51
+R─R─R ── ABR ──── R ─ R (backbone) ──── ABR ── R─R
+un fallo en área 51 no obliga a recalcular SPF al área 1</code></pre>
+            <div data-checkpoint="0"></div>
+
+            <h2 id="reglas">2. Reglas</h2>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Concepto</th><th>Qué es</th></tr></thead>
+                <tbody>
+                    <tr><td>Área 0</td><td>Backbone; todas las demás se conectan a ella</td></tr>
+                    <tr><td>ABR</td><td>Router con interfaces en dos o más áreas</td></tr>
+                    <tr><td>ASBR</td><td>Router que mete rutas externas a OSPF</td></tr>
+                    <tr><td>Rutas</td><td><code>O</code> intraárea, <code>O IA</code> entre áreas, <code>O E2</code> externa (<code>O*E2</code> si es la ruta por defecto)</td></tr>
+                </tbody>
+            </table>
+            </div>
+            <p>El número de área se escribe en cada <code>network</code>. En un enlace, los dos extremos deben usar la misma.</p>
+            <div data-checkpoint="1"></div>
+
+            <h2 id="unica">3. Área única</h2>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th></th><th>Área única</th><th>Multiárea</th></tr></thead>
+                <tbody>
+                    <tr><td>Tamaño</td><td>Redes pequeñas</td><td>Grandes</td></tr>
+                    <tr><td>Configuración</td><td>Sencilla</td><td>Más diseño</td></tr>
+                    <tr><td>Cambios</td><td>Afectan a todos</td><td>Quedan en su área</td></tr>
+                </tbody>
+            </table>
+            </div>
+            <p>En el curso se trabaja con área única, normalmente la 0.</p>
+            <p>💡 <strong>Ampliación:</strong> con una sola área puede usarse otro número, pero poner 0 facilita crecer.</p>
+            <div data-checkpoint="2"></div>
+            <div data-checkpoint="3"></div>
+
+            <h2 id="resumen">4. Resumen y errores frecuentes</h2>
+            <div class="destacado">
+                <strong>Lo que hay que llevarse</strong>
+                <ul>
+                    <li>Las áreas contienen los cambios.</li>
+                    <li>Área 0 en el centro; ABR une, ASBR importa.</li>
+                    <li>O, O IA, O E2.</li>
+                </ul>
+            </div>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
+                <tbody>
+                    <tr><td>El área 1 puede unirse solo al área 2</td><td>Todas se conectan a la 0.</td></tr>
+                    <tr><td>ABR y ASBR son lo mismo</td><td>Uno une áreas; el otro trae rutas de fuera.</td></tr>
+                    <tr><td>El área es del router entero</td><td>Es de cada interfaz.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">5. Repaso con flashcards</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio"><h2>Quiz del día</h2><p>12 preguntas · 20 minutos</p></div>
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+        <div id="quiz"></div>
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a></span>
+        <span><a href="../Dia_03/teoria.html">← Día 3</a> · <a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+</div>
+<script>
+    const interactivoData = {
+        checkpoints: [
+            { pregunta: '¿Qué problema resuelven las áreas?', modelo: 'Limitan la inundación y el recálculo de SPF y reducen la LSDB.' },
+            { pregunta: 'Distingue ABR y ASBR.', modelo: 'ABR une áreas; ASBR mete rutas externas.' },
+            { pregunta: '¿Qué significan O, O IA y O E2?', modelo: 'Intraárea, entre áreas y externa.' },
+            { pregunta: '¿Cuándo basta un área única?', modelo: 'En redes pequeñas.' }
+        ],
+        flashcards: [
+            { frente: 'Área 0', dorso: 'Backbone.' },
+            { frente: 'ABR', dorso: 'Une áreas.' },
+            { frente: 'ASBR', dorso: 'Rutas externas.' },
+            { frente: 'O', dorso: 'Intraárea.' },
+            { frente: 'O IA', dorso: 'Entre áreas.' },
+            { frente: 'O E2', dorso: 'Externa.' },
+            { frente: 'network ... area', dorso: 'Área por interfaz.' },
+            { frente: 'Área única', dorso: 'Redes pequeñas.' }
+        ]
+    };
+    const quizData = {
+        titulo: 'Quiz del Día 4 — Áreas',
+        tiempo: '20 minutos',
+        minutos: 20,
+        questions: [
+            { topic: 'Por qué', repaso: '#porque', text: 'Las áreas sirven sobre todo para:', options: { a: 'Cifrar rutas', b: 'Contener los cambios', c: 'Aumentar saltos', d: 'Evitar direcciones' }, answer: 'b', feedback: 'Limitan la inundación.' },
+            { topic: 'Por qué', repaso: '#porque', text: 'Cada cambio en el área obliga a:', options: { a: 'Recalcular SPF dentro de ella', b: 'Reiniciar', c: 'Cambiar IP', d: 'Elegir otra área' }, answer: 'a', feedback: 'SPF.' },
+            { topic: 'Por qué', repaso: '#porque', text: 'De otras áreas llegan:', options: { a: 'Todos los detalles', b: 'Nada', c: 'Resúmenes', d: 'Solo saludos' }, answer: 'c', feedback: 'Sumarios.' },
+            { topic: 'Por qué', repaso: '#porque', text: 'Una sola área muy grande provoca:', options: { a: 'Menos memoria', b: 'Menos cálculo', c: 'Sin vecinos', d: 'LSDB grande y muchos recálculos' }, answer: 'd', feedback: 'No escala.' },
+            { topic: 'Reglas', repaso: '#reglas', text: 'El backbone es:', options: { a: 'El área 1', b: 'El área 10', c: 'El área 0', d: 'El área 255' }, answer: 'c', feedback: 'Área 0.' },
+            { topic: 'Reglas', repaso: '#reglas', text: 'Router en área 0 y área 2:', options: { a: 'ABR', b: 'ASBR', c: 'DR', d: 'Interno' }, answer: 'a', feedback: 'Border.' },
+            { topic: 'Reglas', repaso: '#reglas', text: 'Código de una red de otra área:', options: { a: 'O', b: 'O E2', c: 'R', d: 'O IA' }, answer: 'd', feedback: 'Inter area.' },
+            { topic: 'Reglas', repaso: '#reglas', text: 'Quien mete una ruta externa es:', options: { a: 'ABR', b: 'ASBR', c: 'BDR', d: 'DROTHER' }, answer: 'b', feedback: 'Autonomous system boundary.' },
+            { topic: 'Área única', repaso: '#unica', text: 'Para una oficina con tres routers:', options: { a: 'Cinco áreas', b: 'BGP', c: 'Área única', d: 'Sin área' }, answer: 'c', feedback: 'Sencillo.' },
+            { topic: 'Área única', repaso: '#unica', text: 'Con área única, los cambios:', options: { a: 'Afectan a todos', b: 'No se propagan', c: 'Solo al DR', d: 'Solo al vecino' }, answer: 'a', feedback: 'Misma LSDB.' },
+            { topic: 'Área única', repaso: '#unica', text: 'El área se indica en:', options: { a: 'El hostname', b: 'La orden network', c: 'El router ID', d: 'La prioridad' }, answer: 'b', feedback: 'network ... area.' },
+            { topic: 'Área única', repaso: '#unica', text: 'En el curso se usa normalmente:', options: { a: 'Área 51', b: 'Área 100', c: 'Multiárea', d: 'Área 0' }, answer: 'd', feedback: 'Facilita crecer.' }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

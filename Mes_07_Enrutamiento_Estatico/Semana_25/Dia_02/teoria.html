@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 2 — Leer show ip route</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Leer show ip route</h1><p>Semana 25 · Día 2 · códigos y campos</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 41 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 62 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 20 min</div>
+        <div class="info-item"><strong>Capa:</strong> Capa de red</div>
+    </div>
+    <div class="content">
+        <div id="repaso-fallos"></div>
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#origen">De dónde salen las rutas</a></li>
+                <li><a href="#directas">Rutas C y L</a></li>
+                <li><a href="#remotas">Una ruta remota, campo a campo</a></li>
+                <li><a href="#defecto">La ruta por defecto</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
+                <li><a href="#repaso">Flashcards</a></li>
+            </ol>
+        </div>
+        <div class="teoria">
+            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>Cisco, Routing &amp; Switching, capítulo 4; LIBRO, §9.5. Las salidas son de Packet Tracer 9.</p></div>
+
+            <h2 id="origen">1. De dónde salen las rutas</h2>
+            <p>La tabla está en la RAM del router y se llena por cuatro vías:</p>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Origen</th><th>Código</th><th>Cuándo aparece</th></tr></thead>
+                <tbody>
+                    <tr><td>Dirección de la interfaz</td><td><code>L</code></td><td>Interfaz con IP y activa</td></tr>
+                    <tr><td>Red conectada</td><td><code>C</code></td><td>Interfaz con IP y activa</td></tr>
+                    <tr><td>Estática</td><td><code>S</code></td><td>La escribe el administrador y la interfaz de salida está activa</td></tr>
+                    <tr><td>Dinámica</td><td><code>R</code>, <code>O</code>, <code>D</code></td><td>La aprende RIP, OSPF o EIGRP</td></tr>
+                </tbody>
+            </table>
+            </div>
+            <p>Arriba de la salida, <code>show ip route</code> imprime la leyenda de códigos.</p>
+            <div data-checkpoint="0"></div>
+
+            <h2 id="directas">2. Rutas C y L</h2>
+            <p>Cada interfaz activa con dirección crea <strong>dos</strong> entradas:</p>
+<pre><code>C    10.0.12.0/30 is directly connected, GigabitEthernet0/0
+L    10.0.12.1/32 is directly connected, GigabitEthernet0/0</code></pre>
+            <ul>
+                <li><strong>C</strong>: la red entera (aquí /30).</li>
+                <li><strong>L</strong>: la dirección exacta del router en esa red, con máscara /32.</li>
+            </ul>
+            <p>Si la interfaz cae, desaparecen las dos.</p>
+            <div data-checkpoint="1"></div>
+
+            <h2 id="remotas">3. Una ruta remota, campo a campo</h2>
+<pre><code>S    192.168.2.0/24 [1/0] via 10.0.12.2</code></pre>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Trozo</th><th>Significado</th></tr></thead>
+                <tbody>
+                    <tr><td><code>S</code></td><td>Origen: estática</td></tr>
+                    <tr><td><code>192.168.2.0/24</code></td><td>Red de destino y prefijo</td></tr>
+                    <tr><td><code>1</code></td><td>Distancia administrativa</td></tr>
+                    <tr><td><code>0</code></td><td>Métrica</td></tr>
+                    <tr><td><code>via 10.0.12.2</code></td><td>Siguiente salto</td></tr>
+                </tbody>
+            </table>
+            </div>
+            <p>Las rutas dinámicas añaden la antigüedad de la ruta y la interfaz de salida. Una estática puede indicar la <strong>interfaz</strong> en lugar del siguiente salto; entonces la tabla la muestra así:</p>
+<pre><code>S    192.168.1.0/24 is directly connected, GigabitEthernet0/0</code></pre>
+            <p>Sigue siendo estática (<code>S</code>), aunque diga «directly connected». El detalle de una entrada se pide con <code>show ip route 192.168.2.10</code>, que responde con el origen, la distancia y la métrica.</p>
+            <div data-checkpoint="2"></div>
+
+            <h2 id="defecto">4. La ruta por defecto</h2>
+<pre><code>Gateway of last resort is 10.0.13.2 to network 0.0.0.0
+...
+S*   0.0.0.0/0 [1/0] via 10.0.13.2</code></pre>
+            <p>El asterisco marca la candidata a ruta por defecto. Sin ella, la cabecera dice <code>Gateway of last resort is not set</code>.</p>
+            <div data-checkpoint="3"></div>
+
+            <h2 id="resumen">5. Resumen y errores frecuentes</h2>
+            <div class="destacado">
+                <strong>Lo que hay que llevarse</strong>
+                <ul>
+                    <li>C red, L dirección propia, S estática, S* por defecto.</li>
+                    <li><code>[distancia/métrica]</code> y <code>via</code> siguiente salto.</li>
+                    <li>Sin interfaz activa no hay ruta.</li>
+                </ul>
+            </div>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
+                <tbody>
+                    <tr><td><code>[1/0]</code> es métrica/distancia</td><td>Primero la distancia, después la métrica.</td></tr>
+                    <tr><td>«directly connected» siempre es C</td><td>Una estática por interfaz también lo dice.</td></tr>
+                    <tr><td>La L es otra red</td><td>Es la dirección /32 del propio router.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">6. Repaso con flashcards</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio"><h2>Quiz del día</h2><p>12 preguntas · 20 minutos</p></div>
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+        <div id="quiz"></div>
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a></span>
+        <span><a href="../Dia_01/teoria.html">← Día 1</a> · <a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+</div>
+<script>
+    const interactivoData = {
+        checkpoints: [
+            { pregunta: 'Di las cuatro vías por las que entra una ruta en la tabla.', modelo: 'Dirección de interfaz (L), red conectada (C), estática (S) y protocolo dinámico (R, O, D...).' },
+            { pregunta: '¿Qué dos entradas crea la interfaz 172.16.5.1/24?', modelo: 'C 172.16.5.0/24 y L 172.16.5.1/32.' },
+            { pregunta: 'Lee: S 10.8.0.0/16 [1/0] via 10.0.0.9.', modelo: 'Estática hacia 10.8.0.0/16, distancia 1, métrica 0, siguiente salto 10.0.0.9.' },
+            { pregunta: '¿Cómo sabes de un vistazo si hay ruta por defecto?', modelo: 'Por la línea «Gateway of last resort» y la entrada marcada con asterisco.' }
+        ],
+        flashcards: [
+            { frente: 'C', dorso: 'Red conectada.' },
+            { frente: 'L', dorso: 'Dirección del router, /32.' },
+            { frente: 'S', dorso: 'Estática.' },
+            { frente: 'S*', dorso: 'Estática por defecto.' },
+            { frente: '[1/0]', dorso: 'Distancia 1, métrica 0.' },
+            { frente: 'via', dorso: 'Siguiente salto.' },
+            { frente: 'Dónde vive la tabla', dorso: 'En la RAM.' },
+            { frente: 'Interfaz caída', dorso: 'Se van su C y su L.' }
+        ]
+    };
+    const quizData = {
+        titulo: 'Quiz del Día 2 — show ip route',
+        tiempo: '20 minutos',
+        minutos: 20,
+        questions: [
+            { topic: 'Origen', repaso: '#origen', text: 'La tabla de enrutamiento está en:', options: { a: 'La ROM', b: 'La RAM', c: 'La NVRAM', d: 'La flash' }, answer: 'b', feedback: 'Se reconstruye al arrancar.' },
+            { topic: 'Origen', repaso: '#origen', text: 'El código de una ruta escrita por el administrador es:', options: { a: 'C', b: 'L', c: 'S', d: 'R' }, answer: 'c', feedback: 'Static.' },
+            { topic: 'Origen', repaso: '#origen', text: 'Una estática entra en la tabla si:', options: { a: 'Su interfaz de salida está activa', b: 'Hay un protocolo dinámico', c: 'El destino contesta a un ping', d: 'La máscara es /24' }, answer: 'a', feedback: 'Si no, se queda solo en la configuración.' },
+            { topic: 'C y L', repaso: '#directas', text: 'Una interfaz activa con IP crea:', options: { a: 'Una entrada S', b: 'Solo una C', c: 'Ninguna hasta guardar', d: 'Una C y una L' }, answer: 'd', feedback: 'Red y dirección.' },
+            { topic: 'C y L', repaso: '#directas', text: 'La máscara de una ruta L en IPv4 es:', options: { a: '/24', b: '/30', c: '/32', d: '/0' }, answer: 'c', feedback: 'Una sola dirección.' },
+            { topic: 'C y L', repaso: '#directas', text: 'Al apagar una interfaz:', options: { a: 'Se borra la configuración', b: 'Desaparecen su C y su L', c: 'Solo desaparece la L', d: 'La ruta pasa a S' }, answer: 'b', feedback: 'La configuración se conserva.' },
+            { topic: 'Remotas', repaso: '#remotas', text: 'En [110/2], el 110 es:', options: { a: 'La distancia administrativa', b: 'La métrica', c: 'El número de saltos', d: 'El puerto' }, answer: 'a', feedback: 'El segundo número es la métrica.' },
+            { topic: 'Remotas', repaso: '#remotas', text: '«S ... is directly connected, G0/0» es:', options: { a: 'Una red conectada', b: 'Una ruta L', c: 'Una ruta dinámica', d: 'Una estática que sale por interfaz' }, answer: 'd', feedback: 'El código manda.' },
+            { topic: 'Remotas', repaso: '#remotas', text: 'Tras «via» aparece:', options: { a: 'El destino final', b: 'El siguiente salto', c: 'La máscara', d: 'El origen' }, answer: 'b', feedback: 'El router al que se entrega.' },
+            { topic: 'Defecto', repaso: '#defecto', text: 'La ruta por defecto en IPv4 es:', options: { a: '255.255.255.255/32', b: '127.0.0.0/8', c: '0.0.0.0/0', d: '10.0.0.0/8' }, answer: 'c', feedback: 'Coincide con todo.' },
+            { topic: 'Defecto', repaso: '#defecto', text: '«Gateway of last resort is not set» significa que:', options: { a: 'No hay ruta por defecto', b: 'No hay ninguna ruta', c: 'El router no tiene IP', d: 'La interfaz está caída' }, answer: 'a', feedback: 'Lo desconocido se descarta.' },
+            { topic: 'Defecto', repaso: '#defecto', text: 'El asterisco de S* indica:', options: { a: 'Ruta caída', b: 'Ruta repetida', c: 'Ruta aprendida por RIP', d: 'Candidata a ruta por defecto' }, answer: 'd', feedback: 'candidate default.' }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

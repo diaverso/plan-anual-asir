@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Día 3 — Laboratorio: repartir un bloque</title>
+    <title>Día 3 — Laboratorio: una superred en el router externo</title>
     <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
     <link rel="stylesheet" href="../../../assets/estudio.css">
 </head>
@@ -11,20 +11,23 @@
 <div class="container">
 
     <div class="header">
-        <h1>Laboratorio — Clientes dentro de un bloque</h1>
-        <p>Semana 18 · Día 3 · reparto y ruta única</p>
+        <h1>Laboratorio — La superred del libro</h1>
+        <p>Semana 18 · Día 3 · /23 frente a /22</p>
     </div>
 
     <div class="info-bar">
         <div class="info-item"><strong>Tiempo:</strong> 70 min</div>
-        <div class="info-item"><strong>Partes:</strong> 4</div>
+        <div class="info-item"><strong>Partes:</strong> 3</div>
         <div class="info-item"><strong>Herramienta:</strong> Packet Tracer</div>
     </div>
 
     <div class="content">
 
-        <div class="aviso"><strong>Antes de empezar</strong><ul><li>Red <code>packet_tracer/s18_cidr.pkt</code>. R1 hace de proveedor: cada loopback es un cliente.</li><li>Salidas medidas en Packet Tracer 9.2. No guardes.</li></ul></div>
-
+        <div class="aviso">
+            <strong>Antes de empezar</strong>
+            <p>Parte de la red del Día 1. R1 es la organización y R2 un router externo. Resultados medidos en Packet Tracer 9.2.</p>
+            <p>En Packet Tracer, <code>show ip route 193.16.2.1</code> responde <code>% Network not in table</code> incluso con la superred puesta. Comprueba con <code>ping</code>.</p>
+        </div>
 
         <div class="progress-bar">
             <div class="progress-fill" id="progressBar" style="width: 0%"></div>
@@ -48,7 +51,7 @@
             </div>
         </div>
 
-        <div class="dato"><strong>Criterios de finalización</strong><ul><li>Tres clientes dentro de 172.16.12.0/22.</li><li>R2 con una sola ruta para los tres.</li></ul></div>
+        <div class="dato"><strong>Criterios de finalización</strong><ul><li>Con /22, R2 llega a 193.16.1.1 y a 193.16.2.1.</li><li>Sabes decir por qué con /23 solo llegaba a una.</li></ul></div>
 
     </div>
 
@@ -61,99 +64,35 @@
 
 <script>
 const ejerciciosData = {
-  "ejercicios": [
-    {
-      "titulo": "PARTE 1: Reparte 172.16.12.0/22",
-      "tiempo": "20 min",
-      "enunciado": "<p>En R1:</p><div class=\"comando\"><pre><code>enable\nconfigure terminal\ninterface Loopback12\n ip address 172.16.12.1 255.255.254.0\ninterface Loopback14\n ip address 172.16.14.1 255.255.255.0\ninterface Loopback15\n ip address 172.16.15.1 255.255.255.128</code></pre></div><p>Las tres se aceptan: /23, /24 y /25 seguidos.</p>",
-      "items": [
+    ejercicios: [
         {
-          "tipo": "texto",
-          "ancho": "260px",
-          "pregunta": "<strong>a)</strong> ¿Cuántos hosts útiles tiene el cliente de Loopback12?",
-          "respuestas": [
-            "510"
-          ],
-          "explicacion": "/23."
-        },
-        {
-          "tipo": "texto",
-          "ancho": "260px",
-          "pregunta": "<strong>b)</strong> ¿Qué /25 queda libre? (red/prefijo)",
-          "respuestas": [
-            "172.16.15.128/25"
-          ],
-          "explicacion": ".15.128 a .15.255."
-        }
-      ]
-    },
-    {
-      "titulo": "PARTE 2: Intenta solapar",
-      "tiempo": "14 min",
-      "enunciado": "<p>Añade:</p><div class=\"comando\"><pre><code>interface Loopback16\n ip address 172.16.14.129 255.255.255.128</code></pre></div><p>Salida real: <code>% 172.16.14.128 overlaps with Loopback14</code></p>",
-      "items": [
-        {
-          "tipo": "opcion",
-          "pregunta": "<strong>a)</strong> ¿Por qué?",
-          "opciones": {
-            "a": "El /25 .14.128 está dentro del /24 .14.0",
-            "b": "Falta no shutdown",
-            "c": "La máscara no existe",
-            "d": "La IP es pública"
-          },
-          "respuesta": "a",
-          "explicacion": "IOS compara con sus propias interfaces."
-        }
-      ]
-    },
-    {
-      "titulo": "PARTE 3: Una ruta para todos",
-      "tiempo": "20 min",
-      "enunciado": "<p>En R2:</p><div class=\"comando\"><pre><code>enable\nconfigure terminal\nip route 172.16.12.0 255.255.252.0 10.0.0.1\nend\nshow ip route</code></pre></div><p>Salida real (líneas clave):</p><div class=\"comando\"><pre><code>S       172.16.8.0/22 [1/0] via 10.0.0.1\nS       172.16.12.0/22 [1/0] via 10.0.0.1</code></pre></div><p>Desde PC4, <code>ping 172.16.15.1</code> responde 4 de 4 con <code>TTL=254</code>.</p>",
-      "items": [
-        {
-          "tipo": "validado",
-          "validador": "salida",
-          "multilinea": true,
-          "filas": 6,
-          "minimo": 30,
-          "debe": [
-            [
-              "172.16.12.0/22"
+            titulo: 'PARTE 1: Las redes de la organización',
+            tiempo: '20 min',
+            enunciado: '<p>Añade en R1 las redes del ejemplo del libro, más la .0:</p><div class="comando"><pre><code>interface loopback100\n ip address 193.16.0.1 255.255.255.0\ninterface loopback101\n ip address 193.16.1.1 255.255.255.0\ninterface loopback102\n ip address 193.16.2.1 255.255.255.0</code></pre></div>',
+            items: [
+                { tipo: 'numero', pregunta: '<strong>a)</strong> ¿Cuántas redes /24 has añadido?', respuesta: 3, explicacion: '193.16.0, .1 y .2.' }
             ]
-          ],
-          "placeholder": "Pega aquí",
-          "pregunta": "<strong>a)</strong> Pega la salida de tu <code>show ip route</code> en R2.",
-          "explicacion": "La ruta cubre los tres clientes."
         },
         {
-          "tipo": "desarrollo",
-          "pregunta": "<strong>b)</strong> ¿Se podrían unir las dos rutas /22 de R2 en una? ¿Cuál?",
-          "modelo": "<p>Sí: 172.16.8.0/21 cubre de .8.0 a .15.255, justo los dos bloques.</p>",
-          "rubrica": [
-            "Digo /21",
-            "Compruebo que no sobra nada"
-          ]
-        }
-      ]
-    },
-    {
-      "titulo": "PARTE 4: Limpia",
-      "tiempo": "10 min",
-      "enunciado": "<p><div class=\"comando\"><pre><code>! R1\nno interface Loopback12\nno interface Loopback14\nno interface Loopback15\nno interface Loopback16\n! R2\nno ip route 172.16.12.0 255.255.252.0 10.0.0.1</code></pre></div></p>",
-      "items": [
+            titulo: 'PARTE 2: Primer intento, /23',
+            tiempo: '25 min',
+            enunciado: '<p>En R2:</p><div class="comando"><pre><code>ip route 193.16.0.0 255.255.254.0 216.89.3.1\nend\nping 193.16.1.1\nping 193.16.2.1</code></pre></div>',
+            items: [
+                { tipo: 'numero', unidad: '%', pregunta: '<strong>a)</strong> Éxito hacia 193.16.1.1', respuesta: 100, explicacion: 'Está dentro del /23.' },
+                { tipo: 'numero', unidad: '%', pregunta: '<strong>b)</strong> Éxito hacia 193.16.2.1', respuesta: 0, explicacion: 'El /23 solo cubre .0 y .1.' }
+            ]
+        },
         {
-          "tipo": "texto",
-          "ancho": "260px",
-          "pregunta": "<strong>a)</strong> ¿Cuántas rutas S quedan en R2?",
-          "respuestas": [
-            "1"
-          ],
-          "explicacion": "La de 172.16.8.0/22."
+            titulo: 'PARTE 3: La superred ajustada',
+            tiempo: '25 min',
+            enunciado: '<p>Cambia la ruta en R2 y repite:</p><div class="comando"><pre><code>no ip route 193.16.0.0 255.255.254.0 216.89.3.1\nip route 193.16.0.0 255.255.252.0 216.89.3.1\nend\nping 193.16.2.1\nshow ip route static</code></pre></div>',
+            items: [
+                { tipo: 'numero', unidad: '%', pregunta: '<strong>a)</strong> Éxito hacia 193.16.2.1', respuesta: 100, explicacion: 'Ahora entra en 193.16.0.0/22.' },
+                { tipo: 'validado', validador: 'salida', multilinea: true, filas: 8, minimo: 40, debe: [['193.16.0.0/22']], placeholder: 'Pega show ip route static', pregunta: '<strong>b)</strong> Pega la tabla de rutas estáticas de R2.', explicacion: 'Una sola entrada para las tres redes.' },
+                { tipo: 'desarrollo', pregunta: '<strong>c)</strong> ¿Qué red que R1 no tiene ha quedado dentro de la superred?', modelo: '<p>193.16.3.0/24: el /22 cubre de 193.16.0.0 a 193.16.3.255. R2 enviaría ese tráfico a R1.</p>', rubrica: ['Nombro 193.16.3.0/24', 'Digo que R2 lo enviaría a R1'] }
+            ]
         }
-      ]
-    }
-  ]
+    ]
 };
 </script>
 <script src="../../../assets/interactivo.js"></script>

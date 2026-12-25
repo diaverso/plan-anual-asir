@@ -21,13 +21,13 @@ Al terminar deberías poder:
 
 ## Aviso sobre las fuentes de esta semana
 
-La base es el apartado 5.2 del libro, los apuntes de clase de direccionamiento IP y el capítulo 8 de Cisco ITN.
+La base es el apartado 5.2 del libro y el capítulo 8 de Cisco ITN.
 
 > ⚠️ **Erratas del libro, corregidas en las páginas:** la tabla 5.2 dice 127 redes de clase A (son 128, de las que 126 son utilizables); el campo de la clase E aparece como «1110» (es `1111`) y su rango acaba en 247 (acaba en 255); la clase D se describe como «multidifusión o broadcast» (es solo multidifusión); y el libro no resta 2 a los hosts por red.
 >
-> 🟡 **Fuera de la bibliografía** (sale de Cisco ITN cap. 8 y de los apuntes de clase): link-local 169.254/16, TEST-NET, difusión limitada y dirigida, los nombres de los RFC, el cálculo de primer y último host, y el orden del diagnóstico con ping. 💡 Ampliación: 224.0.0.5 como OSPF, RIPE NCC y 100.64.0.0/10.
+> 🟡 **Fuera de la bibliografía** (sale de Cisco ITN cap. 8): link-local 169.254/16, TEST-NET, difusión limitada y dirigida, los nombres de los RFC, el cálculo de primer y último host, y el orden del diagnóstico con ping. 💡 Ampliación: RIPE NCC.
 >
-> ⚠️ Los comandos de **Windows** y los scripts de **Python** se han ejecutado. Los de **Linux** no se han podido probar.
+> ⚠️ Los comandos de **Windows** se han ejecutado. Los de **Linux** no se han podido probar.
 >
 > 🔒 Los laboratorios usan tus datos reales (IP, máscara, puerta de enlace). No los publiques en foros.
 

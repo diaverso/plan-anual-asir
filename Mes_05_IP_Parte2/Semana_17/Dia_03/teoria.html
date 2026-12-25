@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Día 3 — VLSM jerárquico y crecimiento</title>
+    <title>Día 3 — Direccionamiento en un esquema VLSM</title>
     <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
     <link rel="stylesheet" href="../../../assets/estudio.css">
 </head>
@@ -11,8 +11,8 @@
 <div class="container">
 
     <div class="header">
-        <h1>Subredes dentro de subredes</h1>
-        <p>Semana 17 · Día 3 · niveles, enlaces y espacio libre</p>
+        <h1>Direccionamiento en un esquema VLSM</h1>
+        <p>Semana 17 · Día 3 · niveles de jerarquía, el ejemplo 10.6 del libro</p>
     </div>
 
     <div class="info-bar">
@@ -29,83 +29,164 @@
         <div class="toc">
             <h2>Contenido del día</h2>
             <ol>
-                <li><a href="#jerarquia">Subredes dentro de subredes</a></li>
-                <li><a href="#resumir">La tabla de rutas</a></li>
-                <li><a href="#enlaces">Enlaces entre routers</a></li>
-                <li><a href="#libre">Espacio libre y crecimiento</a></li>
-                <li><a href="#resumen">Resumen</a></li>
+                <li><a href="#criterio">Cómo se decide la jerarquía</a></li>
+                <li><a href="#nivel1">Primer nivel: subredes /21</a></li>
+                <li><a href="#nivel2">Segundo nivel: sub-subredes /27</a></li>
+                <li><a href="#cero">La subred 0</a></li>
+                <li><a href="#estaciones">Estaciones y difusión</a></li>
+                <li><a href="#coste">Lo que se gana y lo que cuesta</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
                 <li><a href="#repaso">Flashcards</a></li>
             </ol>
         </div>
 
         <div class="teoria">
 
-            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>La división jerárquica y el ejemplo de <code>163.18.0.0/16</code> salen del libro (ejemplo 10.6). Los enlaces /30, el espacio libre y el margen de crecimiento son práctica de diseño habitual (Cisco ITN 9.2).</p>
-            <p>⚠️ El libro cuenta subredes con la regla antigua (descarta la de ceros y la de unos) y su lista de sub-subredes viene deformada por el escaneado. Aquí se usan las 2<sup>n</sup>.</p></div>
+            <div class="aviso">
+                <strong>📚 Sobre las fuentes de hoy</strong>
+                <p>Libro, apartado 10.4.3 «Direccionamiento en un esquema VLSM», ejemplo 10.6. El ejemplo tiene erratas, que se señalan donde aparecen.</p>
+            </div>
 
-            <h2 id="jerarquia">1. Subredes dentro de subredes</h2>
-            <p>Con VLSM se puede volver a dividir una subred. Se hace <strong>por niveles</strong>: primero los bloques grandes y después, dentro de uno, los pequeños. El libro aconseja poner <strong>arriba las redes con muchos equipos</strong>: así quedan más bits para repartir en los niveles de abajo.</p>
-<pre><code>163.18.0.0/16
- ├── 163.18.0.0/21    LAN de 1200 equipos (2046 hosts)
- ├── 163.18.8.0/21    se vuelve a dividir
- │     ├── 163.18.8.0/27    LAN pequeña 1 (30 hosts)
- │     ├── 163.18.8.32/27   LAN pequeña 2 (30 hosts)
- │     └── … quedan 62 sub-subredes /27 libres
- └── 163.18.16.0/21 … 163.18.248.0/21    libres</code></pre>
-            <figure class="figura">
-                <img src="../../../imagenes/m05_s17_d03_arbol_jerarquia.png" width="1344" height="756" loading="lazy"
-                     alt="Árbol de 163.18.0.0/16: una /21 para 1200 equipos, otra /21 dividida en subredes /27 y el resto libre.">
-                <figcaption>Jerarquía: primero los bloques grandes y, dentro de uno, los pequeños.</figcaption>
-            </figure>
-            <p>De /21 a /27 se prestan 6 bits: <strong>64</strong> sub-subredes dentro de cada /21.</p>
+            <h2 id="criterio">1. Cómo se decide la jerarquía</h2>
+
+            <p>Se sigue el mismo procedimiento que en una LAN con subredes, pero <strong>las decisiones se toman en cada nivel</strong> de la jerarquía. La primera: qué subredes van arriba y cuáles abajo.</p>
+
+            <p>El ejemplo retoma la organización del Día 1: dos subredes de 10 estaciones, una de 1 200 y la red <code>163.18.0.0/16</code>.</p>
+
+            <ul>
+                <li>Si las <strong>pequeñas</strong> van arriba no se gana nada: habría que reservar muchos bits para el nivel inferior, porque allí estarían las grandes.</li>
+                <li>Si las <strong>grandes</strong> van arriba, quedan muchos bits libres para numerar subredes más abajo.</li>
+            </ul>
+
+            <p>Decisión: partir el espacio en subredes capaces de 1 200 estaciones y <strong>subdividir una</strong> de ellas para las de 10.</p>
+
             <div data-checkpoint="0"></div>
 
-            <h2 id="resumir">2. Lo que gana la tabla de rutas</h2>
-            <p>Todo lo que hay dentro de <code>163.18.8.0/21</code> se puede anunciar hacia fuera con <strong>una sola ruta</strong>. El router de dentro conoce las sub-subredes; el de fuera, no lo necesita.</p>
-<pre><code>Desde fuera:  163.18.8.0/21  → router interno
-Dentro:       163.18.8.0/27, 163.18.8.32/27, …</code></pre>
-            <figure class="figura">
-                <img src="../../../imagenes/m05_s17_d03_ruta_resumen.png" width="1344" height="756" loading="lazy"
-                     alt="El router externo tiene una sola ruta 163.18.8.0/21 hacia el router interno, que conoce cada subred /27.">
-                <figcaption>Fuera basta una ruta; dentro se conocen las sub-subredes.</figcaption>
-            </figure>
+            <h2 id="nivel1">2. Primer nivel: subredes /21</h2>
 
-            <h2 id="enlaces">3. Los enlaces entre routers</h2>
-            <p>Un enlace solo tiene dos extremos: <strong>/30</strong> (4 direcciones, 2 útiles). Con varios enlaces, lo habitual es reservar <strong>un bloque</strong> (por ejemplo un /27) y trocearlo de 4 en 4:</p>
-<pre><code>10.0.255.0/27  →  .0/30  .4/30  .8/30  .12/30  .16/30  .20/30  .24/30  .28/30
-                  (8 enlaces)</code></pre>
-            <p>💡 En equipos modernos también existe el /31 para enlaces punto a punto (RFC 3021), pero en este curso se usa /30.</p>
+            <p>Los dígitos se asignan <strong>de los niveles superiores a los inferiores</strong>. Arriba hacen falta al menos 1 200 estaciones: <strong>11 bits de estación</strong> y 5 de subred.</p>
 
-            <h2 id="libre">4. El espacio libre y el crecimiento</h2>
-            <p>Lo que no se asigna <strong>se anota</strong>. En la empresa del Día 1 queda <code>.228 … .255</code>. No es un solo bloque: se parte en <strong>bloques alineados</strong>.</p>
-<pre><code>.228/30 (.228-.231)   .232/29 (.232-.239)   .240/28 (.240-.255)</code></pre>
-            <figure class="figura">
-                <img src="../../../imagenes/m05_s17_d03_hueco_libre.png" width="1344" height="756" loading="lazy"
-                     alt="El rango .228 a .255 dividido en tres bloques alineados: /30, /29 y /28.">
-                <figcaption>El espacio libre no es un bloque único.</figcaption>
-            </figure>
-            <p>El mayor hueco es un <strong>/28</strong> (14 hosts). Una LAN de 25 ya <strong>no cabe</strong>.</p>
-            <p>Para prever crecimiento, algunos diseños calculan con margen (por ejemplo, 20 % más de equipos) antes de elegir el prefijo.</p>
-<pre><code>Ejemplo: 55 equipos hoy, +20 % = 66
-  sin margen: /26 (62)
-  con margen: /25 (126)</code></pre>
+<pre><code>  163.18.0.0/16   10100011.00010010.|00000|000.00000000
+                                     subred  estación (11)
+
+  #0    163.18.0.0/21     estaciones de la red grande
+  #1    163.18.8.0/21     se va a subdividir
+  #2    163.18.16.0/21    libre
+  #3    163.18.24.0/21    libre
+  ...
+  #31   163.18.248.0/21   libre</code></pre>
+
+            <p>Con 5 bits de subred salen 32 bloques de 2 048 direcciones. El salto, en el tercer octeto, es 8.</p>
+
+            <h2 id="nivel2">3. Segundo nivel: sub-subredes /27</h2>
+
+            <p>La subred #1 se divide otra vez. Cada sub-subred tendrá 10 estaciones; el libro deja <strong>5 bits de estación</strong> (30 hosts) para poder ampliar. De los 11 bits de la /21 quedan <strong>6 para numerar sub-subredes</strong>:</p>
+
+<pre><code>  163.18.8.0/21   10100011.00010010.00001|000.000|00000
+                                           sub-subred  estación (5)
+
+  #1-0    163.18.8.0/27
+  #1-1    163.18.8.32/27
+  #1-2    163.18.8.64/27     libre
+  ...
+  #1-63   163.18.15.224/27   libre</code></pre>
+
+            <div class="aviso">
+                <strong>Errata del libro</strong>
+                <p>El libro habla de 62 sub-subredes. Con 6 bits son 2⁶ = <strong>64</strong> (de #1-0 a #1-63). Algunas filas de su tabla binaria tienen además 9 bits en el último octeto.</p>
+            </div>
+
+            <p>Las sub-subredes aún podrían dividirse otra vez (sub-sub-subredes) si hiciera falta.</p>
+
             <div data-checkpoint="1"></div>
 
-            <h2 id="resumen">5. Resumen y errores frecuentes</h2>
+            <h2 id="cero">4. La subred 0</h2>
+
+            <p>El ejemplo usa la <strong>subred #0</strong>, aunque su dirección (<code>163.18.0.0</code>) sea igual que la de la red base. Se puede porque el encaminamiento aplica la <strong>ruta mayor proporcionada</strong> y distingue <code>163.18.0.0/16</code> de <code>163.18.0.0/21</code> por la máscara.</p>
+
+            <p>Con <strong>RIP-1</strong> no se puede usar la subred 0: como no transporta la máscara, confunde la subred con la red. El libro añade que, en cualquier caso, hay que asignar las direcciones a las estaciones con cuidado.</p>
+
+            <h2 id="estaciones">5. Estaciones y difusión</h2>
+
+            <p>La red grande, <code>163.18.0.0/21</code>:</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Dirección</th><th>Valor</th><th>Último y penúltimo octeto</th></tr></thead>
+                <tbody>
+                    <tr><td>Estación #1</td><td><code>163.18.0.1</code></td><td><code>00000000.00000001</code></td></tr>
+                    <tr><td>Estación #1200</td><td><code>163.18.4.176</code></td><td><code>00000100.10110000</code></td></tr>
+                    <tr><td>Última posible (#2046)</td><td><code>163.18.7.254</code></td><td><code>00000111.11111110</code></td></tr>
+                    <tr><td>Difusión</td><td><code>163.18.7.255</code></td><td><code>00000111.11111111</code></td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <div class="aviso">
+                <strong>Errata del libro</strong>
+                <p>El libro escribe el tercer octeto de la estación #1200 como <code>00000000</code>. 1 200 = 4 × 256 + 176, así que es <code>00000100</code>.</p>
+            </div>
+
+            <p>Las sub-subredes:</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Sub-subred</th><th>Estación #1</th><th>Estación #10</th><th>Último host</th><th>Difusión</th></tr></thead>
+                <tbody>
+                    <tr><td><code>163.18.8.0/27</code></td><td>.8.1</td><td>.8.10</td><td>.8.30</td><td>.8.31</td></tr>
+                    <tr><td><code>163.18.8.32/27</code></td><td>.8.33</td><td>.8.42</td><td>.8.62</td><td>.8.63</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <div data-checkpoint="2"></div>
+
+            <h2 id="coste">6. Lo que se gana y lo que cuesta</h2>
+
+            <p>Comparado con la máscara única del Día 1, ahora se pueden crear muchas más subredes: quedan 30 subredes de 2 046 estaciones y 62 sub-subredes de 30 sin usar (32 − 2 y 64 − 2).</p>
+
+            <p>El libro avisa también del coste: un esquema VLSM es <strong>más complejo de asignar</strong> que una división en subredes corriente.</p>
+
             <ul>
-                <li>Niveles: grandes arriba, pequeñas dentro.</li>
-                <li>Las sub-subredes de un bloque se anuncian fuera con una sola ruta.</li>
-                <li>Enlaces: /30, de 4 en 4.</li>
-                <li>❌ Creer que el espacio libre es un bloque único de cualquier tamaño: debe estar <strong>alineado</strong>.</li>
-                <li>❌ Asignar una subred que ya pertenece a otra zona de la jerarquía.</li>
+                <li>Hay que reservar espacio para los equipos de las sub-subredes del nivel más bajo: <strong>por ahí empieza el cálculo de bits</strong>.</li>
+                <li>Y hay que dejar bits suficientes para el número de subred, sub-subred, etc., que se necesiten en los niveles superiores.</li>
+                <li>Si sobra rango y aprovechar las direcciones libres no importa, puede que <strong>no compense</strong>.</li>
             </ul>
-            <h2 id="repaso">6. Repaso con flashcards</h2>
+
+            <div data-checkpoint="3"></div>
+
+            <h2 id="resumen">7. Resumen y errores frecuentes</h2>
+
+            <div class="destacado">
+                <strong>Lo que hay que llevarse</strong>
+                <ul>
+                    <li>Las subredes grandes van en el nivel superior.</li>
+                    <li>Cada nivel tiene su máscara: /21 arriba, /27 abajo.</li>
+                    <li>La subred 0 se puede usar si el protocolo transporta la máscara.</li>
+                    <li>VLSM aprovecha mejor, a cambio de más complejidad.</li>
+                </ul>
+            </div>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
+                <tbody>
+                    <tr><td>Poner las subredes pequeñas en el nivel superior</td><td>No se gana nada: mandan los bits de las grandes.</td></tr>
+                    <tr><td>Contar el salto de la /21 como 8 direcciones</td><td>El salto es 8 <em>en el tercer octeto</em>: 2 048 direcciones.</td></tr>
+                    <tr><td>Repartir dentro de una subred ya ocupada</td><td>Se subdivide una subred reservada para eso.</td></tr>
+                    <tr><td>Usar la subred 0 con RIP-1</td><td>RIP-1 la confunde con la red.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">8. Repaso con flashcards</h2>
+
             <div id="flashcards"></div>
         </div>
 
         <div class="separador-quiz" id="quiz-inicio">
             <h2>Quiz del día</h2>
-            <p>14 preguntas · 20 minutos</p>
+            <p>12 preguntas · 20 minutos</p>
         </div>
 
         <div class="quiz-barra-sup">
@@ -150,257 +231,44 @@ Dentro:       163.18.8.0/27, 163.18.8.32/27, …</code></pre>
 
 <script>
     const interactivoData = {
-  "checkpoints": [
-    {
-      "pregunta": "Explica por qué conviene dividir primero las subredes grandes en un esquema jerárquico.",
-      "modelo": "Porque así quedan bits libres para los niveles inferiores. Si las pequeñas van arriba, hay que reservar muchos bits abajo para las grandes y no se gana nada."
-    },
-    {
-      "pregunta": "Te queda libre 192.168.30.228 a .255. Parte ese hueco en bloques alineados.",
-      "modelo": "228/30 (228-231), 232/29 (232-239) y 240/28 (240-255)."
-    }
-  ],
-  "flashcards": [
-    {
-      "frente": "Sub-subred",
-      "dorso": "Subred que se divide dentro de otra."
-    },
-    {
-      "frente": "Qué va arriba",
-      "dorso": "Las redes con <strong>más equipos</strong>."
-    },
-    {
-      "frente": "/21 → /27",
-      "dorso": "<strong>64</strong> sub-subredes."
-    },
-    {
-      "frente": "Ruta resumen",
-      "dorso": "Una sola entrada para todas las sub-subredes."
-    },
-    {
-      "frente": "Enlace punto a punto",
-      "dorso": "<strong>/30</strong>."
-    },
-    {
-      "frente": "Enlaces en un /27",
-      "dorso": "<strong>8</strong> enlaces /30."
-    },
-    {
-      "frente": "Espacio libre",
-      "dorso": "Se anota en la documentación."
-    },
-    {
-      "frente": "Bloque libre",
-      "dorso": "Debe estar <strong>alineado</strong>."
-    },
-    {
-      "frente": "/31",
-      "dorso": "Ampliación: enlaces punto a punto, RFC 3021."
-    },
-    {
-      "frente": "Margen de crecimiento",
-      "dorso": "Se calcula antes de elegir el prefijo."
-    },
-    {
-      "frente": "Sin solapar",
-      "dorso": "Dos subredes no comparten direcciones."
-    },
-    {
-      "frente": "Más específica",
-      "dorso": "Prefijo <strong>más largo</strong>."
-    }
-  ]
-};
+        checkpoints: [
+            { pregunta: '¿Por qué las subredes grandes van en el nivel superior?', modelo: 'Porque así quedan muchos bits libres para numerar subredes más abajo. Si las pequeñas fueran arriba, habría que reservar muchos bits para el nivel inferior y no se ganaría nada.' },
+            { pregunta: 'Explica cómo se reparten los 11 bits de la subred #1 entre sub-subred y estación.', modelo: '5 bits de estación (30 hosts, para 10 con margen) y 6 de sub-subred (64 sub-subredes /27).' },
+            { pregunta: 'Da la estación #1 y la difusión de la sub-subred #1-1.', modelo: '163.18.8.32/27: estación #1 = 163.18.8.33; difusión = 163.18.8.63.' },
+            { pregunta: '¿Cuándo puede no compensar usar VLSM?', modelo: 'Cuando hay rango de sobra y aprovechar las direcciones libres no importa: se añade complejidad sin beneficio.' }
+        ],
+        flashcards: [
+            { frente: 'Qué va en el nivel superior', dorso: 'Las subredes con <strong>más estaciones</strong>.' },
+            { frente: 'Orden de asignación de bits', dorso: 'De los niveles superiores a los inferiores.' },
+            { frente: 'Bits de estación para 1 200', dorso: '<strong>11</strong>.' },
+            { frente: 'Salto de una /21', dorso: '<strong>8</strong> en el tercer octeto.' },
+            { frente: 'Sub-subredes /27 en una /21', dorso: '<strong>64</strong>.' },
+            { frente: '163.18.8.32/27: difusión', dorso: '163.18.8.63.' },
+            { frente: 'Subred 0 con RIP-1', dorso: 'No se puede usar.' },
+            { frente: 'Por qué se distingue /16 de /21', dorso: 'Por la <strong>máscara</strong> (ruta mayor proporcionada).' },
+            { frente: 'Coste de VLSM', dorso: 'Asignación más compleja.' }
+        ]
+    };
 
     const quizData = {
-  "titulo": "Quiz Día 3 — VLSM jerárquico y crecimiento",
-  "tiempo": "20 minutos",
-  "minutos": 20,
-  "questions": [
-    {
-      "topic": "Jerarquía",
-      "repaso": "#jerarquia",
-      "text": "En el ejemplo del libro, ¿qué red se vuelve a dividir?",
-      "options": {
-        "a": "163.18.8.0/21",
-        "b": "163.18.0.0/21",
-        "c": "163.18.0.0/16",
-        "d": "163.18.16.0/21"
-      },
-      "answer": "a",
-      "feedback": "La de las LAN pequeñas."
-    },
-    {
-      "topic": "Jerarquía",
-      "repaso": "#jerarquia",
-      "text": "¿Cuántas sub-subredes /27 caben en un /21?",
-      "options": {
-        "a": "32",
-        "b": "64",
-        "c": "62 solo",
-        "d": "128"
-      },
-      "answer": "b",
-      "feedback": "2^6 = 64."
-    },
-    {
-      "topic": "Jerarquía",
-      "repaso": "#jerarquia",
-      "text": "¿Cuántos hosts utiliza un /21?",
-      "options": {
-        "a": "2048",
-        "b": "1022",
-        "c": "2046",
-        "d": "4094"
-      },
-      "answer": "c",
-      "feedback": "2^11 − 2."
-    },
-    {
-      "topic": "Diseño",
-      "repaso": "#jerarquia",
-      "text": "¿Qué redes conviene colocar en el nivel superior?",
-      "options": {
-        "a": "Las más pequeñas",
-        "b": "Los enlaces",
-        "c": "Cualquiera",
-        "d": "Las que necesitan más equipos"
-      },
-      "answer": "d",
-      "feedback": "Dejan bits libres abajo."
-    },
-    {
-      "topic": "Resumen de rutas",
-      "repaso": "#resumir",
-      "text": "¿Cuántas rutas necesita un router externo para llegar a todo 163.18.8.0/21?",
-      "options": {
-        "a": "Una",
-        "b": "Una por cada /27",
-        "c": "Ninguna",
-        "d": "Sesenta y cuatro"
-      },
-      "answer": "a",
-      "feedback": "Se resume."
-    },
-    {
-      "topic": "Enlaces",
-      "repaso": "#enlaces",
-      "text": "¿Cuántos enlaces /30 caben en un /28?",
-      "options": {
-        "a": "2",
-        "b": "4",
-        "c": "8",
-        "d": "14"
-      },
-      "answer": "b",
-      "feedback": "16 / 4."
-    },
-    {
-      "topic": "Enlaces",
-      "repaso": "#enlaces",
-      "text": "¿Cuál es la siguiente subred después de 10.0.255.8/30?",
-      "options": {
-        "a": "10.0.255.10/30",
-        "b": "10.0.255.16/30",
-        "c": "10.0.255.12/30",
-        "d": "10.0.255.9/30"
-      },
-      "answer": "c",
-      "feedback": "De 4 en 4."
-    },
-    {
-      "topic": "Libre",
-      "repaso": "#libre",
-      "text": "¿Cabe una LAN de 25 equipos en .228-.255?",
-      "options": {
-        "a": "Sí, son 28 direcciones",
-        "b": "Sí, con /27",
-        "c": "Solo sin puerta de enlace",
-        "d": "No"
-      },
-      "answer": "d",
-      "feedback": "El mayor bloque alineado es un /28."
-    },
-    {
-      "topic": "Libre",
-      "repaso": "#libre",
-      "text": "¿Cuál es el mayor bloque alineado dentro de .228-.255?",
-      "options": {
-        "a": ".240/28",
-        "b": ".228/28",
-        "c": ".232/28",
-        "d": ".224/27"
-      },
-      "answer": "a",
-      "feedback": "240 es múltiplo de 16."
-    },
-    {
-      "topic": "Margen",
-      "repaso": "#libre",
-      "text": "Hay 55 equipos y se prevé un 20 % más. ¿Qué prefijo se elige?",
-      "options": {
-        "a": "/26",
-        "b": "/25",
-        "c": "/27",
-        "d": "/24"
-      },
-      "answer": "b",
-      "feedback": "66 no cabe en /26."
-    },
-    {
-      "topic": "Libre",
-      "repaso": "#libre",
-      "text": "¿Por qué .228/28 no es un bloque válido?",
-      "options": {
-        "a": "Tiene demasiadas direcciones",
-        "b": "Es la difusión",
-        "c": "228 no es múltiplo de 16",
-        "d": "Es privado"
-      },
-      "answer": "c",
-      "feedback": "Alineación."
-    },
-    {
-      "topic": "Error",
-      "repaso": "#resumen",
-      "text": "Dos zonas del plan usan 172.16.4.0/24. ¿Qué es?",
-      "options": {
-        "a": "Un resumen",
-        "b": "Una sub-subred válida",
-        "c": "VLSM correcto",
-        "d": "Un solapamiento"
-      },
-      "answer": "d",
-      "feedback": "No se pueden repetir direcciones."
-    },
-    {
-      "topic": "Repaso",
-      "repaso": "#jerarquia",
-      "text": "(Repaso) ¿Qué prefijo para 1200 equipos?",
-      "options": {
-        "a": "/21",
-        "b": "/22",
-        "c": "/20",
-        "d": "/23"
-      },
-      "answer": "a",
-      "feedback": "1022 no llega; 2046 sí."
-    },
-    {
-      "topic": "Repaso",
-      "repaso": "#enlaces",
-      "text": "(Repaso) ¿Cuántos hosts útiles tiene un /30?",
-      "options": {
-        "a": "4",
-        "b": "2",
-        "c": "1",
-        "d": "6"
-      },
-      "answer": "b",
-      "feedback": "4 − 2."
-    }
-  ]
-};
+        titulo: 'Quiz del Día 3 — Jerarquía VLSM',
+        tiempo: '20 minutos',
+        minutos: 20,
+        questions: [
+            { topic: 'Jerarquía', repaso: '#criterio', text: '¿Qué subredes conviene colocar en el nivel superior?', options: { a: 'Las pequeñas', b: 'Las que se crearon antes', c: 'Las grandes', d: 'Los enlaces WAN' }, answer: 'c', feedback: 'Dejan bits libres para los niveles inferiores.' },
+            { topic: 'Nivel 1', repaso: '#nivel1', text: '¿Qué prefijo tienen las subredes del primer nivel en el ejemplo 10.6?', options: { a: '/21', b: '/16', c: '/27', d: '/24' }, answer: 'a', feedback: '11 bits de estación.' },
+            { topic: 'Nivel 1', repaso: '#nivel1', text: '¿Cuál es la subred #3 del primer nivel?', options: { a: '163.18.3.0/21', b: '163.18.24.0/21', c: '163.18.32.0/21', d: '163.18.16.0/21' }, answer: 'b', feedback: '3 × 8 = 24.' },
+            { topic: 'Nivel 2', repaso: '#nivel2', text: '¿Cuántos bits numeran las sub-subredes /27 dentro de la /21?', options: { a: '5', b: '11', c: '27', d: '6' }, answer: 'd', feedback: '27 − 21.' },
+            { topic: 'Nivel 2', repaso: '#nivel2', text: '¿Cuál es la sub-subred #1-1?', options: { a: '163.18.9.0/27', b: '163.18.8.1/27', c: '163.18.8.32/27', d: '163.18.16.0/27' }, answer: 'c', feedback: 'Salto de 32.' },
+            { topic: 'Subred 0', repaso: '#cero', text: '¿Por qué se puede usar la subred #0 en el ejemplo?', options: { a: 'Porque el encaminamiento tiene en cuenta la máscara', b: 'Porque es privada', c: 'Porque usa RIP-1', d: 'No se puede' }, answer: 'a', feedback: 'Distingue /16 de /21.' },
+            { topic: 'Subred 0', repaso: '#cero', text: '¿Con qué protocolo no se puede usar la subred 0?', options: { a: 'OSPF', b: 'RIPv2', c: 'Ninguno', d: 'RIP-1' }, answer: 'd', feedback: 'No transporta la máscara.' },
+            { topic: 'Estaciones', repaso: '#estaciones', text: '¿Cuál es la difusión de 163.18.0.0/21?', options: { a: '163.18.0.255', b: '163.18.7.255', c: '163.18.8.255', d: '163.18.255.255' }, answer: 'b', feedback: 'La siguiente subred empieza en .8.0.' },
+            { topic: 'Estaciones', repaso: '#estaciones', text: '¿Cuál es la estación #10 de la sub-subred #1-1?', options: { a: '163.18.8.10', b: '163.18.8.41', c: '163.18.8.42', d: '163.18.9.10' }, answer: 'c', feedback: '32 + 10.' },
+            { topic: 'Coste', repaso: '#coste', text: '¿Qué inconveniente señala el libro?', options: { a: 'Mayor complejidad al asignar direcciones', b: 'Menor velocidad de la red', c: 'Exige IPv6', d: 'Impide usar routers' }, answer: 'a', feedback: 'Hay que planificar cada nivel.' },
+            { topic: 'Coste', repaso: '#coste', text: '¿Por dónde empieza el cálculo de bits?', options: { a: 'Por la clase', b: 'Por el nivel más alto de la red', c: 'Por el número de routers', d: 'Por los equipos de las sub-subredes más bajas' }, answer: 'd', feedback: 'Hay que reservarles espacio.' },
+            { topic: 'Error', repaso: '#resumen', text: '¿Cuántas direcciones abarca una subred /21?', options: { a: '8', b: '2 048', c: '21', d: '256' }, answer: 'b', feedback: '2¹¹.' }
+        ]
+    };
 </script>
 <script src="../../../assets/interactivo.js"></script>
 <script src="../../../assets/progreso.js"></script>

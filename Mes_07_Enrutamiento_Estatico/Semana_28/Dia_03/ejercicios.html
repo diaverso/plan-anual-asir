@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 3 — Ejercicios: varios routers</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Ejercicios — Varios routers</h1><p>Semana 28 · Día 3</p></div>
+    <div class="info-bar"><div class="info-item"><strong>Tiempo:</strong> 75 min</div><div class="info-item"><strong>Ejercicios:</strong> 3</div></div>
+    <div class="content">
+        <div class="progress-bar"><div class="progress-fill" id="progressBar" style="width: 0%"></div><span class="progress-texto" id="progressTexto"></span></div>
+        <div id="ejercicios"></div>
+        <div class="buttons"><button onclick="corregirTodo()">Corregir todo</button><button onclick="reiniciar()">Reiniciar</button></div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a></span>
+        <span><a href="laboratorio.html">Laboratorio →</a></span>
+    </div>
+</div>
+<script>
+const ejerciciosData = {
+    ejercicios: [
+        { titulo: 'EJERCICIO 1: Direccionar dos routers', tiempo: '30 min', enunciado: '<p>LAN de A: <code>172.30.16.0/20</code>. LAN de B: <code>192.168.77.64/27</code>. Enlace: <code>10.200.0.8/30</code> (A primera, B segunda). Cada router usa la <strong>última</strong> dirección útil de su LAN.</p><div class="destacado"><strong>Método</strong><ol><li>Tamaño del bloque = 2^(32 − prefijo).</li><li>En el octeto que cambia: salto = 256 − máscara.</li><li>Difusión = siguiente red − 1; última útil = difusión − 1.</li></ol></div><pre><code>10.1.32.0/19: máscara 255.255.224.0, salto 32 en el tercer octeto\nsiguiente red 10.1.64.0; difusión 10.1.63.255; última útil 10.1.63.254</code></pre>', items: [
+            { tipo: 'tabla', pregunta: 'Completa.', esquina: 'Interfaz', cabecera: ['Dirección', 'Máscara'], filas: [
+                { etiqueta: 'A, LAN', celdas: [{ respuestas: ['172.30.31.254'] }, { respuestas: ['255.255.240.0'] }] },
+                { etiqueta: 'B, LAN', celdas: [{ respuestas: ['192.168.77.94'] }, { respuestas: ['255.255.255.224'] }] },
+                { etiqueta: 'A, enlace', celdas: [{ respuestas: ['10.200.0.9'] }, { respuestas: ['255.255.255.252'] }] },
+                { etiqueta: 'B, enlace', celdas: [{ respuestas: ['10.200.0.10'] }, { respuestas: ['255.255.255.252'] }] }
+            ], explicacion: '/20 salta de 16 en 16 (16 a 31); /27 de 32 en 32 (64 a 95).' },
+            { tipo: 'huecos', pregunta: 'Ruta de A hacia la LAN de B.', frase: 'ip route {{0}} {{1}} {{2}}', respuestas: [['192.168.77.64'], ['255.255.255.224'], ['10.200.0.10']], explicacion: 'Red, máscara y vecino.' },
+            { tipo: 'huecos', pregunta: 'Ruta de B hacia la LAN de A.', frase: 'ip route {{0}} {{1}} {{2}}', respuestas: [['172.30.16.0'], ['255.255.240.0'], ['10.200.0.9']], explicacion: 'La vuelta.' }
+        ] },
+        { titulo: 'EJERCICIO 2: El anillo, al revés', tiempo: '30 min', enunciado: '<p>Mismo anillo de la teoría, pero ahora el desempate es <strong>antihorario</strong>: R1→R4, R4→R3, R3→R2, R2→R1. Las LAN de los vecinos siguen yendo directas.</p>', items: [
+            { tipo: 'tabla', pregunta: 'Siguiente salto hacia la LAN de enfrente.', esquina: 'Router (destino)', cabecera: ['Siguiente salto'], filas: [
+                { etiqueta: 'R1 (192.168.3.0)', celdas: [{ respuestas: ['10.0.41.1'] }] },
+                { etiqueta: 'R2 (192.168.4.0)', celdas: [{ respuestas: ['10.0.12.1'] }] },
+                { etiqueta: 'R3 (192.168.1.0)', celdas: [{ respuestas: ['10.0.23.1'] }] },
+                { etiqueta: 'R4 (192.168.2.0)', celdas: [{ respuestas: ['10.0.34.1'] }] }
+            ], explicacion: 'La IP del vecino antihorario en el enlace común.' },
+            { tipo: 'desarrollo', pregunta: '¿Se formaría un bucle si R1 usara el criterio horario y los demás el antihorario para su LAN de enfrente? Justifica con R1 → 192.168.3.0.', modelo: '<p>No en ese caso: R1 la manda a R2, y R2 tiene 192.168.3.0 como LAN de vecino, va directo a R3. El bucle aparece cuando dos routers se devuelven el mismo destino; por eso hay que seguir la ruta completa salto a salto.</p>', rubrica: ['Sigue el camino salto a salto', 'R2 va directo a R3', 'Bucle solo si se devuelven el paquete'] }
+        ] },
+        { titulo: 'EJERCICIO 3: TTL', tiempo: '15 min', enunciado: '<p>Routers atravesados = 128 − TTL. Ejemplo: TTL=124, 128 − 124 = 4 routers.</p>', items: [
+            { tipo: 'numero', pregunta: '<strong>a)</strong> TTL=126. ¿Routers?', respuesta: 2, explicacion: '128 − 126.' },
+            { tipo: 'numero', pregunta: '<strong>b)</strong> De PC2 a PC4 en el anillo, pasando por R2, R3 y R4. ¿TTL de la respuesta, si vuelve por tres routers?', respuesta: 125, explicacion: '128 − 3.' }
+        ] }
+    ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

@@ -12,7 +12,7 @@
 
     <div class="header">
         <h1>El protocolo IP</h1>
-        <p>Semana 21 · Día 1 · Protocolo IP</p>
+        <p>Semana 21 · Día 1 · llevar datos de una red a otra</p>
     </div>
 
     <div class="info-bar">
@@ -29,36 +29,144 @@
         <div class="toc">
             <h2>Contenido del día</h2>
             <ol>
-                <li><a href="#servicio">Qué hace la capa de red</a></li>
-                <li><a href="#caracteristicas">Tres rasgos de IP</a></li>
+                <li><a href="#funciones">Qué hace la capa de red</a></li>
+                <li><a href="#rasgos">Tres rasgos de IP</a></li>
                 <li><a href="#saltos">Lo que cambia en cada salto</a></li>
+                <li><a href="#host">Cómo decide un equipo</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
                 <li><a href="#repaso">Flashcards</a></li>
             </ol>
         </div>
 
         <div class="teoria">
 
-            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>Cisco ITN, capítulo 6, apartado 6.1.</p></div>
-            <h2 id="servicio">1. Qué hace la capa de red</h2>
-<p>La capa de red lleva datos de un equipo a otro aunque estén en redes distintas. Hace cuatro cosas:</p><div class="tabla-wrap"><table><thead><tr><th>Proceso</th><th>Qué es</th></tr></thead><tbody><tr><td>Direccionamiento</td><td>Cada equipo tiene una IP única en su red.</td></tr><tr><td>Encapsulación</td><td>Añade la cabecera IP al segmento de transporte: resulta un <strong>paquete</strong>.</td></tr><tr><td>Enrutamiento</td><td>Los routers eligen el camino salto a salto.</td></tr><tr><td>Desencapsulación</td><td>El destino quita la cabecera y entrega el segmento.</td></tr></tbody></table></div><pre><code>[ Datos ]                     aplicación
-[ TCP | Datos ]               transporte: segmento
-[ IP | TCP | Datos ]          red: paquete
-[ ETH | IP | TCP | Datos | FCS ]  enlace: trama</code></pre>
+            <div class="aviso">
+                <strong>📚 Sobre las fuentes de hoy</strong>
+                <p>Presentación Cisco ITN, capítulo 6 (6.1 y 6.2); guía general de redes, apartado 7.6.</p>
+            </div>
+
+            <h2 id="funciones">1. Qué hace la capa de red</h2>
+
+            <p>La capa de red lleva datos de un equipo a otro aunque estén en redes distintas. Usa sobre todo <strong>IPv4</strong> e <strong>IPv6</strong>, y hace cuatro cosas:</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Proceso</th><th>Qué es</th></tr></thead>
+                <tbody>
+                    <tr><td>Direccionamiento</td><td>Cada equipo tiene una dirección IP única.</td></tr>
+                    <tr><td>Encapsulación</td><td>Añade la cabecera IP al segmento de transporte: resulta un <strong>paquete</strong>.</td></tr>
+                    <tr><td>Enrutamiento</td><td>Los routers eligen el camino, salto a salto.</td></tr>
+                    <tr><td>Desencapsulación</td><td>El destino quita la cabecera y entrega el segmento.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+<pre><code>  [ Datos ]                         aplicación
+  [ TCP | Datos ]                   transporte: segmento
+  [ IP | TCP | Datos ]              red: paquete
+  [ ETH | IP | TCP | Datos | FCS ]  enlace: trama</code></pre>
+
+            <figure class="figura">
+                <img src="../../../imagenes/m01_s03_d02_encapsulacion.png" width="65536" height="4292542596" loading="lazy"
+                     alt="Encapsulación capa a capa: a los datos se les añade la cabecera de transporte, después la de red y por último la de enlace.">
+                <figcaption>Cada capa envuelve lo que recibe de la anterior.</figcaption>
+            </figure>
+
             <div data-checkpoint="0"></div>
-            <h2 id="caracteristicas">2. Tres rasgos de IP</h2>
-<div class="tabla-wrap"><table><thead><tr><th>Rasgo</th><th>Significa</th><th>Quién cubre lo que falta</th></tr></thead><tbody><tr><td>Sin conexión</td><td>No avisa antes de enviar ni guarda estado.</td><td>TCP, si hace falta.</td></tr><tr><td>Máximo esfuerzo</td><td>No garantiza entrega, orden ni ausencia de duplicados.</td><td>TCP o la aplicación.</td></tr><tr><td>Independiente del medio</td><td>Viaja igual por cobre, fibra o radio.</td><td>La capa de enlace adapta la trama.</td></tr></tbody></table></div><p>Como enviar una carta corriente: el emisor no sabe si el destinatario está ni si llegó.</p>
+
+            <h2 id="rasgos">2. Tres rasgos de IP</h2>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Rasgo</th><th>Significa</th><th>Quién cubre lo que falta</th></tr></thead>
+                <tbody>
+                    <tr><td><strong>Sin conexión</strong></td><td>No avisa antes de enviar.</td><td>TCP, si hace falta.</td></tr>
+                    <tr><td><strong>Máximo esfuerzo</strong></td><td>No garantiza que el paquete llegue.</td><td>Otros protocolos.</td></tr>
+                    <tr><td><strong>Independiente del medio</strong></td><td>Viaja igual por cobre, fibra o radio.</td><td>La capa de enlace adapta la trama.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <p>Es como echar una carta: el emisor no sabe si el destinatario está, si la carta llegó ni si puede leerla.</p>
+
             <div data-checkpoint="1"></div>
+
             <h2 id="saltos">3. Lo que cambia en cada salto</h2>
-<p>Cada router quita la trama, mira la IP de destino y crea una trama nueva.</p><pre><code>PC ──── R1 ──── R2 ──── Servidor
-IP origen y destino: las mismas en todo el viaje (sin NAT)
-MAC origen y destino: distintas en cada tramo</code></pre>
-            <h2 id="repaso">4. Repaso con flashcards</h2>
+
+            <p>Cada router quita la trama, mira la IP de destino y crea una trama nueva para el siguiente tramo.</p>
+
+<pre><code>  PC ──── R1 ──── R2 ──── Servidor
+
+  IP origen y destino:  las mismas en todo el viaje (sin NAT)
+  MAC origen y destino: distintas en cada tramo</code></pre>
+
+            <figure class="figura">
+                <img src="../../../imagenes/m01_s02_d01_ip_extremo_mac_salto.png" width="1024" height="572" loading="lazy"
+                     alt="Las direcciones IP van de extremo a extremo, mientras que las direcciones MAC cambian en cada salto.">
+                <figcaption>IP de extremo a extremo; MAC salto a salto.</figcaption>
+            </figure>
+
+            <p>El router decide con su tabla de rutas, que tiene redes <strong>conectadas</strong> (C y L) y redes <strong>remotas</strong> (estáticas o aprendidas).</p>
+
+            <div data-checkpoint="2"></div>
+
+            <h2 id="host">4. Cómo decide un equipo</h2>
+
+            <p>Antes de enviar, el equipo compara la IP de destino con su máscara. Hay tres casos:</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Destino</th><th>Qué hace</th></tr></thead>
+                <tbody>
+                    <tr><td>Él mismo (127.0.0.1)</td><td>No sale a la red.</td></tr>
+                    <tr><td>Equipo local (su red)</td><td>Lo entrega directamente.</td></tr>
+                    <tr><td>Equipo remoto</td><td>Se lo da a la <strong>puerta de enlace predeterminada</strong>.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <p>El equipo tiene su propia tabla de rutas. Se ve con <code>netstat -r</code> (o <code>route print</code> en Windows):</p>
+
+<pre><code>Network Destination   Netmask           Gateway        Interface
+0.0.0.0               0.0.0.0           192.168.10.1   192.168.10.10
+127.0.0.0             255.0.0.0         On-link        127.0.0.1
+192.168.10.0          255.255.255.0     On-link        192.168.10.10</code></pre>
+
+            <p><code>0.0.0.0</code> es la ruta predeterminada. <code>On-link</code> significa que el destino está en la propia red y no hace falta puerta de enlace.</p>
+
+            <div data-checkpoint="3"></div>
+
+            <h2 id="resumen">5. Resumen y errores frecuentes</h2>
+
+            <div class="destacado">
+                <strong>Lo que hay que llevarse</strong>
+                <ul>
+                    <li>IP es sin conexión, de máximo esfuerzo e independiente del medio.</li>
+                    <li>La PDU de la capa de red es el paquete.</li>
+                    <li>Las IP van de extremo a extremo; las MAC cambian en cada salto.</li>
+                    <li>Un destino remoto va a la puerta de enlace.</li>
+                </ul>
+            </div>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
+                <tbody>
+                    <tr><td>IP garantiza la entrega</td><td>No: es de máximo esfuerzo.</td></tr>
+                    <tr><td>El router cambia la IP de destino</td><td>Cambia la trama; la IP se mantiene (sin NAT).</td></tr>
+                    <tr><td>Para un vecino se usa la puerta de enlace</td><td>Se entrega directamente.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">6. Repaso con flashcards</h2>
+
             <div id="flashcards"></div>
         </div>
 
         <div class="separador-quiz" id="quiz-inicio">
             <h2>Quiz del día</h2>
-            <p>10 preguntas · 20 minutos</p>
+            <p>12 preguntas · 20 minutos</p>
         </div>
 
         <div class="quiz-barra-sup">
@@ -103,185 +211,43 @@ MAC origen y destino: distintas en cada tramo</code></pre>
 
 <script>
     const interactivoData = {
-  "checkpoints": [
-    {
-      "pregunta": "Explica por qué IP se llama «no fiable» y quién arregla las pérdidas.",
-      "modelo": "No confirma ni reenvía. La fiabilidad la pone TCP o la aplicación."
-    },
-    {
-      "pregunta": "¿Qué cambia y qué se conserva al atravesar un router?",
-      "modelo": "Cambian las MAC (trama nueva) y el TTL; las IP se conservan si no hay NAT."
-    }
-  ],
-  "flashcards": [
-    {
-      "frente": "PDU de la capa 3",
-      "dorso": "Paquete."
-    },
-    {
-      "frente": "Sin conexión",
-      "dorso": "No establece sesión antes de enviar."
-    },
-    {
-      "frente": "Máximo esfuerzo",
-      "dorso": "No garantiza la entrega."
-    },
-    {
-      "frente": "Independiente del medio",
-      "dorso": "Cobre, fibra o radio."
-    },
-    {
-      "frente": "Quién da fiabilidad",
-      "dorso": "TCP."
-    },
-    {
-      "frente": "Qué mira el router",
-      "dorso": "La IP de destino."
-    },
-    {
-      "frente": "Qué cambia por salto",
-      "dorso": "Las MAC y el TTL."
-    }
-  ]
-};
+        checkpoints: [
+            { pregunta: 'Nombra las cuatro funciones de la capa de red.', modelo: 'Direccionamiento, encapsulación, enrutamiento y desencapsulación.' },
+            { pregunta: '¿Qué significa que IP sea de máximo esfuerzo y quién lo compensa?', modelo: 'No garantiza que los paquetes lleguen; el seguimiento lo hacen otros protocolos, como TCP.' },
+            { pregunta: 'Un paquete cruza dos routers. ¿Qué direcciones cambian y cuáles no?', modelo: 'Cambian las MAC en cada tramo; las IP de origen y destino se mantienen (sin NAT).' },
+            { pregunta: '¿Qué hace un equipo con un destino de otra red?', modelo: 'Envía el paquete a su puerta de enlace predeterminada.' }
+        ],
+        flashcards: [
+            { frente: 'PDU de la capa de red', dorso: 'Paquete.' },
+            { frente: 'Sin conexión', dorso: 'No avisa antes de enviar.' },
+            { frente: 'Máximo esfuerzo', dorso: 'No garantiza la entrega.' },
+            { frente: 'Independiente del medio', dorso: 'Cobre, fibra o radio.' },
+            { frente: '127.0.0.1', dorso: 'El propio equipo.' },
+            { frente: 'Puerta de enlace', dorso: 'Salida hacia redes remotas.' },
+            { frente: 'netstat -r', dorso: 'Tabla de rutas del equipo.' },
+            { frente: 'On-link', dorso: 'Destino en la propia red.' }
+        ]
+    };
 
     const quizData = {
-  "titulo": "Quiz Día 1 — El protocolo IP",
-  "tiempo": "20 minutos",
-  "minutos": 20,
-  "questions": [
-    {
-      "topic": "Capa de red",
-      "repaso": "#servicio",
-      "text": "¿Cómo se llama la PDU de la capa de red?",
-      "options": {
-        "a": "Paquete",
-        "b": "Trama",
-        "c": "Segmento",
-        "d": "Bit"
-      },
-      "answer": "a",
-      "feedback": "Trama es de enlace; segmento, de transporte."
-    },
-    {
-      "topic": "Capa de red",
-      "repaso": "#servicio",
-      "text": "¿Qué añade la capa de red al segmento?",
-      "options": {
-        "a": "La dirección MAC",
-        "b": "La cabecera IP",
-        "c": "El FCS",
-        "d": "El puerto"
-      },
-      "answer": "b",
-      "feedback": "Encapsulación."
-    },
-    {
-      "topic": "Capa de red",
-      "repaso": "#servicio",
-      "text": "¿Qué proceso elige el camino?",
-      "options": {
-        "a": "Encapsulación",
-        "b": "Multiplexación",
-        "c": "Enrutamiento",
-        "d": "Modulación"
-      },
-      "answer": "c",
-      "feedback": "Lo hacen los routers."
-    },
-    {
-      "topic": "Rasgos",
-      "repaso": "#caracteristicas",
-      "text": "Se pierde un paquete IP. ¿Qué hace IP?",
-      "options": {
-        "a": "Lo reenvía",
-        "b": "Avisa a la aplicación",
-        "c": "Lo guarda en el router",
-        "d": "Nada"
-      },
-      "answer": "d",
-      "feedback": "Máximo esfuerzo."
-    },
-    {
-      "topic": "Rasgos",
-      "repaso": "#caracteristicas",
-      "text": "«Sin conexión» quiere decir que…",
-      "options": {
-        "a": "no hay acuerdo previo con el destino",
-        "b": "no hay cable",
-        "c": "no hay dirección",
-        "d": "el destino está apagado"
-      },
-      "answer": "a",
-      "feedback": "No se negocia nada."
-    },
-    {
-      "topic": "Rasgos",
-      "repaso": "#caracteristicas",
-      "text": "¿Qué protocolo reordena los segmentos desordenados?",
-      "options": {
-        "a": "IP",
-        "b": "TCP",
-        "c": "UDP",
-        "d": "ARP"
-      },
-      "answer": "b",
-      "feedback": "IP no ordena."
-    },
-    {
-      "topic": "Saltos",
-      "repaso": "#saltos",
-      "text": "Un paquete cruza tres routers sin NAT. ¿Cuántas veces cambia la IP de origen?",
-      "options": {
-        "a": "Tres",
-        "b": "Una",
-        "c": "Ninguna",
-        "d": "Cuatro"
-      },
-      "answer": "c",
-      "feedback": "Las IP son de extremo a extremo."
-    },
-    {
-      "topic": "Saltos",
-      "repaso": "#saltos",
-      "text": "La MAC de destino de la trama que sale de tu PC hacia Internet es la…",
-      "options": {
-        "a": "del servidor",
-        "b": "de difusión",
-        "c": "del DNS",
-        "d": "del router de tu LAN"
-      },
-      "answer": "d",
-      "feedback": "Primer salto."
-    },
-    {
-      "topic": "Saltos",
-      "repaso": "#saltos",
-      "text": "¿Qué permite que IP pase de fibra a Wi-Fi?",
-      "options": {
-        "a": "El router crea una trama nueva para cada medio",
-        "b": "IP cambia de versión",
-        "c": "El paquete se convierte en segmento",
-        "d": "El switch traduce la IP"
-      },
-      "answer": "a",
-      "feedback": "Independencia del medio."
-    },
-    {
-      "topic": "Repaso",
-      "repaso": "#servicio",
-      "text": "(Repaso) ¿En qué capa OSI trabaja un switch clásico?",
-      "options": {
-        "a": "1",
-        "b": "2",
-        "c": "3",
-        "d": "4"
-      },
-      "answer": "b",
-      "feedback": "Enlace."
-    }
-  ]
-};
+        titulo: 'Quiz del Día 1 — El protocolo IP',
+        tiempo: '20 minutos',
+        minutos: 20,
+        questions: [
+            { topic: 'Funciones', repaso: '#funciones', text: '¿Cómo se llama la PDU de la capa de red?', options: { a: 'Trama', b: 'Segmento', c: 'Paquete', d: 'Bit' }, answer: 'c', feedback: 'El segmento con cabecera IP.' },
+            { topic: 'Funciones', repaso: '#funciones', text: 'Los routers eligen el camino. ¿Qué función es?', options: { a: 'Enrutamiento', b: 'Encapsulación', c: 'Desencapsulación', d: 'Direccionamiento' }, answer: 'a', feedback: 'Salto a salto.' },
+            { topic: 'Funciones', repaso: '#funciones', text: '¿Qué recibe la capa de red para encapsular?', options: { a: 'La trama', b: 'El FCS', c: 'Los bits', d: 'El segmento de transporte' }, answer: 'd', feedback: 'Le añade la cabecera IP.' },
+            { topic: 'Rasgos', repaso: '#rasgos', text: 'IP envía sin comprobar si el destino está. ¿Qué rasgo es?', options: { a: 'Independiente del medio', b: 'Sin conexión', c: 'Fiable', d: 'Orientado a la conexión' }, answer: 'b', feedback: 'No avisa antes.' },
+            { topic: 'Rasgos', repaso: '#rasgos', text: 'Se pierde un paquete. ¿Qué hace IP?', options: { a: 'Nada: no garantiza la entrega', b: 'Lo reenvía', c: 'Avisa a la MAC', d: 'Abre otra conexión' }, answer: 'a', feedback: 'Máximo esfuerzo.' },
+            { topic: 'Rasgos', repaso: '#rasgos', text: 'El mismo paquete pasa de cobre a fibra. ¿Qué lo permite?', options: { a: 'La fiabilidad', b: 'El checksum', c: 'La independencia del medio', d: 'La puerta de enlace' }, answer: 'c', feedback: 'La capa de enlace adapta la trama.' },
+            { topic: 'Saltos', repaso: '#saltos', text: '¿Qué hace un router al reenviar?', options: { a: 'Conserva la trama', b: 'Crea una trama nueva', c: 'Cambia la IP de destino', d: 'Quita la cabecera TCP' }, answer: 'b', feedback: 'Una por tramo.' },
+            { topic: 'Saltos', repaso: '#saltos', text: 'En el tramo final PC → R1 → R2 → Servidor, la IP de origen es:', options: { a: 'La de R1', b: 'La de R2', c: 'La del servidor', d: 'La del PC' }, answer: 'd', feedback: 'No cambia sin NAT.' },
+            { topic: 'Host', repaso: '#host', text: 'Destino en la misma red que el PC. ¿A quién se entrega?', options: { a: 'A la puerta de enlace', b: 'Al destino, directamente', c: 'A 127.0.0.1', d: 'A nadie' }, answer: 'b', feedback: 'Es local.' },
+            { topic: 'Host', repaso: '#host', text: '¿Qué entrada es la ruta predeterminada?', options: { a: '0.0.0.0', b: '127.0.0.0', c: '224.0.0.0', d: '255.255.255.255' }, answer: 'a', feedback: 'Máscara 0.0.0.0.' },
+            { topic: 'Host', repaso: '#host', text: '¿Con qué orden ves la tabla de rutas de un PC?', options: { a: 'show ip route', b: 'arp -a', c: 'netstat -r', d: 'ipconfig /renew' }, answer: 'c', feedback: 'También route print.' },
+            { topic: 'Host', repaso: '#host', text: '«On-link» en la columna Gateway significa:', options: { a: 'Cable desconectado', b: 'Ruta caída', c: 'Destino remoto', d: 'Destino en la propia red' }, answer: 'd', feedback: 'No necesita puerta.' }
+        ]
+    };
 </script>
 <script src="../../../assets/interactivo.js"></script>
 <script src="../../../assets/progreso.js"></script>

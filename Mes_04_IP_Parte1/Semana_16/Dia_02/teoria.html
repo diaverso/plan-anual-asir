@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Día 2 — FLSM por número de subredes</title>
+    <title>Día 2 — Subredes por número de redes</title>
     <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
     <link rel="stylesheet" href="../../../assets/estudio.css">
 </head>
@@ -11,12 +11,12 @@
 <div class="container">
 
     <div class="header">
-        <h1>FLSM: dado el número de subredes</h1>
-        <p>Semana 16 · Día 2 · los cinco pasos, la tabla de subredes y otros octetos</p>
+        <h1>Cuando te piden un número de subredes</h1>
+        <p>Semana 16 · Día 2 · bits, máscara y tabla</p>
     </div>
 
     <div class="info-bar">
-        <div class="info-item"><strong>Duración:</strong> 4 h 43 min</div>
+        <div class="info-item"><strong>Duración:</strong> 4 h 55 min</div>
         <div class="info-item"><strong>Teoría:</strong> 62 min</div>
         <div class="info-item"><strong>Quiz:</strong> 20 min</div>
         <div class="info-item"><strong>Capa:</strong> Capa de red</div>
@@ -29,12 +29,11 @@
         <div class="toc">
             <h2>Contenido del día</h2>
             <ol>
-                <li><a href="#problema">El problema que se resuelve hoy</a></li>
-                <li><a href="#metodo">El método en cinco pasos</a></li>
+                <li><a href="#problema">Subredes basadas en redes</a></li>
+                <li><a href="#metodo">El método</a></li>
                 <li><a href="#tabla">La tabla de subredes</a></li>
-                <li><a href="#octeto">Cuando la frontera cae en otro octeto</a></li>
-                <li><a href="#errores">Errores típicos del método</a></li>
-                <li><a href="#resumen">Resumen</a></li>
+                <li><a href="#octeto">Cuando los bits caen en otro octeto</a></li>
+                <li><a href="#errores">Resumen y errores frecuentes</a></li>
                 <li><a href="#repaso">Repaso con flashcards</a></li>
             </ol>
         </div>
@@ -42,150 +41,118 @@
         <div class="teoria">
 
             <div class="aviso">
-                <strong>📚 Sobre las fuentes de hoy</strong>
-                <p>El método completo (calcular n con 2<sup>n</sup> ≥ subredes, la nueva máscara, hosts por subred, salto y tabla de direccionamiento) sale de la guía docente (apartado 8.3.1, con el ejemplo de 192.168.1.0 y 5 subredes) y de los apuntes de subredes de clase (ejemplo de 199.134.3.0 con 5 subredes). Los ejemplos con direcciones de clase B y A (octeto interesante en el segundo y tercer octeto) siguen la misma lógica, y las cifras están <strong>recalculadas</strong>: los apuntes y las soluciones de ejercicios de alumno traen errores de cálculo, y no se toman como referencia. Los resultados se han comprobado con un programa.</p>
+                <strong>📚 Fuentes de hoy</strong>
+                <p>Libro, apartados 5.2.3 y 10.4.1, y presentaciones de Cisco ITN, capítulo 9.</p>
             </div>
 
-            <h2 id="problema">1. El problema que se resuelve hoy</h2>
+            <h2 id="problema">1. Subredes basadas en redes</h2>
 
-            <p>Ayer viste <em>qué</em> son las subredes. Hoy aprendes a resolver el problema típico de un administrador: <strong>«me dan una red y me piden N subredes; ¿qué máscara uso y qué direcciones salen?»</strong>. Es un problema de cinco pasos, siempre los mismos.</p>
+            <p>Cisco distingue dos requisitos al planificar: la <strong>cantidad de subredes</strong> y la <strong>cantidad de hosts</strong>. Hoy se parte del primero: por ejemplo, una subred por departamento.</p>
 
-            <h2 id="metodo">2. El método en cinco pasos</h2>
+            <p>La cantidad de subredes es 2<sup>n</sup>, donde <em>n</em> es el número de bits prestados.</p>
+
+            <h2 id="metodo">2. El método</h2>
 
             <div class="destacado">
-                <strong>Método FLSM por número de subredes</strong>
                 <ol>
-                    <li><strong>Bits a prestar:</strong> el menor <code>n</code> tal que <code>2<sup>n</sup> ≥ subredes</code>.</li>
-                    <li><strong>Nueva máscara:</strong> prefijo original + n. Pásala a decimal.</li>
-                    <li><strong>Hosts por subred:</strong> <code>h = 32 − nuevo prefijo</code>; hosts = <code>2<sup>h</sup> − 2</code>.</li>
-                    <li><strong>Salto</strong> (tamaño del bloque): 256 − valor del octeto interesante de la máscara.</li>
-                    <li><strong>Tabla:</strong> la primera subred es la red original; cada una empieza <em>un salto</em> después de la anterior. Difusión = siguiente subred − 1; primer host = red + 1; último = difusión − 1.</li>
+                    <li>Busca el menor <em>n</em> con 2<sup>n</sup> ≥ subredes pedidas.</li>
+                    <li>Prefijo nuevo = original + n. Escribe la máscara.</li>
+                    <li>Bits de host h = 32 − prefijo nuevo. Hosts = 2<sup>h</sup> − 2.</li>
+                    <li>Las redes salen de contar en binario con los bits prestados.</li>
                 </ol>
             </div>
 
-<pre><code>Ejemplo resuelto: 192.168.1.0/24 en 5 subredes
-  1) 2² = 4 &lt; 5 ;  2³ = 8 ≥ 5   →  n = 3
-  2) Prefijo 24 + 3 = /27  →  255.255.255.224   (11100000 = 224)
-  3) h = 32 − 27 = 5  →  2⁵ − 2 = 30 hosts por subred
-  4) Salto = 256 − 224 = 32
-  5) Subredes: .0, .32, .64, .96, .128   (y sobran .160, .192 y .224)</code></pre>
+<pre><code>192.168.1.0/24 y 5 subredes
+
+1) 2² = 4 no llega.  2³ = 8 sí  →  n = 3
+2) /27  =  255.255.255.224
+3) h = 5  →  30 hosts
+4) 000, 001, 010, 011, 100 ...  →  .0  .32  .64  .96  .128</code></pre>
+
+            <p>Sobran tres subredes (.160, .192, .224). Quedan libres para crecer: Cisco recomienda dejar espacio para el crecimiento.</p>
 
             <div data-checkpoint="0"></div>
 
             <h2 id="tabla">3. La tabla de subredes</h2>
 
+            <p>La tabla de Cisco para las ocho subredes /27:</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Subred</th><th>Red</th><th>Primer host</th><th>Último host</th><th>Difusión</th></tr></thead>
+                <tbody>
+                    <tr><td>0</td><td>192.168.1.0</td><td>.1</td><td>.30</td><td>.31</td></tr>
+                    <tr><td>1</td><td>192.168.1.32</td><td>.33</td><td>.62</td><td>.63</td></tr>
+                    <tr><td>2</td><td>192.168.1.64</td><td>.65</td><td>.94</td><td>.95</td></tr>
+                    <tr><td>3</td><td>192.168.1.96</td><td>.97</td><td>.126</td><td>.127</td></tr>
+                    <tr><td>4</td><td>192.168.1.128</td><td>.129</td><td>.158</td><td>.159</td></tr>
+                    <tr><td>5</td><td>192.168.1.160</td><td>.161</td><td>.190</td><td>.191</td></tr>
+                    <tr><td>6</td><td>192.168.1.192</td><td>.193</td><td>.222</td><td>.223</td></tr>
+                    <tr><td>7</td><td>192.168.1.224</td><td>.225</td><td>.254</td><td>.255</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <p>El patrón: la difusión es la red siguiente menos 1; el primer host, red + 1; el último, difusión − 1.</p>
+
 <figure class="figura">
     <img src="../../../imagenes/m04_s16_d02_tabla_subredes.png"
          width="1344" height="756" loading="lazy"
          alt="La red 192.168.20.0/24 dividida en cuatro subredes /26 iguales: de .0 a .63, de .64 a .127, de .128 a .191 y de .192 a .255.">
-    <figcaption>Una /24 en cuatro /26: cada subred empieza donde acaba la anterior, de 64 en 64.</figcaption>
+    <figcaption>Una /24 en cuatro /26: cada subred empieza donde acaba la anterior.</figcaption>
 </figure>
 
+            <h2 id="octeto">4. Cuando los bits caen en otro octeto</h2>
 
-            <p>El paso 5 se convierte en una <strong>tabla de direccionamiento</strong>, el documento que usa un administrador para planificar y para resolver averías. Para <code>192.168.1.0/24</code> con 5 subredes (/27, salto 32):</p>
+            <p>El ejemplo 10.3 del libro parte una clase B, <code>163.18.0.0</code>, con 5 bits de subred. Los bits prestados caen en el <strong>tercer octeto</strong>:</p>
 
-            <div class="tabla-wrap"><table><thead><tr><th>Subred</th><th>Dirección de red</th><th>Primer host</th><th>Último host</th><th>Difusión</th></tr></thead><tbody>
-<tr><td>1</td><td><code>192.168.1.0/27</code></td><td><code>192.168.1.1</code></td><td><code>192.168.1.30</code></td><td><code>192.168.1.31</code></td></tr>
-<tr><td>2</td><td><code>192.168.1.32/27</code></td><td><code>192.168.1.33</code></td><td><code>192.168.1.62</code></td><td><code>192.168.1.63</code></td></tr>
-<tr><td>3</td><td><code>192.168.1.64/27</code></td><td><code>192.168.1.65</code></td><td><code>192.168.1.94</code></td><td><code>192.168.1.95</code></td></tr>
-<tr><td>4</td><td><code>192.168.1.96/27</code></td><td><code>192.168.1.97</code></td><td><code>192.168.1.126</code></td><td><code>192.168.1.127</code></td></tr>
-<tr><td>5</td><td><code>192.168.1.128/27</code></td><td><code>192.168.1.129</code></td><td><code>192.168.1.158</code></td><td><code>192.168.1.159</code></td></tr>
-</tbody></table></div>
+<pre><code>163.18.0.0/16 con 5 bits → /21 = 255.255.248.0
 
-            <p>Fíjate en el patrón: la <strong>difusión</strong> es siempre «la red siguiente menos 1» (31, 63, 95…); el <strong>primer host</strong> es red + 1 y el <strong>último</strong>, difusión − 1. La tabla se rellena sin hacer ni una operación en binario, solo sumando el salto.</p>
+  00000 000  →  163.18.0.0
+  00001 000  →  163.18.8.0
+  00010 000  →  163.18.16.0
+  00011 000  →  163.18.24.0
+  ...
+  11111 000  →  163.18.248.0
 
-            <p>Los apuntes de clase tienen un ejemplo idéntico con otra red, <code>199.134.3.0/24</code> y 5 subredes. Mismo método, mismo resultado en el último octeto:</p>
+Hosts: 11 bits  →  2¹¹ − 2 = 2046</code></pre>
 
-            <div class="tabla-wrap"><table><thead><tr><th>Subred</th><th>Dirección de red</th><th>Primer host</th><th>Último host</th><th>Difusión</th></tr></thead><tbody>
-<tr><td>1</td><td><code>199.134.3.0/27</code></td><td><code>199.134.3.1</code></td><td><code>199.134.3.30</code></td><td><code>199.134.3.31</code></td></tr>
-<tr><td>2</td><td><code>199.134.3.32/27</code></td><td><code>199.134.3.33</code></td><td><code>199.134.3.62</code></td><td><code>199.134.3.63</code></td></tr>
-<tr><td>3</td><td><code>199.134.3.64/27</code></td><td><code>199.134.3.65</code></td><td><code>199.134.3.94</code></td><td><code>199.134.3.95</code></td></tr>
-<tr><td>4</td><td><code>199.134.3.96/27</code></td><td><code>199.134.3.97</code></td><td><code>199.134.3.126</code></td><td><code>199.134.3.127</code></td></tr>
-<tr><td>5</td><td><code>199.134.3.128/27</code></td><td><code>199.134.3.129</code></td><td><code>199.134.3.158</code></td><td><code>199.134.3.159</code></td></tr>
-</tbody></table></div>
+            <p>En la red, los octetos a la derecha de los bits prestados valen 0; en la difusión, sus bits de host van a 1. La difusión de <code>163.18.8.0/21</code> es <code>163.18.15.255</code>.</p>
 
-            <div class="dato">
-                <strong>Subredes que sobran</strong>
-                <p>Con n = 3 salen 8 subredes y solo se necesitaban 5: quedan <strong>3 libres</strong> (.160, .192 y .224). No se desperdician: son las subredes de crecimiento. Anótalas en la tabla como «reservadas» en vez de olvidarlas.</p>
-            </div>
-
-            <h2 id="octeto">4. Cuando la frontera cae en otro octeto</h2>
-
-            <p>Con una clase B o una A, los bits prestados caen en el <strong>tercer</strong> o el <strong>segundo</strong> octeto. El método es idéntico, pero el salto se cuenta <em>en ese octeto</em> y los octetos de la derecha valen 0 (en la red) o 255 (en la difusión):</p>
-
-<pre><code>Ejemplo resuelto: 180.10.0.0/16 en 6 subredes
-  1) 2² = 4 &lt; 6 ;  2³ = 8 ≥ 6   →  n = 3
-  2) Prefijo 16 + 3 = /19  →  255.255.224.0   (3.er octeto: 11100000 = 224)
-  3) h = 32 − 19 = 13  →  2¹³ − 2 = 8 190 hosts por subred
-  4) Salto = 256 − 224 = 32, en el 3.er octeto
-  5) Redes: 180.10.0.0, 180.10.32.0, 180.10.64.0 ...</code></pre>
-
-            <div class="tabla-wrap"><table><thead><tr><th>Subred</th><th>Dirección de red</th><th>Primer host</th><th>Último host</th><th>Difusión</th></tr></thead><tbody>
-<tr><td>1</td><td><code>180.10.0.0/19</code></td><td><code>180.10.0.1</code></td><td><code>180.10.31.254</code></td><td><code>180.10.31.255</code></td></tr>
-<tr><td>2</td><td><code>180.10.32.0/19</code></td><td><code>180.10.32.1</code></td><td><code>180.10.63.254</code></td><td><code>180.10.63.255</code></td></tr>
-<tr><td>3</td><td><code>180.10.64.0/19</code></td><td><code>180.10.64.1</code></td><td><code>180.10.95.254</code></td><td><code>180.10.95.255</code></td></tr>
-<tr><td>4</td><td><code>180.10.96.0/19</code></td><td><code>180.10.96.1</code></td><td><code>180.10.127.254</code></td><td><code>180.10.127.255</code></td></tr>
-<tr><td>5</td><td><code>180.10.128.0/19</code></td><td><code>180.10.128.1</code></td><td><code>180.10.159.254</code></td><td><code>180.10.159.255</code></td></tr>
-<tr><td>6</td><td><code>180.10.160.0/19</code></td><td><code>180.10.160.1</code></td><td><code>180.10.191.254</code></td><td><code>180.10.191.255</code></td></tr>
-</tbody></table></div>
-
-            <p>Mira cómo se comportan los octetos: el <strong>tercero</strong> avanza de 32 en 32 (0, 32, 64…) y el <strong>cuarto</strong> vale 0 en la red, 1 en el primer host, 254 en el último y 255 en la difusión. El segundo octeto (10) no cambia nunca.</p>
+            <p>Cisco parte de una red que ya no es de clase: <code>172.16.0.0/22</code> con 4 bits prestados da 16 subredes /26: <code>172.16.0.0</code>, <code>.0.64</code>, <code>.0.128</code>, <code>.0.192</code>, <code>172.16.1.0</code>… hasta <code>172.16.3.192</code>.</p>
 
             <div data-checkpoint="1"></div>
 
-            <h3>Una clase A con muchas subredes</h3>
+            <h2 id="errores">5. Resumen y errores frecuentes</h2>
 
-<pre><code>Ejemplo resuelto: 10.0.0.0/8 en 100 subredes
-  1) 2⁶ = 64 &lt; 100 ;  2⁷ = 128 ≥ 100   →  n = 7
-  2) Prefijo 8 + 7 = /15  →  255.254.0.0   (2.º octeto: 11111110 = 254)
-  3) h = 32 − 15 = 17  →  2¹⁷ − 2 = 131 070 hosts por subred
-  4) Salto = 256 − 254 = 2, en el 2.º octeto
-  5) Redes: 10.0.0.0, 10.2.0.0, 10.4.0.0 ... 10.254.0.0</code></pre>
-
-            <div class="tabla-wrap"><table><thead><tr><th>Subred</th><th>Dirección de red</th><th>Primer host</th><th>Último host</th><th>Difusión</th></tr></thead><tbody>
-<tr><td>1</td><td><code>10.0.0.0/15</code></td><td><code>10.0.0.1</code></td><td><code>10.1.255.254</code></td><td><code>10.1.255.255</code></td></tr>
-<tr><td>2</td><td><code>10.2.0.0/15</code></td><td><code>10.2.0.1</code></td><td><code>10.3.255.254</code></td><td><code>10.3.255.255</code></td></tr>
-<tr><td>3</td><td><code>10.4.0.0/15</code></td><td><code>10.4.0.1</code></td><td><code>10.5.255.254</code></td><td><code>10.5.255.255</code></td></tr>
-</tbody></table></div>
-
-            <p>La última subred (la 128.ª) es <code>10.254.0.0/15</code>, con difusión <code>10.255.255.255</code>. Aunque solo se necesitan 100, el método reparte las 128 que caben con 7 bits.</p>
-
-            <h2 id="errores">5. Errores típicos del método</h2>
+            <div class="destacado">
+                <strong>Lo que hay que llevarse</strong>
+                <ul>
+                    <li>Menor <em>n</em> con 2<sup>n</sup> ≥ subredes.</li>
+                    <li>Las redes salen de contar con los bits prestados.</li>
+                    <li>Difusión = red siguiente − 1.</li>
+                </ul>
+            </div>
 
             <div class="tabla-wrap">
             <table>
                 <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
                 <tbody>
-                    <tr><td>Usar el menor <code>n</code> con <code>2<sup>n</sup> &gt; S</code> (estricto)</td><td>Es <strong>≥</strong>: si necesitas exactamente 8 subredes, <code>n = 3</code>, no 4.</td></tr>
-                    <tr><td>Sumar el salto en el octeto equivocado</td><td>El salto se aplica al <strong>octeto interesante</strong>: el 4.º en una C, el 3.º o el 2.º si la frontera cae allí.</td></tr>
-                    <tr><td>Poner como último host la difusión</td><td>El último host es la <strong>difusión − 1</strong>. La difusión es la siguiente subred menos 1.</td></tr>
-                    <tr><td>Contar las subredes desde 0 o desde 1 sin avisar</td><td>En este curso la <strong>subred 1</strong> es la primera (la de la dirección original). Indícalo siempre.</td></tr>
-                    <tr><td>Calcular los hosts con el prefijo original</td><td>Los hosts se calculan con el prefijo <strong>nuevo</strong>.</td></tr>
+                    <tr><td>Prestar tantos bits como subredes</td><td>Los bits son el exponente: 2<sup>n</sup>.</td></tr>
+                    <tr><td>Calcular hosts con el prefijo original</td><td>Se calculan con el nuevo.</td></tr>
+                    <tr><td>Contar siempre en el cuarto octeto</td><td>Se cuenta donde estén los bits prestados.</td></tr>
                 </tbody>
             </table>
             </div>
 
-            <h2 id="resumen">6. Resumen</h2>
-
-            <div class="destacado">
-                <strong>Conceptos clave</strong>
-                <ul>
-                    <li>Cinco pasos: <strong>n → máscara → hosts → salto → tabla</strong>.</li>
-                    <li><code>n</code> es el menor con <strong>2<sup>n</sup> ≥ subredes</strong>.</li>
-                    <li>Cada subred empieza <strong>un salto</strong> después de la anterior; difusión = siguiente red − 1.</li>
-                    <li>Con clase A o B, el salto se cuenta en el segundo o tercer octeto; los de la derecha valen 0 y 255.</li>
-                    <li>Las subredes que sobran son <strong>reserva</strong> para crecer.</li>
-                </ul>
-            </div>
-
-            <h2 id="repaso">7. Repaso con flashcards</h2>
+            <h2 id="repaso">6. Repaso con flashcards</h2>
 
             <div id="flashcards"></div>
         </div>
 
         <div class="separador-quiz" id="quiz-inicio">
             <h2>Quiz del día</h2>
-            <p>14 preguntas · 20 minutos</p>
+            <p>12 preguntas · 20 minutos</p>
         </div>
 
         <div class="quiz-barra-sup">
@@ -229,256 +196,68 @@
 </div>
 
 <script>
-    const interactivoData = {
+const interactivoData = {
   "checkpoints": [
-    {
-      "pregunta": "Resuelve: 192.168.5.0/24 en 6 subredes. Escribe los cinco pasos: n, máscara, hosts por subred, salto y las dos primeras redes.",
-      "modelo": "2² = 4 < 6; 2³ = 8 ≥ 6 → n = 3. Prefijo /27 = 255.255.255.224. h = 5 → 2⁵ − 2 = 30 hosts. Salto = 256 − 224 = 32. Primeras redes: 192.168.5.0 y 192.168.5.32."
-    },
-    {
-      "pregunta": "Una red 172.20.0.0/16 se parte en 5 subredes. ¿En qué octeto se aplica el salto y cuánto vale? Explica por qué.",
-      "modelo": "n = 3 (2³ = 8 ≥ 5) → /19 = 255.255.224.0. El octeto interesante es el tercero (224), así que el salto es 256 − 224 = 32 y se aplica en el 3.er octeto: 172.20.0.0, 172.20.32.0, 172.20.64.0…"
-    }
+    { "pregunta": "192.168.5.0/24 y 6 subredes: escribe n, la máscara, los hosts y las dos primeras redes.",
+      "modelo": "n = 3 (2³ = 8 ≥ 6). /27 = 255.255.255.224. 30 hosts. 192.168.5.0 y 192.168.5.32." },
+    { "pregunta": "163.18.0.0/16 con 5 bits: escribe la red y la difusión de la subred que empieza en el tercer octeto 24.",
+      "modelo": "Red 163.18.24.0, difusión 163.18.31.255." }
   ],
   "flashcards": [
-    {
-      "frente": "Paso 1 del método",
-      "dorso": "Buscar <strong>n</strong>: el menor con 2<sup>n</sup> ≥ subredes."
-    },
-    {
-      "frente": "Paso 2",
-      "dorso": "Nueva máscara: <strong>prefijo + n</strong>."
-    },
-    {
-      "frente": "Paso 3",
-      "dorso": "Hosts por subred: <strong>2<sup>h</sup> − 2</strong> con h = 32 − prefijo nuevo."
-    },
-    {
-      "frente": "Paso 4",
-      "dorso": "Salto = <strong>256 − octeto de la máscara</strong>."
-    },
-    {
-      "frente": "Paso 5",
-      "dorso": "Tabla: cada red <strong>un salto después</strong> de la anterior."
-    },
-    {
-      "frente": "Difusión de una subred",
-      "dorso": "<strong>Siguiente red − 1</strong>."
-    },
-    {
-      "frente": "Primer y último host",
-      "dorso": "<strong>Red + 1</strong> y <strong>difusión − 1</strong>."
-    },
-    {
-      "frente": "Clase C en 5 subredes",
-      "dorso": "n = 3 → <strong>/27</strong>, salto 32, 30 hosts."
-    },
-    {
-      "frente": "Clase B en 6 subredes",
-      "dorso": "n = 3 → <strong>/19</strong>, salto 32 en el 3.er octeto."
-    },
-    {
-      "frente": "Clase A en 100 subredes",
-      "dorso": "n = 7 → <strong>/15</strong>, salto 2 en el 2.º octeto."
-    },
-    {
-      "frente": "Subredes que sobran",
-      "dorso": "<strong>Reserva</strong> para crecer."
-    },
-    {
-      "frente": "2ⁿ ≥ S",
-      "dorso": "El signo es <strong>mayor o igual</strong>, no solo mayor."
-    }
+    { "frente": "Requisitos al planificar", "dorso": "Número de subredes y número de hosts." },
+    { "frente": "Subredes", "dorso": "2<sup>n</sup>" },
+    { "frente": "Para 5 subredes", "dorso": "3 bits" },
+    { "frente": "Para 16 subredes", "dorso": "4 bits" },
+    { "frente": "/27", "dorso": "255.255.255.224, 30 hosts" },
+    { "frente": "Difusión", "dorso": "Red siguiente − 1" },
+    { "frente": "Primer host", "dorso": "Red + 1" },
+    { "frente": "Último host", "dorso": "Difusión − 1" },
+    { "frente": "/16 con 5 bits", "dorso": "/21, 2046 hosts" },
+    { "frente": "Subredes que sobran", "dorso": "Espacio para crecer." }
   ]
 };
 
-    const quizData = {
-  "titulo": "Quiz del Día 2 — FLSM por número de subredes",
+const quizData = {
+  "titulo": "Quiz del Día 2 — Por número de subredes",
   "tiempo": "20 minutos",
   "minutos": 20,
   "questions": [
-    {
-      "topic": "Cálculo de n",
-      "repaso": "#metodo",
-      "text": "Necesitas exactamente 8 subredes de una clase C. ¿Cuántos bits prestas?",
-      "options": {
-        "a": "3",
-        "b": "2",
-        "c": "4",
-        "d": "8"
-      },
-      "answer": "a",
-      "feedback": "2³ = 8 ≥ 8. Con 4 bits saldrían 16 y desperdiciarías hosts."
-    },
-    {
-      "topic": "Cálculo de n",
-      "repaso": "#metodo",
-      "text": "Necesitas 9 subredes. ¿Cuántos bits debes prestar?",
-      "options": {
-        "a": "3",
-        "b": "4",
-        "c": "5",
-        "d": "9"
-      },
-      "answer": "b",
-      "feedback": "2³ = 8 no llega; 2⁴ = 16 ≥ 9."
-    },
-    {
-      "topic": "Máscara",
-      "repaso": "#metodo",
-      "text": "192.168.1.0/24 en 5 subredes. ¿Qué máscara resulta?",
-      "options": {
-        "a": "255.255.255.192",
-        "b": "255.255.255.240",
-        "c": "255.255.255.224",
-        "d": "255.255.255.248"
-      },
-      "answer": "c",
-      "feedback": "n = 3 → /27 → tres unos en el último octeto = 224."
-    },
-    {
-      "topic": "Hosts por subred",
-      "repaso": "#metodo",
-      "text": "Con la máscara 255.255.255.224, ¿cuántos hosts utilizables tiene cada subred?",
-      "options": {
-        "a": "32",
-        "b": "31",
-        "c": "224",
-        "d": "30"
-      },
-      "answer": "d",
-      "feedback": "/27 → h = 5 → 2⁵ − 2 = 30."
-    },
-    {
-      "topic": "Salto",
-      "repaso": "#metodo",
-      "text": "¿Cuál es el salto entre subredes con la máscara 255.255.255.224?",
-      "options": {
-        "a": "32",
-        "b": "224",
-        "c": "30",
-        "d": "64"
-      },
-      "answer": "a",
-      "feedback": "256 − 224 = 32: las redes empiezan en 0, 32, 64, 96…"
-    },
-    {
-      "topic": "Tabla",
-      "repaso": "#tabla",
-      "text": "192.168.1.0/27. ¿Cuál es la dirección de difusión de la primera subred?",
-      "options": {
-        "a": "192.168.1.32",
-        "b": "192.168.1.31",
-        "c": "192.168.1.30",
-        "d": "192.168.1.255"
-      },
-      "answer": "b",
-      "feedback": "La difusión es la última dirección del bloque: la siguiente red (.32) menos 1."
-    },
-    {
-      "topic": "Tabla",
-      "repaso": "#tabla",
-      "text": "En la tabla de 192.168.1.0/27, ¿cuál es el rango de hosts de la tercera subred (la que empieza en .64)?",
-      "options": {
-        "a": "De 192.168.1.64 a 192.168.1.95",
-        "b": "De 192.168.1.65 a 192.168.1.95",
-        "c": "De 192.168.1.65 a 192.168.1.94",
-        "d": "De 192.168.1.64 a 192.168.1.94"
-      },
-      "answer": "c",
-      "feedback": "Red .64 y difusión .95: los hosts son de .65 a .94."
-    },
-    {
-      "topic": "Tabla",
-      "repaso": "#tabla",
-      "text": "Una clase C en /27: ¿cuál es la dirección de red de la subred 6 (contando desde 1)?",
-      "options": {
-        "a": "192.168.1.192",
-        "b": "192.168.1.128",
-        "c": "192.168.1.6",
-        "d": "192.168.1.160"
-      },
-      "answer": "d",
-      "feedback": "(6 − 1) × 32 = 160."
-    },
-    {
-      "topic": "Subredes libres",
-      "repaso": "#tabla",
-      "text": "Se piden 5 subredes y se usa n = 3. ¿Qué pasa con las otras 3 que salen?",
-      "options": {
-        "a": "Quedan libres como reserva para crecer",
-        "b": "Hay que eliminarlas de la máscara",
-        "c": "Se unen a la última subred",
-        "d": "Dejan de ser válidas"
-      },
-      "answer": "a",
-      "feedback": "2³ = 8 subredes existen siempre; las no usadas son crecimiento."
-    },
-    {
-      "topic": "Otro octeto",
-      "repaso": "#octeto",
-      "text": "180.10.0.0/16 en 6 subredes. ¿Qué máscara resulta?",
-      "options": {
-        "a": "255.255.255.224",
-        "b": "255.255.224.0",
-        "c": "255.255.192.0",
-        "d": "255.224.0.0"
-      },
-      "answer": "b",
-      "feedback": "n = 3 → /19: tres unos en el 3.er octeto = 224."
-    },
-    {
-      "topic": "Otro octeto",
-      "repaso": "#octeto",
-      "text": "180.10.0.0/19 (6 subredes). ¿Cuál es la dirección de red de la tercera subred?",
-      "options": {
-        "a": "180.10.0.64",
-        "b": "180.10.96.0",
-        "c": "180.10.64.0",
-        "d": "180.10.32.0"
-      },
-      "answer": "c",
-      "feedback": "Salto 32 en el 3.er octeto: 0, 32, 64… la tercera es 64."
-    },
-    {
-      "topic": "Otro octeto",
-      "repaso": "#octeto",
-      "text": "10.0.0.0/8 en 100 subredes. ¿Qué prefijo resulta?",
-      "options": {
-        "a": "/14",
-        "b": "/16",
-        "c": "/12",
-        "d": "/15"
-      },
-      "answer": "d",
-      "feedback": "2⁶ = 64 no llega; 2⁷ = 128 ≥ 100 → 8 + 7 = /15."
-    },
-    {
-      "topic": "Razonamiento",
-      "repaso": "#errores",
-      "text": "Un compañero calcula n con 2ⁿ > 8 para 8 subredes y obtiene n = 4. ¿Qué error ha cometido?",
-      "options": {
-        "a": "Usa mayor estricto: debe ser mayor o igual, así que n = 3",
-        "b": "Ninguno: n = 4 es correcto",
-        "c": "Se ha equivocado con el salto",
-        "d": "Debería haber usado 2ⁿ − 2"
-      },
-      "answer": "a",
-      "feedback": "Con 2³ = 8 ya caben 8 subredes: n = 3. Usar 4 duplica las subredes y reduce los hosts a la mitad."
-    },
-    {
-      "topic": "Integración",
-      "repaso": "#metodo",
-      "text": "192.168.20.0/24 se parte en 4 subredes. ¿Cuántas direcciones totales tiene cada una (contando red y difusión)?",
-      "options": {
-        "a": "62",
-        "b": "64",
-        "c": "60",
-        "d": "256"
-      },
-      "answer": "b",
-      "feedback": "n = 2 → h = 6 → 2⁶ = 64 direcciones; 62 son utilizables."
-    }
+    { "topic": "Método", "repaso": "#metodo", "text": "Necesitas 6 subredes. ¿Cuántos bits prestas?",
+      "options": { "a": "6", "b": "2", "c": "3", "d": "4" },
+      "answer": "c", "feedback": "2³ = 8 ≥ 6." },
+    { "topic": "Método", "repaso": "#metodo", "text": "Una /24 con 4 bits prestados queda en:",
+      "options": { "a": "/28", "b": "/27", "c": "/20", "d": "/4" },
+      "answer": "a", "feedback": "24 + 4." },
+    { "topic": "Método", "repaso": "#metodo", "text": "¿Cuántos hosts tiene cada /28?",
+      "options": { "a": "16", "b": "28", "c": "30", "d": "14" },
+      "answer": "d", "feedback": "2⁴ − 2." },
+    { "topic": "Tabla", "repaso": "#tabla", "text": "Difusión de 192.168.1.64/27:",
+      "options": { "a": "192.168.1.96", "b": "192.168.1.95", "c": "192.168.1.127", "d": "192.168.1.94" },
+      "answer": "b", "feedback": "La red siguiente es .96." },
+    { "topic": "Tabla", "repaso": "#tabla", "text": "Último host de 192.168.1.160/27:",
+      "options": { "a": "192.168.1.191", "b": "192.168.1.192", "c": "192.168.1.159", "d": "192.168.1.190" },
+      "answer": "d", "feedback": "Difusión .191 − 1." },
+    { "topic": "Tabla", "repaso": "#tabla", "text": "¿A qué subred /27 pertenece .130?",
+      "options": { "a": "A la .128", "b": "A la .96", "c": "A la .160", "d": "A la .0" },
+      "answer": "a", "feedback": "De .128 a .159." },
+    { "topic": "Otro octeto", "repaso": "#octeto", "text": "163.18.0.0 con 5 bits de subred. ¿Máscara?",
+      "options": { "a": "255.255.255.248", "b": "255.255.240.0", "c": "255.255.248.0", "d": "255.248.0.0" },
+      "answer": "c", "feedback": "/21." },
+    { "topic": "Otro octeto", "repaso": "#octeto", "text": "Segunda subred de ese reparto, contando desde la de ceros:",
+      "options": { "a": "163.18.1.0", "b": "163.18.8.0", "c": "163.19.0.0", "d": "163.18.0.8" },
+      "answer": "b", "feedback": "00001 000 = 8." },
+    { "topic": "Otro octeto", "repaso": "#octeto", "text": "172.16.0.0/22 con 4 bits prestados da:",
+      "options": { "a": "16 subredes /26", "b": "4 subredes /26", "c": "16 subredes /24", "d": "64 subredes /28" },
+      "answer": "a", "feedback": "Ejemplo de Cisco." },
+    { "topic": "Razonamiento", "repaso": "#metodo", "text": "Te piden 9 subredes de una /24. ¿Cuántos hosts queda en cada una?",
+      "options": { "a": "30", "b": "62", "c": "6", "d": "14" },
+      "answer": "d", "feedback": "n = 4, /28." },
+    { "topic": "Razonamiento", "repaso": "#metodo", "text": "¿Qué conviene hacer con las subredes que sobran?",
+      "options": { "a": "Borrarlas", "b": "Reservarlas para crecer", "c": "Unirlas a la primera", "d": "Usarlas como difusión" },
+      "answer": "b", "feedback": "Dejar espacio para crecer." },
+    { "topic": "Razonamiento", "repaso": "#problema", "text": "¿Qué fórmula da la cantidad de subredes?",
+      "options": { "a": "2ⁿ − n", "b": "32 − n", "c": "2ⁿ", "d": "n²" },
+      "answer": "c", "feedback": "n = bits prestados." }
   ]
 };
 </script>

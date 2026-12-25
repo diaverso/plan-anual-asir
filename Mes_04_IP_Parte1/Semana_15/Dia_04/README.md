@@ -3,29 +3,22 @@
 ```text
 📅 Día: Semana 15 — Día 4
 ⏱️ Duración prevista: 4 h 38 min
-📚 Objetivo: Elegir la máscara y diagnosticar una red
-🛠️ Práctica: 6 ejercicios y laboratorio en Packet Tracer (máscaras erróneas)
+📚 Objetivo: Elegir la máscara según subredes y hosts
+🛠️ Práctica: 6 ejercicios y laboratorio en Packet Tracer
 ```
 
----
-
-## De qué va hoy
-
-Se da la vuelta al problema: en vez de partir de la máscara, se parte de **cuántos equipos hacen falta** para elegirla. Y se aprende a reconocer cómo falla una máscara equivocada, con averías provocadas en Packet Tracer.
-
-> 🟡 **Fuentes.** Elegir la máscara para un número de equipos sale de Cisco ITN (capítulo 9) y del ejercicio 2 de los apuntes de subredes (4095 equipos); el margen de crecimiento, también de Cisco. La ampliación sobre bits prestados es de Cisco y de los apuntes. Los **síntomas** de una máscara ancha o estrecha están **medidos en Packet Tracer 9.2**: la bibliografía solo da la regla general.
+> 📚 **Fuentes.** Libro, apartados 5.2 y 5.2.3, y presentaciones de Cisco ITN, capítulos 8 y 9.
 >
-> ⚠️ Los programas de Python y los comandos de Packet Tracer se han ejecutado; los de Linux, no.
+> ⚠️ Los síntomas de una máscara errónea del laboratorio (incluido el Proxy ARP) están medidos en Packet Tracer 9.2; no salen de la bibliografía.
 
 ---
 
 ## Objetivos concretos
 
-- Elegir el **prefijo** que cubre un número de equipos (con la puerta de enlace y un margen).
-- Comprobar que la **puerta de enlace** está en la red del equipo.
-- Distinguir el síntoma de una máscara **ancha** y de una **estrecha**.
-- Usar el **TTL** para saber si un ping cruzó routers.
-- Entender cómo los bits prestados parten una red (adelanto de la Semana 16).
+- Elegir el **prefijo** por número de hosts.
+- Calcular los **bits prestados** por número de subredes.
+- Comprobar las dos condiciones a la vez y dejar margen.
+- Reconocer el síntoma de una máscara mal puesta.
 
 ---
 
@@ -46,7 +39,7 @@ Se da la vuelta al problema: en vez de partir de la máscara, se parte de **cuá
 
 ## Cierre de la sesión
 
-Mañana es **viernes**: síntesis de la semana, flashcards y el test semanal. Repasa los cuatro métodos: prefijo ↔ máscara, bloque, ficha completa y elegir la máscara.
+Mañana es viernes: síntesis y test semanal.
 
 ---
 

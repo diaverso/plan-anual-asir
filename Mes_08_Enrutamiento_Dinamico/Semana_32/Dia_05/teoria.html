@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 5 — Síntesis y test semanal</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Síntesis y test semanal</h1><p>Semana 32 · Día 5 · OSPF, parte 2</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 3 h 45 min</div>
+        <div class="info-item"><strong>Síntesis:</strong> 30 min</div>
+        <div class="info-item"><strong>Test:</strong> 40 min</div>
+        <div class="info-item"><strong>Capa:</strong> Capa de red</div>
+    </div>
+    <div class="content">
+        <div id="repaso-fallos"></div>
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#d1">Configurar</a></li>
+                <li><a href="#d2">Elegir el camino</a></li>
+                <li><a href="#d3">Salida, seguridad y averías</a></li>
+                <li><a href="#d4">OSPFv3</a></li>
+                <li><a href="#todo">Una configuración completa</a></li>
+                <li><a href="#repaso">Flashcards</a></li>
+            </ol>
+        </div>
+        <div class="teoria">
+            <div class="aviso"><strong>📚 Hoy se evalúa</strong><p>No hay contenido nuevo: síntesis de los cuatro días, test semanal, recuperación y <a href="../../examen_mensual.html">examen mensual</a>.</p></div>
+
+            <h2 id="d1">1. Configurar (Día 1)</h2>
+            <p>Cada router necesita un <strong>router ID</strong>: el configurado, la loopback más alta o la física activa más alta, por ese orden. <code>router ospf N</code> arranca un proceso local. <code>network dirección comodín area A</code> activa OSPF en las interfaces que encajan; el comodín es 255 menos la máscara. La LAN se deja pasiva. Se verifica con los vecinos (<code>FULL</code>) y después con la tabla (<code>O [110/coste]</code>).</p>
+            <div data-checkpoint="0"></div>
+
+            <h2 id="d2">2. Elegir el camino (Día 2)</h2>
+            <p>El coste es referencia entre ancho de banda, sin decimales y con mínimo 1; se suman las salidas. <code>ip ospf cost</code> lo fija, <code>bandwidth</code> (kb/s) cambia el dato del cálculo y <code>auto-cost reference-bandwidth</code> (Mb/s) cambia el numerador, igual en todos. La velocidad real de una serie es <code>clock rate</code>. La prioridad decide el DR, no las rutas.</p>
+
+            <h2 id="d3">3. Salida, seguridad y averías (Día 3)</h2>
+            <p>Ruta estática por defecto en el router de salida más <code>default-information originate</code>: los demás ven <code>O*E2</code>. La autenticación va en los dos extremos. Para que haya adyacencia coinciden área, hello, dead, tipo de red, subred y autenticación. Se diagnostica de abajo arriba: interfaz, OSPF activo, pasiva, parámetros, vecinos, rutas.</p>
+
+            <h2 id="d4">4. OSPFv3 (Día 4)</h2>
+            <p>Mismo algoritmo para IPv6. Hace falta <code>ipv6 unicast-routing</code>, un router ID de 32 bits y <code>ipv6 ospf 1 area 0</code> en cada interfaz. Habla desde la link-local a FF02::5 y FF02::6, y el siguiente salto de las rutas es una link-local.</p>
+
+            <h2 id="todo">5. Una configuración completa</h2>
+<pre><code>ipv6 unicast-routing
+!
+interface Loopback0
+ ip address 1.1.1.1 255.255.255.255
+interface GigabitEthernet0/0
+ ip address 192.168.1.1 255.255.255.0
+ ipv6 address 2001:DB8:1::1/64
+ ipv6 ospf 1 area 0
+interface GigabitEthernet0/1
+ ip address 10.0.12.1 255.255.255.252
+ ipv6 address 2001:DB8:12::1/64
+ ipv6 ospf 1 area 0
+!
+router ospf 10
+ router-id 1.1.1.1
+ passive-interface GigabitEthernet0/0
+ network 192.168.1.0 0.0.0.255 area 0
+ network 10.0.12.0 0.0.0.3 area 0
+ default-information originate
+ipv6 router ospf 1
+ router-id 1.1.1.1
+!
+ip route 0.0.0.0 0.0.0.0 203.0.113.1</code></pre>
+            <div data-checkpoint="1"></div>
+
+            <h2 id="repaso">6. Flashcards de la semana</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio"><h2>Test semanal — Semana 32</h2><p>24 preguntas · 40 minutos · cinco por día más cuatro de integración</p></div>
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+        <div id="quiz"></div>
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="../Dia_04/teoria.html">← Día 4</a></span>
+        <span><a href="ejercicios.html">Recuperación →</a></span>
+    </div>
+</div>
+<script>
+    const interactivoData = {
+        checkpoints: [
+            { pregunta: 'Escribe de memoria la configuración OSPF de un router con dos enlaces /30 y una LAN /24.', modelo: 'router ospf N, router-id, tres network con comodín y area 0, passive-interface en la LAN.' },
+            { pregunta: 'De la configuración de arriba, ¿qué líneas cambiarías en un router sin salida a Internet?', modelo: 'Fuera ip route 0.0.0.0 y default-information originate.' }
+        ],
+        flashcards: [
+            { frente: 'Router ID', dorso: 'Configurado, loopback, física.' },
+            { frente: 'Comodín', dorso: '255 menos la máscara.' },
+            { frente: 'passive-interface', dorso: 'Sin saludos; la red se anuncia.' },
+            { frente: 'ip ospf cost', dorso: 'Coste fijo.' },
+            { frente: 'reference-bandwidth', dorso: 'Mb/s, en todos.' },
+            { frente: 'default-information originate', dorso: 'Reparte la ruta por defecto.' },
+            { frente: 'O*E2', dorso: 'Por defecto externa.' },
+            { frente: 'Deben coincidir', dorso: 'Área, hello, dead, subred, autenticación.' },
+            { frente: 'OSPFv3', dorso: 'ipv6 ospf 1 area 0 en la interfaz.' },
+            { frente: 'FF02::5 / FF02::6', dorso: 'Todos / DR y BDR.' }
+        ]
+    };
+    const quizData = {
+        titulo: 'Test semanal 32',
+        tiempo: '40 minutos',
+        minutos: 40,
+        questions: [
+            { topic: 'Día 1', repaso: '../Dia_01/teoria.html#wildcard', text: 'Comodín de 255.255.255.224:', options: { a: '0.0.0.31', b: '0.0.0.224', c: '0.0.0.15', d: '0.0.0.63' }, answer: 'a', feedback: '255 − 224.' },
+            { topic: 'Día 1', repaso: '../Dia_01/teoria.html#id', text: 'Sin router-id: loopback 7.7.7.7 y física 192.168.1.1. ID elegido:', options: { a: '192.168.1.1', b: '7.7.7.7', c: '1.1.1.1', d: 'ninguno' }, answer: 'b', feedback: 'La loopback va antes.' },
+            { topic: 'Día 1', repaso: '../Dia_01/teoria.html#network', text: 'network 10.1.0.0 0.0.255.255 area 0 activa OSPF en una interfaz:', options: { a: '10.2.0.1', b: '10.11.0.1', c: '10.1.200.1', d: '11.1.0.1' }, answer: 'c', feedback: 'Compara 10.1.' },
+            { topic: 'Día 1', repaso: '../Dia_01/teoria.html#pasivas', text: 'Una interfaz pasiva:', options: { a: 'se apaga', b: 'no se anuncia', c: 'solo recibe datos', d: 'se anuncia pero no forma vecinos' }, answer: 'd', feedback: 'Sin saludos.' },
+            { topic: 'Día 1', repaso: '../Dia_01/teoria.html#verificar', text: 'El estado que indica adyacencia completa es:', options: { a: 'INIT', b: 'FULL', c: '2-WAY', d: 'DOWN' }, answer: 'b', feedback: 'Bases sincronizadas.' },
+            { topic: 'Día 2', repaso: '../Dia_02/teoria.html#coste', text: 'Con referencia 100, el coste de una serie de 128 kb/s es:', options: { a: '64', b: '128', c: '1562', d: '781' }, answer: 'd', feedback: '100 000 / 128.' },
+            { topic: 'Día 2', repaso: '../Dia_02/teoria.html#manual', text: 'Quieres que un enlace quede de respaldo sin apagarlo:', options: { a: 'le subes el coste', b: 'lo haces pasivo', c: 'cambias su área', d: 'bajas la referencia' }, answer: 'a', feedback: 'Pasivo no forma vecinos.' },
+            { topic: 'Día 2', repaso: '../Dia_02/teoria.html#banda', text: '¿Qué orden cambia la velocidad real de una serie?', options: { a: 'bandwidth', b: 'ip ospf cost', c: 'clock rate', d: 'auto-cost' }, answer: 'c', feedback: 'En el extremo que pone el reloj.' },
+            { topic: 'Día 2', repaso: '../Dia_02/teoria.html#referencia', text: 'Con referencia 1000, Fast Ethernet cuesta:', options: { a: '1', b: '10', c: '100', d: '64' }, answer: 'b', feedback: '1000 / 100.' },
+            { topic: 'Día 2', repaso: '../Dia_02/teoria.html#prioridad', text: 'Un router con ip ospf priority 0:', options: { a: 'gana siempre la elección', b: 'no forma vecinos', c: 'anuncia coste 0', d: 'nunca es DR ni BDR' }, answer: 'd', feedback: 'No es candidato.' },
+            { topic: 'Día 3', repaso: '../Dia_03/teoria.html#defecto', text: 'Para repartir la salida a Internet por OSPF:', options: { a: 'default-information originate en el router de salida', b: 'ip route en todos', c: 'passive-interface', d: 'network 0.0.0.0' }, answer: 'a', feedback: 'Con su ruta por defecto.' },
+            { topic: 'Día 3', repaso: '../Dia_03/teoria.html#auth', text: 'La autenticación por clave simple:', options: { a: 'cifra todo el tráfico', b: 'basta en un extremo', c: 'viaja en claro y va en los dos extremos', d: 'sustituye al área' }, answer: 'c', feedback: 'Texto no cifrado.' },
+            { topic: 'Día 3', repaso: '../Dia_03/teoria.html#coinciden', text: 'Saludo y muerto por defecto:', options: { a: '30 y 180 s', b: '10 y 40 s', c: '5 y 15 s', d: '60 y 240 s' }, answer: 'b', feedback: 'Cuatro a uno.' },
+            { topic: 'Día 3', repaso: '../Dia_03/teoria.html#averias', text: 'Cambias el hello en R1 a 5 y R2 sigue en 10:', options: { a: 'convergen más rápido', b: 'R2 se adapta', c: 'cambia la métrica', d: 'pierden la adyacencia' }, answer: 'd', feedback: 'Deben coincidir.' },
+            { topic: 'Día 3', repaso: '../Dia_03/teoria.html#metodo', text: 'El vecino no aparece y el enlace está up/up. Siguiente paso:', options: { a: 'comprobar que OSPF está activo en la interfaz y con qué parámetros', b: 'mirar el DNS', c: 'borrar la NVRAM', d: 'cambiar el cable' }, answer: 'a', feedback: 'show ip ospf interface.' },
+            { topic: 'Día 4', repaso: '../Dia_04/teoria.html#comparar', text: 'El grupo FF02::6 lo usan:', options: { a: 'todos los equipos', b: 'los routers RIPng', c: 'DR y BDR', d: 'los PC' }, answer: 'c', feedback: 'Equivale a 224.0.0.6.' },
+            { topic: 'Día 4', repaso: '../Dia_04/teoria.html#config', text: 'En OSPFv3 una interfaz participa al escribir:', options: { a: 'network en el proceso', b: 'ipv6 ospf 1 area 0 en ella', c: 'ipv6 route', d: 'passive-interface' }, answer: 'b', feedback: 'Por interfaz.' },
+            { topic: 'Día 4', repaso: '../Dia_04/teoria.html#linklocal', text: 'El siguiente salto de una ruta OSPFv3 es:', options: { a: 'la global del vecino', b: 'su router ID', c: 'FF02::5', d: 'su link-local' }, answer: 'd', feedback: 'FE80.' },
+            { topic: 'Día 4', repaso: '../Dia_04/teoria.html#config', text: 'Router sin ninguna IPv4 y sin router-id:', options: { a: 'el proceso pide que se configure', b: 'usa la IPv6 entera', c: 'usa 0.0.0.0 y funciona', d: 'usa la MAC' }, answer: 'a', feedback: 'NORTRID.' },
+            { topic: 'Día 4', repaso: '../Dia_04/teoria.html#comparar', text: 'Para que un router reenvíe IPv6 hace falta:', options: { a: 'nada', b: 'ip routing', c: 'ipv6 unicast-routing', d: 'un área 1' }, answer: 'c', feedback: 'Desactivado de serie.' },
+            { topic: 'Integración', repaso: '../Dia_02/teoria.html#coste', text: 'R1 tiene enlace serie directo con R3 y otro camino de dos Gigabit por R2. Sin tocar nada, usa:', options: { a: 'el serie, por menos saltos', b: 'los dos Gigabit', c: 'ambos a partes iguales', d: 'ninguno' }, answer: 'b', feedback: 'Coste 3 frente a 65.' },
+            { topic: 'Integración', repaso: '../Dia_03/teoria.html#averias', text: 'R1 queda con vecino solo por el serie tras un passive-interface en el Gigabit. El tráfico a R2:', options: { a: 'se descarta', b: 'sigue por el Gigabit', c: 'sale a Internet', d: 'pasa por R3' }, answer: 'd', feedback: 'OSPF recalcula.' },
+            { topic: 'Integración', repaso: '../Dia_01/teoria.html#verificar', text: 'Una ruta aparece como O 10.0.23.0 [110/65]. Significa:', options: { a: 'OSPF, distancia 110 y coste 65', b: 'ruta estática de 65 saltos', c: 'área 65', d: 'métrica 110' }, answer: 'a', feedback: 'Distancia y métrica.' },
+            { topic: 'Integración', repaso: '../Dia_04/teoria.html#comparar', text: 'Configuras OSPFv2 en todo y no OSPFv3. Los PC con IPv6 de LAN distintas:', options: { a: 'se ven por OSPFv2', b: 'usan NAT', c: 'no se ven por falta de rutas IPv6', d: 'se ven por ARP' }, answer: 'c', feedback: 'Son procesos independientes.' }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

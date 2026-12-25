@@ -16,7 +16,6 @@
 | Herramienta | Uso | Semana |
 |---|---|---|
 | Cisco Packet Tracer | Direccionar, resumir rutas y probar RIP | 17-20 |
-| Python 3 | Comprobar repartos con `ipaddress` | 17-18 |
 | FossFLOW (opcional) | Dibujar el plan de direccionamiento; no simula | 17 |
 
 > FossFLOW **dibuja** y Packet Tracer **simula**. Usa «Export File» para guardar y **no** pulses «Server Storage».
@@ -25,3 +24,4 @@
 
 - Libro de texto: apartados 5.2, 10.3, 10.4 y 10.5.
 - Apuntes de clase: direccionamiento sin clase.
+- Óscar Maestre, [Apuntes de Planificación y Administración de Redes](https://oscarmaestre.github.io/apuntes_redes/) (GPLv3): VLSM en el tema 6 y rutas estáticas en el tema de routers.

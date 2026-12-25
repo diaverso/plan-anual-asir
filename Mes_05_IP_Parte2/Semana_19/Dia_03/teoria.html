@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Día 3 — Dentro de la superred</title>
+    <title>Día 3 — La ruta estática hacia una superred</title>
     <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
     <link rel="stylesheet" href="../../../assets/estudio.css">
 </head>
@@ -11,8 +11,8 @@
 <div class="container">
 
     <div class="header">
-        <h1>Hosts y máscaras en una superred</h1>
-        <p>Semana 19 · Día 3 · direcciones intermedias y máscaras desiguales</p>
+        <h1>La ruta estática hacia una superred</h1>
+        <p>Semana 19 · Día 3 · cómo se le enseña el camino a un router</p>
     </div>
 
     <div class="info-bar">
@@ -29,53 +29,146 @@
         <div class="toc">
             <h2>Contenido del día</h2>
             <ol>
-                <li><a href="#dentro">Direcciones intermedias</a></li>
-                <li><a href="#mascara">La misma máscara</a></li>
-                <li><a href="#difusion">Difusión</a></li>
-                <li><a href="#resumen">Resumen</a></li>
+                <li><a href="#orden">La orden ip route</a></li>
+                <li><a href="#tabla">Cómo se lee la tabla</a></li>
+                <li><a href="#vuelta">La ida y la vuelta</a></li>
+                <li><a href="#anillo">Cuatro routers y un sentido de giro</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
                 <li><a href="#repaso">Flashcards</a></li>
             </ol>
         </div>
 
         <div class="teoria">
 
-            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>El cálculo de red y difusión es el de la Semana 15; los experimentos están medidos en Packet Tracer 9.2 sobre una red propia. La bibliografía no desarrolla este punto.</p></div>
-            <h2 id="dentro">1. Direcciones que parecen prohibidas</h2>
-            <p>En una superred <code>/23</code> solo hay <strong>una</strong> dirección de red y <strong>una</strong> de difusión. Las intermedias terminadas en 0 o 255 son hosts normales.</p>
-<pre><code>192.168.0.0/23
- |  .0.0   .0.1 … .0.254  .0.255   .1.0   .1.1 … .1.254  .1.255  |
-    red    ── hosts ──     HOST    HOST    ── hosts ──    difusión</code></pre>
-            <figure class="figura">
-                <img src="../../../imagenes/m05_s19_d03_hosts_intermedios.png" width="1344" height="756" loading="lazy"
-                     alt="En 192.168.0.0/23, las direcciones 0.255 y 1.0 son de host; solo 0.0 es la red y 1.255 la difusión.">
-                <figcaption>Un .255 o un .0 intermedio es un host.</figcaption>
-            </figure>
-            <p>Medido: PC1 hace ping a <code>192.168.0.255/23</code> y a <code>192.168.1.0/23</code> y responden.</p>
+            <div class="aviso">
+                <strong>📚 Sobre las fuentes de hoy</strong>
+                <p>Libro, apartado 9.5 (encaminamiento estático) y <a href="https://oscarmaestre.github.io/apuntes_redes/">apuntes de Óscar Maestre</a> (red de cuatro routers, GPLv3). Las salidas se han medido en Packet Tracer 9.2.</p>
+            </div>
+
+            <h2 id="orden">1. La orden ip route</h2>
+
+            <p>Un router conoce solo las redes que tiene <strong>conectadas</strong>. Para las demás hay que enseñarle el camino: eso es una <strong>ruta estática</strong>.</p>
+
+<pre><code>  ip route destino máscara {siguiente | interfaz} [distancia]
+
+  ip route 193.16.0.0 255.255.254.0 216.89.3.1
+           └─ red ──┘ └─ máscara ─┘ └─ a quién se lo entrego</code></pre>
+
+            <ul>
+                <li><strong>Destino y máscara</strong>: la red a la que se quiere llegar. Aquí cabe una superred entera.</li>
+                <li><strong>Siguiente</strong>: la IP del router vecino. Si la red está unida directamente a un puerto, se puede escribir la interfaz.</li>
+                <li><strong>Distancia</strong>: opcional. Si no se escribe, una estática vale <strong>1</strong>; una red conectada, <strong>0</strong>.</li>
+            </ul>
+
             <div data-checkpoint="0"></div>
-            <h2 id="mascara">2. La máscara debe ser igual en todos</h2>
-            <p>Si un equipo de la superred conserva <code>/24</code>, cree que los demás están en otra red y les responde <strong>a través del router</strong>.</p>
-<pre><code>PC1 192.168.0.10/23          PC2 192.168.1.20/24
- PC1 → PC2: directo (PC1 cree que están juntos)
- PC2 → PC1: por el router (PC2 cree que PC1 es remoto)
-Medido: el ping de PC1 vuelve con TTL=127, no 128</code></pre>
-            <figure class="figura">
-                <img src="../../../imagenes/m05_s19_d03_mascara_desigual.png" width="1344" height="756" loading="lazy"
-                     alt="PC1 con /23 envía directo a PC2; PC2 con /24 responde a través del router.">
-                <figcaption>Máscaras distintas: la ida va directa y la vuelta pasa por el router.</figcaption>
-            </figure>
-            <p>💡 En un equipo real, una puerta de enlace fuera de la propia subred (aquí 192.168.0.1 para una /24 en .1.x) suele rechazarse; Packet Tracer la admite.</p>
+
+            <h2 id="tabla">2. Cómo se lee la tabla</h2>
+
+<pre><code>Router#show ip route
+C    193.16.0.0/23 is directly connected, GigabitEthernet0/1
+S    200.1.1.0/24 [1/0] via 216.89.3.2
+C    216.89.3.0/24 is directly connected, GigabitEthernet0/0</code></pre>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Trozo</th><th>Significa</th></tr></thead>
+                <tbody>
+                    <tr><td>C / S</td><td>conectada / estática</td></tr>
+                    <tr><td>200.1.1.0/24</td><td>destino</td></tr>
+                    <tr><td>[1/0]</td><td>distancia 1, métrica 0</td></tr>
+                    <tr><td>via 216.89.3.2</td><td>siguiente salto</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <p>Si la misma ruta se escribe con un 5 al final, la tabla muestra <code>[5/0]</code>. Entre dos rutas al mismo destino gana la de <strong>menor distancia</strong>.</p>
+
             <div data-checkpoint="1"></div>
-            <h2 id="difusion">3. La difusión también crece</h2>
-            <p>La superred es un solo <strong>dominio de difusión</strong>: más equipos, más tráfico de ARP y DHCP. Por eso no conviene unir más de lo necesario.</p>
-            <h2 id="resumen">4. Resumen</h2>
-            <ul><li>Solo la primera y la última dirección del bloque son especiales.</li><li>Todos los equipos con la misma máscara.</li><li>Más grande = más difusión.</li></ul>
-            <h2 id="repaso">5. Repaso con flashcards</h2>
+
+            <h2 id="vuelta">3. La ida y la vuelta</h2>
+
+            <p>Un ping es un viaje de ida y otro de vuelta. El ejemplo 9.9 del libro lo muestra: configurar la ruta en un solo router no basta, porque el de destino no sabe devolver la respuesta.</p>
+
+            <p>En nuestra red, R2 tiene la ruta a la superred, pero R1 no tiene ninguna hacia la red de PC3:</p>
+
+<pre><code>C:\>ping 193.16.1.10          (desde PC3)
+Request timed out.            ← el eco llega; la respuesta no sabe volver
+...
+R1(config)# ip route 200.1.1.0 255.255.255.0 216.89.3.2
+
+C:\>ping 193.16.1.10
+Reply from 193.16.1.10: bytes=32 time<1ms TTL=126
+
+C:\>tracert 193.16.1.10
+  1   200.1.1.1
+  2   216.89.3.1
+  3   193.16.1.10</code></pre>
+
+            <p>El TTL sale en 128 y llega en 126: lo han restado dos routers.</p>
+
+            <div class="dato"><strong>Regla</strong><p>Por cada ruta de ida, comprueba que existe la de vuelta.</p></div>
+
+            <div data-checkpoint="2"></div>
+
+            <h2 id="anillo">4. Cuatro routers y un sentido de giro</h2>
+
+            <p>Cuatro routers forman un cuadrado, cada uno con una LAN:</p>
+
+<pre><code>   10.0.0.0/8 ── R1 ──1.0.0.0/8── R2 ── 20.0.0.0/8
+                 │                 │
+             2.0.0.0/8         4.0.0.0/8
+                 │                 │
+   30.0.0.0/8 ── R3 ──3.0.0.0/8── R4 ── 40.0.0.0/8</code></pre>
+
+            <p>Entre vecinos, el camino es directo. Para la red de la <strong>diagonal</strong> hay dos caminos igual de largos, y hay que elegir. La solución es fijar un <strong>sentido de giro</strong>, por ejemplo el horario:</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Router</th><th>Diagonal</th><th>Siguiente salto (horario)</th></tr></thead>
+                <tbody>
+                    <tr><td>R1</td><td>40.0.0.0</td><td>R2 (1.1.1.2)</td></tr>
+                    <tr><td>R2</td><td>30.0.0.0</td><td>R4 (4.4.4.2)</td></tr>
+                    <tr><td>R4</td><td>10.0.0.0</td><td>R3 (3.3.3.1)</td></tr>
+                    <tr><td>R3</td><td>20.0.0.0</td><td>R1 (2.2.2.1)</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <p>Con eso, de PC1 a PC4 se va por R2 y se vuelve por R3. Es correcto: ida y vuelta no tienen que usar el mismo camino.</p>
+
+            <div data-checkpoint="3"></div>
+
+            <h2 id="resumen">5. Resumen y errores frecuentes</h2>
+
+            <div class="destacado">
+                <strong>Lo que hay que llevarse</strong>
+                <ul>
+                    <li><code>ip route destino máscara siguiente [distancia]</code>.</li>
+                    <li>Distancia 0 conectada, 1 estática.</li>
+                    <li>Hace falta ruta de ida y de vuelta.</li>
+                    <li>En topologías con dos caminos, se fija un criterio y se aplica en todos.</li>
+                </ul>
+            </div>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
+                <tbody>
+                    <tr><td>El siguiente salto es la red de destino</td><td>Es la IP del router vecino.</td></tr>
+                    <tr><td>Si la ida está bien, el ping funciona</td><td>Falta la vuelta.</td></tr>
+                    <tr><td>Los errores de ida y de vuelta se ven distintos</td><td>Los dos dan «Request timed out».</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">6. Repaso con flashcards</h2>
+
             <div id="flashcards"></div>
         </div>
 
         <div class="separador-quiz" id="quiz-inicio">
             <h2>Quiz del día</h2>
-            <p>14 preguntas · 20 minutos</p>
+            <p>12 preguntas · 20 minutos</p>
         </div>
 
         <div class="quiz-barra-sup">
@@ -120,257 +213,43 @@ Medido: el ping de PC1 vuelve con TTL=127, no 128</code></pre>
 
 <script>
     const interactivoData = {
-  "checkpoints": [
-    {
-      "pregunta": "En 172.16.4.0/22, ¿qué direcciones son especiales y por qué 172.16.5.0 es un host?",
-      "modelo": "Solo 172.16.4.0 (red) y 172.16.7.255 (difusión). 172.16.5.0 tiene bits de host que no son todos cero."
-    },
-    {
-      "pregunta": "¿Qué pasa si un equipo de una /23 tiene configurada /24?",
-      "modelo": "Cree que parte de la LAN es remota y envía esas respuestas al router: asimetría o fallo."
-    }
-  ],
-  "flashcards": [
-    {
-      "frente": ".0.255 en /23",
-      "dorso": "Host válido."
-    },
-    {
-      "frente": ".1.0 en /23",
-      "dorso": "Host válido."
-    },
-    {
-      "frente": "Red de la /23",
-      "dorso": "La primera del bloque."
-    },
-    {
-      "frente": "Difusión",
-      "dorso": "La última del bloque."
-    },
-    {
-      "frente": "Máscara distinta",
-      "dorso": "Asimetría."
-    },
-    {
-      "frente": "TTL 127",
-      "dorso": "Pasó por un router."
-    },
-    {
-      "frente": "TTL 128",
-      "dorso": "Directo."
-    },
-    {
-      "frente": "Superred",
-      "dorso": "Un dominio de difusión."
-    },
-    {
-      "frente": "Más equipos",
-      "dorso": "Más difusión."
-    },
-    {
-      "frente": "PT",
-      "dorso": "Admite puertas fuera de la subred."
-    },
-    {
-      "frente": "Hosts /23",
-      "dorso": "510."
-    },
-    {
-      "frente": "Regla",
-      "dorso": "Todos la misma máscara."
-    }
-  ]
-};
+        checkpoints: [
+            { pregunta: 'Escribe la orden que enseña a R2 a llegar a 193.16.0.0/23 por 216.89.3.1.', modelo: 'ip route 193.16.0.0 255.255.254.0 216.89.3.1' },
+            { pregunta: '¿Qué significa «S 200.1.1.0/24 [1/0] via 216.89.3.2»?', modelo: 'Ruta estática a 200.1.1.0/24, distancia 1, métrica 0, siguiente salto 216.89.3.2.' },
+            { pregunta: 'PC3 no recibe respuesta y R2 tiene la ruta. ¿Qué revisas?', modelo: 'Que el router del destino, R1, tenga ruta de vuelta hacia la red de PC3.' },
+            { pregunta: 'En el cuadrado de cuatro routers, ¿por qué se fija un sentido de giro?', modelo: 'Porque a la diagonal hay dos caminos iguales; sin un criterio común, dos routers pueden devolverse el paquete entre sí.' }
+        ],
+        flashcards: [
+            { frente: 'Orden de ruta estática', dorso: '<code>ip route destino máscara siguiente</code>.' },
+            { frente: 'Distancia de una estática', dorso: '1.' },
+            { frente: 'Distancia de una conectada', dorso: '0.' },
+            { frente: '[5/0]', dorso: 'Distancia 5, métrica 0.' },
+            { frente: 'Código S', dorso: 'Estática.' },
+            { frente: 'Código C', dorso: 'Conectada.' },
+            { frente: 'Ping sin ruta de vuelta', dorso: 'Request timed out.' },
+            { frente: 'Sentido de giro', dorso: 'Criterio único para elegir camino en un anillo.' }
+        ]
+    };
 
     const quizData = {
-  "titulo": "Quiz Día 3 — Dentro de la superred",
-  "tiempo": "20 minutos",
-  "minutos": 20,
-  "questions": [
-    {
-      "topic": "Dentro",
-      "repaso": "#dentro",
-      "text": "En 192.168.0.0/23, ¿cuál es un host válido?",
-      "options": {
-        "a": "192.168.0.255",
-        "b": "192.168.0.0",
-        "c": "192.168.1.255",
-        "d": "192.168.2.0"
-      },
-      "answer": "a",
-      "feedback": "Intermedia."
-    },
-    {
-      "topic": "Dentro",
-      "repaso": "#dentro",
-      "text": "¿Difusión de 192.168.0.0/23?",
-      "options": {
-        "a": "192.168.0.255",
-        "b": "192.168.1.255",
-        "c": "192.168.1.0",
-        "d": "192.168.2.255"
-      },
-      "answer": "b",
-      "feedback": "Última."
-    },
-    {
-      "topic": "Dentro",
-      "repaso": "#dentro",
-      "text": "¿Cuál es host en 172.16.4.0/22?",
-      "options": {
-        "a": "172.16.4.0",
-        "b": "172.16.7.255",
-        "c": "172.16.5.0",
-        "d": "172.16.8.0"
-      },
-      "answer": "c",
-      "feedback": "Solo la primera y la última no."
-    },
-    {
-      "topic": "Máscara",
-      "repaso": "#mascara",
-      "text": "PC con /24 en una LAN /23 hace ping a otro de .0.x. ¿Qué hace?",
-      "options": {
-        "a": "Lo envía directamente",
-        "b": "Lo difunde",
-        "c": "Lo descarta siempre",
-        "d": "Lo envía a su puerta de enlace"
-      },
-      "answer": "d",
-      "feedback": "Cree que es remoto."
-    },
-    {
-      "topic": "Máscara",
-      "repaso": "#mascara",
-      "text": "¿Qué indica que un ping local llegue con TTL=127?",
-      "options": {
-        "a": "Alguien pasó por un router",
-        "b": "Error de cable",
-        "c": "Máscara correcta",
-        "d": "ARP falló"
-      },
-      "answer": "a",
-      "feedback": "Cada router resta 1."
-    },
-    {
-      "topic": "Máscara",
-      "repaso": "#mascara",
-      "text": "¿Qué hay que igualar en toda la superred?",
-      "options": {
-        "a": "La MAC",
-        "b": "La máscara",
-        "c": "El nombre",
-        "d": "La versión de Windows"
-      },
-      "answer": "b",
-      "feedback": "Ver la teoría de hoy."
-    },
-    {
-      "topic": "Difusión",
-      "repaso": "#difusion",
-      "text": "¿Qué efecto tiene ampliar la superred?",
-      "options": {
-        "a": "Menos difusión",
-        "b": "Se quita el ARP",
-        "c": "Más equipos reciben cada difusión",
-        "d": "Se necesita más routers"
-      },
-      "answer": "c",
-      "feedback": "Un dominio."
-    },
-    {
-      "topic": "Difusión",
-      "repaso": "#difusion",
-      "text": "¿Qué protocolo genera difusiones habituales?",
-      "options": {
-        "a": "TCP",
-        "b": "HTTPS",
-        "c": "SSH",
-        "d": "ARP"
-      },
-      "answer": "d",
-      "feedback": "Pregunta a toda la LAN."
-    },
-    {
-      "topic": "Cálculo",
-      "repaso": "#dentro",
-      "text": "¿Cuántos hosts hay en 192.168.0.0/23?",
-      "options": {
-        "a": "510",
-        "b": "512",
-        "c": "508",
-        "d": "254"
-      },
-      "answer": "a",
-      "feedback": "Ver la teoría de hoy."
-    },
-    {
-      "topic": "Cálculo",
-      "repaso": "#dentro",
-      "text": "¿Último host válido de 192.168.0.0/23?",
-      "options": {
-        "a": "192.168.1.255",
-        "b": "192.168.1.254",
-        "c": "192.168.0.254",
-        "d": "192.168.2.254"
-      },
-      "answer": "b",
-      "feedback": "Difusión − 1."
-    },
-    {
-      "topic": "Puerta",
-      "repaso": "#mascara",
-      "text": "¿Cuál es el riesgo en un equipo real de una puerta fuera de la subred?",
-      "options": {
-        "a": "Funciona siempre",
-        "b": "Borra la MAC",
-        "c": "La rechaza o no la usa",
-        "d": "Cambia la máscara"
-      },
-      "answer": "c",
-      "feedback": "PT es más permisivo."
-    },
-    {
-      "topic": "Dentro",
-      "repaso": "#dentro",
-      "text": "En 10.0.0.0/21, ¿es 10.0.3.255 un host?",
-      "options": {
-        "a": "No: es difusión",
-        "b": "No: es red",
-        "c": "Solo con /24",
-        "d": "Sí"
-      },
-      "answer": "d",
-      "feedback": "La difusión es 10.0.7.255."
-    },
-    {
-      "topic": "Repaso",
-      "repaso": "#dentro",
-      "text": "(Repaso) ¿Máscara de /23?",
-      "options": {
-        "a": "255.255.254.0",
-        "b": "255.255.253.0",
-        "c": "255.255.255.0",
-        "d": "255.255.252.0"
-      },
-      "answer": "a",
-      "feedback": "Ver la teoría de hoy."
-    },
-    {
-      "topic": "Repaso",
-      "repaso": "#mascara",
-      "text": "(Repaso) ¿Quién decide si el destino es local?",
-      "options": {
-        "a": "El switch",
-        "b": "La máscara del emisor",
-        "c": "El router",
-        "d": "El cable"
-      },
-      "answer": "b",
-      "feedback": "Ver la teoría de hoy."
-    }
-  ]
-};
+        titulo: 'Quiz del Día 3 — La ruta estática',
+        tiempo: '20 minutos',
+        minutos: 20,
+        questions: [
+            { topic: 'Orden', repaso: '#orden', text: 'En «ip route 193.16.0.0 255.255.254.0 216.89.3.1», ¿qué es 216.89.3.1?', options: { a: 'La red de destino', b: 'La máscara', c: 'El siguiente salto', d: 'La interfaz propia' }, answer: 'c', feedback: 'El router vecino al que se entrega.' },
+            { topic: 'Orden', repaso: '#orden', text: '¿Qué redes necesitan ruta estática?', options: { a: 'Las no conectadas directamente', b: 'Todas', c: 'Las conectadas', d: 'Solo las superredes' }, answer: 'a', feedback: 'Las conectadas ya se conocen.' },
+            { topic: 'Orden', repaso: '#orden', text: '¿Qué distancia tiene una estática si no se escribe?', options: { a: '0', b: '1', c: '5', d: '110' }, answer: 'b', feedback: 'Lo dice el libro y lo muestra la tabla: [1/0].' },
+            { topic: 'Tabla', repaso: '#tabla', text: '¿Qué código marca una red conectada?', options: { a: 'S', b: 'L', c: 'R', d: 'C' }, answer: 'd', feedback: 'C de connected.' },
+            { topic: 'Tabla', repaso: '#tabla', text: 'Dos rutas al mismo destino, una con distancia 1 y otra con 5. ¿Cuál se usa?', options: { a: 'La de distancia 5', b: 'Las dos a la vez', c: 'La de distancia 1', d: 'La última escrita' }, answer: 'c', feedback: 'Menor distancia.' },
+            { topic: 'Ida y vuelta', repaso: '#vuelta', text: 'R2 tiene ruta a la superred y R1 no tiene ruta a la red de PC3. ¿Qué ve PC3?', options: { a: 'Request timed out', b: 'Reply con TTL=126', c: 'Destination host unreachable', d: 'Respuesta parcial' }, answer: 'a', feedback: 'La petición llega, la respuesta no vuelve.' },
+            { topic: 'Ida y vuelta', repaso: '#vuelta', text: 'Una respuesta llega con TTL=126 y salió con 128. ¿Cuántos routers cruzó?', options: { a: '1', b: '2', c: '3', d: '126' }, answer: 'b', feedback: 'Cada router resta 1.' },
+            { topic: 'Ida y vuelta', repaso: '#vuelta', text: '¿Qué hay que configurar para que un ping entre dos LAN separadas por dos routers funcione?', options: { a: 'Solo la ruta de ida', b: 'Solo la de vuelta', c: 'Ninguna', d: 'La de ida en un router y la de vuelta en el otro' }, answer: 'd', feedback: 'Es un eco.' },
+            { topic: 'Anillo', repaso: '#anillo', text: 'Con giro horario, ¿por dónde envía R1 hacia 40.0.0.0?', options: { a: 'Por R3', b: 'Por R4 directamente', c: 'Por R2', d: 'Por ninguno' }, answer: 'c', feedback: '1.1.1.2.' },
+            { topic: 'Anillo', repaso: '#anillo', text: 'De PC1 a PC4 se va por R2 y se vuelve por R3. ¿Es un error?', options: { a: 'No: ida y vuelta pueden usar caminos distintos', b: 'Sí, siempre', c: 'Sí, el TTL se duplica', d: 'Solo si hay superredes' }, answer: 'a', feedback: 'Lo importante es que ambas existan.' },
+            { topic: 'Anillo', repaso: '#anillo', text: '¿Cuántas rutas estáticas lleva cada router del cuadrado si cada uno alcanza las otras tres LAN?', options: { a: '1', b: '3', c: '4', d: '12' }, answer: 'b', feedback: 'Una por cada LAN no conectada.' },
+            { topic: 'Anillo', repaso: '#anillo', text: '¿Qué siguiente salto usa R2 para 10.0.0.0?', options: { a: '4.4.4.2', b: '3.3.3.1', c: '2.2.2.1', d: '1.1.1.1' }, answer: 'd', feedback: 'R1 es vecino: camino directo.' }
+        ]
+    };
 </script>
 <script src="../../../assets/interactivo.js"></script>
 <script src="../../../assets/progreso.js"></script>

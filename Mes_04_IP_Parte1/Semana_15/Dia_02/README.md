@@ -3,29 +3,29 @@
 ```text
 📅 Día: Semana 15 — Día 2
 ⏱️ Duración prevista: 4 h 47 min
-📚 Objetivo: La dirección de red con cualquier máscara: octeto interesante y bloque
-🛠️ Práctica: 7 ejercicios y laboratorio en Packet Tracer (IP en la mitad equivocada)
+📚 Objetivo: La dirección de red con cualquier máscara: AND, subredes y tabla de encaminamiento
+🛠️ Práctica: 8 ejercicios y laboratorio en Packet Tracer (IP en la mitad equivocada y ruta por defecto)
 ```
 
 ---
 
 ## De qué va hoy
 
-Ayer se entendió la máscara. Hoy se usa para lo principal: obtener la **dirección de red** de una IP cuando la frontera cae en medio de un octeto. Se hace con el AND en binario y con un atajo, el **tamaño del bloque**.
+Ayer se entendió la máscara. Hoy se usa para lo que sirve: obtener la **dirección de red** de una IP, también cuando la frontera cae en medio de un octeto, y ver cómo la usan las tablas de encaminamiento.
 
-> 🟡 **Fuentes.** El AND de la IP con la máscara sale del libro (apartado 5.2.2) y de los apuntes de subredes, de donde se toman los ejemplos de `199.134.3.72/27` y de `174.25.129.45/18`. El **método del tamaño del bloque** no está desarrollado en la bibliografía: es un atajo habitual de los cursos Cisco que equivale al AND en binario, y así se comprueba en la teoría.
+> 📚 **Fuentes.** Libro, apartados 5.2.2 y 5.2.3, y presentaciones de Cisco ITN, capítulos 8 y 9.
 >
-> ⚠️ Los programas de Python y los comandos de Packet Tracer se han ejecutado; los de Linux, no.
+> ⚠️ El laboratorio se probó con el MCP de Packet Tracer 9.2.
 
 ---
 
 ## Objetivos concretos
 
-- Localizar el **octeto interesante** de una máscara.
-- Calcular el **tamaño del bloque** (256 − octeto).
-- Obtener la **dirección de red** con el bloque y comprobarla con el AND en binario.
+- Aplicar la máscara con la operación **AND**, bit a bit.
+- Obtener la **dirección de red** con máscaras que no son de clase.
+- Elegir la línea de una **tabla de encaminamiento** que corresponde a un destino.
 - Decidir si dos IP están en la **misma red**.
-- Provocar y arreglar una IP en la «mitad equivocada» en Packet Tracer.
+- Provocar y arreglar una IP en la «mitad equivocada» y poner una **ruta por defecto** en Packet Tracer.
 
 ---
 
@@ -46,7 +46,7 @@ Ayer se entendió la máscara. Hoy se usa para lo principal: obtener la **direcc
 
 ## Cierre de la sesión
 
-Mañana, con la red calculada, se completa la ficha: **difusión, primer y último host y número de hosts**, para cualquier máscara. Repasa el método del bloque: la difusión sale de él.
+Mañana, con la red calculada, se completa la ficha: **difusión, primer y último host y número de hosts**. Repasa el AND en binario y los intervalos de las subredes.
 
 ---
 

@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 1 — La orden ip route</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>La orden ip route</h1><p>Semana 28 · Día 1 · Rutas estáticas</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 28 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 60 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 20 min</div>
+        <div class="info-item"><strong>Capa:</strong> Capa 3</div>
+    </div>
+    <div class="content">
+        <div id="repaso-fallos"></div>
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#estatica">Qué es una ruta estática</a></li>
+                <li><a href="#sintaxis">La orden ip route</a></li>
+                <li><a href="#siguiente">Siguiente salto o interfaz de salida</a></li>
+                <li><a href="#vuelta">La ida no basta: hace falta la vuelta</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
+                <li><a href="#repaso">Flashcards</a></li>
+            </ol>
+        </div>
+        <div class="teoria">
+            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>LIBRO, §9.5; Cisco, Routing &amp; Switching, capítulo 4. Las salidas son de Packet Tracer 9.</p></div>
+
+            <h2 id="estatica">1. Qué es una ruta estática</h2>
+            <p>Un router conoce sin ayuda las redes <strong>conectadas</strong> a sus interfaces. Las demás hay que enseñárselas, y hay dos maneras:</p>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th></th><th>Estático</th><th>Dinámico</th></tr></thead>
+                <tbody>
+                    <tr><td>Quién escribe la tabla</td><td>El administrador, a mano</td><td>Un protocolo de encaminamiento</td></tr>
+                    <tr><td>Si cae un enlace</td><td>No busca otro camino por sí solo</td><td>Recalcula</td></tr>
+                    <tr><td>Cuándo interesa</td><td>Un único camino estable, o por seguridad</td><td>Redes grandes o que cambian</td></tr>
+                </tbody>
+            </table>
+            </div>
+            <div data-checkpoint="0"></div>
+
+            <h2 id="sintaxis">2. La orden ip route</h2>
+<pre><code>Router(config)# ip route  destino  máscara  {siguiente | interfaz}  [distancia]</code></pre>
+            <ul>
+                <li><strong>destino</strong> y <strong>máscara</strong>: la red a la que se quiere llegar, no un equipo concreto ni la red del enlace.</li>
+                <li><strong>siguiente</strong>: la IP del router vecino que debe recibir el paquete.</li>
+                <li><strong>interfaz</strong>: la interfaz <strong>propia</strong> por la que sale.</li>
+                <li><strong>distancia</strong>: opcional. Si no se pone, una ruta estática vale 1.</li>
+            </ul>
+<pre><code>R1(config)# ip route 192.168.2.0 255.255.255.0 10.0.0.2</code></pre>
+            <p>Se lee: «para llegar a la red 192.168.2.0/24, entrega el paquete a 10.0.0.2». En la tabla queda:</p>
+<pre><code>S    192.168.2.0/24 [1/0] via 10.0.0.2</code></pre>
+            <p><code>S</code> es estática; <code>[1/0]</code> es distancia administrativa 1 y métrica 0. Para borrarla se repite la orden con <code>no</code> delante.</p>
+            <div data-checkpoint="1"></div>
+
+            <h2 id="siguiente">3. Siguiente salto o interfaz de salida</h2>
+<pre><code>R1(config)# ip route 192.168.2.0 255.255.255.0 Serial0/0/0
+S    192.168.2.0/24 is directly connected, Serial0/0/0</code></pre>
+            <p>El libro da este criterio: si el destino se alcanza por un enlace directamente conectado a la interfaz, se puede poner la interfaz; en otro caso, la IP del siguiente salto. Al usar la interfaz, IOS puede avisar de que, si no es un enlace punto a punto, el rendimiento puede resentirse:</p>
+<pre><code>%Default route without gateway, if not a point-to-point interface, may impact performance</code></pre>
+            <p>Si el siguiente salto <strong>no está</strong> en ninguna red conectada, la orden se guarda en la configuración pero la ruta <strong>no aparece en la tabla</strong>. Medido con <code>ip route 192.168.2.0 255.255.255.0 10.0.0.99</code> y un enlace 10.0.0.0/30:</p>
+<pre><code>R1# show ip route static
+R1# show running-config | include ip route
+ip route 192.168.2.0 255.255.255.0 10.0.0.99</code></pre>
+            <p>En un /30 solo existen .1 y .2: la .99 queda fuera.</p>
+            <div data-checkpoint="2"></div>
+
+            <h2 id="vuelta">4. La ida no basta: hace falta la vuelta</h2>
+<pre><code>PC1 192.168.1.10 ── R1 ══ serie 10.0.0.0/30 ══ R2 ── PC2 192.168.2.10
+                     .1                          .2</code></pre>
+            <p>Con la ruta puesta solo en R1:</p>
+            <ul>
+                <li><code>ping 192.168.2.10</code> desde PC1 da «Request timed out»: el paquete llega, pero R2 no sabe volver a 192.168.1.0/24.</li>
+                <li><code>ping 192.168.2.1</code> desde <strong>R1</strong> funciona: sale con origen 10.0.0.1, una red que R2 tiene conectada.</li>
+            </ul>
+            <p>Se arregla con la ruta de vuelta en R2:</p>
+<pre><code>R2(config)# ip route 192.168.1.0 255.255.255.0 10.0.0.1</code></pre>
+<pre><code>C:\> ping 192.168.2.10
+Reply from 192.168.2.10: bytes=32 time=2ms TTL=126</code></pre>
+            <div class="destacado"><strong>Método para escribir rutas</strong><ol><li>Lista todas las redes del dibujo.</li><li>En cada router, tacha las que tiene conectadas.</li><li>Por cada red sin tachar escribe una ruta: hacia qué vecino se va.</li><li>Comprueba la vuelta: el router de destino también necesita llegar al origen.</li></ol></div>
+            <div data-checkpoint="3"></div>
+
+            <h2 id="resumen">5. Resumen y errores frecuentes</h2>
+            <div class="destacado">
+                <strong>Lo que hay que llevarse</strong>
+                <ul>
+                    <li><code>ip route red máscara siguiente</code>.</li>
+                    <li>La tabla marca las estáticas con <code>S</code>.</li>
+                    <li>Toda comunicación necesita ida y vuelta.</li>
+                </ul>
+            </div>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
+                <tbody>
+                    <tr><td>Poner como siguiente salto la IP propia</td><td>Es la del router vecino.</td></tr>
+                    <tr><td>Poner como destino la IP de un PC</td><td>Se escribe la red y su máscara.</td></tr>
+                    <tr><td>Configurar solo un router</td><td>La respuesta no sabe volver.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">6. Repaso con flashcards</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio"><h2>Quiz del día</h2><p>12 preguntas · 20 minutos</p></div>
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+        <div id="quiz"></div>
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a></span>
+        <span><a href="../../Semana_27/Dia_05/teoria.html">← Semana 27</a> · <a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+</div>
+<script>
+    const interactivoData = {
+        checkpoints: [
+            { pregunta: '¿En qué dos casos dice el libro que se usa encaminamiento estático?', modelo: 'Cuando hay un único camino estable hacia el destino, o por motivos de seguridad.' },
+            { pregunta: 'Escribe la ruta para llegar a 172.16.5.0/24 a través del vecino 10.1.1.2.', modelo: 'ip route 172.16.5.0 255.255.255.0 10.1.1.2' },
+            { pregunta: 'La ruta está en running-config pero no en la tabla. ¿Qué sospechas?', modelo: 'Que el siguiente salto no pertenece a ninguna red conectada y activa.' },
+            { pregunta: '¿Por qué el ping desde R1 puede funcionar y el de PC1 no?', modelo: 'Porque cambia la IP de origen: el router de destino sabe responder a la red del enlace, pero no a la LAN de PC1.' }
+        ],
+        flashcards: [
+            { frente: 'ip route', dorso: 'Crear una ruta estática: red, máscara, siguiente o interfaz.' },
+            { frente: 'S', dorso: 'Ruta estática en la tabla.' },
+            { frente: '[1/0]', dorso: 'Distancia 1, métrica 0.' },
+            { frente: 'Siguiente salto', dorso: 'IP del router vecino.' },
+            { frente: 'Interfaz de salida', dorso: 'Interfaz propia por la que sale el paquete.' },
+            { frente: 'no ip route …', dorso: 'Borrar la ruta.' },
+            { frente: 'show ip route static', dorso: 'Ver solo las estáticas.' },
+            { frente: 'Ruta de vuelta', dorso: 'La que necesita el otro extremo para responder.' }
+        ]
+    };
+    const quizData = {
+        titulo: 'Quiz del Día 1 — ip route',
+        tiempo: '20 minutos',
+        minutos: 20,
+        questions: [
+            { topic: 'Estática', repaso: '#estatica', text: 'En una ruta estática, la tabla la escribe:', options: { a: 'RIP', b: 'El administrador', c: 'El switch', d: 'El PC' }, answer: 'b', feedback: 'A mano.' },
+            { topic: 'Estática', repaso: '#estatica', text: 'Una sucursal con una sola salida a la central. Lo razonable es:', options: { a: 'Ninguna ruta', b: 'Quitar la puerta de enlace', c: 'Ruta estática', d: 'Cambiar el switch' }, answer: 'c', feedback: 'Un único camino estable.' },
+            { topic: 'Estática', repaso: '#estatica', text: 'Sin configurar rutas, un router conoce:', options: { a: 'Las redes conectadas a sus interfaces', b: 'Todas las redes', c: 'Solo Internet', d: 'Ninguna' }, answer: 'a', feedback: 'Las conectadas.' },
+            { topic: 'Sintaxis', repaso: '#sintaxis', text: 'Los dos primeros parámetros de ip route son:', options: { a: 'MAC y puerto', b: 'Siguiente salto y distancia', c: 'Interfaz y reloj', d: 'Red de destino y máscara' }, answer: 'd', feedback: 'Adónde se quiere llegar.' },
+            { topic: 'Sintaxis', repaso: '#sintaxis', text: 'La distancia por defecto de una estática es:', options: { a: '0', b: '1', c: '90', d: '120' }, answer: 'b', feedback: '0 es la conectada.' },
+            { topic: 'Sintaxis', repaso: '#sintaxis', text: 'Para eliminar una ruta estática:', options: { a: 'reload sin guardar siempre', b: 'shutdown', c: 'no ip route …', d: 'delete route' }, answer: 'c', feedback: 'La misma orden con no.' },
+            { topic: 'Siguiente salto', repaso: '#siguiente', text: 'El siguiente salto es la IP:', options: { a: 'Del router vecino en el enlace común', b: 'Del PC de destino', c: 'De la interfaz propia', d: 'De difusión' }, answer: 'a', feedback: 'El que recibe el paquete.' },
+            { topic: 'Siguiente salto', repaso: '#siguiente', text: 'En la tabla, una ruta con interfaz de salida se muestra como:', options: { a: 'R … via', b: 'L … local', c: 'No se muestra', d: 'S … is directly connected' }, answer: 'd', feedback: 'Sigue marcada con S.' },
+            { topic: 'Siguiente salto', repaso: '#siguiente', text: 'Siguiente salto 10.0.0.99 en un enlace 10.0.0.0/30:', options: { a: 'La ruta funciona igual', b: 'La ruta no entra en la tabla', c: 'IOS la convierte en .2', d: 'Se apaga la interfaz' }, answer: 'b', feedback: 'No pertenece a la red.' },
+            { topic: 'Vuelta', repaso: '#vuelta', text: 'R1 tiene ruta a la LAN de R2, pero R2 no a la de R1. Un ping PC1→PC2:', options: { a: 'Funciona', b: 'Tarda el doble', c: 'No obtiene respuesta', d: 'Borra la ruta' }, answer: 'c', feedback: 'La respuesta no vuelve.' },
+            { topic: 'Vuelta', repaso: '#vuelta', text: 'La ruta de vuelta en R2 del ejemplo es:', options: { a: 'ip route 192.168.1.0 255.255.255.0 10.0.0.1', b: 'ip route 192.168.2.0 255.255.255.0 10.0.0.1', c: 'ip route 192.168.1.0 255.255.255.0 10.0.0.2', d: 'ip route 10.0.0.0 255.255.255.252 192.168.1.1' }, answer: 'a', feedback: 'Red de PC1, por R1.' },
+            { topic: 'Vuelta', repaso: '#vuelta', text: 'Dos routers, cada uno con una LAN y un enlace entre ellos. Rutas estáticas necesarias en total:', options: { a: '0', b: '6', c: '1', d: '2' }, answer: 'd', feedback: 'Una en cada router.' }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

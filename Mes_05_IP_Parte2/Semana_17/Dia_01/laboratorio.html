@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Día 1 — Laboratorio: montar la red VLSM</title>
+    <title>Día 1 — Laboratorio: cuatro edificios</title>
     <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
     <link rel="stylesheet" href="../../../assets/estudio.css">
 </head>
@@ -11,22 +11,26 @@
 <div class="container">
 
     <div class="header">
-        <h1>Laboratorio — Montar una red con VLSM</h1>
-        <p>Semana 17 · Día 1 · cuatro subredes de tamaño distinto</p>
+        <h1>Laboratorio — Cuatro edificios con /27</h1>
+        <p>Semana 17 · Día 1 · el escenario de Cisco, primera parte: las LAN</p>
     </div>
 
     <div class="info-bar">
         <div class="info-item"><strong>Tiempo:</strong> 66 min</div>
-        <div class="info-item"><strong>Partes:</strong> 4</div>
+        <div class="info-item"><strong>Partes:</strong> 3</div>
         <div class="info-item"><strong>Herramienta:</strong> Packet Tracer</div>
     </div>
 
     <div class="content">
 
-        <div class="aviso"><strong>Antes de empezar</strong><ul>
-<li>Vas a montar la red desde cero. El archivo <code>packet_tracer/s17_vlsm.pkt</code> está ya terminado para comparar.</li>
-<li>Las salidas de esta página se han <strong>ejecutado en Packet Tracer 9.2</strong>.</li></ul></div>
-
+        <div class="aviso">
+            <strong>Antes de empezar</strong>
+            <ul>
+                <li>Montarás la red del ejemplo de Cisco: <code>192.168.20.0/24</code>, cuatro edificios y tres enlaces WAN. Durará toda la semana: <strong>guarda el archivo</strong>.</li>
+                <li>La red terminada está en <code>packet_tracer/s17_vlsm_cisco.pkt</code>, para comparar al final de la semana.</li>
+                <li>Las salidas se han ejecutado en Packet Tracer 9.2.</li>
+            </ul>
+        </div>
 
         <div class="progress-bar">
             <div class="progress-fill" id="progressBar" style="width: 0%"></div>
@@ -50,7 +54,7 @@
             </div>
         </div>
 
-        <div class="dato"><strong>Criterios de finalización</strong><ul><li>Las cuatro subredes configuradas con su máscara.</li><li>Rutas estáticas en R1 y R2.</li><li>PC1 llega a PC4.</li></ul></div>
+        <div class="dato"><strong>Criterios de finalización</strong><ul><li>Cada PC hace ping a su puerta de enlace.</li><li>Sabes explicar por qué PC1 aún no llega a PC2.</li><li>Archivo guardado.</li></ul></div>
 
     </div>
 
@@ -63,126 +67,35 @@
 
 <script>
 const ejerciciosData = {
-  "ejercicios": [
-    {
-      "titulo": "PARTE 1: Monta y cablea",
-      "tiempo": "16 min",
-      "enunciado": "<p>Coloca dos routers 2911 (R1, R2), tres switches 2960-24TT (SW1-SW3) y cuatro PC. Cablea así:</p><div class=\"tabla-wrap\"><table><thead><tr><th>Equipo A · puerto</th><th>Equipo B · puerto</th><th>Cable</th></tr></thead><tbody>\n<tr><td>R1 Gi0/0</td><td>R2 Gi0/0</td><td>cruzado</td></tr><tr><td>R1 Gi0/1</td><td>SW1 Gi0/1</td><td>directo</td></tr><tr><td>R1 Gi0/2</td><td>SW2 Gi0/1</td><td>directo</td></tr><tr><td>R2 Gi0/1</td><td>SW3 Gi0/1</td><td>directo</td></tr><tr><td>SW1 Fa0/1, Fa0/2</td><td>PC1, PC2</td><td>directo</td></tr><tr><td>SW2 Fa0/1</td><td>PC3</td><td>directo</td></tr><tr><td>SW3 Fa0/1</td><td>PC4</td><td>directo</td></tr></tbody></table></div>",
-      "items": [
+    ejercicios: [
         {
-          "tipo": "opcion",
-          "pregunta": "<strong>a)</strong> ¿Por qué entre R1 y R2 se usa cable cruzado?",
-          "opciones": {
-            "a": "Son dos dispositivos del mismo tipo que transmiten por los mismos pares",
-            "b": "Porque el enlace es /30",
-            "c": "Porque los routers no admiten cable directo nunca",
-            "d": "Porque lleva más datos"
-          },
-          "respuesta": "a",
-          "explicacion": "Router-router: cruzado (auto-MDIX lo evitaría en muchos equipos reales)."
-        },
-        {
-          "tipo": "texto",
-          "ancho": "260px",
-          "pregunta": "<strong>b)</strong> ¿Cuántas subredes tiene esta topología? (número)",
-          "respuestas": [
-            "4"
-          ],
-          "explicacion": "Tres LAN y el enlace."
-        }
-      ]
-    },
-    {
-      "titulo": "PARTE 2: Configura los routers",
-      "tiempo": "18 min",
-      "enunciado": "<p>R1:</p><div class=\"comando\"><pre><code>enable\nconfigure terminal\nhostname R1\ninterface GigabitEthernet0/0\n ip address 192.168.30.225 255.255.255.252\n no shutdown\ninterface GigabitEthernet0/1\n ip address 192.168.30.1 255.255.255.128\n no shutdown\ninterface GigabitEthernet0/2\n ip address 192.168.30.129 255.255.255.192\n no shutdown\nexit\nip route 192.168.30.192 255.255.255.224 192.168.30.226\nend\ncopy running-config startup-config</code></pre></div><p>R2:</p><div class=\"comando\"><pre><code>enable\nconfigure terminal\nhostname R2\ninterface GigabitEthernet0/0\n ip address 192.168.30.226 255.255.255.252\n no shutdown\ninterface GigabitEthernet0/1\n ip address 192.168.30.193 255.255.255.224\n no shutdown\nexit\nip route 192.168.30.0 255.255.255.128 192.168.30.225\nip route 192.168.30.128 255.255.255.192 192.168.30.225\nend\ncopy running-config startup-config</code></pre></div>",
-      "items": [
-        {
-          "tipo": "texto",
-          "ancho": "260px",
-          "pregunta": "<strong>a)</strong> Máscara de la interfaz Gi0/2 de R1.",
-          "respuestas": [
-            "255.255.255.192"
-          ],
-          "explicacion": "/26."
-        },
-        {
-          "tipo": "texto",
-          "ancho": "260px",
-          "pregunta": "<strong>b)</strong> ¿A qué dirección envía R1 los paquetes para la LAN C?",
-          "respuestas": [
-            "192.168.30.226"
-          ],
-          "explicacion": "Es el extremo de R2 en el enlace."
-        }
-      ]
-    },
-    {
-      "titulo": "PARTE 3: Configura los PC y comprueba",
-      "tiempo": "18 min",
-      "enunciado": "<p>Desktop → IP Configuration:</p><div class=\"tabla-wrap\"><table><thead><tr><th>PC</th><th>IP</th><th>Máscara</th><th>Puerta de enlace</th></tr></thead><tbody>\n<tr><td>PC1</td><td>192.168.30.10</td><td>255.255.255.128</td><td>192.168.30.1</td></tr><tr><td>PC2</td><td>192.168.30.20</td><td>255.255.255.128</td><td>192.168.30.1</td></tr><tr><td>PC3</td><td>192.168.30.140</td><td>255.255.255.192</td><td>192.168.30.129</td></tr><tr><td>PC4</td><td>192.168.30.200</td><td>255.255.255.224</td><td>192.168.30.193</td></tr></tbody></table></div><p>Desde PC1 prueba:</p><div class=\"comando\"><pre><code>ping 192.168.30.200\ntracert 192.168.30.200</code></pre></div><p>Salida real: el primer ping perdió 2 de 4 paquetes (se estaba resolviendo ARP) y el segundo respondió 4 de 4 con <code>TTL=126</code>. El <code>tracert</code> mostró los saltos <code>192.168.30.1</code>, <code>192.168.30.226</code> y <code>192.168.30.200</code>.</p>",
-      "items": [
-        {
-          "tipo": "validado",
-          "validador": "salida",
-          "multilinea": true,
-          "filas": 6,
-          "minimo": 30,
-          "debe": [
-            [
-              "192.168.30.1"
-            ],
-            [
-              "192.168.30.226"
-            ],
-            [
-              "192.168.30.200"
+            titulo: 'PARTE 1: Dispositivos, módulos y cables',
+            tiempo: '26 min',
+            enunciado: '<p>Coloca cuatro routers <strong>2911</strong> (R1-R4), cuatro switches <strong>2960-24TT</strong> (SW1-SW4) y cuatro PC (PC1-PC4).</p><p>Los enlaces WAN serán series. En cada router, pestaña <em>Physical</em>: apaga, inserta un módulo <strong>HWIC-2T</strong> en la primera ranura y enciende.</p><div class="tabla-wrap"><table><thead><tr><th>Extremo A</th><th>Extremo B</th><th>Cable</th></tr></thead><tbody><tr><td>PC1…PC4 Fa0</td><td>SW1…SW4 Fa0/1</td><td>directo</td></tr><tr><td>SW1…SW4 Gi0/1</td><td>R1…R4 Gi0/0</td><td>directo</td></tr><tr><td>R1 Se0/0/0</td><td>R2 Se0/0/0</td><td>serie</td></tr><tr><td>R2 Se0/0/1</td><td>R3 Se0/0/0</td><td>serie</td></tr><tr><td>R3 Se0/0/1</td><td>R4 Se0/0/0</td><td>serie</td></tr></tbody></table></div>',
+            items: [
+                { tipo: 'numero', pregunta: '<strong>a)</strong> ¿Cuántas subredes necesita esta topología, contando los enlaces entre routers?', respuesta: 7, explicacion: 'Cuatro LAN y tres WAN.' },
+                { tipo: 'numero', pregunta: '<strong>b)</strong> ¿Cuántas direcciones de host necesita cada enlace WAN?', respuesta: 2, explicacion: 'Una por extremo.' }
             ]
-          ],
-          "placeholder": "Pega aquí la salida",
-          "pregunta": "<strong>a)</strong> Pega la salida de tu <code>tracert 192.168.30.200</code>.",
-          "explicacion": "Pasa por R1, luego por R2 y llega a PC4."
         },
         {
-          "tipo": "texto",
-          "ancho": "260px",
-          "pregunta": "<strong>b)</strong> ¿Por qué TTL=126? ¿Cuántos routers atraviesa la respuesta? (número)",
-          "respuestas": [
-            "2"
-          ],
-          "explicacion": "Sale con 128 y cada router resta 1."
-        }
-      ]
-    },
-    {
-      "titulo": "PARTE 4: Lee la tabla de R1",
-      "tiempo": "14 min",
-      "enunciado": "<p>Ejecuta <code>show ip route</code> en R1. Salida real (línea clave): <code>192.168.30.0/24 is variably subnetted, 7 subnets, 5 masks</code>.</p>",
-      "items": [
-        {
-          "tipo": "opcion",
-          "pregunta": "<strong>a)</strong> ¿Qué significa «variably subnetted»?",
-          "opciones": {
-            "a": "Que las rutas cambian con el tiempo",
-            "b": "Que la red está partida con máscaras distintas, es decir, VLSM",
-            "c": "Que hay errores en la tabla",
-            "d": "Que RIP está activo"
-          },
-          "respuesta": "b",
-          "explicacion": "Es la firma de VLSM en IOS."
+            titulo: 'PARTE 2: Direcciona las LAN',
+            tiempo: '20 min',
+            enunciado: '<p>A cada LAN le toca una /27 (<code>255.255.255.224</code>).</p><div class="tabla-wrap"><table><thead><tr><th>Edificio</th><th>Red</th><th>Router Gi0/0</th><th>PC</th></tr></thead><tbody><tr><td>A</td><td>192.168.20.0/27</td><td>.1</td><td>PC1 .10</td></tr><tr><td>B</td><td>192.168.20.32/27</td><td>.33</td><td>PC2 .40</td></tr><tr><td>C</td><td>192.168.20.64/27</td><td>.65</td><td>PC3 .70</td></tr><tr><td>D</td><td>192.168.20.96/27</td><td>.97</td><td>PC4 .100</td></tr></tbody></table></div><p>R1 (repite en los demás cambiando nombre y dirección):</p><div class="comando"><pre><code>enable\nconfigure terminal\nhostname R1\ninterface gigabitethernet 0/0\n ip address 192.168.20.1 255.255.255.224\n no shutdown\nend</code></pre></div><p>En cada PC (<em>Desktop → IP Configuration</em>) pon su IP, la máscara /27 y como puerta de enlace la dirección de su router.</p>',
+            items: [
+                { tipo: 'texto', ancho: '260px', pregunta: '<strong>a)</strong> Puerta de enlace de PC3.', respuestas: ['192.168.20.65'], explicacion: 'La interfaz Gi0/0 de R3.' },
+                { tipo: 'texto', ancho: '260px', pregunta: '<strong>b)</strong> Difusión de la LAN del edificio B.', respuestas: ['192.168.20.63'], explicacion: 'La siguiente subred empieza en .64.' }
+            ]
         },
         {
-          "tipo": "desarrollo",
-          "pregunta": "<strong>b)</strong> Salen 7 subredes y 5 máscaras si has configurado solo 4 subredes. ¿De dónde salen las otras entradas?",
-          "modelo": "<p>IOS lista además las rutas <strong>L</strong> (local, /32) de cada interfaz propia. Las máscaras son /25, /26, /27, /30 y /32.</p>",
-          "rubrica": [
-            "Menciono las rutas locales /32",
-            "Enumero las cinco máscaras"
-          ]
+            titulo: 'PARTE 3: Comprueba',
+            tiempo: '20 min',
+            enunciado: '<p>Desde PC1:</p><div class="comando"><pre><code>ping 192.168.20.1\nping 192.168.20.40</code></pre></div><p>Salida real del segundo:</p><pre><code>Pinging 192.168.20.40 with 32 bytes of data:\nReply from 192.168.20.1: Destination host unreachable.</code></pre>',
+            items: [
+                { tipo: 'validado', validador: 'salida', multilinea: true, filas: 6, minimo: 30, debe: [['192.168.20.1'], ['Reply from', 'Respuesta desde']], placeholder: 'Pega aquí la salida', pregunta: '<strong>a)</strong> Pega la salida de tu <code>ping 192.168.20.1</code>.', explicacion: 'La puerta de enlace responde.' },
+                { tipo: 'opcion', pregunta: '<strong>b)</strong> ¿Quién dice «Destination host unreachable» y por qué?', opciones: { a: 'PC2, porque está apagado', b: 'El switch, porque no tiene IP', c: 'R1, porque no tiene ninguna ruta hacia la red de PC2', d: 'PC1, porque su máscara es mala' }, respuesta: 'c', explicacion: 'El mensaje viene de 192.168.20.1: R1 solo conoce su propia LAN.' }
+            ]
         }
-      ]
-    }
-  ]
+    ]
 };
 </script>
 <script src="../../../assets/interactivo.js"></script>

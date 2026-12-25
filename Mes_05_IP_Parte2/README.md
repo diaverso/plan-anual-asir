@@ -23,7 +23,7 @@ Diseñar un plan de direccionamiento sin desperdicio ni solapes y documentarlo.
 
 ## Herramientas
 
-Packet Tracer y Python 3.
+Packet Tracer.
 
 ## Evaluación
 

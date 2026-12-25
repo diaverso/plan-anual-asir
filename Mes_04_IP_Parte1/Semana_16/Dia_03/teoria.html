@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Día 3 — FLSM por hosts y requisitos combinados</title>
+    <title>Día 3 — Subredes por número de hosts</title>
     <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
     <link rel="stylesheet" href="../../../assets/estudio.css">
 </head>
@@ -11,8 +11,8 @@
 <div class="container">
 
     <div class="header">
-        <h1>FLSM: dado el número de hosts</h1>
-        <p>Semana 16 · Día 3 · máscara por hosts, subredes y hosts a la vez, y el defecto de FLSM</p>
+        <h1>Cuando te piden un número de hosts</h1>
+        <p>Semana 16 · Día 3 · hosts, equilibrio y desperdicio</p>
     </div>
 
     <div class="info-bar">
@@ -29,9 +29,9 @@
         <div class="toc">
             <h2>Contenido del día</h2>
             <ol>
-                <li><a href="#hosts">Dar la vuelta al problema</a></li>
-                <li><a href="#combinar">Subredes y hosts a la vez</a></li>
-                <li><a href="#desperdicio">El precio de usar una sola máscara</a></li>
+                <li><a href="#hosts">Subredes basadas en hosts</a></li>
+                <li><a href="#combinar">El equilibrio entre subredes y hosts</a></li>
+                <li><a href="#desperdicio">El desperdicio</a></li>
                 <li><a href="#resumen">Resumen y errores frecuentes</a></li>
                 <li><a href="#repaso">Repaso con flashcards</a></li>
             </ol>
@@ -40,132 +40,94 @@
         <div class="teoria">
 
             <div class="aviso">
-                <strong>📚 Sobre las fuentes de hoy</strong>
-                <p>El cálculo a partir del número de equipos (hosts = 2<sup>h</sup> − 2, «determinación de la máscara de subred» basada en host y basada en redes) sale de Cisco ITN (capítulo 9). El ejercicio de «8 subredes con al menos 25 hosts» sale del enunciado «Ejercicio CIDR» de clase, y su solución de alumno da 32 hosts asignables por subred cuando son <strong>30</strong>: aquí está recalculado. El caso de las limitaciones de una sola máscara (tres segmentos de 10 estaciones y uno de 1 200) sale del libro (ejemplo 10.3, apartado 10.4.1). 🟡 En ese ejemplo el libro da 954 direcciones libres en la tercera subred; el cálculo da <strong>846</strong> (2 046 − 1 200). Aquí se usa la cifra recalculada. La regla «el prefijo cabe entre dos límites» es una forma de ordenar el problema, no una fórmula del libro.</p>
+                <strong>📚 Fuentes de hoy</strong>
+                <p>Libro, apartados 5.2.3 y 10.4.1, y presentaciones de Cisco ITN, capítulo 9.</p>
             </div>
 
-            <h2 id="hosts">1. Dar la vuelta al problema</h2>
+            <h2 id="hosts">1. Subredes basadas en hosts</h2>
 
-            <p>Ayer te daban el número de <strong>subredes</strong>. Lo habitual en la vida real es lo contrario: <em>«el departamento de Ventas tiene 50 equipos; ¿qué máscara le pongo?»</em>. Se resuelve con el método de la Semana 15 (elegir la máscara por hosts) más un paso para saber <strong>cuántas subredes salen</strong>:</p>
+            <p>La cantidad de hosts utilizables de una subred es <strong>2<sup>h</sup> − 2</strong>, donde <em>h</em> son los bits de host que quedan. Se restan la dirección de subred y la de difusión.</p>
 
             <div class="destacado">
-                <strong>Método FLSM por número de hosts</strong>
                 <ol>
-                    <li><strong>Hosts por subred:</strong> el menor <code>h</code> con <code>2<sup>h</sup> − 2 ≥ hosts necesarios</code> (cuenta también el router: la puerta de enlace es un host más).</li>
-                    <li><strong>Prefijo:</strong> <code>32 − h</code>. Pásalo a máscara.</li>
-                    <li><strong>Bits prestados:</strong> prefijo nuevo − prefijo original = <code>n</code>.</li>
-                    <li><strong>Subredes que salen:</strong> <code>2<sup>n</sup></code>.</li>
-                    <li><strong>Salto y tabla:</strong> como ayer.</li>
+                    <li>Busca el menor <em>h</em> con 2<sup>h</sup> − 2 ≥ hosts.</li>
+                    <li>Prefijo = 32 − h.</li>
+                    <li>Bits prestados n = prefijo nuevo − original. Subredes = 2<sup>n</sup>.</li>
                 </ol>
             </div>
 
-<pre><code>Ejemplo resuelto: 192.168.1.0/24, cada subred con 50 equipos
-  1) 2⁵ − 2 = 30 &lt; 50 ;  2⁶ − 2 = 62 ≥ 50   →  h = 6
-  2) Prefijo 32 − 6 = /26  →  255.255.255.192
-  3) n = 26 − 24 = 2
-  4) Subredes: 2² = 4
-  5) Salto 256 − 192 = 64  →  .0  .64  .128  .192</code></pre>
+<pre><code>192.168.1.0/24, 50 equipos por subred
 
-<pre><code>Otro: 172.16.0.0/16, cada subred con 1 000 equipos
-  1) 2⁹ − 2 = 510 &lt; 1 000 ;  2¹⁰ − 2 = 1 022 ≥ 1 000   →  h = 10
-  2) Prefijo 32 − 10 = /22  →  255.255.252.0
-  3) n = 22 − 16 = 6   →  2⁶ = 64 subredes
-  4) Salto 256 − 252 = 4, en el 3.er octeto</code></pre>
+1) 2⁵ − 2 = 30 no llega.  2⁶ − 2 = 62 sí  →  h = 6
+2) 32 − 6 = /26  =  255.255.255.192
+3) n = 2  →  4 subredes:  .0  .64  .128  .192
+
+172.16.0.0/16, 1000 equipos por subred
+
+1) 2¹⁰ − 2 = 1022  →  h = 10
+2) /22  =  255.255.252.0
+3) n = 6  →  64 subredes</code></pre>
+
+            <p>Al contar los hosts, recuerda que la interfaz del router de esa red también necesita una dirección.</p>
 
             <div data-checkpoint="0"></div>
 
-            <h2 id="combinar">2. Subredes y hosts a la vez</h2>
+            <h2 id="combinar">2. El equilibrio entre subredes y hosts</h2>
 
-            <p>A menudo piden las dos cosas: <em>«necesito 8 subredes y cada una con al menos 25 hosts»</em> (es el enunciado del «Ejercicio CIDR» de clase, sobre <code>192.168.20.0/24</code>). Cada requisito da su propio límite al prefijo:</p>
+            <p>Cisco: es importante lograr un equilibrio entre la cantidad de subredes necesarias y la cantidad de hosts que se requieren para la <strong>subred más grande</strong>, y dejar espacio para crecer.</p>
 
-            <div class="destacado">
-                <strong>El prefijo tiene que caber entre dos límites</strong>
-                <ul>
-                    <li>Por <strong>subredes</strong>: <code>prefijo ≥ original + n</code> (menor prefijo que da las subredes pedidas).</li>
-                    <li>Por <strong>hosts</strong>: <code>prefijo ≤ 32 − h</code> (mayor prefijo que aún da los hosts pedidos).</li>
-                    <li>Si <code>original + n ≤ 32 − h</code>, <strong>cualquier prefijo entre ambos sirve</strong>. Si no, <strong>no cabe</strong> en esa red.</li>
-                </ul>
-            </div>
+<pre><code>192.168.20.0/24:  8 subredes y 25 hosts
 
-<pre><code>Ejercicio CIDR: 192.168.20.0/24 → 8 subredes, ≥ 25 hosts cada una
-  Por subredes: 2³ = 8      →  n = 3  →  prefijo ≥ /27
-  Por hosts:    2⁵ − 2 = 30 ≥ 25 →  h = 5  →  prefijo ≤ /27
-  Los dos límites coinciden: el único prefijo posible es /27 = 255.255.255.224
-  Hosts por subred: 30 (no 32: se restan red y difusión)</code></pre>
+  subredes:  2³ = 8          →  hacen falta /27 o más largo
+  hosts:     2⁵ − 2 = 30     →  sirve /27 o más corto
+  →  /27: cumple las dos
 
-            <div class="tabla-wrap"><table><thead><tr><th>Subred</th><th>Dirección de red</th><th>Primer host</th><th>Último host</th><th>Difusión</th></tr></thead><tbody>
-<tr><td>1</td><td><code>192.168.20.0/27</code></td><td><code>192.168.20.1</code></td><td><code>192.168.20.30</code></td><td><code>192.168.20.31</code></td></tr>
-<tr><td>2</td><td><code>192.168.20.32/27</code></td><td><code>192.168.20.33</code></td><td><code>192.168.20.62</code></td><td><code>192.168.20.63</code></td></tr>
-<tr><td>3</td><td><code>192.168.20.64/27</code></td><td><code>192.168.20.65</code></td><td><code>192.168.20.94</code></td><td><code>192.168.20.95</code></td></tr>
-<tr><td>4</td><td><code>192.168.20.96/27</code></td><td><code>192.168.20.97</code></td><td><code>192.168.20.126</code></td><td><code>192.168.20.127</code></td></tr>
-<tr><td>5</td><td><code>192.168.20.128/27</code></td><td><code>192.168.20.129</code></td><td><code>192.168.20.158</code></td><td><code>192.168.20.159</code></td></tr>
-<tr><td>6</td><td><code>192.168.20.160/27</code></td><td><code>192.168.20.161</code></td><td><code>192.168.20.190</code></td><td><code>192.168.20.191</code></td></tr>
-<tr><td>7</td><td><code>192.168.20.192/27</code></td><td><code>192.168.20.193</code></td><td><code>192.168.20.222</code></td><td><code>192.168.20.223</code></td></tr>
-<tr><td>8</td><td><code>192.168.20.224/27</code></td><td><code>192.168.20.225</code></td><td><code>192.168.20.254</code></td><td><code>192.168.20.255</code></td></tr>
-</tbody></table></div>
+192.168.20.0/24:  5 subredes y 50 hosts
 
-            <p>Una cifra de los apuntes de clase que conviene corregir: esta tabla se entrega con una columna «hosts asignables por subred» y la solución de alumno pone 32. Son <strong>30</strong>: 32 es el tamaño del bloque, y la primera y la última dirección no se asignan.</p>
-
-            <h3>Cuando los límites se cruzan</h3>
-
-<pre><code>192.168.20.0/24 → 5 subredes, ≥ 50 hosts cada una
-  Por subredes: 2³ = 8 ≥ 5     →  prefijo ≥ /27
-  Por hosts:    2⁶ − 2 = 62    →  prefijo ≤ /26
-  /27 &gt; /26 : los límites se cruzan  →  NO cabe en un /24</code></pre>
+  subredes:  2³ = 8          →  /27 o más largo
+  hosts:     2⁶ − 2 = 62     →  /26 o más corto
+  →  no hay prefijo que cumpla las dos: hace falta una red mayor</code></pre>
 
 <figure class="figura">
     <img src="../../../imagenes/m04_s16_d03_prefijo_entre_limites.png"
          width="1344" height="756" loading="lazy"
-         alt="Dos rectas de prefijos de /24 a /32. En el ejemplo 1, 8 subredes y al menos 25 hosts, los límites por subredes (prefijo mayor o igual que /27) y por hosts (menor o igual que /27) coinciden en /27. En el ejemplo 2, 5 subredes y al menos 50 hosts, los límites son /27 y /26 y se cruzan: no cabe en un /24.">
-    <figcaption>Dos límites sobre el prefijo: si coinciden hay solución; si se cruzan, no cabe.</figcaption>
+         alt="Dos rectas de prefijos de /24 a /32. En el ejemplo de 8 subredes y 25 hosts los dos límites coinciden en /27. En el de 5 subredes y 50 hosts se cruzan: no cabe en un /24.">
+    <figcaption>Cada requisito pone un límite al prefijo.</figcaption>
 </figure>
 
-
-            <p>Con 5 subredes hacen falta 3 bits prestados, pero 3 bits dejan solo 5 de host (30). Para tener 50 hosts hay que dejar 6, es decir, prestar como mucho 2 bits (4 subredes). <strong>No hay prefijo que cumpla ambas cosas</strong>: la solución no está en la máscara, está en <strong>pedir una red más grande</strong> (por ejemplo, un <code>/23</code>: 8 subredes /26 de 62 hosts).</p>
+            <p>Con un /23 sí caben las 5 subredes de 50 hosts: salen 8 subredes /26 de 62.</p>
 
             <div data-checkpoint="1"></div>
 
-            <h2 id="desperdicio">3. El precio de usar una sola máscara</h2>
+            <h2 id="desperdicio">3. El desperdicio</h2>
 
-            <p>En FLSM <strong>todas</strong> las subredes tienen el mismo tamaño, y lo fija la más exigente. El libro lo ilustra con una organización que tiene <strong>tres segmentos de 10 estaciones y uno de 1 200</strong>, con la red <code>163.18.0.0/16</code>:</p>
+            <p>Con la subdivisión tradicional todas las subredes tienen <strong>el mismo tamaño</strong>, así que manda la más grande. El ejemplo 10.3 del libro: tres segmentos de 10 estaciones y uno de 1200, con <code>163.18.0.0/16</code>.</p>
 
-<pre><code>El segmento grande necesita h = 11 (2¹¹ − 2 = 2 046 ≥ 1 200)  →  máscara /21 para TODAS
-  Subred 1 (10 estaciones):    2 046 − 10   = 2 036 direcciones sin usar
-  Subred 2 (10 estaciones):    2 046 − 10   = 2 036 sin usar
-  Subred 3 (1 200 estaciones): 2 046 − 1200 =   846 sin usar
-  Total sin usar solo en esas tres: 4 918 direcciones</code></pre>
+<pre><code>El grande necesita h = 11 (2046 hosts)  →  /21 para todas
+
+  10 estaciones    2046 − 10   = 2036 sin usar
+  10 estaciones    2046 − 10   = 2036 sin usar
+  1200 estaciones  2046 − 1200 =  846 sin usar</code></pre>
+
+            <p>El libro imprime 954 para el último; la resta da <strong>846</strong>.</p>
 
 <figure class="figura">
     <img src="../../../imagenes/m04_s16_d03_desperdicio_flsm.png"
          width="1344" height="756" loading="lazy"
-         alt="Tres subredes con máscara /21 y 2046 direcciones útiles cada una: las dos de 10 estaciones dejan 2036 sin usar y la de 1200 estaciones deja 846, en total 4918 direcciones sin usar.">
-    <figcaption>En FLSM la subred más grande fija el tamaño y las demás desperdician.</figcaption>
+         alt="Tres subredes /21 de 2046 direcciones: las de 10 estaciones dejan 2036 sin usar y la de 1200 deja 846.">
+    <figcaption>La subred más grande fija el tamaño y las demás desperdician.</figcaption>
 </figure>
 
-
-            <p>Para 10 equipos bastaría un <code>/28</code> (14 hosts), pero la máscara <code>/21</code> les da 2 046 a cada uno. Es el defecto de FLSM, y la razón de que exista <strong>VLSM</strong> (máscaras de longitud variable), tema de la Semana 17: cada subred recibe el prefijo que necesita.</p>
-
-            <div class="tabla-wrap">
-            <table>
-                <thead><tr><th>Caso</th><th>FLSM (una máscara)</th><th>Lo ideal</th></tr></thead>
-                <tbody>
-                    <tr><td>Enlace entre dos routers</td><td>Una subred entera (por ejemplo /26: 62 hosts, usa 2)</td><td>Un <code>/30</code> (2 hosts)</td></tr>
-                    <tr><td>Departamento de 10 equipos</td><td>El mismo tamaño que el de 1 200</td><td>Un <code>/28</code> (14 hosts)</td></tr>
-                    <tr><td>Departamento de 1 200 equipos</td><td>Marca el tamaño de todos</td><td>Un <code>/21</code> (2 046 hosts)</td></tr>
-                </tbody>
-            </table>
-            </div>
+            <p>Cisco pone otro caso: un <strong>enlace WAN</strong> entre dos routers solo necesita dos direcciones. La solución a este desperdicio es la máscara de longitud variable (<strong>VLSM</strong>), tema de la Semana 17.</p>
 
             <h2 id="resumen">4. Resumen y errores frecuentes</h2>
 
             <div class="destacado">
-                <strong>Conceptos clave</strong>
+                <strong>Lo que hay que llevarse</strong>
                 <ul>
-                    <li>Por hosts: <strong>h</strong> menor con 2<sup>h</sup> − 2 ≥ hosts; prefijo = 32 − h.</li>
-                    <li>Subredes que salen: <strong>2<sup>(prefijo − original)</sup></strong>.</li>
-                    <li>Con los dos requisitos, el prefijo cabe <strong>entre dos límites</strong>; si se cruzan, hace falta una red mayor.</li>
-                    <li>FLSM da el <strong>mismo tamaño a todas</strong> las subredes: el más grande decide y el resto desperdicia.</li>
-                    <li>Los 30 hosts de una /27 (no 32) se calculan siempre restando 2.</li>
+                    <li>Por hosts: menor h con 2<sup>h</sup> − 2 ≥ hosts; prefijo = 32 − h.</li>
+                    <li>Con dos requisitos, el prefijo tiene que cumplir los dos.</li>
+                    <li>Subredes iguales: la mayor decide.</li>
                 </ul>
             </div>
 
@@ -173,11 +135,9 @@
             <table>
                 <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
                 <tbody>
-                    <tr><td>Olvidar contar el router (la puerta de enlace) entre los hosts</td><td>Cada subred necesita una dirección para su puerta de enlace: es un host más.</td></tr>
-                    <tr><td>Elegir el prefijo solo por las subredes y no comprobar los hosts</td><td>Hay que comprobar los dos límites; si se cruzan, no cabe.</td></tr>
-                    <tr><td>Dar 32 hosts a una /27</td><td>Son 30: 2<sup>5</sup> = 32 direcciones, menos red y difusión.</td></tr>
-                    <tr><td>Calcular los hosts con 2<sup>h</sup> sin restar 2</td><td>Siempre 2<sup>h</sup> − 2.</td></tr>
-                    <tr><td>Pensar que FLSM puede ajustar cada subred a su tamaño</td><td>No: FLSM da la misma máscara a todas. Para ajustarlas, VLSM (Semana 17).</td></tr>
+                    <tr><td>Dar 32 hosts a una /27</td><td>Son 30.</td></tr>
+                    <tr><td>Olvidar la dirección del router</td><td>Cuenta entre las que hacen falta.</td></tr>
+                    <tr><td>Mirar solo las subredes</td><td>Hay que comprobar también los hosts.</td></tr>
                 </tbody>
             </table>
             </div>
@@ -189,7 +149,7 @@
 
         <div class="separador-quiz" id="quiz-inicio">
             <h2>Quiz del día</h2>
-            <p>14 preguntas · 20 minutos</p>
+            <p>12 preguntas · 20 minutos</p>
         </div>
 
         <div class="quiz-barra-sup">
@@ -233,256 +193,67 @@
 </div>
 
 <script>
-    const interactivoData = {
+const interactivoData = {
   "checkpoints": [
-    {
-      "pregunta": "Un departamento tiene 100 equipos y una puerta de enlace. Calcula h, el prefijo y la máscara, escribiendo cada paso.",
-      "modelo": "Hacen falta 101 direcciones de host. 2⁶ − 2 = 62 < 101; 2⁷ − 2 = 126 ≥ 101 → h = 7. Prefijo 32 − 7 = /25 → 255.255.255.128."
-    },
-    {
-      "pregunta": "Te piden 6 subredes de al menos 40 hosts dentro de un /24. Razona si es posible y qué harías.",
-      "modelo": "Por subredes: 2³ = 8 ≥ 6 → prefijo ≥ /27. Por hosts: 2⁶ − 2 = 62 ≥ 40 → prefijo ≤ /26. /27 > /26: los límites se cruzan, no cabe en un /24. Habría que pedir una red mayor, por ejemplo un /23 con 3 bits prestados (/26, 62 hosts)."
-    }
+    { "pregunta": "192.168.4.0/24 con 20 equipos por subred: escribe h, el prefijo y cuántas subredes salen.",
+      "modelo": "h = 5 (30 hosts). /27. 3 bits prestados: 8 subredes." },
+    { "pregunta": "¿Por qué no caben 5 subredes de 50 hosts en una /24?",
+      "modelo": "5 subredes exigen 3 bits prestados, y quedan 5 bits de host: 30 hosts. Para 50 hacen falta 6." }
   ],
   "flashcards": [
-    {
-      "frente": "Método por hosts",
-      "dorso": "<strong>h</strong> = menor con 2<sup>h</sup> − 2 ≥ hosts; prefijo = <strong>32 − h</strong>."
-    },
-    {
-      "frente": "Contar el router",
-      "dorso": "La <strong>puerta de enlace</strong> es un host más de la subred."
-    },
-    {
-      "frente": "Subredes que salen",
-      "dorso": "<strong>2<sup>(prefijo − original)</sup></strong>."
-    },
-    {
-      "frente": "Dos límites del prefijo",
-      "dorso": "<strong>≥ original + n</strong> (subredes) y <strong>≤ 32 − h</strong> (hosts)."
-    },
-    {
-      "frente": "Si los límites se cruzan",
-      "dorso": "<strong>No cabe</strong>: pide una red más grande."
-    },
-    {
-      "frente": "8 subredes y ≥ 25 hosts en un /24",
-      "dorso": "Solo <strong>/27</strong>: 8 subredes de 30 hosts."
-    },
-    {
-      "frente": "/27: hosts asignables",
-      "dorso": "<strong>30</strong>, no 32."
-    },
-    {
-      "frente": "50 hosts",
-      "dorso": "h = 6 → <strong>/26</strong> (62 hosts)."
-    },
-    {
-      "frente": "1 000 hosts",
-      "dorso": "h = 10 → <strong>/22</strong> (1 022 hosts)."
-    },
-    {
-      "frente": "Defecto de FLSM",
-      "dorso": "Todas las subredes tienen el <strong>mismo tamaño</strong>: el mayor decide."
-    },
-    {
-      "frente": "Cómo se resuelve",
-      "dorso": "Con <strong>VLSM</strong>: cada subred, su prefijo (Semana 17)."
-    },
-    {
-      "frente": "Enlace entre routers",
-      "dorso": "Solo necesita <strong>2 hosts</strong>: un /30."
-    }
+    { "frente": "Hosts utilizables", "dorso": "2<sup>h</sup> − 2" },
+    { "frente": "Para 50 hosts", "dorso": "h = 6, /26" },
+    { "frente": "Para 25 hosts", "dorso": "h = 5, /27" },
+    { "frente": "Para 1000 hosts", "dorso": "h = 10, /22" },
+    { "frente": "Para 1200 hosts", "dorso": "h = 11, /21" },
+    { "frente": "Equilibrio (Cisco)", "dorso": "Subredes necesarias frente a hosts de la subred más grande." },
+    { "frente": "Enlace WAN", "dorso": "Solo necesita dos direcciones." },
+    { "frente": "Defecto de las subredes iguales", "dorso": "Direcciones desperdiciadas." },
+    { "frente": "Solución", "dorso": "VLSM (Semana 17)." }
   ]
 };
 
-    const quizData = {
-  "titulo": "Quiz del Día 3 — FLSM por hosts",
+const quizData = {
+  "titulo": "Quiz del Día 3 — Por número de hosts",
   "tiempo": "20 minutos",
   "minutos": 20,
   "questions": [
-    {
-      "topic": "Por hosts",
-      "repaso": "#hosts",
-      "text": "Una subred debe admitir 50 equipos. ¿Qué prefijo elegirías?",
-      "options": {
-        "a": "/26",
-        "b": "/27",
-        "c": "/25",
-        "d": "/28"
-      },
-      "answer": "a",
-      "feedback": "2⁵ − 2 = 30 no llega; 2⁶ − 2 = 62 ≥ 50 → h = 6 → /26."
-    },
-    {
-      "topic": "Por hosts",
-      "repaso": "#hosts",
-      "text": "Un departamento tiene 60 equipos y una puerta de enlace. ¿Cuál es el prefijo más largo que sirve?",
-      "options": {
-        "a": "/27",
-        "b": "/26",
-        "c": "/25",
-        "d": "/24"
-      },
-      "answer": "b",
-      "feedback": "Hacen falta 61 direcciones: 2⁶ − 2 = 62 ≥ 61 → /26 (justo). Con /27 solo hay 30."
-    },
-    {
-      "topic": "Por hosts",
-      "repaso": "#hosts",
-      "text": "Una subred debe tener 1 000 hosts. ¿Qué máscara decimal le corresponde?",
-      "options": {
-        "a": "255.255.248.0",
-        "b": "255.255.254.0",
-        "c": "255.255.252.0",
-        "d": "255.255.255.0"
-      },
-      "answer": "c",
-      "feedback": "h = 10 → /22 → tercer octeto con 6 unos = 252."
-    },
-    {
-      "topic": "Subredes que salen",
-      "repaso": "#hosts",
-      "text": "Con 172.16.0.0/16 y subredes de 1 000 hosts (/22), ¿cuántas subredes salen?",
-      "options": {
-        "a": "6",
-        "b": "22",
-        "c": "1000",
-        "d": "64"
-      },
-      "answer": "d",
-      "feedback": "n = 22 − 16 = 6 → 2⁶ = 64 subredes."
-    },
-    {
-      "topic": "Subredes que salen",
-      "repaso": "#hosts",
-      "text": "192.168.1.0/24 con subredes de 50 hosts. ¿Cuántas subredes salen?",
-      "options": {
-        "a": "4",
-        "b": "2",
-        "c": "6",
-        "d": "8"
-      },
-      "answer": "a",
-      "feedback": "/26 → n = 2 → 2² = 4 subredes."
-    },
-    {
-      "topic": "Combinar",
-      "repaso": "#combinar",
-      "text": "192.168.20.0/24: 8 subredes, cada una con al menos 25 hosts. ¿Qué prefijo se debe usar?",
-      "options": {
-        "a": "/26",
-        "b": "/27",
-        "c": "/28",
-        "d": "/25"
-      },
-      "answer": "b",
-      "feedback": "8 subredes exigen /27 como mínimo; 25 hosts exigen /27 como máximo (30 hosts). Solo vale /27."
-    },
-    {
-      "topic": "Combinar",
-      "repaso": "#combinar",
-      "text": "En la solución del Ejercicio CIDR, ¿cuántos hosts asignables tiene cada /27?",
-      "options": {
-        "a": "32",
-        "b": "31",
-        "c": "30",
-        "d": "25"
-      },
-      "answer": "c",
-      "feedback": "2⁵ = 32 direcciones menos la de red y la de difusión."
-    },
-    {
-      "topic": "Combinar",
-      "repaso": "#combinar",
-      "text": "¿Cuál es el rango de hosts de la subred 3 de 192.168.20.0/27?",
-      "options": {
-        "a": "192.168.20.64 a 192.168.20.95",
-        "b": "192.168.20.65 a 192.168.20.95",
-        "c": "192.168.20.96 a 192.168.20.126",
-        "d": "192.168.20.65 a 192.168.20.94"
-      },
-      "answer": "d",
-      "feedback": "La tercera subred empieza en 64 y acaba en 95: los hosts son de .65 a .94."
-    },
-    {
-      "topic": "Límites",
-      "repaso": "#combinar",
-      "text": "¿Qué ocurre si se piden 6 subredes de 40 hosts dentro de un /24?",
-      "options": {
-        "a": "No cabe: hacen falta al menos /27 por las subredes y como máximo /26 por los hosts",
-        "b": "Cabe con /26",
-        "c": "Cabe con /27",
-        "d": "Cabe con cualquier prefijo"
-      },
-      "answer": "a",
-      "feedback": "Por subredes, prefijo ≥ /27; por hosts, prefijo ≤ /26. Los límites se cruzan."
-    },
-    {
-      "topic": "Límites",
-      "repaso": "#combinar",
-      "text": "Los límites de una petición se cruzan. ¿Cuál es la única forma de cumplirla?",
-      "options": {
-        "a": "Cambiar la clase de las máscaras",
-        "b": "Pedir una red más grande, con más bits de host",
-        "c": "Dejar de contar la dirección de difusión",
-        "d": "Usar un prefijo /32"
-      },
-      "answer": "b",
-      "feedback": "La máscara por sí sola no puede: hay que partir de una red con más bits de host."
-    },
-    {
-      "topic": "Defecto de FLSM",
-      "repaso": "#desperdicio",
-      "text": "Tres segmentos de 10 equipos y uno de 1 200 comparten una sola máscara. ¿Qué máscara obliga a elegir el segmento grande?",
-      "options": {
-        "a": "/28 (14 hosts)",
-        "b": "/24 (254 hosts)",
-        "c": "/21 (2 046 hosts)",
-        "d": "/30 (2 hosts)"
-      },
-      "answer": "c",
-      "feedback": "Para 1 200 hace falta h = 11 → /21; esa misma máscara se aplica a los demás."
-    },
-    {
-      "topic": "Defecto de FLSM",
-      "repaso": "#desperdicio",
-      "text": "¿Cuántas direcciones quedan sin usar en un segmento de 10 equipos al aplicarle un /21?",
-      "options": {
-        "a": "2 046",
-        "b": "10",
-        "c": "1 200",
-        "d": "2 036"
-      },
-      "answer": "d",
-      "feedback": "2 046 − 10 = 2 036."
-    },
-    {
-      "topic": "Defecto de FLSM",
-      "repaso": "#desperdicio",
-      "text": "¿Qué técnica resuelve el desperdicio de usar una sola máscara?",
-      "options": {
-        "a": "VLSM, máscaras de longitud variable",
-        "b": "Cambiar la clase de la red",
-        "c": "Usar solo subredes de ceros",
-        "d": "Aumentar el número de bits prestados siempre"
-      },
-      "answer": "a",
-      "feedback": "Con VLSM cada subred recibe el prefijo que necesita (Semana 17)."
-    },
-    {
-      "topic": "Integración",
-      "repaso": "#combinar",
-      "text": "Un enlace entre dos routers dentro de un plan FLSM /26. ¿Cuántas direcciones útiles se desaprovechan?",
-      "options": {
-        "a": "62",
-        "b": "60",
-        "c": "2",
-        "d": "0"
-      },
-      "answer": "b",
-      "feedback": "La subred tiene 62 utilizables y el enlace usa 2: se desaprovechan 60."
-    }
+    { "topic": "Hosts", "repaso": "#hosts", "text": "Necesitas 50 hosts por subred. ¿Qué prefijo?",
+      "options": { "a": "/27", "b": "/26", "c": "/25", "d": "/28" },
+      "answer": "b", "feedback": "62 hosts." },
+    { "topic": "Hosts", "repaso": "#hosts", "text": "Necesitas 30 hosts. ¿h?",
+      "options": { "a": "4", "b": "6", "c": "30", "d": "5" },
+      "answer": "d", "feedback": "2⁵ − 2 = 30." },
+    { "topic": "Hosts", "repaso": "#hosts", "text": "Necesitas 31 hosts. ¿Prefijo?",
+      "options": { "a": "/26", "b": "/27", "c": "/25", "d": "/28" },
+      "answer": "a", "feedback": "30 no llega." },
+    { "topic": "Hosts", "repaso": "#hosts", "text": "¿Por qué se resta 2?",
+      "options": { "a": "Por los dos routers", "b": "Por los bits prestados", "c": "Por la subred y la difusión", "d": "Por la máscara" },
+      "answer": "c", "feedback": "No se asignan a hosts." },
+    { "topic": "Equilibrio", "repaso": "#combinar", "text": "192.168.20.0/24, 8 subredes y 25 hosts:",
+      "options": { "a": "/26", "b": "/28", "c": "No cabe", "d": "/27" },
+      "answer": "d", "feedback": "Cumple las dos." },
+    { "topic": "Equilibrio", "repaso": "#combinar", "text": "192.168.20.0/24, 5 subredes y 50 hosts:",
+      "options": { "a": "/26", "b": "No cabe", "c": "/27", "d": "/29" },
+      "answer": "b", "feedback": "Los requisitos se cruzan." },
+    { "topic": "Equilibrio", "repaso": "#combinar", "text": "¿Qué subred marca los hosts necesarios?",
+      "options": { "a": "La más grande", "b": "La más pequeña", "c": "La primera", "d": "La media" },
+      "answer": "a", "feedback": "Así lo indica Cisco." },
+    { "topic": "Desperdicio", "repaso": "#desperdicio", "text": "Con /21, un segmento de 10 estaciones deja sin usar:",
+      "options": { "a": "846", "b": "2046", "c": "2036", "d": "10" },
+      "answer": "c", "feedback": "2046 − 10." },
+    { "topic": "Desperdicio", "repaso": "#desperdicio", "text": "¿Cuántas direcciones necesita un enlace WAN?",
+      "options": { "a": "62", "b": "2", "c": "30", "d": "254" },
+      "answer": "b", "feedback": "Una por router." },
+    { "topic": "Desperdicio", "repaso": "#desperdicio", "text": "¿Qué técnica reduce ese desperdicio?",
+      "options": { "a": "NAT", "b": "ARP", "c": "DHCP", "d": "VLSM" },
+      "answer": "d", "feedback": "Máscaras de longitud variable." },
+    { "topic": "Razonamiento", "repaso": "#hosts", "text": "Si necesitas más hosts por subred, el prefijo…",
+      "options": { "a": "Se acorta", "b": "Se alarga", "c": "No cambia", "d": "Es siempre /24" },
+      "answer": "a", "feedback": "Más bits de host." },
+    { "topic": "Razonamiento", "repaso": "#combinar", "text": "Si los dos requisitos no caben, la solución es:",
+      "options": { "a": "Cambiar de router", "b": "Quitar la máscara", "c": "Una red mayor", "d": "Usar la difusión como host" },
+      "answer": "c", "feedback": "Más bits disponibles." }
   ]
 };
 </script>

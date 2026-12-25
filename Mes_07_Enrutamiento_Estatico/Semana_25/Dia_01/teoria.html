@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 1 — La tabla de enrutamiento</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>La tabla de enrutamiento</h1><p>Semana 25 · Día 1 · enrutar y decidir</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 26 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 62 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 20 min</div>
+        <div class="info-item"><strong>Capa:</strong> Capa de red</div>
+    </div>
+    <div class="content">
+        <div id="repaso-fallos"></div>
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#enrutar">Qué es enrutar</a></li>
+                <li><a href="#tabla">Qué guarda la tabla</a></li>
+                <li><a href="#ejemplo">Tres routers, tres tablas</a></li>
+                <li><a href="#equipo">La tabla de un equipo</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
+                <li><a href="#repaso">Flashcards</a></li>
+            </ol>
+        </div>
+        <div class="teoria">
+            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>LIBRO, §5.2.2; Cisco, Routing &amp; Switching, capítulo 4; apuntes de <a href="https://oscarmaestre.github.io/apuntes_redes/">Óscar Maestre</a>, tema 2.</p></div>
+
+            <h2 id="enrutar">1. Qué es enrutar</h2>
+            <p><strong>Enrutar</strong> (o encaminar) es configurar equipos y routers para que los paquetes lleguen a su destino. Hay dos tareas:</p>
+            <ul>
+                <li>En los <strong>equipos</strong>: dirección IP, máscara y puerta de enlace.</li>
+                <li>En los <strong>routers</strong>: llenar la tabla con las redes (dirección y máscara) y a quién hay que pasar cada paquete.</li>
+            </ul>
+            <p>Un router une redes distintas. Para cada paquete elige el mejor camino, lo reenvía y lo vuelve a encapsular para el enlace de salida.</p>
+            <div data-checkpoint="0"></div>
+
+            <h2 id="tabla">2. Qué guarda la tabla</h2>
+            <p>La tabla guarda <strong>redes de destino</strong>, no equipos sueltos. Cada entrada tiene, según el protocolo:</p>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Campo</th><th>Para qué sirve</th></tr></thead>
+                <tbody>
+                    <tr><td>Protocolo</td><td>Quién creó la entrada</td></tr>
+                    <tr><td>Destino</td><td>Red a la que se quiere llegar (o <code>0.0.0.0</code>)</td></tr>
+                    <tr><td>Máscara</td><td>Qué bits del destino son de red</td></tr>
+                    <tr><td>Siguiente salto</td><td>Dirección del router al que se entrega</td></tr>
+                    <tr><td>Métrica</td><td>Coste del camino, por ejemplo el número de saltos</td></tr>
+                    <tr><td>Interfaz</td><td>Puerto por el que sale</td></tr>
+                </tbody>
+            </table>
+            </div>
+            <p>Si ninguna entrada sirve, se usa la <strong>ruta por defecto</strong>, escrita <code>0.0.0.0</code>. Si tampoco la hay, el paquete no se puede entregar. Dentro de una misma LAN de difusión no hace falta enrutar: los equipos se alcanzan directamente.</p>
+            <div data-checkpoint="1"></div>
+
+            <h2 id="ejemplo">3. Tres routers, tres tablas</h2>
+            <p>El ejemplo 5.4 del libro une cuatro redes con tres routers. Esta es la tabla del router A:</p>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Red de destino</th><th>Siguiente salto</th><th>Saltos</th></tr></thead>
+                <tbody>
+                    <tr><td>216.89.3.0</td><td>216.89.3.1 (él mismo)</td><td>0</td></tr>
+                    <tr><td>198.64.126.0</td><td>198.64.126.1 (él mismo)</td><td>0</td></tr>
+                    <tr><td>188.119.0.0</td><td>198.64.126.20 (router B)</td><td>1</td></tr>
+                    <tr><td>0.0.0.0</td><td>198.64.126.21</td><td>1</td></tr>
+                </tbody>
+            </table>
+            </div>
+            <p>Un salto 0 significa que la red está conectada a una interfaz del propio router. Para llegar a <code>188.119.4.7</code>, A entrega el paquete a B; B ve que la red es suya y lo entrega. Cada router solo decide <strong>su</strong> paso.</p>
+<pre><code>Destino 188.119.4.7
+A: fila 188.119.0.0  -> se lo doy a 198.64.126.20
+B: red propia        -> entrega directa</code></pre>
+            <div data-checkpoint="2"></div>
+
+            <h2 id="equipo">4. La tabla de un equipo</h2>
+            <p>Un equipo también tiene tabla. El equipo <code>216.89.3.3</code> del ejemplo sabe que:</p>
+            <ul>
+                <li><code>216.89.3.0</code> es su red: entrega directa.</li>
+                <li><code>198.64.126.0</code> se alcanza por <code>216.89.3.1</code>.</li>
+            </ul>
+            <p>Por cada adaptador tiene dirección IP, máscara y puerta de enlace. En Windows la tabla se ve con <code>route print</code>.</p>
+            <div data-checkpoint="3"></div>
+
+            <h2 id="resumen">5. Resumen y errores frecuentes</h2>
+            <div class="destacado">
+                <strong>Lo que hay que llevarse</strong>
+                <ul>
+                    <li>La tabla lista redes, no equipos.</li>
+                    <li>Cada router decide solo el siguiente salto.</li>
+                    <li><code>0.0.0.0</code> recoge lo que no está en la tabla.</li>
+                </ul>
+            </div>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
+                <tbody>
+                    <tr><td>El router conoce el camino completo</td><td>Conoce a quién entregar el paquete.</td></tr>
+                    <tr><td>Hay una fila por equipo</td><td>Hay una fila por red.</td></tr>
+                    <tr><td>Los equipos no enrutan, así que no tienen tabla</td><td>Tienen su red y su puerta de enlace.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">6. Repaso con flashcards</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio"><h2>Quiz del día</h2><p>12 preguntas · 20 minutos</p></div>
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+        <div id="quiz"></div>
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a></span>
+        <span><a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+</div>
+<script>
+    const interactivoData = {
+        checkpoints: [
+            { pregunta: '¿Qué hay que configurar en un equipo y qué en un router para que un paquete cruce dos redes?', modelo: 'En el equipo: IP, máscara y puerta de enlace. En el router: las direcciones de sus interfaces y en la tabla las redes de destino con su siguiente salto.' },
+            { pregunta: 'Nombra cuatro campos de una entrada y la ruta que se usa si nada coincide.', modelo: 'Destino, máscara, siguiente salto, métrica, interfaz o protocolo. Se usa la ruta por defecto, 0.0.0.0.' },
+            { pregunta: 'En la tabla de A, ¿a quién entrega un paquete para 8.8.8.8?', modelo: 'No coincide ninguna red, así que usa la fila 0.0.0.0: lo entrega a 198.64.126.21.' },
+            { pregunta: '¿Por qué un equipo necesita puerta de enlace?', modelo: 'Para saber a quién entregar lo que va a otra red.' }
+        ],
+        flashcards: [
+            { frente: 'Enrutar', dorso: 'Configurar equipos y routers para que los paquetes lleguen.' },
+            { frente: 'Destino', dorso: 'Red a la que se quiere llegar.' },
+            { frente: 'Siguiente salto', dorso: 'Router al que se entrega.' },
+            { frente: 'Métrica', dorso: 'Coste del camino.' },
+            { frente: '0 saltos', dorso: 'Red conectada al router.' },
+            { frente: '0.0.0.0', dorso: 'Ruta por defecto.' },
+            { frente: 'route print', dorso: 'Tabla de un equipo Windows.' },
+            { frente: 'LAN de difusión', dorso: 'Entrega directa, sin enrutar.' }
+        ]
+    };
+    const quizData = {
+        titulo: 'Quiz del Día 1 — La tabla de enrutamiento',
+        tiempo: '20 minutos',
+        minutos: 20,
+        questions: [
+            { topic: 'Enrutar', repaso: '#enrutar', text: 'Un router sirve para:', options: { a: 'Unir redes distintas y elegir camino', b: 'Repetir la señal en una LAN', c: 'Repartir nombres', d: 'Unir cables del mismo segmento' }, answer: 'a', feedback: 'Trabaja en la capa de red.' },
+            { topic: 'Enrutar', repaso: '#enrutar', text: 'Un PC llega a su red pero a ninguna otra. Lo primero que se revisa:', options: { a: 'El color del cable', b: 'La puerta de enlace', c: 'El nombre del equipo', d: 'La hora' }, answer: 'b', feedback: 'Sin puerta de enlace no sale de su red.' },
+            { topic: 'Tabla', repaso: '#tabla', text: 'La tabla de un router guarda sobre todo:', options: { a: 'Todos los equipos de Internet', b: 'Nombres de dominio', c: 'Redes de destino y por dónde llegar', d: 'Contraseñas' }, answer: 'c', feedback: 'Redes, no equipos.' },
+            { topic: 'Tabla', repaso: '#tabla', text: 'Se usa la ruta por defecto cuando:', options: { a: 'La red está conectada', b: 'Siempre, primero', c: 'El enlace es de fibra', d: 'Ninguna otra entrada sirve' }, answer: 'd', feedback: 'Es el último recurso.' },
+            { topic: 'Tabla', repaso: '#tabla', text: 'Dos equipos de la misma LAN de difusión se comunican:', options: { a: 'Siempre a través del router', b: 'Por la ruta por defecto', c: 'Directamente', d: 'Solo con un protocolo dinámico' }, answer: 'c', feedback: 'No hay que enrutar.' },
+            { topic: 'Tabla', repaso: '#tabla', text: 'El dato que indica el coste del camino es:', options: { a: 'La métrica', b: 'La máscara', c: 'La interfaz', d: 'El destino' }, answer: 'a', feedback: 'Por ejemplo, los saltos.' },
+            { topic: 'Ejemplo', repaso: '#ejemplo', text: 'Una entrada con 0 saltos indica una red:', options: { a: 'Inalcanzable', b: 'Conectada al propio router', c: 'Por defecto', d: 'Aprendida de un vecino' }, answer: 'b', feedback: 'Está en una de sus interfaces.' },
+            { topic: 'Ejemplo', repaso: '#ejemplo', text: 'En la tabla de A, un paquete para 188.119.4.7 va a:', options: { a: '198.64.126.21', b: '216.89.3.1', c: '188.119.4.1', d: '198.64.126.20' }, answer: 'd', feedback: 'El router B.' },
+            { topic: 'Ejemplo', repaso: '#ejemplo', text: 'Cada router del camino decide:', options: { a: 'La ruta completa', b: 'Solo el siguiente paso', c: 'La puerta de enlace del destino', d: 'La máscara del origen' }, answer: 'b', feedback: 'Salto a salto.' },
+            { topic: 'Equipo', repaso: '#equipo', text: 'La tabla de un equipo Windows se ve con:', options: { a: 'show ip route', b: 'arp -a', c: 'route print', d: 'show arp' }, answer: 'c', feedback: 'ROUTE PRINT.' },
+            { topic: 'Equipo', repaso: '#equipo', text: 'Para otra red, el equipo entrega el paquete a:', options: { a: 'Su puerta de enlace', b: 'El destino, directamente', c: 'El switch, por IP', d: 'La dirección de difusión' }, answer: 'a', feedback: 'El router de su red.' },
+            { topic: 'Equipo', repaso: '#equipo', text: 'De cada adaptador, el equipo necesita:', options: { a: 'Solo la MAC', b: 'El nombre del router', c: 'La tabla del router', d: 'IP, máscara y puerta de enlace' }, answer: 'd', feedback: 'Con eso decide si el destino es local.' }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

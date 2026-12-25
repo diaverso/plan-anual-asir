@@ -12,13 +12,13 @@
 
     <div class="header">
         <h1>Laboratorio — La dirección de red en Packet Tracer</h1>
-        <p>Semana 15 · Día 2 · tabla de rutas, IP en la mitad equivocada y programa de red</p>
+        <p>Semana 15 · Día 2 · tabla de encaminamiento, IP en la mitad equivocada y ruta por defecto</p>
     </div>
 
     <div class="info-bar">
         <div class="info-item"><strong>Tiempo:</strong> 70 min</div>
         <div class="info-item"><strong>Partes:</strong> 4</div>
-        <div class="info-item"><strong>Herramienta:</strong> Packet Tracer y Python 3</div>
+        <div class="info-item"><strong>Herramienta:</strong> Packet Tracer</div>
     </div>
 
     <div class="content">
@@ -27,11 +27,10 @@
             <strong>Antes de empezar</strong>
             <ul>
                 <li>Usa la red que montaste en el <strong>Día 1</strong> (<strong>Parte 1</strong> de su laboratorio). Si no la tienes, ábrela desde <code>packet_tracer/s15_mascaras.pkt</code> (raíz del proyecto).</li>
-                <li>Las salidas de esta página se han ejecutado en Packet Tracer 9.2 y en Python 3. Los comandos de <strong>Linux</strong> no.</li>
+                <li>Las salidas de esta página se han ejecutado en Packet Tracer 9.2.</li>
                 <li>Hoy vas a <strong>romper una dirección a propósito</strong> y arreglarla. Anota los valores originales antes de cambiarlos.</li>
             </ul>
         </div>
-
 
         <div class="progress-bar">
             <div class="progress-fill" id="progressBar" style="width: 0%"></div>
@@ -58,9 +57,9 @@
         <div class="dato">
             <strong>Criterios de finalización</strong>
             <ul>
-                <li>Has calculado la red de los cuatro PC y la has comparado con la tabla de rutas del router.</li>
+                <li>Has calculado la red de los cuatro PC y la has comparado con la tabla de encaminamiento del router.</li>
                 <li>Has provocado y reparado una dirección en la «mitad equivocada» de la red.</li>
-                <li>Has ejecutado un programa que calcula la red con el bloque y has comprobado dos resultados a mano.</li>
+                <li>Has puesto una ruta por defecto, has visto su efecto y la has quitado.</li>
             </ul>
         </div>
 
@@ -77,140 +76,44 @@
 const ejerciciosData = {
   "ejercicios": [
     {
-      "titulo": "PARTE 1: La tabla de rutas del router",
+      "titulo": "PARTE 1: La tabla de encaminamiento del router",
       "tiempo": "12 min",
       "enunciado": "<p>En R1 ejecuta <code>show ip route</code>. Entre las líneas verás, en esta red:</p><div class=\"comando\"><pre><code>C       192.168.10.0/26 is directly connected, GigabitEthernet0/1\nS       192.168.10.64/26 [1/0] via 10.0.0.2</code></pre></div><p><strong>Ojo:</strong> Packet Tracer también muestra una línea de cabecera <code>192.168.10.0/24 is variably subnetted, 3 subnets, 2 masks</code>: agrupa por la clase C original. No es una red más.</p>",
       "items": [
-        {
-          "tipo": "validado",
-          "validador": "salida",
-          "multilinea": true,
-          "filas": 8,
-          "minimo": 60,
-          "debe": [
-            [
-              "192.168.10.0/26"
-            ],
-            [
-              "192.168.10.64/26"
-            ]
-          ],
+        { "tipo": "validado", "validador": "salida", "multilinea": true, "filas": 8, "minimo": 60,
+          "debe": [["192.168.10.0/26"], ["192.168.10.64/26"]],
           "placeholder": "Pega aquí la salida",
           "pregunta": "<strong>a)</strong> Pega la salida de <code>show ip route</code> en R1.",
-          "explicacion": "Debe verse la LAN de R1 como conectada (C) y la de R2 como estática (S)."
-        },
-        {
-          "tipo": "texto",
-          "ancho": "260px",
-          "pregunta": "<strong>b)</strong> ¿Con qué letra marca R1 la red que tiene conectada directamente?",
-          "respuestas": [
-            "C"
-          ],
-          "explicacion": "C = connected; S = static."
-        },
-        {
-          "tipo": "texto",
-          "ancho": "260px",
-          "pregunta": "<strong>c)</strong> ¿Con qué máscara (prefijo) aparece la red 192.168.10.64?",
-          "respuestas": [
-            "/26"
-          ],
-          "explicacion": "La ruta dice 192.168.10.64/26."
-        },
-        {
-          "tipo": "opcion",
-          "pregunta": "<strong>d)</strong> ¿Cuántas redes de equipos distintas hay entre 192.168.10.0/26 y 192.168.10.64/26?",
-          "opciones": {
-            "a": "Dos",
-            "b": "Una: las dos son 192.168.10.x",
-            "c": "Tres",
-            "d": "Ninguna"
-          },
-          "respuesta": "a",
-          "explicacion": "Dos redes /26 distintas. Comparten los tres primeros octetos, pero el último las separa en dos bloques de 64."
-        }
+          "explicacion": "Debe verse la LAN de R1 como conectada (C) y la de R2 como estática (S)." },
+        { "tipo": "texto", "ancho": "260px", "pregunta": "<strong>b)</strong> ¿Con qué letra marca R1 la red que tiene conectada directamente?",
+          "respuestas": ["C"], "explicacion": "C = connected; S = static." },
+        { "tipo": "texto", "ancho": "260px", "pregunta": "<strong>c)</strong> ¿Con qué prefijo aparece la red 192.168.10.64?",
+          "respuestas": ["/26"], "explicacion": "La ruta dice 192.168.10.64/26: Cisco escribe el prefijo en lugar de la máscara." },
+        { "tipo": "opcion", "pregunta": "<strong>d)</strong> ¿Cuántas redes de equipos distintas son 192.168.10.0/26 y 192.168.10.64/26?",
+          "opciones": { "a": "Dos", "b": "Una: las dos son 192.168.10.x", "c": "Tres", "d": "Ninguna" },
+          "respuesta": "a", "explicacion": "Son dos subredes: comparten los tres primeros octetos, pero el último las separa." }
       ]
     },
     {
       "titulo": "PARTE 2: Calcula la red de cada PC",
       "tiempo": "14 min",
-      "enunciado": "<p>Con el método del bloque (/26 → bloque 64), calcula la red de cada PC. Después compruébalo en <code>ipconfig</code>.</p><div class=\"comando\"><pre><code>PC1 192.168.10.10  · PC2 192.168.10.20\nPC3 192.168.10.70  · PC4 192.168.10.80</code></pre></div>",
+      "enunciado": "<p>Haz el AND de cada IP con <code>255.255.255.192</code>. Después comprueba la configuración con <code>ipconfig</code>.</p><div class=\"comando\"><pre><code>PC1 192.168.10.10  · PC2 192.168.10.20\nPC3 192.168.10.70  · PC4 192.168.10.80</code></pre></div>",
       "items": [
-        {
-          "tipo": "tabla",
-          "pregunta": "<strong>a)</strong> Completa.",
-          "esquina": "PC (IP /26)",
-          "cabecera": [
-            "Dirección de red"
-          ],
+        { "tipo": "tabla", "pregunta": "<strong>a)</strong> Completa.", "esquina": "PC (IP /26)",
+          "cabecera": ["Dirección de red"],
           "filas": [
-            {
-              "etiqueta": "PC1 192.168.10.10",
-              "celdas": [
-                {
-                  "respuestas": [
-                    "192.168.10.0"
-                  ]
-                }
-              ]
-            },
-            {
-              "etiqueta": "PC2 192.168.10.20",
-              "celdas": [
-                {
-                  "respuestas": [
-                    "192.168.10.0"
-                  ]
-                }
-              ]
-            },
-            {
-              "etiqueta": "PC3 192.168.10.70",
-              "celdas": [
-                {
-                  "respuestas": [
-                    "192.168.10.64"
-                  ]
-                }
-              ]
-            },
-            {
-              "etiqueta": "PC4 192.168.10.80",
-              "celdas": [
-                {
-                  "respuestas": [
-                    "192.168.10.64"
-                  ]
-                }
-              ]
-            }
+            { "etiqueta": "PC1 192.168.10.10", "celdas": [ { "respuestas": ["192.168.10.0"] } ] },
+            { "etiqueta": "PC2 192.168.10.20", "celdas": [ { "respuestas": ["192.168.10.0"] } ] },
+            { "etiqueta": "PC3 192.168.10.70", "celdas": [ { "respuestas": ["192.168.10.64"] } ] },
+            { "etiqueta": "PC4 192.168.10.80", "celdas": [ { "respuestas": ["192.168.10.64"] } ] }
           ],
-          "explicacion": "Bloque 64: 10 y 20 → 0; 70 y 80 → 64."
-        },
-        {
-          "tipo": "opcion",
-          "pregunta": "<strong>b)</strong> ¿Qué PC están en la misma red?",
-          "opciones": {
-            "a": "Los cuatro",
-            "b": "PC1 con PC2, y PC3 con PC4",
-            "c": "PC1 con PC3",
-            "d": "Ninguno"
-          },
-          "respuesta": "b",
-          "explicacion": "PC1 y PC2 dan 192.168.10.0; PC3 y PC4 dan 192.168.10.64."
-        },
-        {
-          "tipo": "opcion",
-          "pregunta": "<strong>c)</strong> ¿Por qué PC1 necesita pasar por un router para hablar con PC3?",
-          "opciones": {
-            "a": "Porque son de clases distintas",
-            "b": "Porque tienen MAC distintas",
-            "c": "Porque están en redes distintas",
-            "d": "Porque PC3 está apagado"
-          },
-          "respuesta": "c",
-          "explicacion": "Mismo prefijo, pero redes diferentes: .0/26 y .64/26."
-        }
+          "explicacion": "Con 192 = 11000000 solo quedan los dos primeros bits del octeto: 10 y 20 dan 0; 70 y 80 dan 64." },
+        { "tipo": "opcion", "pregunta": "<strong>b)</strong> ¿Qué PC están en la misma red?",
+          "opciones": { "a": "Los cuatro", "b": "PC1 con PC2, y PC3 con PC4", "c": "PC1 con PC3", "d": "Ninguno" },
+          "respuesta": "b", "explicacion": "PC1 y PC2 dan 192.168.10.0; PC3 y PC4 dan 192.168.10.64." },
+        { "tipo": "opcion", "pregunta": "<strong>c)</strong> ¿Por qué PC1 necesita pasar por un router para hablar con PC3?",
+          "opciones": { "a": "Porque son de clases distintas", "b": "Porque tienen MAC distintas", "c": "Porque están en redes distintas", "d": "Porque PC3 está apagado" },
+          "respuesta": "c", "explicacion": "Mismo prefijo, pero redes diferentes: .0/26 y .64/26." }
       ]
     },
     {
@@ -218,131 +121,50 @@ const ejerciciosData = {
       "tiempo": "20 min",
       "enunciado": "<p>En <strong>PC1</strong> cambia solo la IP a <code>192.168.10.100</code> (máscara /26 y puerta de enlace <code>192.168.10.1</code> sin tocar). Después haz estos ping desde PC1:</p><div class=\"comando\"><pre><code>ping 192.168.10.1\nping 192.168.10.20\nping 192.168.10.70</code></pre></div><p><strong>Resultado medido en Packet Tracer:</strong> los tres dan <code>Request timed out</code> (100 % de pérdida). Cuando termines, <strong>restaura</strong> PC1 a <code>192.168.10.10</code>.</p>",
       "items": [
-        {
-          "tipo": "texto",
-          "ancho": "260px",
-          "pregunta": "<strong>a)</strong> ¿En qué red está ahora PC1 (con 192.168.10.100/26)?",
-          "respuestas": [
-            "192.168.10.64"
-          ],
-          "explicacion": "100 está entre 64 y 127 → 64."
-        },
-        {
-          "tipo": "texto",
-          "ancho": "260px",
-          "pregunta": "<strong>b)</strong> ¿En qué red está su puerta de enlace 192.168.10.1?",
-          "respuestas": [
-            "192.168.10.0"
-          ],
-          "explicacion": "1 está en el bloque 0-63."
-        },
-        {
-          "tipo": "opcion",
-          "pregunta": "<strong>c)</strong> ¿Por qué falla el ping a la puerta de enlace?",
-          "opciones": {
-            "a": "La IP está duplicada",
-            "b": "El cable está mal",
-            "c": "La máscara no es válida",
-            "d": "La puerta de enlace no está en la red de PC1: PC1 no puede alcanzarla"
-          },
-          "respuesta": "d",
-          "explicacion": "Un equipo solo puede alcanzar directamente una puerta de enlace que esté en su propia red. Aquí PC1 es de la .64/26 y el router, de la .0/26."
-        },
-        {
-          "tipo": "opcion",
-          "pregunta": "<strong>d)</strong> ¿Por qué falla el ping a PC2, que está en el mismo switch?",
-          "opciones": {
-            "a": "PC1 cree que PC2 (.20) está en otra red y lo envía a una puerta de enlace inalcanzable",
-            "b": "Porque PC2 tiene otra máscara",
-            "c": "Porque el switch está roto",
-            "d": "Porque 20 es menor que 100"
-          },
-          "respuesta": "a",
-          "explicacion": "Desde .100/26, la .20 pertenece a otra red (la .0/26). PC1 intenta usar su puerta de enlace, que no alcanza."
-        },
-        {
-          "tipo": "opcion",
-          "pregunta": "<strong>e)</strong> ¿Por qué falla el ping a PC3 (192.168.10.70)?",
-          "opciones": {
-            "a": "Porque PC3 está en otra clase",
-            "b": "PC1 cree que PC3 está en su misma red y lo busca por ARP en su LAN, donde no existe",
-            "c": "Porque falta una ruta en R2",
-            "d": "Porque TTL = 0"
-          },
-          "respuesta": "b",
-          "explicacion": "Con .100/26, la .70 cae en su mismo bloque (.64/26): PC1 haría ARP directo, pero PC3 está detrás del router."
-        },
-        {
-          "tipo": "texto",
-          "ancho": "260px",
-          "pregunta": "<strong>f)</strong> ¿Qué IP le devolverías a PC1 para arreglarlo (cualquiera válida de su LAN)?",
-          "respuestas": [
-            "192.168.10.10"
-          ],
-          "explicacion": "Una IP del bloque 0-63 que no sea la .0, la .63 ni la .1 del router. La original era 192.168.10.10."
-        }
+        { "tipo": "texto", "ancho": "260px", "pregunta": "<strong>a)</strong> ¿En qué red está ahora PC1 (con 192.168.10.100/26)?",
+          "respuestas": ["192.168.10.64"], "explicacion": "100 = 01100100 y 192 = 11000000: AND = 64." },
+        { "tipo": "texto", "ancho": "260px", "pregunta": "<strong>b)</strong> ¿En qué red está su puerta de enlace 192.168.10.1?",
+          "respuestas": ["192.168.10.0"], "explicacion": "1 AND 192 = 0." },
+        { "tipo": "opcion", "pregunta": "<strong>c)</strong> ¿Por qué falla el ping a la puerta de enlace?",
+          "opciones": { "a": "La IP está duplicada", "b": "El cable está mal", "c": "La máscara no es válida", "d": "La puerta de enlace no está en la red de PC1: PC1 no puede alcanzarla" },
+          "respuesta": "d", "explicacion": "PC1 es de la .64/26 y el router, de la .0/26." },
+        { "tipo": "opcion", "pregunta": "<strong>d)</strong> ¿Por qué falla el ping a PC2, que está en el mismo switch?",
+          "opciones": { "a": "PC1 cree que PC2 (.20) está en otra red y lo envía a una puerta de enlace inalcanzable", "b": "Porque PC2 tiene otra máscara", "c": "Porque el switch está roto", "d": "Porque 20 es menor que 100" },
+          "respuesta": "a", "explicacion": "Desde .100/26, la .20 pertenece a otra red (la .0/26)." },
+        { "tipo": "opcion", "pregunta": "<strong>e)</strong> ¿Por qué falla el ping a PC3 (192.168.10.70)?",
+          "opciones": { "a": "Porque PC3 está en otra clase", "b": "PC1 cree que PC3 está en su misma red y lo busca en su LAN, donde no existe", "c": "Porque falta una ruta en R2", "d": "Porque TTL = 0" },
+          "respuesta": "b", "explicacion": "Con .100/26, la .70 cae en su misma red (.64/26), pero PC3 está detrás del router." },
+        { "tipo": "texto", "ancho": "260px", "pregunta": "<strong>f)</strong> ¿Qué IP tenía PC1 y le devuelves para arreglarlo?",
+          "respuestas": ["192.168.10.10"], "explicacion": "La original, dentro de la red 192.168.10.0/26." }
       ]
     },
     {
-      "titulo": "PARTE 4: Un programa que calcula la red",
+      "titulo": "PARTE 4: La ruta por defecto",
       "tiempo": "24 min",
-      "enunciado": "<p>Guarda como <code>red.py</code>:</p><div class=\"comando\"><pre><code>import sys\n\nip = [int(x) for x in sys.argv[1].split(\".\")]\nn = int(sys.argv[2])\n\nbits = \"1\" * n + \"0\" * (32 - n)\nmascara = [int(bits[i:i + 8], 2) for i in range(0, 32, 8)]\nred = [a & m for a, m in zip(ip, mascara)]\n\ninteresante = next((i for i, m in enumerate(mascara) if 0 < m < 255), None)\n\nprint(\"Máscara      \" + \".\".join(map(str, mascara)))\nprint(\"Red          \" + \".\".join(map(str, red)))\nif interesante is not None:\n    print(\"Bloque       \" + str(256 - mascara[interesante]) + \" (octeto \" + str(interesante + 1) + \")\")\nelse:\n    print(\"Bloque       sin octeto interesante\")</code></pre></div><div class=\"comando\"><pre><code>python red.py 192.168.10.70 26</code></pre></div><p>Salida esperada:</p><div class=\"comando\"><pre><code>Máscara      255.255.255.192\nRed          192.168.10.64\nBloque       64 (octeto 4)</code></pre></div>",
+      "enunciado": "<p>Es la última línea de la tabla del ejemplo 5.5. Primero, desde PC1, haz <code>ping 23.4.5.6</code>. Después añade en R1 la ruta por defecto:</p><div class=\"comando\"><pre><code>configure terminal\nip route 0.0.0.0 0.0.0.0 10.0.0.2\nend\nshow ip route</code></pre></div><p>Repite el <code>ping 23.4.5.6</code>. Al terminar, quítala:</p><div class=\"comando\"><pre><code>configure terminal\nno ip route 0.0.0.0 0.0.0.0 10.0.0.2\nend</code></pre></div>",
       "items": [
-        {
-          "tipo": "validado",
-          "validador": "salida",
-          "multilinea": true,
-          "filas": 5,
-          "minimo": 30,
-          "debe": [
-            [
-              "172.16.32.0"
-            ],
-            [
-              "16 (octeto 3)"
-            ]
-          ],
+        { "tipo": "validado", "validador": "salida", "multilinea": true, "filas": 6, "minimo": 30,
+          "debe": [["192.168.10.1"], ["Destination host unreachable"]],
           "placeholder": "Pega aquí la salida",
-          "pregunta": "<strong>a)</strong> Pega la salida de <code>python red.py 172.16.45.9 20</code>.",
-          "explicacion": "Con /20: máscara 255.255.240.0, red 172.16.32.0, bloque 16 en el 3º octeto."
-        },
-        {
-          "tipo": "validado",
-          "validador": "salida",
-          "multilinea": true,
-          "filas": 5,
-          "minimo": 30,
-          "debe": [
-            [
-              "10.192.0.0"
-            ],
-            [
-              "16 (octeto 2)"
-            ]
-          ],
+          "pregunta": "<strong>a)</strong> Pega el ping <strong>sin</strong> ruta por defecto.",
+          "explicacion": "R1 no tiene ninguna línea que coincida con 23.4.5.6 y contesta él mismo que el destino es inaccesible." },
+        { "tipo": "validado", "validador": "salida", "multilinea": true, "filas": 4, "minimo": 20,
+          "debe": [["0.0.0.0/0"], ["10.0.0.2"]],
+          "placeholder": "Pega aquí las líneas",
+          "pregunta": "<strong>b)</strong> Pega de <code>show ip route</code> la línea de la ruta por defecto.",
+          "explicacion": "S* 0.0.0.0/0 [1/0] via 10.0.0.2. El asterisco la marca como candidata por defecto." },
+        { "tipo": "validado", "validador": "salida", "multilinea": true, "filas": 6, "minimo": 30,
+          "debe": [["10.0.0.2"], ["Destination host unreachable"]],
           "placeholder": "Pega aquí la salida",
-          "pregunta": "<strong>b)</strong> Pega la salida de <code>python red.py 10.200.77.5 12</code>.",
-          "explicacion": "Con /12: red 10.192.0.0, bloque 16 en el 2º octeto."
-        },
-        {
-          "tipo": "texto",
-          "ancho": "320px",
-          "pregunta": "<strong>c)</strong> Predice sin ejecutar: la red de <code>192.168.1.5</code> con /24. ¿Qué dirá el programa en la línea Bloque?",
-          "respuestas": [
-            "sin octeto interesante"
-          ],
-          "explicacion": "En /24 todos los octetos son 255 o 0, no hay octeto interesante."
-        },
-        {
-          "tipo": "desarrollo",
-          "pregunta": "<strong>d)</strong> Explica qué hace la línea <code>interesante = next((i for i, m in enumerate(mascara) if 0 &lt; m &lt; 255), None)</code>.",
-          "modelo": "<p>Recorre los cuatro octetos de la máscara y devuelve la posición del <strong>primero</strong> que no es ni 0 ni 255: el octeto interesante. Si no hay ninguno (máscaras de clase), devuelve <code>None</code>.</p>",
-          "rubrica": [
-            "Digo que busca el primer octeto distinto de 0 y de 255",
-            "Relaciono el resultado con el bloque",
-            "Menciono qué pasa si no existe"
-          ]
-        }
+          "pregunta": "<strong>c)</strong> Pega el ping <strong>con</strong> la ruta por defecto. El primer paquete puede dar tiempo de espera: repítelo.",
+          "explicacion": "Ahora quien contesta es 10.0.0.2: R1 ha reenviado el paquete a R2, y es R2 el que no sabe llegar." },
+        { "tipo": "opcion", "pregunta": "<strong>d)</strong> ¿Por qué 23.4.5.6 coincide con la ruta por defecto?",
+          "opciones": { "a": "Porque es una dirección de clase A", "b": "Porque pasa por 10.0.0.2", "c": "Porque al aplicar la máscara 0.0.0.0 queda 0.0.0.0", "d": "Porque R1 la conoce por ARP" },
+          "respuesta": "c", "explicacion": "Cualquier dirección AND 0.0.0.0 da 0.0.0.0." },
+        { "tipo": "desarrollo",
+          "pregunta": "<strong>e)</strong> Compara los dos ping. ¿Qué te dice la dirección que responde sobre hasta dónde ha llegado el paquete?",
+          "modelo": "<p>Sin ruta por defecto responde 192.168.10.1: el paquete no pasa de R1. Con ella responde 10.0.0.2: R1 lo reenvía y es R2 quien no tiene ninguna entrada para el destino.</p>",
+          "rubrica": ["Digo quién responde en cada caso", "Relaciono la respuesta con la tabla de encaminamiento"] }
       ]
     }
   ]

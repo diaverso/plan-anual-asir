@@ -11,7 +11,7 @@
 
 ## De qué va hoy
 
-Viernes de evaluación. No hay contenido nuevo ni laboratorio: se reconstruye el mapa de la semana (binario, decimal a binario, hexadecimal y lógica), se repasan las tarjetas y se hace el
+Viernes de evaluación. No hay contenido nuevo ni laboratorio: se reconstruye el mapa de la semana (binario, decimal a binario, hexadecimal y AND), se repasan las tarjetas y se hace el
 **test semanal** de 24 preguntas, con desglose por día. La hoja de recuperación sirve para volver a practicar lo que el test haya señalado.
 
 ---
@@ -19,7 +19,7 @@ Viernes de evaluación. No hay contenido nuevo ni laboratorio: se reconstruye el
 ## Objetivos concretos
 
 - Pasar de memoria entre decimal, binario y hexadecimal con octetos.
-- Aplicar AND, OR y NOT a octetos, y usar el AND con una máscara.
+- Aplicar el AND a octetos y usar el AND con una máscara.
 - Aprobar el test semanal con un 5 sobre 10 como mínimo.
 - Saber qué día repasar antes de empezar la Semana 14.
 

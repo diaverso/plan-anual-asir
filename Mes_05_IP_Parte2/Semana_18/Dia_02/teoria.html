@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Día 2 — Calcular bloques CIDR</title>
+    <title>Día 2 — Calcular un bloque sin clases</title>
     <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
     <link rel="stylesheet" href="../../../assets/estudio.css">
 </head>
@@ -11,8 +11,8 @@
 <div class="container">
 
     <div class="header">
-        <h1>Red, difusión y alineación</h1>
-        <p>Semana 18 · Día 2 · de una dirección a su bloque</p>
+        <h1>Calcular un bloque sin clases</h1>
+        <p>Semana 18 · Día 2 · dirección de red, rango y alineación</p>
     </div>
 
     <div class="info-bar">
@@ -30,69 +30,125 @@
             <h2>Contenido del día</h2>
             <ol>
                 <li><a href="#red">De una dirección a su bloque</a></li>
-                <li><a href="#alineacion">Alineación</a></li>
-                <li><a href="#dentro">¿Está dentro?</a></li>
-                <li><a href="#resumen">Resumen</a></li>
+                <li><a href="#salto">El atajo del octeto interesante</a></li>
+                <li><a href="#alineacion">La alineación</a></li>
+                <li><a href="#dentro">¿Está dentro del bloque?</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
                 <li><a href="#repaso">Flashcards</a></li>
             </ol>
         </div>
 
         <div class="teoria">
 
-            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>El cálculo de red y difusión es el de la Semana 15, aplicado a prefijos cualesquiera (libro, apartado 10.3). Los errores de IOS están medidos en Packet Tracer 9.2.</p></div>
+            <div class="aviso">
+                <strong>📚 Sobre las fuentes de hoy</strong>
+                <p>Libro, apartado 10.3 (la división la marca el prefijo), y la operación AND de la presentación Cisco ITN, capítulo 8, que ya usaste en las Semanas 13 y 15.</p>
+            </div>
 
             <h2 id="red">1. De una dirección a su bloque</h2>
-            <ol>
-                <li>Localiza el <strong>octeto interesante</strong>: el que parte el prefijo.</li>
-                <li>Salto = 256 − valor de la máscara en ese octeto.</li>
-                <li>Red = múltiplo del salto ≤ valor del octeto; los octetos siguientes, 0.</li>
-                <li>Difusión = siguiente múltiplo − 1; los octetos siguientes, 255.</li>
-            </ol>
-<pre><code>172.16.77.9/21
-  /21 → 3.er octeto, máscara 248, salto 8
-  77 ÷ 8 = 9 → 9 × 8 = 72
-  Red 172.16.72.0 · difusión 172.16.79.255 · 2046 hosts</code></pre>
+
+            <p>El método no cambia por quitar las clases: <strong>AND de la dirección con la máscara del prefijo</strong> para obtener la red; bits de equipo a 1 para la difusión. Lo único distinto es que el prefijo puede cortar por cualquier sitio.</p>
+
+<pre><code>  130.20.5.9/12        máscara 255.240.0.0
+
+  130 . 20      10000010 . 0001|0100
+  máscara       11111111 . 1111|0000
+  AND           10000010 . 0001|0000   → 130.16.0.0
+  difusión      10000010 . 0001|1111   → 130.31.255.255</code></pre>
+
+            <p>El bloque <code>130.16.0.0/12</code> va de <code>130.16.0.0</code> a <code>130.31.255.255</code>: contiene las redes 130.16 a 130.31.</p>
+
             <div data-checkpoint="0"></div>
 
-            <h2 id="alineacion">2. Bloques válidos: la alineación</h2>
-            <p>Un bloque CIDR <code>red/n</code> solo es válido si los bits de host de la dirección son cero: el inicio es múltiplo del tamaño.</p>
-<pre><code>Bloques /22 en el tercer octeto
- |  8 ··· 11  |  12 ··· 15  |  16 ··· 19  |
- ^            ^             ^
- 172.16.8.0   172.16.12.0   172.16.16.0
+            <h2 id="salto">2. El atajo del octeto interesante</h2>
 
-172.16.10.0/22  NO existe: 10 no es múltiplo de 4</code></pre>
-            <figure class="figura">
-                <img src="../../../imagenes/m05_s18_d02_alineacion.png" width="1344" height="756" loading="lazy"
-                     alt="Tres bloques /22 que empiezan en 8, 12 y 16 en el tercer octeto; en 10 no puede empezar ninguno.">
-                <figcaption>Un bloque /22 empieza en múltiplos de 4.</figcaption>
-            </figure>
-            <p>El router lo rechaza. Medido:</p>
-<pre><code>R1(config)# ip route 172.16.9.0 255.255.252.0 10.0.0.2
-%Inconsistent address and mask
+            <p>El <strong>octeto interesante</strong> es aquel donde la máscara no es ni 255 ni 0. Su <strong>salto</strong> es 256 menos el valor de la máscara.</p>
 
-R1(config-if)# ip address 172.16.12.0 255.255.252.0
-Bad mask /22 for address 172.16.12.0</code></pre>
-            <p>El primero es un bloque mal alineado; el segundo, la dirección de <strong>red</strong> puesta en una interfaz. <code>172.16.13.5/22</code> sí se acepta: es un host del bloque <code>172.16.12.0/22</code>.</p>
+<pre><code>  130.20.5.9/12:  máscara 255.240.0.0   salto = 256 − 240 = 16 en el 2.º octeto
+     bloques del 2.º octeto: 0, 16, 32...   20 cae en 16   → 130.16.0.0
+     siguiente bloque 130.32.0.0            → difusión 130.31.255.255</code></pre>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Prefijo</th><th>Octeto interesante</th><th>Salto</th></tr></thead>
+                <tbody>
+                    <tr><td>/12</td><td>2.º</td><td>16</td></tr>
+                    <tr><td>/13</td><td>2.º</td><td>8</td></tr>
+                    <tr><td>/15</td><td>2.º</td><td>2</td></tr>
+                    <tr><td>/22</td><td>3.º</td><td>4</td></tr>
+                    <tr><td>/23</td><td>3.º</td><td>2</td></tr>
+                    <tr><td>/27</td><td>4.º</td><td>32</td></tr>
+                </tbody>
+            </table>
+            </div>
+
             <div data-checkpoint="1"></div>
 
-            <h2 id="dentro">3. ¿Está dentro del bloque?</h2>
-            <p>Calcula la red de la dirección con la máscara del bloque y compárala con la red del bloque. ¿<code>172.16.14.200</code> en <code>172.16.12.0/22</code>? 14 → múltiplo de 4 = 12. <strong>Sí</strong>.</p>
+            <h2 id="alineacion">3. La alineación</h2>
 
-            <h2 id="resumen">4. Resumen y errores frecuentes</h2>
-            <ul>
-                <li>Octeto interesante, salto, múltiplo.</li>
-                <li>Un bloque mal alineado no existe.</li>
-                <li>❌ Poner 0 en el octeto interesante sin calcular el múltiplo.</li>
-                <li>❌ Confundir la dirección de red con un host.</li>
-            </ul>
-            <h2 id="repaso">5. Repaso con flashcards</h2>
+            <p>La dirección de un bloque tiene <strong>todos los bits de equipo a 0</strong>. Por eso un bloque solo puede empezar en un <strong>múltiplo de su tamaño</strong>.</p>
+
+<pre><code>  193.16.1.0/23 ?     3.er octeto 1 = 0000000|1   ← hay un 1 en la parte de equipo
+                      no es una dirección de red; el /23 que la contiene es 193.16.0.0/23
+
+  130.17.0.0/15 ?     2.º octeto 17 = 0001000|1   ← igual: el bloque es 130.16.0.0/15</code></pre>
+
+            <p>IOS lo comprueba. Si escribes una ruta con bits de equipo a 1, la rechaza:</p>
+
+<pre><code>R2(config)#ip route 193.16.1.0 255.255.254.0 216.89.3.1
+%Inconsistent address and mask</code></pre>
+
+            <div data-checkpoint="2"></div>
+
+            <h2 id="dentro">4. ¿Está dentro del bloque?</h2>
+
+            <p>Una dirección pertenece a un bloque si al hacerle el AND con <strong>la máscara del bloque</strong> sale la dirección del bloque.</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Dirección</th><th>Bloque</th><th>AND</th><th>¿Dentro?</th></tr></thead>
+                <tbody>
+                    <tr><td><code>130.26.0.1</code></td><td><code>130.16.0.0/12</code></td><td>130.16.0.0</td><td>Sí</td></tr>
+                    <tr><td><code>130.26.0.1</code></td><td><code>130.16.0.0/13</code></td><td>130.24.0.0</td><td>No</td></tr>
+                    <tr><td><code>193.16.2.1</code></td><td><code>193.16.0.0/23</code></td><td>193.16.2.0</td><td>No</td></tr>
+                    <tr><td><code>193.16.2.1</code></td><td><code>193.16.0.0/22</code></td><td>193.16.0.0</td><td>Sí</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <div data-checkpoint="3"></div>
+
+            <h2 id="resumen">5. Resumen y errores frecuentes</h2>
+
+            <div class="destacado">
+                <strong>Lo que hay que llevarse</strong>
+                <ul>
+                    <li>Red = dirección AND máscara. Difusión = bits de equipo a 1.</li>
+                    <li>Salto = 256 − octeto interesante de la máscara.</li>
+                    <li>Un bloque empieza en un múltiplo de su tamaño.</li>
+                    <li>Para saber si está dentro, AND con la máscara del bloque.</li>
+                </ul>
+            </div>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
+                <tbody>
+                    <tr><td>Buscar el salto siempre en el último octeto</td><td>Está donde la máscara no es 255 ni 0.</td></tr>
+                    <tr><td>Dar 193.16.1.0/23 como red</td><td>Esa red es 193.16.0.0/23.</td></tr>
+                    <tr><td>Comprobar la pertenencia con la máscara de la clase</td><td>Se usa la del bloque.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">6. Repaso con flashcards</h2>
+
             <div id="flashcards"></div>
         </div>
 
         <div class="separador-quiz" id="quiz-inicio">
             <h2>Quiz del día</h2>
-            <p>14 preguntas · 20 minutos</p>
+            <p>12 preguntas · 20 minutos</p>
         </div>
 
         <div class="quiz-barra-sup">
@@ -137,257 +193,43 @@ Bad mask /22 for address 172.16.12.0</code></pre>
 
 <script>
     const interactivoData = {
-  "checkpoints": [
-    {
-      "pregunta": "Calcula red y difusión de 10.45.130.7/19 paso a paso.",
-      "modelo": "/19 → tercer octeto, máscara 224, salto 32. 130 → 128. Red 10.45.128.0, difusión 10.45.159.255."
-    },
-    {
-      "pregunta": "Explica por qué 192.168.5.0/23 no es un bloque válido.",
-      "modelo": "Un /23 salta de 2 en 2 en el tercer octeto: 5 es impar. El bloque que contiene esa dirección es 192.168.4.0/23."
-    }
-  ],
-  "flashcards": [
-    {
-      "frente": "Octeto interesante",
-      "dorso": "El que parte el prefijo."
-    },
-    {
-      "frente": "Salto",
-      "dorso": "256 − máscara del octeto."
-    },
-    {
-      "frente": "Red",
-      "dorso": "Múltiplo del salto."
-    },
-    {
-      "frente": "Difusión",
-      "dorso": "Siguiente múltiplo − 1."
-    },
-    {
-      "frente": "/21",
-      "dorso": "Salto 8 en el 3.er octeto."
-    },
-    {
-      "frente": "/19",
-      "dorso": "Salto 32."
-    },
-    {
-      "frente": "/23",
-      "dorso": "Salto 2."
-    },
-    {
-      "frente": "Bloque válido",
-      "dorso": "Inicio múltiplo del tamaño."
-    },
-    {
-      "frente": "Inconsistent address and mask",
-      "dorso": "Ruta con bloque mal alineado."
-    },
-    {
-      "frente": "Bad mask en interfaz",
-      "dorso": "Red o difusión usada como host."
-    },
-    {
-      "frente": "Pertenencia",
-      "dorso": "Comparar la red resultante."
-    },
-    {
-      "frente": "172.16.77.9/21",
-      "dorso": "Red .72.0."
-    }
-  ]
-};
+        checkpoints: [
+            { pregunta: 'Calcula red y difusión de 130.20.5.9/12 indicando el salto.', modelo: 'Máscara 255.240.0.0, salto 16 en el segundo octeto. Red 130.16.0.0, difusión 130.31.255.255.' },
+            { pregunta: '¿Dónde está el octeto interesante de un /22 y cuánto vale el salto?', modelo: 'En el tercero; máscara 252, salto 4.' },
+            { pregunta: 'Explica por qué 193.16.1.0/23 no es una dirección de red.', modelo: 'El tercer octeto, 1, tiene un 1 en el bit que con /23 pertenece a la parte de equipo. La red es 193.16.0.0/23.' },
+            { pregunta: '¿Está 193.16.2.1 en 193.16.0.0/23? Justifícalo.', modelo: 'No: su AND con 255.255.254.0 da 193.16.2.0, distinto de 193.16.0.0.' }
+        ],
+        flashcards: [
+            { frente: 'Dirección de red', dorso: 'Dirección <strong>AND</strong> máscara.' },
+            { frente: 'Difusión', dorso: 'Bits de equipo a <strong>1</strong>.' },
+            { frente: 'Salto', dorso: '256 − octeto interesante.' },
+            { frente: 'Salto de /12', dorso: '16 en el segundo octeto.' },
+            { frente: 'Salto de /22', dorso: '4 en el tercero.' },
+            { frente: 'Dónde empieza un bloque', dorso: 'En un <strong>múltiplo de su tamaño</strong>.' },
+            { frente: '%Inconsistent address and mask', dorso: 'La dirección tiene bits de equipo a 1.' },
+            { frente: '¿Pertenece?', dorso: 'AND con la máscara del bloque.' }
+        ]
+    };
 
     const quizData = {
-  "titulo": "Quiz Día 2 — Calcular bloques",
-  "tiempo": "20 minutos",
-  "minutos": 20,
-  "questions": [
-    {
-      "topic": "Red",
-      "repaso": "#red",
-      "text": "Red de 172.16.77.9/21:",
-      "options": {
-        "a": "172.16.72.0",
-        "b": "172.16.77.0",
-        "c": "172.16.64.0",
-        "d": "172.16.0.0"
-      },
-      "answer": "a",
-      "feedback": "Salto 8: 72."
-    },
-    {
-      "topic": "Difusión",
-      "repaso": "#red",
-      "text": "Difusión de 172.16.72.0/21:",
-      "options": {
-        "a": "172.16.72.255",
-        "b": "172.16.79.255",
-        "c": "172.16.80.0",
-        "d": "172.16.79.0"
-      },
-      "answer": "b",
-      "feedback": "72 + 8 − 1 = 79."
-    },
-    {
-      "topic": "Salto",
-      "repaso": "#red",
-      "text": "¿Salto de un /19 en el tercer octeto?",
-      "options": {
-        "a": "16",
-        "b": "64",
-        "c": "32",
-        "d": "19"
-      },
-      "answer": "c",
-      "feedback": "256 − 224."
-    },
-    {
-      "topic": "Red",
-      "repaso": "#red",
-      "text": "Red de 10.45.130.7/19:",
-      "options": {
-        "a": "10.45.130.0",
-        "b": "10.45.96.0",
-        "c": "10.45.0.0",
-        "d": "10.45.128.0"
-      },
-      "answer": "d",
-      "feedback": "Múltiplo de 32."
-    },
-    {
-      "topic": "Alineación",
-      "repaso": "#alineacion",
-      "text": "¿Cuál es un bloque /22 válido?",
-      "options": {
-        "a": "172.16.12.0/22",
-        "b": "172.16.10.0/22",
-        "c": "172.16.14.0/22",
-        "d": "172.16.9.0/22"
-      },
-      "answer": "a",
-      "feedback": "12 es múltiplo de 4."
-    },
-    {
-      "topic": "Alineación",
-      "repaso": "#alineacion",
-      "text": "IOS responde «%Inconsistent address and mask» a una ruta. ¿Causa?",
-      "options": {
-        "a": "Falta el siguiente salto",
-        "b": "La red indicada no está alineada con la máscara",
-        "c": "La máscara es demasiado larga",
-        "d": "El router no tiene RIP"
-      },
-      "answer": "b",
-      "feedback": "Quedan bits de host a 1."
-    },
-    {
-      "topic": "Alineación",
-      "repaso": "#alineacion",
-      "text": "¿Qué es 172.16.13.5/22?",
-      "options": {
-        "a": "La dirección de red",
-        "b": "La difusión",
-        "c": "Un host válido",
-        "d": "Un bloque mal alineado"
-      },
-      "answer": "c",
-      "feedback": "Pertenece a 172.16.12.0/22."
-    },
-    {
-      "topic": "Alineación",
-      "repaso": "#alineacion",
-      "text": "¿Qué es 172.16.15.255/22?",
-      "options": {
-        "a": "Un host válido",
-        "b": "La red del bloque",
-        "c": "Un host de otro bloque",
-        "d": "La difusión del bloque 172.16.12.0/22"
-      },
-      "answer": "d",
-      "feedback": "15.255 es el final."
-    },
-    {
-      "topic": "Pertenencia",
-      "repaso": "#dentro",
-      "text": "¿172.16.14.200 está en 172.16.12.0/22?",
-      "options": {
-        "a": "Sí",
-        "b": "No: el tercer octeto es distinto",
-        "c": "No: es difusión",
-        "d": "Solo con /24"
-      },
-      "answer": "a",
-      "feedback": "14 cae entre 12 y 15."
-    },
-    {
-      "topic": "Pertenencia",
-      "repaso": "#dentro",
-      "text": "¿192.168.34.1 pertenece a 192.168.32.0/23?",
-      "options": {
-        "a": "Sí",
-        "b": "No",
-        "c": "Sí, es la red",
-        "d": "Es la difusión"
-      },
-      "answer": "b",
-      "feedback": "El bloque llega a 33.255."
-    },
-    {
-      "topic": "Hosts",
-      "repaso": "#red",
-      "text": "¿Hosts utilizables de 172.16.72.0/21?",
-      "options": {
-        "a": "2048",
-        "b": "1022",
-        "c": "2046",
-        "d": "4094"
-      },
-      "answer": "c",
-      "feedback": "2^11 − 2."
-    },
-    {
-      "topic": "Cuarto octeto",
-      "repaso": "#red",
-      "text": "Red de 192.168.1.200/26:",
-      "options": {
-        "a": "192.168.1.128",
-        "b": "192.168.1.200",
-        "c": "192.168.1.0",
-        "d": "192.168.1.192"
-      },
-      "answer": "d",
-      "feedback": "Salto 64."
-    },
-    {
-      "topic": "Repaso",
-      "repaso": "#red",
-      "text": "(Repaso) ¿Máscara de /19?",
-      "options": {
-        "a": "255.255.224.0",
-        "b": "255.255.240.0",
-        "c": "255.255.192.0",
-        "d": "255.224.0.0"
-      },
-      "answer": "a",
-      "feedback": "Tres unos en el tercer octeto."
-    },
-    {
-      "topic": "Repaso",
-      "repaso": "#alineacion",
-      "text": "(Repaso) ¿Primer host de 172.16.12.0/22?",
-      "options": {
-        "a": "172.16.12.0",
-        "b": "172.16.12.1",
-        "c": "172.16.13.1",
-        "d": "172.16.8.1"
-      },
-      "answer": "b",
-      "feedback": "Red + 1."
-    }
-  ]
-};
+        titulo: 'Quiz del Día 2 — Bloques',
+        tiempo: '20 minutos',
+        minutos: 20,
+        questions: [
+            { topic: 'Red', repaso: '#red', text: '¿Cuál es la red de 130.20.5.9/12?', options: { a: '130.0.0.0', b: '130.20.0.0', c: '130.16.0.0', d: '130.20.5.0' }, answer: 'c', feedback: 'Bloques de 16 en el segundo octeto.' },
+            { topic: 'Red', repaso: '#red', text: '¿Cuál es la difusión de 130.16.0.0/12?', options: { a: '130.31.255.255', b: '130.16.255.255', c: '130.255.255.255', d: '130.32.0.0' }, answer: 'a', feedback: 'Justo antes de 130.32.0.0.' },
+            { topic: 'Salto', repaso: '#salto', text: '¿Cuál es el salto de un /13?', options: { a: '13', b: '8', c: '248', d: '16' }, answer: 'b', feedback: '256 − 248.' },
+            { topic: 'Salto', repaso: '#salto', text: '¿En qué octeto está el salto de un /22?', options: { a: 'Primero', b: 'Segundo', c: 'Cuarto', d: 'Tercero' }, answer: 'd', feedback: '255.255.252.0.' },
+            { topic: 'Salto', repaso: '#salto', text: '¿Cuál es la red de 200.1.77.3/22?', options: { a: '200.1.76.0', b: '200.1.77.0', c: '200.1.64.0', d: '200.1.0.0' }, answer: 'a', feedback: 'Múltiplos de 4: 76.' },
+            { topic: 'Alineación', repaso: '#alineacion', text: '¿Cuál es una dirección de red válida?', options: { a: '193.16.1.0/23', b: '130.17.0.0/15', c: '193.16.2.0/23', d: '130.20.0.0/13' }, answer: 'c', feedback: '2 es múltiplo de 2.' },
+            { topic: 'Alineación', repaso: '#alineacion', text: '¿Qué significa «%Inconsistent address and mask»?', options: { a: 'La interfaz está apagada', b: 'La dirección tiene bits de equipo a 1 para esa máscara', c: 'La máscara no es contigua', d: 'No hay ruta' }, answer: 'b', feedback: 'No es la dirección de un bloque.' },
+            { topic: 'Alineación', repaso: '#alineacion', text: 'Un bloque de 1 024 direcciones solo puede empezar donde el tercer octeto sea…', options: { a: 'par', b: 'menor que 4', c: 'cero', d: 'múltiplo de 4' }, answer: 'd', feedback: 'Es un /22.' },
+            { topic: 'Pertenencia', repaso: '#dentro', text: '¿Está 130.26.0.1 en 130.16.0.0/13?', options: { a: 'Sí', b: 'Solo en clase B', c: 'No: su red /13 es 130.24.0.0', d: 'Depende del router' }, answer: 'c', feedback: 'El /13 llega hasta 130.23.' },
+            { topic: 'Pertenencia', repaso: '#dentro', text: '¿Qué bloque contiene 193.16.2.1?', options: { a: '193.16.0.0/22', b: '193.16.0.0/23', c: '193.16.0.0/24', d: '193.16.3.0/24' }, answer: 'a', feedback: 'El /22 cubre 0 a 3.' },
+            { topic: 'Difusión', repaso: '#red', text: '¿Cuál es la difusión de 193.16.0.0/22?', options: { a: '193.16.0.255', b: '193.16.3.255', c: '193.16.4.255', d: '193.19.255.255' }, answer: 'b', feedback: 'Los diez bits de equipo a 1.' },
+            { topic: 'Error', repaso: '#resumen', text: 'Para saber si una IP está en un bloque se hace el AND con…', options: { a: 'la máscara de su clase', b: '255.255.255.0', c: 'su propia dirección', d: 'la máscara del bloque' }, answer: 'd', feedback: 'El prefijo del bloque manda.' }
+        ]
+    };
 </script>
 <script src="../../../assets/interactivo.js"></script>
 <script src="../../../assets/progreso.js"></script>

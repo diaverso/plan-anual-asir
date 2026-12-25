@@ -13,7 +13,7 @@
 
 Se abandonan las clases: el prefijo decide.
 
-> 🟡 **Fuentes.** Libro, apartado 10.3; no se sigue su límite /13-/27 ni el uso de las clases D y E.
+> 🟡 **Fuentes.** Libro, apartado 10.3, y presentación Cisco ITN, capítulo 8. El libro dice que CIDR usa los rangos de las clases D y E; no se sigue.
 >
 > ⚠️ Las salidas de Packet Tracer se han medido en la versión 9.2 con el MCP.
 
@@ -36,7 +36,7 @@ Se abandonan las clases: el prefijo decide.
 | 🃏 Flashcards | 12 min | En la misma página |
 | ❓ Quiz | 20 min | Al final de la teoría |
 | 🛠️ Ejercicios | 70 min | [ejercicios.html](ejercicios.html) |
-| 💻 Laboratorio | 66 min | [laboratorio.html](laboratorio.html) · [s18_cidr.pkt](../../../packet_tracer/s18_cidr.pkt) |
+| 💻 Laboratorio | 66 min | [laboratorio.html](laboratorio.html) · [s18_cidr_libro.pkt](../../../packet_tracer/s18_cidr_libro.pkt) |
 | 🔁 Repaso acumulativo: tablas VLSM y FLSM en papel | 12 min | Sin mirar |
 | 🧾 Cierre | 15 min | — |
 | | **268 min** | **4 h 28 min** |

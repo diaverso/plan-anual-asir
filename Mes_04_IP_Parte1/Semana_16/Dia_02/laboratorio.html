@@ -18,7 +18,7 @@
     <div class="info-bar">
         <div class="info-item"><strong>Tiempo:</strong> 72 min</div>
         <div class="info-item"><strong>Partes:</strong> 4</div>
-        <div class="info-item"><strong>Herramienta:</strong> Packet Tracer y Python 3</div>
+        <div class="info-item"><strong>Herramienta:</strong> Packet Tracer</div>
     </div>
 
     <div class="content">
@@ -27,7 +27,7 @@
             <strong>Antes de empezar</strong>
             <ul>
                 <li>Usa la red que montaste en el Día 1, o abre <code>packet_tracer/s16_subnetting_flsm.pkt</code> (raíz del proyecto), que ya está cableada y configurada.</li>
-                <li>Los comandos y las salidas de esta página se han <strong>ejecutado en Packet Tracer 9.2</strong> sobre esa topología. Los programas de Python se han ejecutado; los comandos de Linux, no.</li>
+                <li>Los comandos y las salidas de esta página se han <strong>ejecutado en Packet Tracer 9.2</strong> sobre esa topología.</li>
                 <li>Packet Tracer <strong>simula</strong>: donde se desvía de un equipo real, se avisa.</li>
             </ul>
         </div>
@@ -59,7 +59,7 @@
             <strong>Criterios de finalización</strong>
             <ul>
                 <li>Has leído de la red real el prefijo y la máscara de cada subred.</li>
-                <li>Has rellenado a mano la tabla de las cuatro subredes y el programa la confirma.</li>
+                <li>Has rellenado a mano la tabla de las cuatro subredes y la de una clase B.</li>
                 <li>Has comprobado que no hay hueco para una quinta subred sin solapar.</li>
             </ul>
         </div>
@@ -123,7 +123,7 @@ const ejerciciosData = {
     {
       "titulo": "PARTE 2: La tabla de las cuatro subredes",
       "tiempo": "20 min",
-      "enunciado": "<p>Rellena a mano la tabla del laboratorio (cuatro subredes /26 de <code>192.168.20.0/24</code>) y después compárala con el programa. Método: salto 64; difusión = siguiente red − 1.</p>",
+      "enunciado": "<p>Rellena a mano la tabla del laboratorio (cuatro subredes /26 de <code>192.168.20.0/24</code>). Método: cada red empieza 64 después de la anterior; difusión = red siguiente − 1.</p>",
       "items": [
         {
           "tipo": "tabla",
@@ -254,61 +254,19 @@ const ejerciciosData = {
       ]
     },
     {
-      "titulo": "PARTE 3: Un programa que hace la tabla",
+      "titulo": "PARTE 3: La tabla de una clase B",
       "tiempo": "18 min",
-      "enunciado": "<p>Guarda como <code>flsm.py</code>:</p><div class=\"comando\"><pre><code>import sys\n\nbase = [int(x) for x in sys.argv[1].split(\".\")]\npref = int(sys.argv[2])\nn = int(sys.argv[3])\n\nnuevo = pref + n\ntam = 2 ** (32 - nuevo)\nred0 = (base[0] << 24) | (base[1] << 16) | (base[2] << 8) | base[3]\n\n\ndef ip(d):\n    return \".\".join(str((d >> s) & 255) for s in (24, 16, 8, 0))\n\n\nprint(\"Subred  Red               Primer host       Último host       Difusión\")\nfor i in range(2 ** n):\n    r = red0 + i * tam\n    print(f\"{i + 1:<7} {ip(r):<17} {ip(r + 1):<17} {ip(r + tam - 2):<17} {ip(r + tam - 1)}\")</code></pre></div><div class=\"comando\"><pre><code>python flsm.py 192.168.20.0 24 2</code></pre></div><p>Salida esperada:</p><div class=\"comando\"><pre><code>Subred  Red               Primer host       Último host       Difusión\n1       192.168.20.0      192.168.20.1      192.168.20.62     192.168.20.63\n2       192.168.20.64     192.168.20.65     192.168.20.126    192.168.20.127\n3       192.168.20.128    192.168.20.129    192.168.20.190    192.168.20.191\n4       192.168.20.192    192.168.20.193    192.168.20.254    192.168.20.255</code></pre></div><p>El programa aplica el método de hoy: el tamaño de cada subred (<code>tam</code>) es el salto, y cada fila suma un salto a la anterior. Compara con tu tabla.</p>",
+      "enunciado": "<p>En papel. El ejemplo 10.3 del libro parte <code>163.18.0.0/16</code> con 5 bits de subred.</p><div class=\"destacado\"><strong>Método</strong><ol><li>Prefijo = 16 + 5 = /21.</li><li>Los bits prestados están en el tercer octeto; quedan 3 bits de host en él y 8 en el cuarto.</li><li>Cada red empieza 8 más adelante en el tercer octeto.</li><li>Difusión = red siguiente − 1.</li></ol><pre><code>Ejemplo con 2 bits: 163.18.0.0 → 163.18.64.0 → 163.18.128.0\n  difusión de la primera: 163.18.63.255</code></pre></div>",
       "items": [
-        {
-          "tipo": "validado",
-          "validador": "salida",
-          "multilinea": true,
-          "filas": 6,
-          "minimo": 30,
-          "debe": [
-            [
-              "172.16.64.0"
-            ],
-            [
-              "172.16.128.0"
-            ],
-            [
-              "172.16.192.0"
-            ]
+        { "tipo": "tabla", "pregunta": "<strong>a)</strong> Completa. Las subredes se numeran desde 0.", "esquina": "Subred",
+          "cabecera": ["Red", "Difusión"],
+          "filas": [
+            { "etiqueta": "2", "celdas": [ { "respuestas": ["163.18.16.0"] }, { "respuestas": ["163.18.23.255"] } ] },
+            { "etiqueta": "5", "celdas": [ { "respuestas": ["163.18.40.0"] }, { "respuestas": ["163.18.47.255"] } ] },
+            { "etiqueta": "10", "celdas": [ { "respuestas": ["163.18.80.0"] }, { "respuestas": ["163.18.87.255"] } ] }
           ],
-          "placeholder": "Pega aquí la salida",
-          "pregunta": "<strong>a)</strong> Pega la salida de <code>python flsm.py 172.16.0.0 16 2</code>.",
-          "explicacion": "Con 2 bits prestados a una clase B: 4 subredes /18 de salto 64 en el 3.er octeto: .0, .64, .128 y .192."
-        },
-        {
-          "tipo": "validado",
-          "validador": "salida",
-          "multilinea": true,
-          "filas": 10,
-          "minimo": 30,
-          "debe": [
-            [
-              "180.10.64.0"
-            ],
-            [
-              "180.10.159.255"
-            ],
-            [
-              "180.10.224.0"
-            ]
-          ],
-          "placeholder": "Pega aquí la salida",
-          "pregunta": "<strong>b)</strong> Pega la salida de <code>python flsm.py 180.10.0.0 16 3</code> (el ejercicio de los apuntes).",
-          "explicacion": "8 subredes /19 de salto 32: la 3.ª es 180.10.64.0 y la 5.ª acaba en 180.10.159.255."
-        },
-        {
-          "tipo": "texto",
-          "ancho": "260px",
-          "pregunta": "<strong>c)</strong> En la salida del apartado b, ¿cuál es la <strong>difusión de la subred 3</strong>?",
-          "respuestas": [
-            "180.10.95.255"
-          ],
-          "explicacion": "La subred 3 va de 180.10.64.0 a 180.10.95.255."
-        }
+          "explicacion": "Subred k: tercer octeto = k × 8." },
+        { "tipo": "texto", "ancho": "120px", "pregunta": "<strong>b)</strong> ¿Cuántos hosts admite cada subred?", "respuestas": ["2046"], "explicacion": "2¹¹ − 2." }
       ]
     },
     {
@@ -326,7 +284,7 @@ const ejerciciosData = {
             "d": "Que PT no soporta subredes"
           },
           "respuesta": "b",
-          "explicacion": "Cuatro bloques de 64 son los 256 valores: no hay hueco sin solapar."
+          "explicacion": "Cuatro subredes de 64 direcciones son los 256 valores: no hay hueco sin solapar."
         },
         {
           "tipo": "texto",

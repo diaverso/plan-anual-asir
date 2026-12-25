@@ -29,7 +29,7 @@ Al terminar deberías poder:
 
 | Competencia | Semana |
 |---|---|
-| Manejo de sistemas de numeración y lógica binaria | 13 |
+| Manejo de sistemas de numeración y AND binario | 13 |
 | Clasificación de direcciones IPv4 | 14 |
 | Cálculo con máscaras de red | 15 |
 | Subnetting básico (FLSM) | 16 |
@@ -40,7 +40,7 @@ Al terminar deberías poder:
 
 | Semana | Tema | Estado |
 |---|---|---|
-| **[Semana 13](Semana_13/README.md)** | Sistemas de numeración: binario, decimal, hexadecimal y lógica | ✅ Disponible (5 días) |
+| **[Semana 13](Semana_13/README.md)** | Sistemas de numeración: binario, decimal, hexadecimal y AND | ✅ Disponible (5 días) |
 | **[Semana 14](Semana_14/README.md)** | IPv4 y clases: A, B, C, D, E y direcciones especiales | ✅ Disponible (5 días) |
 | **[Semana 15](Semana_15/README.md)** | Máscaras de red: prefijo, red, difusión y hosts | ✅ Disponible (5 días) |
 | **[Semana 16](Semana_16/README.md)** | Subnetting básico: FLSM · examen mensual | ✅ Disponible (5 días) |
@@ -55,7 +55,6 @@ Al terminar deberías poder:
 |---|---|---|
 | **Navegador web** | Teoría, quizzes y ejercicios | Todo el mes |
 | **Terminal** (PowerShell o Linux) | Ver tu IP, máscara y MAC | Semana 13 |
-| **Python 3** (opcional) | Scripts de los laboratorios de conversión | Semana 13 |
 | **Cisco Packet Tracer** | Direccionar y verificar redes | Semanas 15 y 16 |
 | Papel y lápiz | Todo el cálculo se hace a mano | Todo el mes |
 

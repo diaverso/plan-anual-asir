@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 2 — Laboratorio: distancia administrativa</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Laboratorio — Quién gana: estática o RIP</h1><p>Semana 29 · Día 2</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Tiempo:</strong> 77 min</div>
+        <div class="info-item"><strong>Partes:</strong> 2</div>
+        <div class="info-item"><strong>Herramienta:</strong> Packet Tracer</div>
+    </div>
+    <div class="content">
+        <div class="aviso"><strong>Antes de empezar</strong><p>Usa la red del <a href="../Dia_01/laboratorio.html">Día 1</a> y borra las rutas estáticas (<code>no ip route …</code>). RIP se estudia en la Semana 30; hoy solo se activa.</p></div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+        <div id="ejercicios"></div>
+        <div class="buttons">
+            <button onclick="corregirTodo()">Corregir todo</button>
+            <button onclick="reiniciar()">Reiniciar</button>
+        </div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+        <div class="dato"><strong>Criterios de finalización</strong><ul><li>Has visto la estática sustituir a RIP y RIP volver.</li></ul></div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a> · <a href="ejercicios.html">Ejercicios</a></span>
+        <span><a href="../Dia_03/teoria.html">Día 3 →</a></span>
+    </div>
+</div>
+<script>
+const ejerciciosData = {
+    ejercicios: [
+        { titulo: 'PARTE 1: Activa RIPv2', tiempo: '40 min', enunciado: '<p>En cada router, con su red LAN:</p><div class="comando"><pre><code>configure terminal\nrouter rip\n version 2\n no auto-summary\n network 10.0.0.0\n network 192.168.1.0\nend</code></pre></div>', items: [
+            { tipo: 'validado', validador: 'salida', multilinea: true, filas: 12, minimo: 80, debe: [['192.168.2.0/24'], ['[120/1]']], placeholder: 'Pega show ip route de R1', pregunta: '<strong>a)</strong> <code>show ip route</code> en R1.', explicacion: 'Rutas R con [120/1].' },
+            { tipo: 'validado', validador: 'salida', multilinea: true, filas: 12, minimo: 80, debe: [['Maximum path: 4'], ['120']], placeholder: 'Pega show ip protocols', pregunta: '<strong>b)</strong> <code>show ip protocols</code> en R1.', explicacion: 'Distancia 120 y hasta 4 caminos iguales.' },
+            { tipo: 'numero', pregunta: '<strong>c)</strong> ¿Cuántos caminos tiene R1 hacia 10.0.23.0/30?', respuesta: 2, explicacion: 'Por R2 y por R3: equilibrado.' }
+        ] },
+        { titulo: 'PARTE 2: Añade una estática', tiempo: '37 min', enunciado: '<div class="comando"><pre><code>R1(config)# ip route 192.168.2.0 255.255.255.0 10.0.13.2</code></pre></div><p>Mira la tabla, borra la ruta y vuelve a mirarla.</p>', items: [
+            { tipo: 'validado', validador: 'salida', multilinea: true, filas: 12, minimo: 80, debe: [['[1/0] via 10.0.13.2']], placeholder: 'Pega la tabla con la estática', pregunta: '<strong>a)</strong> Tabla con la estática puesta.', explicacion: 'AD 1 gana a 120, aunque el camino sea peor.' },
+            { tipo: 'desarrollo', pregunta: '¿Por qué el router prefiere un camino más largo?', modelo: '<p>Primero compara la distancia administrativa (1 frente a 120); la métrica solo sirve dentro del mismo protocolo.</p>', rubrica: ['AD antes que métrica', 'Estática 1', 'RIP 120'] }
+        ] }
+    ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

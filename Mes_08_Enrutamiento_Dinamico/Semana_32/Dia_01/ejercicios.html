@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 1 — Ejercicios: configurar OSPF</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Ejercicios — Configurar OSPF</h1><p>Semana 32 · Día 1</p></div>
+    <div class="info-bar"><div class="info-item"><strong>Tiempo:</strong> 70 min</div><div class="info-item"><strong>Ejercicios:</strong> 6</div></div>
+    <div class="content">
+        <div class="progress-bar"><div class="progress-fill" id="progressBar" style="width: 0%"></div><span class="progress-texto" id="progressTexto"></span></div>
+        <div id="ejercicios"></div>
+        <div class="buttons"><button onclick="corregirTodo()">Corregir todo</button><button onclick="reiniciar()">Reiniciar</button></div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a></span>
+        <span><a href="laboratorio.html">Laboratorio →</a></span>
+    </div>
+</div>
+<script>
+const ejerciciosData = {
+    ejercicios: [
+        { titulo: 'EJERCICIO 1: Comodines', tiempo: '10 min', enunciado: '<div class="destacado"><strong>Método</strong><ol><li>Pasa el prefijo a máscara decimal.</li><li>Resta cada octeto de 255.</li></ol><p>Comprobación: máscara y comodín suman 255 en cada octeto.</p></div><pre><code>/29 → 255.255.255.248 → 0.0.0.7</code></pre>', items: [
+            { tipo: 'tabla', pregunta: 'Escribe el comodín.', esquina: 'Prefijo', cabecera: ['Comodín'], filas: [
+                { etiqueta: '/30', celdas: [{ respuestas: ['0.0.0.3'] }] },
+                { etiqueta: '/26', celdas: [{ respuestas: ['0.0.0.63'] }] },
+                { etiqueta: '/23', celdas: [{ respuestas: ['0.0.1.255'] }] },
+                { etiqueta: '/20', celdas: [{ respuestas: ['0.0.15.255'] }] },
+                { etiqueta: '/28', celdas: [{ respuestas: ['0.0.0.15'] }] }
+            ], explicacion: '/23 es 255.255.254.0 y /20 es 255.255.240.0.' }
+        ] },
+        { titulo: 'EJERCICIO 2: ¿Qué interfaces activa?', tiempo: '12 min', enunciado: '<p>R tiene: G0/0 172.16.0.1/24, G0/1 172.16.1.1/24, G0/2 172.17.0.1/24.</p>', items: [
+            { tipo: 'opcion', pregunta: '<strong>a)</strong> network 172.16.0.0 0.0.255.255 area 0', opciones: { a: 'Solo G0/0', b: 'G0/0 y G0/1', c: 'Las tres' }, respuesta: 'b', explicacion: 'Comparan los dos primeros octetos.' },
+            { tipo: 'opcion', pregunta: '<strong>b)</strong> network 172.16.1.1 0.0.0.0 area 0', opciones: { a: 'Ninguna', b: 'G0/0 y G0/1', c: 'Solo G0/1' }, respuesta: 'c', explicacion: 'Coincidencia exacta.' },
+            { tipo: 'opcion', pregunta: '<strong>c)</strong> network 172.0.0.0 0.255.255.255 area 0', opciones: { a: 'Las tres', b: 'Ninguna', c: 'Solo G0/2' }, respuesta: 'a', explicacion: 'Solo compara el primer octeto.' }
+        ] },
+        { titulo: 'EJERCICIO 3: Identificadores', tiempo: '10 min', enunciado: '<p>Aplica el orden: configurado, loopback más alta, física más alta.</p>', items: [
+            { tipo: 'texto', pregunta: '<strong>a)</strong> Loopbacks 4.4.4.4 y 9.9.9.9; física 200.1.1.1. ID:', respuestas: ['9.9.9.9'], ancho: 16 },
+            { tipo: 'texto', pregunta: '<strong>b)</strong> Sin loopback ni router-id; físicas 10.0.12.1, 10.0.13.1 y 192.168.1.1. ID:', respuestas: ['192.168.1.1'], ancho: 16 },
+            { tipo: 'texto', pregunta: '<strong>c)</strong> Orden que reinicia OSPF para aplicar el nuevo ID:', respuestas: ['clear ip ospf process'], ancho: 26 }
+        ] },
+        { titulo: 'EJERCICIO 4: Escribe la configuración', tiempo: '15 min', enunciado: '<p>R2: router ID 2.2.2.2; LAN 192.168.2.0/24 en G0/0; 10.0.12.0/30 en G0/1; 10.0.23.0/30 en G0/2; proceso 10, área 0.</p>', items: [
+            { tipo: 'huecos', pregunta: 'Completa.', frase: 'router ospf 10 · router-id {{0}} · network 192.168.2.0 {{1}} area 0 · network 10.0.12.0 {{2}} area 0 · passive-interface {{3}}', respuestas: [['2.2.2.2'], ['0.0.0.255'], ['0.0.0.3'], ['g0/0', 'GigabitEthernet0/0', 'GigabitEthernet 0/0', 'gi0/0']], explicacion: 'Se hace pasiva la interfaz de la LAN.' }
+        ] },
+        { titulo: 'EJERCICIO 5: Lee la salida', tiempo: '8 min', enunciado: '<pre><code>Neighbor ID  Pri  State      Address     Interface\n2.2.2.2        1  FULL/DR    10.0.12.2   GigabitEthernet0/1\n3.3.3.3        0  FULL/  -   10.0.13.2   Serial0/0/0</code></pre>', items: [
+            { tipo: 'texto', pregunta: '<strong>a)</strong> Router ID del DR del enlace Ethernet:', respuestas: ['2.2.2.2'], ancho: 12 },
+            { tipo: 'desarrollo', pregunta: '<strong>b)</strong> ¿Por qué el segundo vecino no tiene papel?', modelo: '<p>El enlace serie es punto a punto: solo hay dos routers y no se elige DR ni BDR.</p>', rubrica: ['Punto a punto', 'Sin elección'] }
+        ] },
+        { titulo: 'EJERCICIO 6: Repaso, cinco subredes', tiempo: '15 min', enunciado: '<div class="destacado"><strong>Método</strong><ol><li>Salto = 256 − máscara del octeto interesante.</li><li>Red: múltiplo del salto que no pasa del octeto.</li><li>Difusión: siguiente red − 1.</li></ol></div><pre><code>10.0.0.77/27 → salto 32 → red .64, difusión .95</code></pre>', items: [
+            { tipo: 'tabla', pregunta: 'Completa.', esquina: 'Dirección', cabecera: ['Red', 'Difusión'], filas: [
+                { etiqueta: '192.168.4.130/26', celdas: [{ respuestas: ['192.168.4.128'] }, { respuestas: ['192.168.4.191'] }] },
+                { etiqueta: '10.1.1.14/30', celdas: [{ respuestas: ['10.1.1.12'] }, { respuestas: ['10.1.1.15'] }] },
+                { etiqueta: '172.16.9.200/28', celdas: [{ respuestas: ['172.16.9.192'] }, { respuestas: ['172.16.9.207'] }] },
+                { etiqueta: '192.168.0.99/27', celdas: [{ respuestas: ['192.168.0.96'] }, { respuestas: ['192.168.0.127'] }] },
+                { etiqueta: '10.5.5.5/29', celdas: [{ respuestas: ['10.5.5.0'] }, { respuestas: ['10.5.5.7'] }] }
+            ], explicacion: 'Saltos: 64, 4, 16, 32 y 8.' }
+        ] }
+    ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

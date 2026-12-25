@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Día 4 — Prefijo más largo, RIP y averías</title>
+    <title>Día 4 — Encaminamiento con VLSM y plan de direccionamiento</title>
     <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
     <link rel="stylesheet" href="../../../assets/estudio.css">
 </head>
@@ -11,8 +11,8 @@
 <div class="container">
 
     <div class="header">
-        <h1>VLSM en el router</h1>
-        <p>Semana 17 · Día 4 · ruta más específica, protocolos y diagnóstico</p>
+        <h1>Encaminamiento con VLSM y plan de direccionamiento</h1>
+        <p>Semana 17 · Día 4 · RIPv1, ruta mayor proporcionada y documentación</p>
     </div>
 
     <div class="info-bar">
@@ -29,68 +29,149 @@
         <div class="toc">
             <h2>Contenido del día</h2>
             <ol>
-                <li><a href="#longest">La ruta más específica</a></li>
-                <li><a href="#prueba">Comprobarlo</a></li>
-                <li><a href="#rip">Protocolos y máscara</a></li>
-                <li><a href="#diagnostico">Diagnóstico</a></li>
-                <li><a href="#resumen">Resumen</a></li>
+                <li><a href="#dos">Cuando el router solo tiene dos máscaras</a></li>
+                <li><a href="#requisito">Qué necesita un protocolo para VLSM</a></li>
+                <li><a href="#tablas">Las tablas de la red jerárquica</a></li>
+                <li><a href="#mayor">La ruta mayor proporcionada</a></li>
+                <li><a href="#plan">El plan de direccionamiento</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
                 <li><a href="#repaso">Flashcards</a></li>
             </ol>
         </div>
 
         <div class="teoria">
 
-            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>La <strong>ruta mayor proporcionada</strong>, la limitación de RIPv1 y la necesidad de RIPv2 u OSPF salen del libro (apartado 10.4.2). Los comandos y salidas se han ejecutado en Packet Tracer 9.2.</p></div>
+            <div class="aviso">
+                <strong>📚 Sobre las fuentes de hoy</strong>
+                <p>Libro, apartado 10.4.2 «Encaminamiento con VLSM», ejemplos 10.4 y 10.5, y presentación Cisco ITN, capítulo 9, «Planificación del direccionamiento de la red».</p>
+            </div>
 
-            <h2 id="longest">1. La ruta más específica gana</h2>
-            <p>Con varias máscaras, una misma dirección puede coincidir con varias rutas. El router elige la de <strong>prefijo más largo</strong> (la <em>ruta mayor proporcionada</em>).</p>
-<pre><code>Tabla:  18.0.0.0/8        18.64.0.0/16       18.64.159.0/24
-Paquete a 18.64.159.223  →  coincide con las tres
-                            gana 18.64.159.0/24 (24 bits)</code></pre>
-            <figure class="figura">
-                <img src="../../../imagenes/m05_s17_d04_prefijo_mas_largo.png" width="1344" height="756" loading="lazy"
-                     alt="Tres redes anidadas, /8, /16 y /24; el destino 18.64.159.223 está en las tres y gana la /24.">
-                <figcaption>Con varias coincidencias gana el prefijo más largo.</figcaption>
-            </figure>
-            <p>En la red del curso, si R1 añade la ruta <code>192.168.30.0/24</code> hacia R2, un destino <code>192.168.30.20</code> sigue yendo por la LAN A (/25), y <code>192.168.30.240</code> solo coincide con el /24.</p>
+            <h2 id="dos">1. Cuando el router solo tiene dos máscaras</h2>
+
+            <p>Los algoritmos que usan una sola máscara de subred, como <strong>RIPv1</strong>, manejan únicamente dos: la <strong>máscara de clase</strong> para las direcciones externas y la <strong>máscara de subred</strong> para las internas. Un router externo siempre aplica la de clase.</p>
+
+            <p>Ejemplo 10.4: una red <code>163.46.0.0</code> partida en tres subredes /24. E1 es el router de la organización y E2 uno externo.</p>
+
+<pre><code>  Tabla de E2 (externo)              Tabla de E1 (interno)
+  163.46.0.0 → 23.210.86.19          163.46.1.0 → 163.46.1.1   (0 saltos)
+  default    → 145.12.88.215         163.46.2.0 → 163.46.2.1   (0 saltos)
+                                     163.46.3.0 → 163.46.3.1   (0 saltos)
+                                     default    → 23.210.86.44 (1 salto)</code></pre>
+
+            <p>Llega a E2 un paquete para <code>163.46.3.54</code>: aplica <strong>/16</strong>, porque es una clase B, y lo manda a E1. E1 aplica <strong>/24</strong>, porque así está configurada la subred. Con RIP-1, a E2 solo se le anuncia la red <code>163.46.0.0</code>; no conoce las subredes.</p>
+
+            <p>Si E1 recibe un paquete para <code>160.89.12.95</code>, aplica /16: no tiene más información.</p>
+
             <div data-checkpoint="0"></div>
 
-            <h2 id="prueba">2. Comprobarlo en el router</h2>
-<pre><code>R1# show ip route 192.168.30.20
-Routing entry for 192.168.30.0/25 ... directly connected
+            <h2 id="requisito">2. Qué necesita un protocolo para VLSM</h2>
 
-R1# show ip route 192.168.30.240
-Routing entry for 192.168.30.0/24 ... via 192.168.30.226</code></pre>
+            <p>RIPv1 no soporta varias máscaras dentro de una misma red, porque <strong>no sabría cuál aplicar</strong>: no transmite esa información. Para soportar VLSM hacen falta dos cosas:</p>
 
-            <h2 id="rip">3. Los protocolos también tienen que saber la máscara</h2>
-            <p>Un protocolo de encaminamiento que no envía la máscara no puede con VLSM. <strong>RIPv1</strong> no la envía; <strong>RIPv2</strong> y <strong>OSPF</strong>, sí.</p>
-            <div class="tabla-wrap"><table>
-                <thead><tr><th>Protocolo</th><th>Envía máscara</th><th>VLSM</th></tr></thead>
-                <tbody><tr><td>RIPv1</td><td>No</td><td>❌</td></tr><tr><td>RIPv2</td><td>Sí</td><td>✅ (con <code>no auto-summary</code>)</td></tr><tr><td>OSPF</td><td>Sí</td><td>✅</td></tr></tbody>
-            </table></div>
-            <p>Medido en la red del curso: con RIPv1, R2 no aprende ninguna ruta y PC1 recibe <code>Destination host unreachable</code>. Con <code>version 2</code> y <code>no auto-summary</code>, aparecen las rutas <code>R</code> con su máscara y el ping funciona.</p>
+            <ol>
+                <li>Que las <strong>tablas de encaminamiento guarden la máscara</strong> (el prefijo) junto a cada dirección.</li>
+                <li>Que el algoritmo use la <strong>ruta mayor proporcionada</strong>.</li>
+            </ol>
 
-            <h2 id="diagnostico">4. Diagnosticar un plan mal aplicado</h2>
-            <div class="tabla-wrap"><table>
-                <thead><tr><th>Mensaje de IOS</th><th>Qué significa</th></tr></thead>
-                <tbody>
-                    <tr><td><code>% 192.168.30.64 overlaps with GigabitEthernet0/1</code></td><td>La subred que quieres configurar cae dentro de la de otra interfaz</td></tr>
-                    <tr><td><code>Bad mask /30 for address 192.168.30.227</code></td><td>Esa dirección es la <strong>difusión</strong> de ese /30</td></tr>
-                    <tr><td><code>Bad mask /26 for address 192.168.30.192</code></td><td>Es la dirección de <strong>red</strong> de ese /26</td></tr>
-                </tbody>
-            </table></div>
-            <p>Ojo: IOS solo compara con <strong>sus propias</strong> interfaces. Un solapamiento con la red de otro router no avisa.</p>
+            <p>El libro cita como protocolos capaces <strong>RIPv2</strong> (RFC 1388) y <strong>OSPF</strong>.</p>
+
+            <h2 id="tablas">3. Las tablas de una red jerárquica</h2>
+
+            <p>Ejemplo 10.5: la red <code>63.0.0.0/8</code> con subredes /16 y sub-subredes /24.</p>
+
+<pre><code>  E2:   63.0.0.0/8    → 23.254.63.18 (E1)
+
+  E1:   63.1.0.0/16   → 63.0.0.2 (E3)
+        63.2.0.0/16   → conectada
+        63.3.0.0/16   → conectada
+
+  E3:   63.1.1.0/24   → conectada
+        63.1.2.0/24   → conectada
+        63.0.0.0/8    → 63.1.0.1 (E1)</code></pre>
+
+            <p>Las tablas llevan el prefijo de cada destino, y si las direcciones se han asignado bien, <strong>se reducen mucho</strong>:</p>
+
+            <ul>
+                <li>E2 resume con <strong>una sola entrada</strong> todas las subredes y sub-subredes.</li>
+                <li>E1 resume con una sola entrada, <code>63.1.0.0/16</code>, las dos sub-subredes /24.</li>
+            </ul>
+
             <div data-checkpoint="1"></div>
 
-            <h2 id="resumen">5. Resumen</h2>
-            <ul><li>Gana el prefijo más largo.</li><li>VLSM exige un protocolo que envíe la máscara.</li><li>Los errores de IOS dicen qué tipo de fallo hay.</li></ul>
-            <h2 id="repaso">6. Repaso con flashcards</h2>
+            <h2 id="mayor">4. La ruta mayor proporcionada</h2>
+
+            <p>Si varias entradas coinciden con el destino, se usa la del <strong>prefijo más largo</strong>.</p>
+
+<pre><code>  Tabla:   18.0.0.0/8
+           18.64.0.0/16
+           18.64.159.0/24
+
+  Destino 18.64.159.223  →  coinciden las tres  →  se usa /24</code></pre>
+
+            <p>Por eso las direcciones de las estaciones deben asignarse <strong>según la topología</strong>. Si la estación <code>18.64.159.223</code> no está de verdad en esa sub-subred, el paquete <strong>nunca llegará</strong>: la /24 siempre gana. No conviene poner en una subred estaciones que deberían estar en una sub-subred.</p>
+
+            <div data-checkpoint="2"></div>
+
+            <h2 id="plan">5. El plan de direccionamiento</h2>
+
+            <p>Cisco pide <strong>planificar y registrar</strong> las direcciones para:</p>
+
+            <ul>
+                <li>Evitar direcciones duplicadas.</li>
+                <li>Proporcionar y controlar el acceso.</li>
+                <li>Controlar la seguridad y el rendimiento.</li>
+            </ul>
+
+            <p>Las direcciones de los clientes se asignan normalmente de forma dinámica con <strong>DHCP</strong>. Ejemplo de reparto de Cisco dentro de una LAN:</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Uso</th><th>Primera</th><th>Última</th></tr></thead>
+                <tbody>
+                    <tr><td>Hosts</td><td>.1</td><td>.229</td></tr>
+                    <tr><td>Servidores</td><td>.230</td><td>.239</td></tr>
+                    <tr><td>Impresoras</td><td>.240</td><td>.249</td></tr>
+                    <tr><td>Dispositivos intermediarios</td><td>.250</td><td>.253</td></tr>
+                    <tr><td>Puerta de enlace (LAN del router)</td><td>.254</td><td></td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <div data-checkpoint="3"></div>
+
+            <h2 id="resumen">6. Resumen y errores frecuentes</h2>
+
+            <div class="destacado">
+                <strong>Lo que hay que llevarse</strong>
+                <ul>
+                    <li>RIPv1 solo maneja la máscara de clase y una de subred.</li>
+                    <li>VLSM exige máscara en las tablas y ruta mayor proporcionada.</li>
+                    <li>RIPv2 y OSPF lo permiten.</li>
+                    <li>Con varias coincidencias gana el prefijo más largo.</li>
+                    <li>El direccionamiento se planifica y se registra.</li>
+                </ul>
+            </div>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
+                <tbody>
+                    <tr><td>Elegir la primera ruta que coincide</td><td>Se elige la de prefijo más largo.</td></tr>
+                    <tr><td>Usar RIPv1 con VLSM</td><td>No transmite la máscara.</td></tr>
+                    <tr><td>Asignar a un equipo una dirección de una sub-subred en la que no está</td><td>Los paquetes van a la sub-subred y no le llegan.</td></tr>
+                    <tr><td>Repartir direcciones sin anotarlas</td><td>Aparecen duplicados.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">7. Repaso con flashcards</h2>
+
             <div id="flashcards"></div>
         </div>
 
         <div class="separador-quiz" id="quiz-inicio">
             <h2>Quiz del día</h2>
-            <p>14 preguntas · 22 minutos</p>
+            <p>12 preguntas · 22 minutos</p>
         </div>
 
         <div class="quiz-barra-sup">
@@ -135,257 +216,44 @@ Routing entry for 192.168.30.0/24 ... via 192.168.30.226</code></pre>
 
 <script>
     const interactivoData = {
-  "checkpoints": [
-    {
-      "pregunta": "Un router tiene 10.0.0.0/8, 10.1.0.0/16 y 10.1.1.0/24. Paquete a 10.1.1.9. ¿Qué ruta usa y por qué?",
-      "modelo": "10.1.1.0/24: coinciden las tres y gana la de prefijo más largo, la más específica."
-    },
-    {
-      "pregunta": "Explica por qué RIPv1 no sirve con VLSM.",
-      "modelo": "No incluye la máscara en sus anuncios: el receptor aplica la de clase o la de su interfaz, y no puede distinguir subredes de tamaños distintos."
-    }
-  ],
-  "flashcards": [
-    {
-      "frente": "Ruta mayor proporcionada",
-      "dorso": "Gana el <strong>prefijo más largo</strong>."
-    },
-    {
-      "frente": "RIPv1",
-      "dorso": "<strong>No</strong> envía máscara."
-    },
-    {
-      "frente": "RIPv2",
-      "dorso": "Envía máscara; usar <code>no auto-summary</code>."
-    },
-    {
-      "frente": "OSPF",
-      "dorso": "Soporta VLSM."
-    },
-    {
-      "frente": "overlaps with",
-      "dorso": "Subred que se cruza con otra interfaz propia."
-    },
-    {
-      "frente": "Bad mask en .227/30",
-      "dorso": "Es la <strong>difusión</strong>."
-    },
-    {
-      "frente": "Bad mask en .192/26",
-      "dorso": "Es la dirección de <strong>red</strong>."
-    },
-    {
-      "frente": "show ip route X",
-      "dorso": "Muestra qué entrada usaría para X."
-    },
-    {
-      "frente": "Variably subnetted",
-      "dorso": "Red con varias máscaras."
-    },
-    {
-      "frente": "Límite de IOS",
-      "dorso": "No detecta solapes con otros routers."
-    },
-    {
-      "frente": "Clases L",
-      "dorso": "Rutas locales /32 de cada interfaz."
-    },
-    {
-      "frente": "Ruta S",
-      "dorso": "Estática."
-    }
-  ]
-};
+        checkpoints: [
+            { pregunta: 'En el ejemplo 10.4, ¿qué máscara aplica E2 y cuál E1 al paquete para 163.46.3.54? ¿Por qué son distintas?', modelo: 'E2 aplica /16, la de clase, porque es externo y no conoce las subredes. E1 aplica /24, la de subred configurada.' },
+            { pregunta: '¿Qué dos condiciones debe cumplir un algoritmo para soportar VLSM?', modelo: 'Que las tablas guarden la máscara o prefijo de cada destino y que aplique la ruta mayor proporcionada.' },
+            { pregunta: 'Con 18.0.0.0/8, 18.64.0.0/16 y 18.64.159.0/24, ¿qué entrada usa un paquete para 18.64.20.5?', modelo: 'La /16: coinciden /8 y /16, no la /24 (tercer octeto 20 distinto de 159). Gana la más larga de las que coinciden.' },
+            { pregunta: '¿Para qué se planifica y registra el direccionamiento según Cisco?', modelo: 'Para evitar direcciones duplicadas, proporcionar y controlar el acceso, y controlar la seguridad y el rendimiento.' }
+        ],
+        flashcards: [
+            { frente: 'Máscaras de RIPv1', dorso: 'La de <strong>clase</strong> (externas) y la de <strong>subred</strong> (internas).' },
+            { frente: 'Qué anuncia RIP-1 hacia fuera', dorso: 'Solo la dirección de red, sin subredes.' },
+            { frente: 'Protocolos con VLSM', dorso: '<strong>RIPv2</strong> y <strong>OSPF</strong>.' },
+            { frente: 'Ruta mayor proporcionada', dorso: 'Gana el prefijo más largo que coincide.' },
+            { frente: 'Ventaja de tablas jerárquicas', dorso: 'Una entrada resume muchas subredes.' },
+            { frente: '.230 a .239', dorso: 'Servidores (ejemplo de Cisco).' },
+            { frente: '.240 a .249', dorso: 'Impresoras.' },
+            { frente: '.254', dorso: 'Puerta de enlace.' },
+            { frente: 'Cómo reciben IP los clientes', dorso: 'Normalmente por <strong>DHCP</strong>.' }
+        ]
+    };
 
     const quizData = {
-  "titulo": "Quiz Día 4 — Prefijo más largo, RIP y averías",
-  "tiempo": "22 minutos",
-  "minutos": 22,
-  "questions": [
-    {
-      "topic": "Prefijo largo",
-      "repaso": "#longest",
-      "text": "Rutas 18.0.0.0/8, 18.64.0.0/16 y 18.64.159.0/24. Destino 18.64.159.223. ¿Cuál se usa?",
-      "options": {
-        "a": "18.64.159.0/24",
-        "b": "18.0.0.0/8",
-        "c": "18.64.0.0/16",
-        "d": "La primera de la tabla"
-      },
-      "answer": "a",
-      "feedback": "La más específica."
-    },
-    {
-      "topic": "Prefijo largo",
-      "repaso": "#longest",
-      "text": "Con las mismas rutas, ¿cuál usa para 18.70.1.1?",
-      "options": {
-        "a": "18.64.0.0/16",
-        "b": "18.0.0.0/8",
-        "c": "18.64.159.0/24",
-        "d": "Ninguna"
-      },
-      "answer": "b",
-      "feedback": "18.70 no está en /16."
-    },
-    {
-      "topic": "Prefijo largo",
-      "repaso": "#prueba",
-      "text": "R1 tiene 192.168.30.0/25 conectada y 192.168.30.0/24 estática. ¿Destino .20?",
-      "options": {
-        "a": "Va a R2 por el /24",
-        "b": "Se descarta",
-        "c": "Sale por la LAN A (/25)",
-        "d": "Se reparte"
-      },
-      "answer": "c",
-      "feedback": "El /25 es más largo que el /24."
-    },
-    {
-      "topic": "Prefijo largo",
-      "repaso": "#prueba",
-      "text": "¿Y destino .240 en la misma tabla?",
-      "options": {
-        "a": "Sale por la LAN A",
-        "b": "Sale por el enlace /30 como conectado",
-        "c": "No tiene ruta",
-        "d": "Sigue la ruta /24"
-      },
-      "answer": "d",
-      "feedback": "No coincide con /25."
-    },
-    {
-      "topic": "RIP",
-      "repaso": "#rip",
-      "text": "¿Qué protocolo de la lista NO admite VLSM?",
-      "options": {
-        "a": "RIPv1",
-        "b": "RIPv2",
-        "c": "OSPF",
-        "d": "Rutas estáticas con máscara"
-      },
-      "answer": "a",
-      "feedback": "Sin máscara."
-    },
-    {
-      "topic": "RIP",
-      "repaso": "#rip",
-      "text": "¿Qué orden conserva las subredes en RIPv2?",
-      "options": {
-        "a": "auto-summary",
-        "b": "no auto-summary",
-        "c": "ip classless",
-        "d": "passive-interface default"
-      },
-      "answer": "b",
-      "feedback": "Evita que RIPv2 resuma a la red de clase."
-    },
-    {
-      "topic": "RIP",
-      "repaso": "#rip",
-      "text": "¿Qué letra marca las rutas aprendidas por RIP?",
-      "options": {
-        "a": "S",
-        "b": "C",
-        "c": "R",
-        "d": "O"
-      },
-      "answer": "c",
-      "feedback": "R de RIP; S estática, C conectada, O OSPF."
-    },
-    {
-      "topic": "Diagnóstico",
-      "repaso": "#diagnostico",
-      "text": "IOS responde «Bad mask /30 for address 192.168.30.227». ¿Por qué?",
-      "options": {
-        "a": "227 es la dirección de red",
-        "b": "La máscara /30 no existe",
-        "c": "Ya está en uso",
-        "d": "227 es la difusión de 192.168.30.224/30"
-      },
-      "answer": "d",
-      "feedback": "224+4−1."
-    },
-    {
-      "topic": "Diagnóstico",
-      "repaso": "#diagnostico",
-      "text": "Sale «% 192.168.30.192 overlaps with GigabitEthernet0/0» al poner .200/26. ¿Qué pasa?",
-      "options": {
-        "a": "La /26 .192-.255 incluye el enlace .224/30",
-        "b": "La IP es pública",
-        "c": "Falta no shutdown",
-        "d": "Es la difusión"
-      },
-      "answer": "a",
-      "feedback": "El bloque .192/26 llega hasta .255 e incluye .224-.227."
-    },
-    {
-      "topic": "Diagnóstico",
-      "repaso": "#diagnostico",
-      "text": "¿Qué solapamiento NO detecta IOS?",
-      "options": {
-        "a": "El de dos interfaces propias",
-        "b": "El de una subred de otro router",
-        "c": "La difusión como host",
-        "d": "La dirección de red como host"
-      },
-      "answer": "b",
-      "feedback": "Solo compara con sus propias interfaces."
-    },
-    {
-      "topic": "Tabla",
-      "repaso": "#prueba",
-      "text": "¿Qué significan las entradas L /32?",
-      "options": {
-        "a": "Rutas de RIP",
-        "b": "Enlaces rotos",
-        "c": "La dirección propia de cada interfaz",
-        "d": "Rutas estáticas"
-      },
-      "answer": "c",
-      "feedback": "L de local: la IP del propio router."
-    },
-    {
-      "topic": "VLSM",
-      "repaso": "#rip",
-      "text": "¿Qué aviso de IOS indica VLSM en la tabla?",
-      "options": {
-        "a": "overlaps with",
-        "b": "Bad mask",
-        "c": "auto-summary",
-        "d": "variably subnetted"
-      },
-      "answer": "d",
-      "feedback": "IOS lo dice cuando conviven varias máscaras."
-    },
-    {
-      "topic": "Repaso",
-      "repaso": "#longest",
-      "text": "(Repaso) ¿Qué prefijo es más específico, /25 o /24?",
-      "options": {
-        "a": "/25",
-        "b": "/24",
-        "c": "Son iguales",
-        "d": "Depende del protocolo"
-      },
-      "answer": "a",
-      "feedback": "Más bits de red, menos direcciones."
-    },
-    {
-      "topic": "Repaso",
-      "repaso": "#diagnostico",
-      "text": "(Repaso) ¿Último host de 192.168.30.128/26?",
-      "options": {
-        "a": "192.168.30.191",
-        "b": "192.168.30.190",
-        "c": "192.168.30.189",
-        "d": "192.168.30.192"
-      },
-      "answer": "b",
-      "feedback": "Difusión .191 menos 1."
-    }
-  ]
-};
+        titulo: 'Quiz del Día 4 — Encaminamiento y plan',
+        tiempo: '22 minutos',
+        minutos: 22,
+        questions: [
+            { topic: 'RIPv1', repaso: '#dos', text: '¿Qué máscara aplica un router externo con RIPv1?', options: { a: 'La de subred', b: 'La de clase', c: '/32', d: 'La que llegue en el paquete' }, answer: 'b', feedback: 'No conoce las subredes.' },
+            { topic: 'RIPv1', repaso: '#dos', text: 'E1 recibe un paquete para 160.89.12.95 y no tiene información de esa red. ¿Qué máscara aplica?', options: { a: '/24', b: '/8', c: '/16', d: '/30' }, answer: 'c', feedback: 'Es clase B.' },
+            { topic: 'Requisitos', repaso: '#requisito', text: '¿Por qué RIPv1 no soporta VLSM?', options: { a: 'No sabe qué máscara aplicar porque no la recibe', b: 'Solo funciona en clase C', c: 'No usa tablas', d: 'Es demasiado lento' }, answer: 'a', feedback: 'Falta la información de máscara.' },
+            { topic: 'Requisitos', repaso: '#requisito', text: '¿Qué par de protocolos permite VLSM según el libro?', options: { a: 'RIPv1 y ARP', b: 'ICMP e IGMP', c: 'RIPv1 y OSPF', d: 'RIPv2 y OSPF' }, answer: 'd', feedback: 'Ambos llevan la máscara.' },
+            { topic: 'Tablas', repaso: '#tablas', text: '¿Cuántas entradas necesita E2 para la red 63.0.0.0/8 del ejemplo 10.5?', options: { a: 'Cinco', b: 'Tres', c: 'Una', d: 'Ninguna' }, answer: 'c', feedback: 'La /8 resume todo.' },
+            { topic: 'Tablas', repaso: '#tablas', text: '¿Qué entrada de E1 resume las sub-subredes 63.1.1.0/24 y 63.1.2.0/24?', options: { a: '63.0.0.0/8', b: '63.1.0.0/16', c: '63.2.0.0/16', d: 'default' }, answer: 'b', feedback: 'Las dos están dentro de la /16.' },
+            { topic: 'Ruta mayor', repaso: '#mayor', text: 'Un paquete para 18.64.159.223 coincide con /8, /16 y /24. ¿Cuál se usa?', options: { a: '/8', b: '/16', c: 'La primera de la tabla', d: '/24' }, answer: 'd', feedback: 'El prefijo más largo.' },
+            { topic: 'Ruta mayor', repaso: '#mayor', text: 'Una estación con IP de una sub-subred está conectada en otra parte de la red. ¿Qué pasa?', options: { a: 'Los paquetes nunca le llegan', b: 'El router la busca en todas partes', c: 'Se usa la ruta más corta', d: 'Nada' }, answer: 'a', feedback: 'La ruta más específica manda el paquete a la sub-subred.' },
+            { topic: 'Plan', repaso: '#plan', text: 'Según el ejemplo de Cisco, ¿qué dirección de la LAN se reserva para la puerta de enlace?', options: { a: '.1', b: '.229', c: '.254', d: '.255' }, answer: 'c', feedback: 'La .255 es la difusión.' },
+            { topic: 'Plan', repaso: '#plan', text: '¿Qué rango usa Cisco en el ejemplo para impresoras?', options: { a: '.1 - .229', b: '.240 - .249', c: '.230 - .239', d: '.250 - .253' }, answer: 'b', feedback: '.230-.239 es para servidores.' },
+            { topic: 'Plan', repaso: '#plan', text: '¿Cómo se asignan normalmente las direcciones de los clientes?', options: { a: 'Con DHCP', b: 'A mano una por una', c: 'Con ARP', d: 'Con RIP' }, answer: 'a', feedback: 'Asignación dinámica.' },
+            { topic: 'Repaso', repaso: '#mayor', text: '(Repaso) ¿Qué dirección es la más específica?', options: { a: '63.0.0.0/8', b: '63.1.0.0/16', c: '63.2.0.0/16', d: '63.1.2.0/24' }, answer: 'd', feedback: 'Prefijo más largo.' }
+        ]
+    };
 </script>
 <script src="../../../assets/interactivo.js"></script>
 <script src="../../../assets/progreso.js"></script>

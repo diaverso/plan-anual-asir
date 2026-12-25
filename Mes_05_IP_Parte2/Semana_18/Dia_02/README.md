@@ -13,7 +13,7 @@
 
 Calcular bloques de cualquier prefijo y ver qué rechaza IOS.
 
-> 🟡 **Fuentes.** Libro 10.3; errores medidos.
+> 🟡 **Fuentes.** Libro, apartado 10.3; los mensajes de IOS están medidos.
 >
 > ⚠️ Las salidas de Packet Tracer se han medido en la versión 9.2 con el MCP.
 
@@ -35,7 +35,7 @@ Calcular bloques de cualquier prefijo y ver qué rechaza IOS.
 | 🃏 Flashcards | 12 min | En la misma página |
 | ❓ Quiz | 20 min | Al final de la teoría |
 | 🛠️ Ejercicios | 60 min | [ejercicios.html](ejercicios.html) |
-| 💻 Laboratorio | 60 min | [laboratorio.html](laboratorio.html) · [s18_cidr.pkt](../../../packet_tracer/s18_cidr.pkt) |
+| 💻 Laboratorio | 60 min | [laboratorio.html](laboratorio.html) · [s18_cidr_libro.pkt](../../../packet_tracer/s18_cidr_libro.pkt) |
 | 🧾 Cierre | 20 min | — |
 | | **240 min** | **4 h 00 min** |
 

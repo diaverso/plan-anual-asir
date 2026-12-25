@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 1 — RIP versión 1</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>RIP versión 1</h1><p>Semana 30 · Día 1 · el vector distancia más sencillo</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 22 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 60 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 20 min</div>
+        <div class="info-item"><strong>Capa:</strong> Capa de red</div>
+    </div>
+    <div class="content">
+        <div id="repaso-fallos"></div>
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#rip">Qué es RIP</a></li>
+                <li><a href="#clase">Un protocolo con clase</a></li>
+                <li><a href="#limites">Límites</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
+                <li><a href="#repaso">Flashcards</a></li>
+            </ol>
+        </div>
+        <div class="teoria">
+            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>LIBRO (Planificación y administración de redes), §10.5, primera parte. El formato del mensaje (hasta 25 rutas) sale del RFC 1058.</p></div>
+
+            <h2 id="rip">1. Qué es RIP</h2>
+            <p>RIP (RFC 1058) es el protocolo de vector distancia más sencillo.</p>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Rasgo</th><th>Valor</th></tr></thead>
+                <tbody>
+                    <tr><td>Métrica</td><td>Saltos</td></tr>
+                    <tr><td>Máximo</td><td>15 (16 = inalcanzable)</td></tr>
+                    <tr><td>Actualización</td><td>Cada 30 s, la tabla</td></tr>
+                    <tr><td>Transporte</td><td>UDP puerto 520</td></tr>
+                    <tr><td>Destino (v1)</td><td>Difusión 255.255.255.255</td></tr>
+                    <tr><td>AD en Cisco</td><td>120</td></tr>
+                    <tr><td>Empates</td><td>Reparte entre rutas de igual métrica</td></tr>
+                </tbody>
+            </table>
+            </div>
+            <p>Un mensaje lleva hasta 25 rutas.</p>
+            <div data-checkpoint="0"></div>
+
+            <h2 id="clase">2. Con clase</h2>
+            <p>RIPv1 <strong>no envía la máscara</strong>. El receptor la deduce:</p>
+            <ol>
+                <li>Si la red anunciada es subred de la misma red principal que la interfaz receptora, aplica la máscara de esa interfaz.</li>
+                <li>Si no, aplica la máscara de clase.</li>
+            </ol>
+<pre><code>Interfaz receptora 10.1.1.1/24
+anuncio 10.2.0.0   → misma clase A: usa /24
+anuncio 172.16.0.0 → otra red: usa /16 (clase B)</code></pre>
+            <p>Por eso no admite VLSM ni redes discontiguas.</p>
+            <div data-checkpoint="1"></div>
+
+            <h2 id="limites">3. Límites</h2>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Problema</th><th>Consecuencia</th></tr></thead>
+                <tbody>
+                    <tr><td>15 saltos</td><td>No sirve para redes grandes</td></tr>
+                    <tr><td>Ignora la velocidad</td><td>Puede elegir el enlace lento</td></tr>
+                    <tr><td>Difusión</td><td>Molesta a todos los equipos de la LAN</td></tr>
+                    <tr><td>Sin autenticación</td><td>Cualquiera puede inyectar rutas</td></tr>
+                </tbody>
+            </table>
+            </div>
+<pre><code>R1 ── 64 kb/s ──────────── R2     RIP: 1 salto  ← elegida
+R1 ── 1 Gb/s ─ R3 ─ 1 Gb/s ─ R2   RIP: 2 saltos</code></pre>
+            <div data-checkpoint="2"></div>
+            <div data-checkpoint="3"></div>
+
+            <h2 id="resumen">4. Resumen y errores frecuentes</h2>
+            <div class="destacado">
+                <strong>Lo que hay que llevarse</strong>
+                <ul>
+                    <li>Saltos, 15 como máximo, cada 30 s por UDP 520.</li>
+                    <li>v1 es con clase y usa difusión.</li>
+                    <li>No mira la velocidad.</li>
+                </ul>
+            </div>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
+                <tbody>
+                    <tr><td>15 saltos es inalcanzable</td><td>Es 16.</td></tr>
+                    <tr><td>RIP usa TCP</td><td>Usa UDP 520.</td></tr>
+                    <tr><td>v1 entiende VLSM</td><td>No envía máscara.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">5. Repaso con flashcards</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio"><h2>Quiz del día</h2><p>12 preguntas · 20 minutos</p></div>
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+        <div id="quiz"></div>
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a></span>
+        <span><a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+</div>
+<script>
+    const interactivoData = {
+        checkpoints: [
+            { pregunta: 'Di métrica, máximo, periodo y puerto de RIP.', modelo: 'Saltos, 15, 30 s y UDP 520.' },
+            { pregunta: '¿Cómo deduce RIPv1 la máscara?', modelo: 'Si es subred de la misma red principal que la interfaz receptora usa la de la interfaz; si no, la de clase.' },
+            { pregunta: '¿Por qué puede elegir el enlace lento?', modelo: 'Solo cuenta saltos.' },
+            { pregunta: 'Di dos problemas de la v1 además de los 15 saltos.', modelo: 'Difusión y falta de autenticación (también que no admite VLSM).' }
+        ],
+        flashcards: [
+            { frente: 'RFC de RIPv1', dorso: '1058.' },
+            { frente: 'Métrica', dorso: 'Saltos.' },
+            { frente: 'Inalcanzable', dorso: '16.' },
+            { frente: 'Periodo', dorso: '30 s.' },
+            { frente: 'Puerto', dorso: 'UDP 520.' },
+            { frente: 'Destino v1', dorso: '255.255.255.255.' },
+            { frente: 'AD', dorso: '120.' },
+            { frente: 'Con clase', dorso: 'No envía máscara.' }
+        ]
+    };
+    const quizData = {
+        titulo: 'Quiz del Día 1 — RIPv1',
+        tiempo: '20 minutos',
+        minutos: 20,
+        questions: [
+            { topic: 'RIP', repaso: '#rip', text: 'La métrica de RIP es:', options: { a: 'Coste', b: 'Ancho de banda', c: 'Saltos', d: 'Retardo' }, answer: 'c', feedback: 'Cuenta routers.' },
+            { topic: 'RIP', repaso: '#rip', text: 'Máximo de saltos válido:', options: { a: '15', b: '16', c: '30', d: '255' }, answer: 'a', feedback: '16 ya es inalcanzable.' },
+            { topic: 'RIP', repaso: '#rip', text: 'Transporte de RIP:', options: { a: 'TCP 179', b: 'ICMP', c: 'UDP 53', d: 'UDP 520' }, answer: 'd', feedback: 'UDP 520.' },
+            { topic: 'RIP', repaso: '#rip', text: 'Cada cuánto envía la tabla:', options: { a: '10 s', b: '30 s', c: '180 s', d: 'Solo al haber cambios' }, answer: 'b', feedback: 'Periódico.' },
+            { topic: 'RIP', repaso: '#rip', text: 'RIPv1 envía sus actualizaciones a:', options: { a: '255.255.255.255', b: '224.0.0.9', c: '224.0.0.5', d: 'Cada vecino en unicast' }, answer: 'a', feedback: 'Difusión.' },
+            { topic: 'Clase', repaso: '#clase', text: 'RIPv1 no incluye:', options: { a: 'La métrica', b: 'La red', c: 'La máscara', d: 'El puerto' }, answer: 'c', feedback: 'Con clase.' },
+            { topic: 'Clase', repaso: '#clase', text: 'Interfaz 10.1.1.1/24 recibe 10.2.0.0. Máscara:', options: { a: '/8', b: '/24', c: '/16', d: '/32' }, answer: 'b', feedback: 'Misma red principal.' },
+            { topic: 'Clase', repaso: '#clase', text: 'La misma interfaz recibe 172.16.0.0. Máscara:', options: { a: '/24', b: '/8', c: '/30', d: '/16' }, answer: 'd', feedback: 'Clase B.' },
+            { topic: 'Clase', repaso: '#clase', text: 'Consecuencia de no enviar máscara:', options: { a: 'No admite VLSM', b: 'No usa UDP', c: 'No cuenta saltos', d: 'No converge nunca' }, answer: 'a', feedback: 'Ni redes discontiguas.' },
+            { topic: 'Límites', repaso: '#limites', text: '64 kb/s directo y 1 Gb/s con un salto más. RIP usa:', options: { a: 'El de 1 Gb/s', b: 'Ambos', c: 'El de 64 kb/s', d: 'Ninguno' }, answer: 'c', feedback: 'Menos saltos.' },
+            { topic: 'Límites', repaso: '#limites', text: 'Sin autenticación significa que:', options: { a: 'No hay contraseña de consola', b: 'Cualquiera puede inyectar rutas', c: 'No cifra los datos de usuario', d: 'No hay DNS' }, answer: 'b', feedback: 'Se aceptan anuncios falsos.' },
+            { topic: 'Límites', repaso: '#limites', text: 'RIP no sirve para una red con:', options: { a: 'Tres routers', b: 'Dos LAN', c: 'Una salida a Internet', d: 'Más de 15 routers en cadena' }, answer: 'd', feedback: 'Supera el máximo.' }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

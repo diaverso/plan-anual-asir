@@ -72,13 +72,13 @@ configuración en Cisco). Los **métodos de reenvío, el búfer y los tipos de c
 
 | Día | Tema | Duración | Materiales |
 |-----|------|---------:|------------|
-| **[Día 1](Dia_01/README.md)** · lunes | **El conmutador por dentro**: aprender, decidir y la tabla CAM | 4 h 13 min | [Teoría y quiz](Dia_01/teoria.html) · [Ejercicios](Dia_01/ejercicios.html) · [Laboratorio](Dia_01/laboratorio.html) |
+| **[Día 1](Dia_01/README.md)** · lunes | **El conmutador por dentro**: aprender, decidir y la tabla CAM | 4 h 37 min | [Teoría y quiz](Dia_01/teoria.html) · [Ejercicios](Dia_01/ejercicios.html) · [Laboratorio](Dia_01/laboratorio.html) |
 | **[Día 2](Dia_02/README.md)** · martes | **Cuánto tarda**: métodos de reenvío, memoria y tipos | 4 h 09 min | [Teoría y quiz](Dia_02/teoria.html) · [Ejercicios](Dia_02/ejercicios.html) · [Laboratorio](Dia_02/laboratorio.html) |
 | **[Día 3](Dia_03/README.md)** · miércoles | **Bucles y STP**: la raíz, los costes y los puertos bloqueados | 4 h 14 min | [Teoría y quiz](Dia_03/teoria.html) · [Ejercicios](Dia_03/ejercicios.html) · [Laboratorio](Dia_03/laboratorio.html) |
 | **[Día 4](Dia_04/README.md)** · jueves | **Configurar un conmutador Cisco**: modos, seguridad y PortFast | 4 h 49 min | [Teoría y quiz](Dia_04/teoria.html) · [Ejercicios](Dia_04/ejercicios.html) · [Laboratorio](Dia_04/laboratorio.html) |
 | **[Día 5](Dia_05/README.md)** · viernes | Síntesis y **test semanal** de 22 preguntas | 3 h 26 min | [Síntesis y test](Dia_05/teoria.html) · [Recuperación](Dia_05/ejercicios.html) |
 
-**Semana completa: 20 h 51 min.**
+**Semana completa: 21 h 15 min.**
 
 ---
 

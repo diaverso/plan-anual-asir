@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 2 — Ejercicios: leer la tabla</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Ejercicios — Leer la tabla</h1><p>Semana 25 · Día 2</p></div>
+    <div class="info-bar"><div class="info-item"><strong>Tiempo:</strong> 75 min</div><div class="info-item"><strong>Ejercicios:</strong> 4</div></div>
+    <div class="content">
+        <div class="progress-bar"><div class="progress-fill" id="progressBar" style="width: 0%"></div><span class="progress-texto" id="progressTexto"></span></div>
+        <div id="ejercicios"></div>
+        <div class="buttons"><button onclick="corregirTodo()">Corregir todo</button><button onclick="reiniciar()">Reiniciar</button></div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a></span>
+        <span><a href="laboratorio.html">Laboratorio →</a></span>
+    </div>
+</div>
+<script>
+const ejerciciosData = {
+    ejercicios: [
+        { titulo: 'EJERCICIO 1: Qué crea una interfaz', tiempo: '18 min', enunciado: '<div class="destacado"><strong>Método</strong><ol><li>La L es la dirección de la interfaz con /32.</li><li>La C es su red con la máscara de la interfaz: salto = 256 − máscara del octeto; la red es el múltiplo del salto que no pasa del octeto.</li></ol></div><pre><code>192.168.7.77/27 -> salto 32 -> C 192.168.7.64/27\n                              L 192.168.7.77/32</code></pre>', items: [
+            { tipo: 'tabla', pregunta: 'Completa (con prefijo).', esquina: 'Interfaz', cabecera: ['Entrada C', 'Entrada L'], filas: [
+                { etiqueta: '172.16.4.1/24', celdas: [{ respuestas: ['172.16.4.0/24'] }, { respuestas: ['172.16.4.1/32'] }] },
+                { etiqueta: '10.0.23.2/30', celdas: [{ respuestas: ['10.0.23.0/30'] }, { respuestas: ['10.0.23.2/32'] }] },
+                { etiqueta: '192.168.5.130/25', celdas: [{ respuestas: ['192.168.5.128/25'] }, { respuestas: ['192.168.5.130/32'] }] },
+                { etiqueta: '10.1.1.49/28', celdas: [{ respuestas: ['10.1.1.48/28'] }, { respuestas: ['10.1.1.49/32'] }] }
+            ], explicacion: 'C es la red; L, la dirección exacta.' }
+        ] },
+        { titulo: 'EJERCICIO 2: Lee esta tabla', tiempo: '22 min', enunciado: '<pre><code>Gateway of last resort is 10.0.13.2 to network 0.0.0.0\n\nC    10.0.12.0/30 is directly connected, GigabitEthernet0/0\nL    10.0.12.1/32 is directly connected, GigabitEthernet0/0\nC    10.0.13.0/30 is directly connected, GigabitEthernet0/1\nL    10.0.13.1/32 is directly connected, GigabitEthernet0/1\nC    192.168.1.0/24 is directly connected, GigabitEthernet0/2\nL    192.168.1.1/32 is directly connected, GigabitEthernet0/2\nS    192.168.2.0/24 [1/0] via 10.0.12.2\nS*   0.0.0.0/0 [1/0] via 10.0.13.2</code></pre>', items: [
+            { tipo: 'numero', pregunta: '<strong>a)</strong> ¿Cuántas redes hay conectadas directamente?', respuesta: 3, explicacion: 'Las tres C.' },
+            { tipo: 'texto', ancho: '150px', pregunta: '<strong>b)</strong> Siguiente salto para 192.168.2.10', respuestas: ['10.0.12.2'], explicacion: 'La estática a 192.168.2.0/24.' },
+            { tipo: 'texto', ancho: '150px', pregunta: '<strong>c)</strong> Siguiente salto para 172.20.1.1', respuestas: ['10.0.13.2'], explicacion: 'No coincide con nada: por defecto.' },
+            { tipo: 'numero', pregunta: '<strong>d)</strong> Distancia administrativa de la estática', respuesta: 1, explicacion: 'El primer número de [1/0].' },
+            { tipo: 'texto', ancho: '200px', pregunta: '<strong>e)</strong> Interfaz por la que sale un paquete para 192.168.1.10', respuestas: ['GigabitEthernet0/2', 'G0/2', 'Gi0/2'], explicacion: 'Red conectada a G0/2.' }
+        ] },
+        { titulo: 'EJERCICIO 3: ¿Qué pasa si cae?', tiempo: '15 min', enunciado: '<p>En la tabla anterior se apaga G0/0.</p>', items: [
+            { tipo: 'opcion', pregunta: '<strong>a)</strong> ¿Qué entradas desaparecen?', opciones: { a: 'Solo la C de 10.0.12.0', b: 'La ruta por defecto', c: 'C y L de 10.0.12.x y la estática que iba por 10.0.12.2', d: 'Todas' }, respuesta: 'c', explicacion: 'La estática pierde su camino.' },
+            { tipo: 'texto', ancho: '150px', pregunta: '<strong>b)</strong> Entonces, ¿a quién entrega R1 un paquete para 192.168.2.10?', respuestas: ['10.0.13.2'], explicacion: 'Queda la ruta por defecto.' }
+        ] },
+        { titulo: 'EJERCICIO 4: Repaso, tablas a partir de direcciones', tiempo: '20 min', enunciado: '<p>Un router tiene G0/0 = 172.30.0.1/16 y G0/1 = 192.168.100.97/27.</p>', items: [
+            { tipo: 'texto', ancho: '180px', pregunta: '<strong>a)</strong> Entrada C de G0/1 (con prefijo)', respuestas: ['192.168.100.96/27'], explicacion: 'Salto 32: 96.' },
+            { tipo: 'texto', ancho: '150px', pregunta: '<strong>b)</strong> Difusión de esa red', respuestas: ['192.168.100.127'], explicacion: 'Siguiente red 128, menos 1.' },
+            { tipo: 'desarrollo', pregunta: 'Explica para qué sirve cada trozo de «S 10.9.0.0/16 [1/0] via 172.30.0.2».', modelo: '<p>S: estática. 10.9.0.0/16: red de destino. 1: distancia administrativa. 0: métrica. 172.30.0.2: siguiente salto.</p>', rubrica: ['Origen', 'Destino y prefijo', 'Distancia y métrica', 'Siguiente salto'] }
+        ] }
+    ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

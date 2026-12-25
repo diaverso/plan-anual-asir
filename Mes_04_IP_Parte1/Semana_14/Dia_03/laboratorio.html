@@ -18,21 +18,20 @@
     <div class="info-bar">
         <div class="info-item"><strong>Tiempo:</strong> 110 min</div>
         <div class="info-item"><strong>Partes:</strong> 3</div>
-        <div class="info-item"><strong>Herramienta:</strong> terminal y Python 3</div>
+        <div class="info-item"><strong>Herramienta:</strong> terminal</div>
     </div>
 
     <div class="content">
 
         <div class="destacado">
             <strong>Qué vas a hacer</strong>
-            <p>Clasificar <strong>tu propia IP</strong> y la de tu puerta de enlace, probar el <strong>loopback</strong> con <code>ping</code> y programar un clasificador de direcciones que sigue el orden de la teoría.</p>
+            <p>Clasificar <strong>tu propia IP</strong> y la de tu puerta de enlace, probar el <strong>loopback</strong> con <code>ping</code>, y clasificar otras direcciones a mano.</p>
         </div>
 
         <div class="aviso">
             <strong>Antes de empezar</strong>
             <ul>
-                <li>Los comandos de <strong>Windows</strong> y el programa de <strong>Python</strong> se han ejecutado y su salida coincide con lo descrito. Los de <strong>Linux</strong> no se han podido ejecutar.</li>
-                <li>El programa clasifica por rangos <strong>fijos</strong> que has estudiado hoy. No conoce todas las reservas de internet (por ejemplo, <code>100.64.0.0/10</code> lo dará como «Pública»).</li>
+                <li>Los comandos de <strong>Windows</strong> se han ejecutado y su salida coincide con lo descrito. Los de <strong>Linux</strong> no se han podido ejecutar.</li>
                 <li>Si tu IP es pública (algunas conexiones directas lo son), escríbela igual. No publiques tu IP en foros.</li>
                 <li>No hace falta tener internet para el <code>ping</code> al loopback: nunca sale del equipo.</li>
             </ul>
@@ -59,40 +58,8 @@ ping -c 1 127.5.5.5</code></pre></div>
                 <p>(No ejecutado en este equipo.)</p>
             </div>
 
-            <h2>Parte 2 — Un clasificador de direcciones (25 min)</h2>
-
-            <p>Guarda este programa como <code>tipo_ip.py</code>. Sigue el mismo orden de comprobaciones que la teoría.</p>
-
-            <div class="comando"><pre><code>import sys
-
-ip = [int(x) for x in sys.argv[1].split(".")]
-a, b = ip[0], ip[1]
-
-if ip == [255, 255, 255, 255]:
-    tipo = "Difusión limitada: todos los equipos de la red local"
-elif a == 0:
-    tipo = "Esta red / sin dirección"
-elif a == 127:
-    tipo = "Loopback: el propio equipo"
-elif a == 169 and b == 254:
-    tipo = "Enlace local: DHCP no ha respondido"
-elif a == 10 or (a == 172 and 16 <= b <= 31) or (a == 192 and b == 168):
-    tipo = "Privada: no se encamina en internet"
-elif ip[:3] == [192, 0, 2]:
-    tipo = "TEST-NET: documentación"
-elif 224 <= a <= 239:
-    tipo = "Multicast (clase D)"
-elif a >= 240:
-    tipo = "Reservada (clase E)"
-else:
-    tipo = "Pública"
-
-print(sys.argv[1], "→", tipo)</code></pre></div>
-
-            <div class="comando"><pre><code>python tipo_ip.py 172.20.3.4</code></pre></div>
-
-            <p>Salida esperada:</p>
-            <div class="comando"><pre><code>172.20.3.4 → Privada: no se encamina en internet</code></pre></div>
+            <h2>Parte 2 — Clasificar direcciones a mano (25 min)</h2>
+            <p>Comprueba en este orden: loopback (127/8), enlace local (169.254/16), privada, multidifusión (224-239), reservada (240-255) y, si nada coincide, pública.</p>
 
             <h2>Parte 3 — Privada, NAT y tu puerta de enlace (18 min)</h2>
 
@@ -237,52 +204,15 @@ const ejerciciosData = {
             ]
         },
         {
-            titulo: 'PARTE 2: Un clasificador de direcciones',
+            titulo: 'PARTE 2: Clasificar direcciones a mano',
             tiempo: '25 min',
-            enunciado: '<p>Guarda <code>tipo_ip.py</code> y ejecútalo. Antes de cada ejecución, decide tú el tipo y compáralo.</p>',
+            enunciado: '<p>Sin máquina.</p><div class="destacado"><strong>Privadas:</strong> 10/8, 172.16/12 (de 172.16 a 172.31), 192.168/16.</div>',
             items: [
-                {
-                    tipo: 'opcion',
-                    pregunta: '<strong>a)</strong> Ejecuta <code>python tipo_ip.py 172.15.0.1</code>. ¿Qué tipo da?',
-                    opciones: { a: 'Privada', b: 'Pública', c: 'Loopback', d: 'Multicast' },
-                    respuesta: 'b',
-                    explicacion: 'La 172.15 queda justo fuera del 172.16 – 172.31.'
-                },
-                {
-                    tipo: 'opcion',
-                    pregunta: '<strong>b)</strong> Ejecuta <code>python tipo_ip.py 169.254.77.8</code>. ¿Qué tipo da?',
-                    opciones: { a: 'Pública', b: 'Reservada (clase E)', c: 'Enlace local: DHCP no ha respondido', d: 'Loopback' },
-                    respuesta: 'c',
-                    explicacion: 'La 169.254.0.0/16 es la de enlace local.'
-                },
-                {
-                    tipo: 'texto',
-                    ancho: '260px',
-                    pregunta: '<strong>c)</strong> Ejecuta <code>python tipo_ip.py 239.1.1.1</code>. ¿Qué clase menciona el resultado entre paréntesis? (Una letra.)',
-                    respuestas: ['D'],
-                    explicacion: 'Multicast (clase D).'
-                },
-                {
-                    tipo: 'validado',
-                    validador: 'salida',
-                    multilinea: true,
-                    filas: 3,
-                    minimo: 15,
-                    debe: [['127.5.5.5'], ['Loopback']],
-                    placeholder: 'Pega aquí la salida de: python tipo_ip.py 127.5.5.5',
-                    pregunta: '<strong>d)</strong> Pega la salida de <code>python tipo_ip.py 127.5.5.5</code>.',
-                    explicacion: 'Debe verse «127.5.5.5 → Loopback: el propio equipo».'
-                },
-                {
-                    tipo: 'desarrollo',
-                    pregunta: '<strong>e)</strong> El programa clasifica 100.64.0.1 como «Pública». ¿Es del todo correcto? ¿Qué le falta al programa?',
-                    modelo: '<p>No es del todo correcto. La <code>100.64.0.0/10</code> es el espacio compartido de algunos operadores (CGNAT) y <strong>no es pública ni privada normal</strong>. El programa solo conoce los rangos estudiados hoy; para clasificar bien habría que añadir más rangos reservados. Es una limitación de cualquier clasificador por tablas fijas.</p>',
-                    rubrica: [
-                        'Reconozco que 100.64.0.0/10 no es pública normal',
-                        'Explico que el programa solo conoce los rangos vistos hoy',
-                        'Propongo añadir más rangos a la comprobación'
-                    ]
-                }
+                { tipo: 'opcion', pregunta: '<strong>a)</strong> <code>172.15.0.1</code>', opciones: { a: 'Privada', b: 'Pública', c: 'Loopback' }, respuesta: 'b', explicacion: 'El rango privado empieza en 172.16.' },
+                { tipo: 'opcion', pregunta: '<strong>b)</strong> <code>169.254.77.8</code>', opciones: { a: 'Enlace local', b: 'Pública', c: 'Privada' }, respuesta: 'a', explicacion: '169.254/16.' },
+                { tipo: 'opcion', pregunta: '<strong>c)</strong> <code>239.1.1.1</code>', opciones: { a: 'Clase C', b: 'Clase E', c: 'Multidifusión, clase D' }, respuesta: 'c', explicacion: '224 a 239.' },
+                { tipo: 'opcion', pregunta: '<strong>d)</strong> <code>127.5.5.5</code>', opciones: { a: 'Pública', b: 'Loopback', c: 'Privada' }, respuesta: 'b', explicacion: 'Todo 127/8.' },
+                { tipo: 'opcion', pregunta: '<strong>e)</strong> <code>192.0.2.10</code>', opciones: { a: 'TEST-NET, para documentación y ejemplos', b: 'Privada', c: 'Multidifusión' }, respuesta: 'a', explicacion: '192.0.2.0/24.' }
             ]
         },
         {

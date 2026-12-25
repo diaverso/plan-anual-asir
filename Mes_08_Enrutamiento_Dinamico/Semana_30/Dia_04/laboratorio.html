@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 4 — Laboratorio: diagnosticar RIP</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Laboratorio — Dos averías de RIP</h1><p>Semana 30 · Día 4</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Tiempo:</strong> 75 min</div>
+        <div class="info-item"><strong>Partes:</strong> 2</div>
+        <div class="info-item"><strong>Herramienta:</strong> Packet Tracer</div>
+    </div>
+    <div class="content">
+        <div class="aviso"><strong>Antes de empezar</strong><p>Usa la red del <a href="../Dia_02/laboratorio.html">Día 2</a>. En Packet Tracer, al dejar de anunciar una red, los vecinos la conservan hasta que vence el temporizador: la tabla parece correcta. <strong>Mira el contador</strong>. Un equipo real puede avisar antes.</p></div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+        <div id="ejercicios"></div>
+        <div class="buttons">
+            <button onclick="corregirTodo()">Corregir todo</button>
+            <button onclick="reiniciar()">Reiniciar</button>
+        </div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+        <div class="dato"><strong>Criterios de finalización</strong><ul><li>Has localizado las dos averías con <code>show</code> y las has reparado.</li></ul></div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a> · <a href="ejercicios.html">Ejercicios</a></span>
+        <span><a href="../Dia_05/README.md">Día 5 →</a></span>
+    </div>
+</div>
+<script>
+const ejerciciosData = {
+    ejercicios: [
+        { titulo: 'PARTE 1: Falta un network', tiempo: '38 min', enunciado: '<p>En R2: <code>router rip</code> y <code>no network 192.168.2.0</code>. Espera dos minutos y mira la tabla de R1.</p>', items: [
+            { tipo: 'texto', ancho: '160px', pregunta: '<strong>a)</strong> ¿Qué red de R1 tiene un contador que pasa de 30 segundos?', respuestas: ['192.168.2.0', '192.168.2.0/24'], explicacion: 'Ya nadie la refresca; las demás siguen por debajo de 30 s.' },
+            { tipo: 'validado', validador: 'salida', multilinea: true, filas: 12, minimo: 100, debe: [['Routing for Networks'], ['10.0.0.0']], placeholder: 'Pega show ip protocols de R2', pregunta: '<strong>b)</strong> <code>show ip protocols</code> en R2: la prueba de la avería.', explicacion: 'En la lista de redes falta 192.168.2.0.' },
+            { tipo: 'texto', ancho: '260px', pregunta: '<strong>c)</strong> Orden que lo arregla (dentro de router rip)', respuestas: ['network 192.168.2.0'], explicacion: 'Vuelve a anunciarla.' }
+        ] },
+        { titulo: 'PARTE 2: Enlace mudo', tiempo: '37 min', enunciado: '<p>Con la avería anterior reparada, en R2: <code>passive-interface g0/0</code>. Espera dos minutos y mira la tabla de R1.</p>', items: [
+            { tipo: 'texto', ancho: '160px', pregunta: '<strong>a)</strong> ¿Desde qué vecino han dejado de llegar actualizaciones a R1?', respuestas: ['10.0.12.2'], explicacion: 'Las rutas por 10.0.12.2 acumulan tiempo.' },
+            { tipo: 'desarrollo', pregunta: 'El ping entre PC1 y PC2 sigue funcionando. ¿Por qué no basta para dar la red por sana?', modelo: '<p>La ruta antigua aún no ha caducado. A los 180 s se invalidará y R1 tendrá que ir por R3. Hay que mirar los contadores y <code>show ip protocols</code> en R2.</p>', rubrica: ['Ruta sin caducar', '180 segundos', 'Revisar contador y pasivas'] },
+            { tipo: 'texto', ancho: '260px', pregunta: '<strong>b)</strong> Orden que lo arregla', respuestas: ['no passive-interface g0/0', 'no passive-interface gigabitethernet0/0'], explicacion: 'R2 vuelve a enviar.' }
+        ] }
+    ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

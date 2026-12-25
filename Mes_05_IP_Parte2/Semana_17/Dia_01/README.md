@@ -3,7 +3,7 @@
 ```text
 📅 Día: Semana 17 — Día 1
 ⏱️ Duración prevista: 4 h 47 min
-📚 Objetivo: Qué es VLSM y cómo elegir prefijos
+📚 Objetivo: El desperdicio de la máscara única y VLSM
 🛠️ Práctica: 6 ejercicios y laboratorio en Packet Tracer
 ```
 
@@ -11,11 +11,11 @@
 
 ## De qué va hoy
 
-FLSM da el mismo tamaño a todas las subredes. Hoy se ve VLSM: cada subred con su máscara.
+La división tradicional desperdicia direcciones. Hoy se ve por qué y qué es VLSM.
 
-> 🟡 **Fuentes.** Libro 10.4 y Cisco ITN, capítulo 9. La red de ejemplo es propia.
+> 🟡 **Fuentes.** Libro 10.4 y 10.4.1 y Cisco ITN, capítulo 9.
 >
-> ⚠️ Los comandos de Packet Tracer y el programa de Python se han ejecutado en Packet Tracer 9.2 / este equipo.
+> ⚠️ Los comandos se han ejecutado en Packet Tracer 9.2.
 
 ---
 
@@ -23,7 +23,7 @@ FLSM da el mismo tamaño a todas las subredes. Hoy se ve VLSM: cada subred con s
 
 - Explicar por qué FLSM desperdicia direcciones.
 - Sacar prefijo, bloque y máscara a partir de los hosts.
-- Montar una red con cuatro máscaras distintas.
+- Montar y direccionar las cuatro LAN del escenario de Cisco.
 
 ---
 
@@ -36,8 +36,8 @@ FLSM da el mismo tamaño a todas las subredes. Hoy se ve VLSM: cada subred con s
 | 🃏 Flashcards | 12 min | En la misma página |
 | ❓ Quiz | 20 min | Al final de la teoría |
 | 🛠️ Ejercicios | 68 min | [ejercicios.html](ejercicios.html) |
-| 💻 Laboratorio | 66 min | [laboratorio.html](laboratorio.html) · [s17_vlsm.pkt](../../../packet_tracer/s17_vlsm.pkt) |
-| 🔁 Repaso acumulativo: tablas de FLSM y VLSM de días anteriores | 24 min | Sin mirar, en papel |
+| 💻 Laboratorio | 66 min | [laboratorio.html](laboratorio.html) · [s17_vlsm_cisco.pkt](../../../packet_tracer/s17_vlsm_cisco.pkt) |
+| 🔁 Repaso acumulativo: cuadros de FLSM y VLSM | 24 min | Sin mirar, en papel |
 | 🧾 Cierre | 15 min | — |
 | | **287 min** | **4 h 47 min** |
 

@@ -15,7 +15,7 @@ No todas las direcciones sirven para un equipo. Hoy se estudian las que tienen u
 
 > ⚠️ **Fuentes.** El libro (apartado 5.2) tiene erratas: la tabla 5.2 escribe la clase E con el campo «1110» y su rango acaba en 247, y llama «multidifusión o broadcast» a la clase D. Se corrigen en la teoría.
 >
-> 🟡 Enlace local (169.254/16), TEST-NET, difusión limitada y dirigida salen de Cisco ITN (capítulo 8). Los nombres de RFC y el espacio 100.64/10 se citan como 💡 ampliación. Los comandos de Windows y el programa de Python se han ejecutado; los de Linux, no.
+> 🟡 Enlace local (169.254/16), TEST-NET, difusión limitada y dirigida salen de Cisco ITN (capítulo 8). Los nombres de RFC se citan como 💡 ampliación. Los comandos de Windows se han ejecutado; los de Linux, no.
 
 ---
 

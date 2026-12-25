@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 3 — Laboratorio: pasiva y ruta por defecto</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Laboratorio — Callar la LAN y repartir la salida</h1><p>Semana 30 · Día 3</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Tiempo:</strong> 60 min</div>
+        <div class="info-item"><strong>Partes:</strong> 2</div>
+        <div class="info-item"><strong>Herramienta:</strong> Packet Tracer</div>
+    </div>
+    <div class="content">
+        <div class="aviso"><strong>Antes de empezar</strong><p>Usa la red con RIPv2 del <a href="../Dia_02/laboratorio.html">Día 2</a>. La salida a Internet se finge en R1 con una interfaz <em>loopback</em> (203.0.113.1): no hace falta un cuarto router.</p></div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+        <div id="ejercicios"></div>
+        <div class="buttons">
+            <button onclick="corregirTodo()">Corregir todo</button>
+            <button onclick="reiniciar()">Reiniciar</button>
+        </div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+        <div class="dato"><strong>Criterios de finalización</strong><ul><li>R2 y R3 muestran R* y la LAN de R1 ya no recibe actualizaciones.</li></ul></div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a> · <a href="ejercicios.html">Ejercicios</a></span>
+        <span><a href="../Dia_04/teoria.html">Día 4 →</a></span>
+    </div>
+</div>
+<script>
+const ejerciciosData = {
+    ejercicios: [
+        { titulo: 'PARTE 1: Configura R1', tiempo: '30 min', enunciado: '<div class="comando"><pre><code>configure terminal\ninterface loopback0\n ip address 203.0.113.1 255.255.255.0\n exit\nip route 0.0.0.0 0.0.0.0 loopback0\nrouter rip\n passive-interface g0/2\n default-information originate\nend</code></pre></div><p>El router avisa de que una ruta por defecto sin puerta puede afectar al rendimiento: en este ensayo es normal.</p>', items: [
+            { tipo: 'validado', validador: 'salida', multilinea: true, filas: 12, minimo: 100, debe: [['Passive Interface'], ['GigabitEthernet0/2']], placeholder: 'Pega show ip protocols', pregunta: '<strong>a)</strong> <code>show ip protocols</code> en R1.', explicacion: 'G0/2 aparece como pasiva y desaparece de la lista de envío.' },
+            { tipo: 'texto', ancho: '80px', pregunta: '<strong>b)</strong> Código de la ruta por defecto en la tabla de R1', respuestas: ['S*'], explicacion: 'Estática candidata a por defecto.' }
+        ] },
+        { titulo: 'PARTE 2: Comprueba en R2', tiempo: '30 min', enunciado: '<p>En R2: <code>show ip route</code>. Luego, desde PC2, <code>ping 203.0.113.1</code>.</p>', items: [
+            { tipo: 'validado', validador: 'salida', multilinea: true, filas: 14, minimo: 100, debe: [['R*'], ['0.0.0.0/0']], placeholder: 'Pega la tabla de R2', pregunta: '<strong>a)</strong> Tabla de R2.', explicacion: 'R* 0.0.0.0/0 [120/1] via 10.0.12.1.' },
+            { tipo: 'validado', validador: 'salida', multilinea: true, filas: 6, minimo: 40, debe: [['Reply from 203.0.113.1']], placeholder: 'Pega el ping', pregunta: '<strong>b)</strong> Ping de PC2.', explicacion: 'Responde con TTL=254.' }
+        ] }
+    ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

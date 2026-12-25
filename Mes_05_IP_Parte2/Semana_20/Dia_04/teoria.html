@@ -11,8 +11,8 @@
 <div class="container">
 
     <div class="header">
-        <h1>Cuando las subredes quedan separadas</h1>
-        <p>Semana 20 · Día 4 · auto-summary y diagnóstico</p>
+        <h1>Redes discontiguas</h1>
+        <p>Semana 20 · Día 4 · cuando las subredes quedan separadas</p>
     </div>
 
     <div class="info-bar">
@@ -32,52 +32,100 @@
                 <li><a href="#discontigua">Red discontigua</a></li>
                 <li><a href="#resumen-auto">El resumen automático</a></li>
                 <li><a href="#diagnostico">Diagnóstico</a></li>
-                <li><a href="#resumen">Resumen</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
                 <li><a href="#repaso">Flashcards</a></li>
             </ol>
         </div>
 
         <div class="teoria">
 
-            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>La bibliografía del curso no desarrolla las redes discontiguas ni <code>auto-summary</code>: esta sesión sale del comportamiento medido en Packet Tracer 9.2 y de la documentación de Cisco IOS.</p>
-            <p>⚠️ Packet Tracer no reproduce exactamente a un equipo real en uno de los estados. Se indica en la sección 2.</p></div>
+            <div class="aviso">
+                <strong>📚 Sobre las fuentes de hoy</strong>
+                <p>La presentación Cisco RS (routing dinámico) dice que los protocolos con clase generan problemas en las redes no contiguas, y que RIPv2 admite sumarización. El detalle del resumen automático (<code>auto-summary</code>) no está desarrollado en la bibliografía: está medido en Packet Tracer 9.2.</p>
+            </div>
 
             <h2 id="discontigua">1. Red discontigua</h2>
-            <p>Las subredes de una misma red de clase son <strong>discontiguas</strong> si para ir de una a otra hay que cruzar otra red de clase.</p>
-<pre><code>172.16.1.0/24 ── R1 ══ 10.0.0.0/30 ══ R2 ── 172.16.2.0/24
-  subred de 172.16       otra red        subred de 172.16</code></pre>
+
+            <p>Las subredes de una misma red de clase son <strong>discontiguas</strong> (no contiguas) si para ir de una a otra hay que cruzar otra red de clase.</p>
+
+<pre><code>  172.16.1.0/24 ── R1 ══ 10.0.0.0/30 ══ R2 ── 172.16.2.0/24
+  subred de 172.16       otra red             subred de 172.16</code></pre>
+
             <figure class="figura">
                 <img src="../../../imagenes/m05_s20_d04_discontigua.png" width="1344" height="756" loading="lazy"
                      alt="Las redes 172.16.1.0/24 y 172.16.2.0/24 separadas por el enlace 10.0.0.0/30 entre R1 y R2.">
                 <figcaption>Dos subredes de 172.16 con otra red en medio.</figcaption>
             </figure>
+
+            <p>Con RIPv1 el aviso cruza el enlace 10.0.0.0 sin máscara: R2 solo puede decir «172.16.0.0». R1 ya tiene subredes de 172.16 y no aprende nada. Ayer lo viste: <code>Destination host unreachable</code>.</p>
+
             <div data-checkpoint="0"></div>
 
             <h2 id="resumen-auto">2. El resumen automático</h2>
-            <p>Con <code>auto-summary</code>, al pasar un aviso a una red de clase distinta el router lo resume a la red de clase. R1 y R2 anuncian los dos <code>172.16.0.0/16</code>: ninguno dice qué subred tiene.</p>
-<pre><code>auto-summary      R1 recibe  R 172.16.0.0/16 via 10.0.0.2
-no auto-summary   R1 recibe  R 172.16.2.0/24 via 10.0.0.2</code></pre>
+
+            <p>RIPv2 sí envía máscara, pero con <code>auto-summary</code> resume a la red de clase al pasar a otra red. R1 y R2 anuncian los dos 172.16.0.0/16: ninguno dice qué subred tiene.</p>
+
+<pre><code>  auto-summary      R1 recibe   R 172.16.0.0/16 [120/1] via 10.0.0.2
+  no auto-summary   R1 recibe   R 172.16.2.0/24 [120/1] via 10.0.0.2</code></pre>
+
             <figure class="figura">
                 <img src="../../../imagenes/m05_s20_d04_autosummary.png" width="1344" height="756" loading="lazy"
                      alt="Con auto-summary R2 anuncia 172.16.0.0/16; sin él anuncia 172.16.2.0/24.">
                 <figcaption>El resumen automático oculta la subred.</figcaption>
             </figure>
-            <p>En un IOS real, un router con subredes propias de 172.16 descarta el resumen <code>/16</code> y se queda sin ruta. Packet Tracer 9.2 <strong>sí la instala</strong> y el ping funciona. No te fíes de ese éxito: con tres routers y dos resúmenes iguales, el tráfico se repartiría entre caminos equivocados.</p>
-            <p>Con <strong>RIPv1</strong> no hay solución: en Packet Tracer no se aprende ninguna ruta y el ping responde <code>Destination host unreachable</code>.</p>
+
             <div data-checkpoint="1"></div>
 
+            <p>En Packet Tracer 9.2, con el resumen activo, el ping de PC1 a PC4 sigue funcionando: con solo dos routers, el /16 apunta al único sitio posible. No te fíes de ese éxito. Con un tercer router que tuviera otra subred de 172.16, llegarían dos resúmenes iguales y la tabla no podría distinguirlos.</p>
+
+            <div data-checkpoint="2"></div>
+
             <h2 id="diagnostico">3. Diagnóstico</h2>
-            <ol><li><code>show ip route</code>: ¿la subred remota aparece con su prefijo, resumida o no aparece?</li><li><code>show ip protocols</code>: versión y si el resumen automático está activo.</li><li>Arreglo: <code>version 2</code> y <code>no auto-summary</code> en <strong>todos</strong> los routers.</li></ol>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Miras</th><th>Buscas</th></tr></thead>
+                <tbody>
+                    <tr><td><code>show ip route</code></td><td>¿La subred remota aparece con su prefijo, resumida o no aparece?</td></tr>
+                    <tr><td><code>show ip protocols</code></td><td>Versión, y si <em>Automatic network summarization is in effect</em></td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <p>Arreglo, en <strong>todos</strong> los routers: <code>version 2</code> y <code>no auto-summary</code>.</p>
+
+            <div data-checkpoint="3"></div>
 
             <h2 id="resumen">4. Resumen y errores frecuentes</h2>
-            <ul><li>Discontigua = otra red de clase en medio.</li><li>❌ Dar por buena la red porque el ping pasa: mira la tabla.</li><li>❌ Corregir solo un router.</li></ul>
+
+            <div class="destacado">
+                <strong>Lo que hay que llevarse</strong>
+                <ul>
+                    <li>Discontigua: subredes de una red de clase separadas por otra.</li>
+                    <li>Un protocolo con clases no puede con ellas.</li>
+                    <li>Con RIPv2, desactiva el resumen automático.</li>
+                </ul>
+            </div>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
+                <tbody>
+                    <tr><td>Si el ping pasa, está bien</td><td>Mira la tabla: puede haber un resumen.</td></tr>
+                    <tr><td>Basta corregir un router</td><td>Cada uno resume sus propios avisos.</td></tr>
+                    <tr><td>Con RIPv2 no hace falta nada más</td><td>Falta desactivar el resumen.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
             <h2 id="repaso">5. Repaso con flashcards</h2>
+
             <div id="flashcards"></div>
         </div>
 
         <div class="separador-quiz" id="quiz-inicio">
             <h2>Quiz del día</h2>
-            <p>14 preguntas · 20 minutos</p>
+            <p>12 preguntas · 20 minutos</p>
         </div>
 
         <div class="quiz-barra-sup">
@@ -122,261 +170,43 @@ no auto-summary   R1 recibe  R 172.16.2.0/24 via 10.0.0.2</code></pre>
 
 <script>
     const interactivoData = {
-  "checkpoints": [
-    {
-      "pregunta": "Define red discontigua con un ejemplo.",
-      "modelo": "Subredes de una misma red de clase separadas por otra: 172.16.1.0 y 172.16.2.0 unidas por un enlace 10.0.0.0."
-    },
-    {
-      "pregunta": "¿Por qué no basta con un ping para dar la red por buena?",
-      "modelo": "Puede funcionar por casualidad o por el simulador; la tabla dice si la ruta es la subred real o un resumen."
-    }
-  ],
-  "flashcards": [
-    {
-      "frente": "Discontigua",
-      "dorso": "Otra red de clase en medio."
-    },
-    {
-      "frente": "auto-summary",
-      "dorso": "Resume a la red de clase."
-    },
-    {
-      "frente": "no auto-summary",
-      "dorso": "Anuncia subredes."
-    },
-    {
-      "frente": "172.16.0.0/16",
-      "dorso": "Resumen de clase B."
-    },
-    {
-      "frente": "RIPv1",
-      "dorso": "No puede."
-    },
-    {
-      "frente": "Arreglo",
-      "dorso": "v2 + no auto-summary."
-    },
-    {
-      "frente": "show ip route",
-      "dorso": "Qué se aprendió."
-    },
-    {
-      "frente": "show ip protocols",
-      "dorso": "Si resume."
-    },
-    {
-      "frente": "En todos",
-      "dorso": "Los routers."
-    },
-    {
-      "frente": "PT",
-      "dorso": "Instala el /16."
-    },
-    {
-      "frente": "IOS real",
-      "dorso": "Lo descarta."
-    },
-    {
-      "frente": "R",
-      "dorso": "Ruta RIP."
-    },
-    {
-      "frente": "Unreachable",
-      "dorso": "Sin ruta."
-    }
-  ]
-};
+        checkpoints: [
+            { pregunta: 'Define red discontigua y pon un ejemplo.', modelo: 'Subredes de la misma red de clase separadas por otra: 172.16.1.0/24 y 172.16.2.0/24 unidas a través de 10.0.0.0/30.' },
+            { pregunta: '¿Qué anuncia R2 con auto-summary y qué anuncia sin él?', modelo: 'Con él 172.16.0.0/16; sin él 172.16.2.0/24.' },
+            { pregunta: '¿Por qué que el ping funcione no basta?', modelo: 'Con dos routers el resumen acierta por casualidad; con otra subred en otro router habría dos /16 iguales.' },
+            { pregunta: '¿Qué dos órdenes arreglan el problema y dónde?', modelo: 'version 2 y no auto-summary, en todos los routers.' }
+        ],
+        flashcards: [
+            { frente: 'Red discontigua', dorso: 'Subredes de una red de clase separadas por otra.' },
+            { frente: 'Protocolo con clases', dorso: 'No envía máscara: RIPv1, IGRP.' },
+            { frente: 'auto-summary', dorso: 'Resume a la red de clase al cambiar de red.' },
+            { frente: 'no auto-summary', dorso: 'Anuncia las subredes reales.' },
+            { frente: 'RIPv1 en red discontigua', dorso: 'No se aprende la subred remota.' },
+            { frente: 'show ip protocols', dorso: 'Versión y estado del resumen.' },
+            { frente: 'show ip route', dorso: 'Qué se ha aprendido y con qué prefijo.' },
+            { frente: 'Dónde corregir', dorso: 'En todos los routers.' }
+        ]
+    };
 
     const quizData = {
-  "titulo": "Quiz Día 4 — Redes discontiguas",
-  "tiempo": "20 minutos",
-  "minutos": 20,
-  "questions": [
-    {
-      "topic": "Discontigua",
-      "repaso": "#discontigua",
-      "text": "¿Cuál es un caso discontiguo?",
-      "options": {
-        "a": "Dos subredes de 172.16 unidas por 172.16.3.0",
-        "b": "Dos redes 192.168.1.0 y 192.168.2.0 en un router",
-        "c": "Una LAN con dos switches",
-        "d": "Dos subredes de 172.16 unidas por un enlace 10.0.0.0"
-      },
-      "answer": "d",
-      "feedback": "Otra red de clase."
-    },
-    {
-      "topic": "Discontigua",
-      "repaso": "#discontigua",
-      "text": "¿Qué significa discontigua?",
-      "options": {
-        "a": "Separadas por otra red de clase",
-        "b": "Sin cables",
-        "c": "Con distinta MAC",
-        "d": "Con direcciones no consecutivas"
-      },
-      "answer": "a",
-      "feedback": "Definición."
-    },
-    {
-      "topic": "Resumen",
-      "repaso": "#resumen-auto",
-      "text": "¿Qué hace auto-summary en la frontera de clase?",
-      "options": {
-        "a": "Anuncia cada /32",
-        "b": "Anuncia la red de clase",
-        "c": "Borra las rutas",
-        "d": "Cambia las IP"
-      },
-      "answer": "b",
-      "feedback": "Resume."
-    },
-    {
-      "topic": "Resumen",
-      "repaso": "#resumen-auto",
-      "text": "¿Qué aprende R1 con auto-summary en el laboratorio de PT?",
-      "options": {
-        "a": "172.16.2.0/24",
-        "b": "10.0.0.0/8",
-        "c": "172.16.0.0/16",
-        "d": "Nada nunca"
-      },
-      "answer": "c",
-      "feedback": "Medido."
-    },
-    {
-      "topic": "Resumen",
-      "repaso": "#resumen-auto",
-      "text": "¿Y con no auto-summary?",
-      "options": {
-        "a": "172.16.0.0/16",
-        "b": "172.0.0.0/8",
-        "c": "10.0.0.0/8",
-        "d": "172.16.2.0/24"
-      },
-      "answer": "d",
-      "feedback": "La subred real."
-    },
-    {
-      "topic": "Resumen",
-      "repaso": "#resumen-auto",
-      "text": "Con RIPv1 y la red discontigua, el ping…",
-      "options": {
-        "a": "responde «Destination host unreachable»",
-        "b": "funciona",
-        "c": "da TTL=128",
-        "d": "cambia la IP"
-      },
-      "answer": "a",
-      "feedback": "Medido."
-    },
-    {
-      "topic": "Diagnóstico",
-      "repaso": "#diagnostico",
-      "text": "¿Dónde ves si el resumen automático está activo?",
-      "options": {
-        "a": "ipconfig /all",
-        "b": "show ip protocols",
-        "c": "show mac address-table",
-        "d": "ping"
-      },
-      "answer": "b",
-      "feedback": "Última línea del bloque RIP."
-    },
-    {
-      "topic": "Diagnóstico",
-      "repaso": "#diagnostico",
-      "text": "¿Dónde hay que poner no auto-summary?",
-      "options": {
-        "a": "Solo en el central",
-        "b": "En los switches",
-        "c": "En todos los routers con RIP",
-        "d": "En los PC"
-      },
-      "answer": "c",
-      "feedback": "Consistencia."
-    },
-    {
-      "topic": "Diagnóstico",
-      "repaso": "#diagnostico",
-      "text": "Además de no auto-summary hace falta…",
-      "options": {
-        "a": "version 1",
-        "b": "apagar RIP",
-        "c": "DHCP",
-        "d": "version 2"
-      },
-      "answer": "d",
-      "feedback": "v1 no envía máscara."
-    },
-    {
-      "topic": "Diagnóstico",
-      "repaso": "#diagnostico",
-      "text": "Si el ping pasa pero la ruta es un /16 resumido…",
-      "options": {
-        "a": "hay que corregirlo igualmente",
-        "b": "todo está bien",
-        "c": "se borra el /30",
-        "d": "se cambia el switch"
-      },
-      "answer": "a",
-      "feedback": "No es la subred real."
-    },
-    {
-      "topic": "Resumen",
-      "repaso": "#resumen-auto",
-      "text": "¿En un IOS real, qué hace R1 con ese resumen teniendo subredes 172.16?",
-      "options": {
-        "a": "Lo usa para todo",
-        "b": "Lo descarta",
-        "c": "Se reinicia",
-        "d": "Lo convierte en /30"
-      },
-      "answer": "b",
-      "feedback": "Documentación de IOS."
-    },
-    {
-      "topic": "Discontigua",
-      "repaso": "#discontigua",
-      "text": "¿Qué red separa las LAN del laboratorio?",
-      "options": {
-        "a": "172.16.3.0/24",
-        "b": "192.168.0.0/24",
-        "c": "10.0.0.0/30",
-        "d": "127.0.0.0/8"
-      },
-      "answer": "c",
-      "feedback": "El enlace."
-    },
-    {
-      "topic": "Repaso",
-      "repaso": "#diagnostico",
-      "text": "(Repaso) ¿Qué guarda «network 172.16.1.0»?",
-      "options": {
-        "a": "network 172.16.1.0",
-        "b": "network 172.0.0.0",
-        "c": "nada",
-        "d": "network 172.16.0.0"
-      },
-      "answer": "d",
-      "feedback": "Día 3."
-    },
-    {
-      "topic": "Repaso",
-      "repaso": "#discontigua",
-      "text": "(Repaso) Red con clases de 172.16.2.10:",
-      "options": {
-        "a": "172.16.0.0",
-        "b": "172.16.2.0",
-        "c": "172.0.0.0",
-        "d": "172.16.2.10"
-      },
-      "answer": "a",
-      "feedback": "Clase B."
-    }
-  ]
-};
+        titulo: 'Quiz del Día 4 — Redes discontiguas',
+        tiempo: '20 minutos',
+        minutos: 20,
+        questions: [
+            { topic: 'Discontigua', repaso: '#discontigua', text: '¿Cuál es una red discontigua?', options: { a: '10.1.0.0 y 10.2.0.0 unidas por 10.3.0.0', b: '172.16.1.0 y 172.16.2.0 unidas por 10.0.0.0', c: '192.168.1.0 y 192.168.2.0', d: '172.16.1.0 y 172.16.2.0 unidas por 172.16.3.0' }, answer: 'b', feedback: 'Hay otra red de clase en medio.' },
+            { topic: 'Discontigua', repaso: '#discontigua', text: '¿Qué protocolo no puede con ellas?', options: { a: 'RIPv1', b: 'OSPF', c: 'EIGRP sin resumen', d: 'Rutas estáticas' }, answer: 'a', feedback: 'No envía máscara.' },
+            { topic: 'Discontigua', repaso: '#discontigua', text: 'Con RIPv1 en el ejemplo, ¿qué ve PC1 al hacer ping a PC4?', options: { a: 'Reply', b: 'Request timed out', c: 'Destination host unreachable', d: 'Error de ARP' }, answer: 'c', feedback: 'R1 no tiene ruta.' },
+            { topic: 'Resumen', repaso: '#resumen-auto', text: 'Con auto-summary, ¿qué recibe R1?', options: { a: '172.16.2.0/24', b: '172.16.2.10/32', c: '10.0.0.0/8', d: '172.16.0.0/16' }, answer: 'd', feedback: 'La red de clase.' },
+            { topic: 'Resumen', repaso: '#resumen-auto', text: '¿Cuándo resume RIPv2 con auto-summary?', options: { a: 'Siempre, a /24', b: 'Al anunciar por una red de clase distinta', c: 'Nunca', d: 'Solo al reiniciar' }, answer: 'b', feedback: 'En la frontera.' },
+            { topic: 'Resumen', repaso: '#resumen-auto', text: '¿Qué información se pierde con el resumen?', options: { a: 'Qué subred concreta hay detrás', b: 'La métrica', c: 'La versión', d: 'El siguiente salto' }, answer: 'a', feedback: 'Solo queda la clase.' },
+            { topic: 'Resumen', repaso: '#resumen-auto', text: '¿Qué pasaría con un tercer router con otra subred de 172.16?', options: { a: 'Nada', b: 'RIP se apaga', c: 'Llegan dos resúmenes iguales y no se distinguen', d: 'Cambia la máscara del enlace' }, answer: 'c', feedback: 'Misma red anunciada desde dos lados.' },
+            { topic: 'Resumen', repaso: '#resumen-auto', text: '¿Qué orden anuncia las subredes reales?', options: { a: 'auto-summary', b: 'passive-interface', c: 'version 1', d: 'no auto-summary' }, answer: 'd', feedback: 'Desactiva el resumen.' },
+            { topic: 'Diagnóstico', repaso: '#diagnostico', text: '«Automatic network summarization is in effect». ¿Dónde lo lees?', options: { a: 'show ip protocols', b: 'show ip interface', c: 'show mac address-table', d: 'arp -a' }, answer: 'a', feedback: 'Estado del protocolo.' },
+            { topic: 'Diagnóstico', repaso: '#diagnostico', text: 'La tabla muestra R 172.16.0.0/16 y esperabas 172.16.2.0/24. ¿Qué miras?', options: { a: 'El cable', b: 'El resumen automático', c: 'La MAC', d: 'El TTL' }, answer: 'b', feedback: 'Está resumida.' },
+            { topic: 'Diagnóstico', repaso: '#diagnostico', text: '¿Dónde hay que poner no auto-summary?', options: { a: 'Solo en R1', b: 'En los switches', c: 'En todos los routers', d: 'En los PC' }, answer: 'c', feedback: 'Cada uno resume lo suyo.' },
+            { topic: 'Diagnóstico', repaso: '#diagnostico', text: 'Tras corregir, ¿qué debe aparecer en R2?', options: { a: 'R 172.16.0.0/16', b: 'Nada', c: 'C 172.16.1.0/24', d: 'R 172.16.1.0/24' }, answer: 'd', feedback: 'La subred de R1 con su prefijo.' }
+        ]
+    };
 </script>
 <script src="../../../assets/interactivo.js"></script>
 <script src="../../../assets/progreso.js"></script>

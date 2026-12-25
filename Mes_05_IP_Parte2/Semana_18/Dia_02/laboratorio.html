@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Día 2 — Laboratorio: bloques que el router rechaza</title>
+    <title>Día 2 — Laboratorio: bloques que IOS rechaza</title>
     <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
     <link rel="stylesheet" href="../../../assets/estudio.css">
 </head>
@@ -11,20 +11,19 @@
 <div class="container">
 
     <div class="header">
-        <h1>Laboratorio — Alineación en IOS</h1>
-        <p>Semana 18 · Día 2 · errores de prefijo</p>
+        <h1>Laboratorio — Lo que IOS acepta y lo que no</h1>
+        <p>Semana 18 · Día 2 · alineación de bloques</p>
     </div>
 
     <div class="info-bar">
         <div class="info-item"><strong>Tiempo:</strong> 60 min</div>
-        <div class="info-item"><strong>Partes:</strong> 4</div>
+        <div class="info-item"><strong>Partes:</strong> 2</div>
         <div class="info-item"><strong>Herramienta:</strong> Packet Tracer</div>
     </div>
 
     <div class="content">
 
-        <div class="aviso"><strong>Antes de empezar</strong><ul><li>Red <code>packet_tracer/s18_cidr.pkt</code>.</li><li>Mensajes medidos en Packet Tracer 9.2. No guardes al terminar.</li></ul></div>
-
+        <div class="aviso"><strong>Antes de empezar</strong><p>Abre la red del Día 1. Trabaja en R2. Deja la tabla como estaba al acabar. Mensajes medidos en Packet Tracer 9.2.</p></div>
 
         <div class="progress-bar">
             <div class="progress-fill" id="progressBar" style="width: 0%"></div>
@@ -48,7 +47,7 @@
             </div>
         </div>
 
-        <div class="dato"><strong>Criterios de finalización</strong><ul><li>Has provocado los dos errores.</li><li>Has borrado Loopback12.</li></ul></div>
+        <div class="dato"><strong>Criterios de finalización</strong><ul><li>Has provocado dos rechazos.</li><li>La tabla de R2 vuelve a tener solo sus diez rutas.</li></ul></div>
 
     </div>
 
@@ -61,99 +60,26 @@
 
 <script>
 const ejerciciosData = {
-  "ejercicios": [
-    {
-      "titulo": "PARTE 1: Una ruta mal alineada",
-      "tiempo": "14 min",
-      "enunciado": "<p>En R1:</p><div class=\"comando\"><pre><code>enable\nconfigure terminal\nip route 172.16.9.0 255.255.252.0 10.0.0.2</code></pre></div>",
-      "items": [
+    ejercicios: [
         {
-          "tipo": "validado",
-          "validador": "salida",
-          "multilinea": true,
-          "filas": 3,
-          "minimo": 15,
-          "debe": [
-            [
-              "Inconsistent"
+            titulo: 'PARTE 1: Predice antes de teclear',
+            tiempo: '30 min',
+            enunciado: '<p>Anota en papel cuáles aceptará IOS y después pruébalas en R2 en modo configuración:</p><div class="comando"><pre><code>ip route 193.16.1.0 255.255.254.0 216.89.3.1\nip route 130.17.0.0 255.254.0.0 216.89.3.1\nip route 130.16.0.0 255.248.0.0 216.89.3.1</code></pre></div>',
+            items: [
+                { tipo: 'numero', pregunta: '<strong>a)</strong> ¿Cuántas de las tres rechaza?', respuesta: 2, explicacion: 'Las dos primeras: %Inconsistent address and mask.' },
+                { tipo: 'validado', validador: 'salida', multilinea: true, filas: 6, minimo: 30, debe: [['Inconsistent address and mask']], placeholder: 'Pega aquí los comandos y la respuesta', pregunta: '<strong>b)</strong> Pega uno de los rechazos.', explicacion: 'Hay bits de equipo a 1.' }
             ]
-          ],
-          "placeholder": "Pega aquí",
-          "pregunta": "<strong>a)</strong> Pega el mensaje.",
-          "explicacion": "9 no es múltiplo de 4."
-        }
-      ]
-    },
-    {
-      "titulo": "PARTE 2: Red, difusión y host",
-      "tiempo": "20 min",
-      "enunciado": "<p>Sigue en R1:</p><div class=\"comando\"><pre><code>interface Loopback12\n ip address 172.16.12.0 255.255.252.0\n ip address 172.16.15.255 255.255.252.0\n ip address 172.16.13.5 255.255.252.0</code></pre></div><p>Salida real: las dos primeras dan <code>Bad mask /22</code>; la tercera se acepta.</p>",
-      "items": [
-        {
-          "tipo": "opcion",
-          "pregunta": "<strong>a)</strong> ¿Por qué se rechaza 172.16.15.255?",
-          "opciones": {
-            "a": "Es la difusión del bloque 172.16.12.0/22",
-            "b": "Es la red",
-            "c": "Ya está en uso",
-            "d": "Falta no shutdown"
-          },
-          "respuesta": "a",
-          "explicacion": "Los 10 bits de host están a 1."
         },
         {
-          "tipo": "texto",
-          "ancho": "260px",
-          "pregunta": "<strong>b)</strong> ¿Cuál es la red de la dirección aceptada?",
-          "respuestas": [
-            "172.16.12.0"
-          ],
-          "explicacion": "13 → múltiplo de 4 = 12."
+            titulo: 'PARTE 2: Deshaz',
+            tiempo: '30 min',
+            enunciado: '<p>La tercera orden sí ha entrado. Quítala y comprueba:</p><div class="comando"><pre><code>no ip route 130.16.0.0 255.248.0.0 216.89.3.1\nend\nshow ip route static</code></pre></div>',
+            items: [
+                { tipo: 'texto', ancho: '260px', pregunta: '<strong>a)</strong> ¿Qué bloque en formato red/prefijo era la ruta aceptada?', respuestas: ['130.16.0.0/13'], explicacion: '255.248.0.0 es /13.' },
+                { tipo: 'texto', ancho: '260px', pregunta: '<strong>b)</strong> ¿Cuál es la última red /16 que cubría?', respuestas: ['130.23.0.0', '130.23.0.0/16'], explicacion: '16 + 8 − 1 = 23.' }
+            ]
         }
-      ]
-    },
-    {
-      "titulo": "PARTE 3: ¿Qué entrada usa?",
-      "tiempo": "16 min",
-      "enunciado": "<p>Ejecuta:</p><div class=\"comando\"><pre><code>end\nshow ip route 172.16.14.200</code></pre></div><p>Salida real:</p><div class=\"comando\"><pre><code>Routing entry for 172.16.12.0/22\nKnown via \"connected\", distance 0, metric 0 (connected, via interface)</code></pre></div>",
-      "items": [
-        {
-          "tipo": "texto",
-          "ancho": "260px",
-          "pregunta": "<strong>a)</strong> Difusión de ese bloque.",
-          "respuestas": [
-            "172.16.15.255"
-          ],
-          "explicacion": "12 + 4 − 1."
-        },
-        {
-          "tipo": "texto",
-          "ancho": "260px",
-          "pregunta": "<strong>b)</strong> ¿Cuántos hosts utilizables tiene? (número)",
-          "respuestas": [
-            "1022"
-          ],
-          "explicacion": "2^10 − 2."
-        }
-      ]
-    },
-    {
-      "titulo": "PARTE 4: Limpia",
-      "tiempo": "10 min",
-      "enunciado": "<p><div class=\"comando\"><pre><code>configure terminal\nno interface Loopback12\nend</code></pre></div></p>",
-      "items": [
-        {
-          "tipo": "desarrollo",
-          "pregunta": "<strong>a)</strong> ¿Qué diferencia hay entre los dos mensajes de error vistos hoy?",
-          "modelo": "<p><em>Inconsistent address and mask</em>: la red de una ruta no está alineada. <em>Bad mask</em>: se intenta usar como host la dirección de red o la de difusión.</p>",
-          "rubrica": [
-            "Explico el primero",
-            "Explico el segundo"
-          ]
-        }
-      ]
-    }
-  ]
+    ]
 };
 </script>
 <script src="../../../assets/interactivo.js"></script>

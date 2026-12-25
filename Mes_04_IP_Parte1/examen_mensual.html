@@ -248,15 +248,15 @@ const preguntas = [
     },
     {
         "semana": 13,
-        "text": "¿Cuál es el resultado de aplicar NOT (complemento) al octeto 11000000?",
+        "text": "¿Cuál es el resultado de hacer 11000000 AND 10101000?",
         "options": {
-            "a": "11000000",
-            "b": "00111111, es decir 63",
-            "c": "00111111, es decir 192",
-            "d": "01000000, es decir 64"
+            "a": "11101000, es decir 232",
+            "b": "10000000, es decir 128",
+            "c": "11000000, es decir 192",
+            "d": "00101000, es decir 40"
         },
         "answer": "b",
-        "feedback": "NOT cambia cada bit: 11000000 → 00111111 = 63. Es la «máscara inversa» del /26."
+        "feedback": "Solo el primer bit es 1 en los dos octetos."
     },
     {
         "semana": 14,
@@ -376,7 +376,7 @@ const preguntas = [
             "d": "172.16.47.255"
         },
         "answer": "d",
-        "feedback": "/20: bloque 16 en el tercer octeto; 45 → red 32; difusión 32 + 16 − 1 = 47 y 255 en el cuarto."
+        "feedback": "/20 = 255.255.240.0; 45 AND 240 = 32 en el tercer octeto. Con los bits de host a 1: 172.16.47.255."
     },
     {
         "semana": 16,
@@ -436,7 +436,7 @@ const preguntas = [
             "d": "Cabe con /25"
         },
         "answer": "a",
-        "feedback": "Por subredes /27 como mínimo; por hosts /26 como máximo: los límites se cruzan."
+        "feedback": "Por subredes /27 como mínimo; por hosts /26 como máximo: las dos condiciones no se pueden cumplir a la vez."
     },
     {
         "semana": 16,
@@ -506,12 +506,12 @@ const practicas = [
         "semana": 15,
         "titulo": "Ejercicio 2 — La ficha de una dirección de clase A",
         "tiempo": "18 min",
-        "enunciado": "<p>Un servidor tiene la dirección <code>10.77.3.4/12</code>.</p><ol><li>¿Es privada o pública? ¿De qué clase es?</li><li>Escribe la máscara en decimal.</li><li>Calcula la dirección de red, la de difusión, el primer y el último host.</li><li>¿Cuántos hosts utilizables tiene la red?</li></ol><p><strong>Método.</strong> 1) Clase por el primer octeto. 2) Prefijo → máscara: /12 = 8 + 4 → 255.<em>240</em>.0.0. 3) Octeto interesante y bloque (256 − máscara); red = múltiplo ≤ valor; difusión = red + bloque − 1, y 255 a la derecha. 4) Hosts = 2<sup>h</sup> − 2.</p><pre><code>Ejemplo: 172.20.99.5/18 → bloque 64 en el 3.º; 99 → 64; red 172.20.64.0; difusión 172.20.127.255</code></pre>",
-        "modelo": "<p><strong>1.</strong> 10.0.0.0/8 es un rango <strong>privado</strong>; clase <strong>A</strong> (primer octeto 10).</p><p><strong>2.</strong> /12 = 8 + 4 → <strong>255.240.0.0</strong>.</p><p><strong>3.</strong> Octeto interesante: el 2.º; bloque 256 − 240 = 16; 77 → 64. Red <strong>10.64.0.0</strong>; difusión 64 + 16 − 1 = 79 → <strong>10.79.255.255</strong>; primer host <strong>10.64.0.1</strong>; último <strong>10.79.255.254</strong>.</p><p><strong>4.</strong> h = 20 → 2²⁰ − 2 = <strong>1 048 574</strong> hosts.</p>",
+        "enunciado": "<p>Un servidor tiene la dirección <code>10.77.3.4/12</code>.</p><ol><li>¿Es privada o pública? ¿De qué clase es?</li><li>Escribe la máscara en decimal.</li><li>Calcula la dirección de red, la de difusión, el primer y el último host.</li><li>¿Cuántos hosts utilizables tiene la red?</li></ol><p><strong>Método.</strong> 1) Clase por el primer octeto. 2) Prefijo → máscara: /12 = 8 + 4 → 255.<em>240</em>.0.0. 3) Red = IP AND máscara; difusión = bits de host a 1. 4) Hosts = 2<sup>h</sup> − 2.</p><pre><code>Ejemplo: 172.20.99.5/18 → 3.er octeto: 99 AND 192 = 64; red 172.20.64.0; difusión 172.20.127.255</code></pre>",
+        "modelo": "<p><strong>1.</strong> 10.0.0.0/8 es un rango <strong>privado</strong>; clase <strong>A</strong> (primer octeto 10).</p><p><strong>2.</strong> /12 = 8 + 4 → <strong>255.240.0.0</strong>.</p><p><strong>3.</strong> Segundo octeto: 77 = 01001101 AND 11110000 = 64. Red <strong>10.64.0.0</strong>; bits de host a 1 → <strong>10.79.255.255</strong>; primer host <strong>10.64.0.1</strong>; último <strong>10.79.255.254</strong>.</p><p><strong>4.</strong> h = 20 → 2²⁰ − 2 = <strong>1 048 574</strong> hosts.</p>",
         "rubrica": [
             "Dije que 10.x.x.x es privada y de clase A",
             "Escribí la máscara 255.240.0.0",
-            "Hallé la red 10.64.0.0 con el bloque 16 en el segundo octeto",
+            "Hallé la red 10.64.0.0 con el AND en el segundo octeto",
             "Hallé la difusión 10.79.255.255 y el último host .254",
             "Calculé 1 048 574 hosts"
         ]
@@ -520,12 +520,12 @@ const practicas = [
         "semana": 16,
         "titulo": "Ejercicio 3 — Repartir una red entre cinco departamentos",
         "tiempo": "22 min",
-        "enunciado": "<p>Una empresa recibe <code>192.168.100.0/24</code> y quiere una subred por cada uno de sus <strong>5 departamentos</strong>, con <strong>hasta 25 equipos</strong> cada uno (incluida la puerta de enlace).</p><ol><li>¿Cuántos bits prestas, qué prefijo y qué máscara resultan?</li><li>¿Cuántos hosts utilizables tiene cada subred? ¿Cumple lo pedido?</li><li>Escribe la dirección de red y la de difusión de las cinco subredes.</li><li>¿Cuántas subredes quedan libres?</li></ol><p><strong>Método.</strong> 1) <em>n</em> = menor con 2<sup>n</sup> ≥ subredes. 2) Prefijo = 24 + n. 3) Hosts = 2<sup>h</sup> − 2 con h = 32 − prefijo. 4) Salto = 256 − octeto; cada red un salto después de la anterior; difusión = siguiente red − 1.</p><pre><code>Ejemplo: 10.0.0.0/24 en 3 subredes → n = 2, /26, 62 hosts, salto 64\n  .0 (bc .63) · .64 (bc .127) · .128 (bc .191)</code></pre><p><strong>Cordura:</strong> la última difusión no puede pasar de .255.</p>",
+        "enunciado": "<p>Una empresa recibe <code>192.168.100.0/24</code> y quiere una subred por cada uno de sus <strong>5 departamentos</strong>, con <strong>hasta 25 equipos</strong> cada uno (incluida la puerta de enlace).</p><ol><li>¿Cuántos bits prestas, qué prefijo y qué máscara resultan?</li><li>¿Cuántos hosts utilizables tiene cada subred? ¿Cumple lo pedido?</li><li>Escribe la dirección de red y la de difusión de las cinco subredes.</li><li>¿Cuántas subredes quedan libres?</li></ol><p><strong>Método.</strong> 1) <em>n</em> = menor con 2<sup>n</sup> ≥ subredes. 2) Prefijo = 24 + n. 3) Hosts = 2<sup>h</sup> − 2 con h = 32 − prefijo. 4) Cada red empieza 2<sup>h</sup> direcciones después de la anterior; difusión = siguiente red − 1.</p><pre><code>Ejemplo: 10.0.0.0/24 en 3 subredes → n = 2, /26, 62 hosts, 64 direcciones cada una\n  .0 (bc .63) · .64 (bc .127) · .128 (bc .191)</code></pre><p><strong>Cordura:</strong> la última difusión no puede pasar de .255.</p>",
         "modelo": "<p><strong>1.</strong> 2² = 4 &lt; 5; 2³ = 8 ≥ 5 → <strong>n = 3</strong>, prefijo <strong>/27</strong>, máscara <strong>255.255.255.224</strong>.</p><p><strong>2.</strong> h = 5 → 2⁵ − 2 = <strong>30</strong> hosts ≥ 25: sí cumple.</p><p><strong>3.</strong> Salto 256 − 224 = 32:<br>1: 192.168.100.0 / 192.168.100.31<br>2: 192.168.100.32 / 192.168.100.63<br>3: 192.168.100.64 / 192.168.100.95<br>4: 192.168.100.96 / 192.168.100.127<br>5: 192.168.100.128 / 192.168.100.159</p><p><strong>4.</strong> Salen 8 y se usan 5: quedan <strong>3 libres</strong> (.160, .192 y .224).</p>",
         "rubrica": [
             "Calculé n = 3 y el prefijo /27 con la máscara 255.255.255.224",
             "Comprobé que 30 hosts bastan para 25 equipos",
-            "Escribí las cinco redes con salto 32 (.0 .32 .64 .96 .128)",
+            "Escribí las cinco redes de 32 en 32 (.0 .32 .64 .96 .128)",
             "Obtuve las difusiones .31 .63 .95 .127 .159",
             "Dije que quedan 3 subredes libres"
         ]
@@ -534,10 +534,10 @@ const practicas = [
         "semana": 16,
         "titulo": "Ejercicio 4 — Una avería en la subred de Ventas",
         "tiempo": "18 min",
-        "enunciado": "<p>En el plan anterior, <strong>Ventas</strong> es la subred 2 (<code>192.168.100.32/27</code>), con la puerta de enlace en <code>192.168.100.33</code>. Un técnico configura un PC con IP <code>192.168.100.70</code>, máscara <code>255.255.255.224</code> y puerta <code>192.168.100.33</code>, y no consigue ni hacer ping a su puerta de enlace.</p><ol><li>¿A qué subred pertenece realmente la IP 192.168.100.70?</li><li>¿Por qué no llega ni a su puerta de enlace?</li><li>Propón una IP correcta y explica cómo la has elegido.</li><li>Escribe, en orden, tres comprobaciones para diagnosticar este tipo de fallo.</li></ol><p><strong>Método.</strong> Aplica la máscara a la IP (octeto ÷ bloque × bloque) y compara con la red de la subred; los hosts válidos van de red + 1 a difusión − 1.</p><pre><code>Ejemplo: 192.168.100.45/27 → bloque 32; 45 ÷ 32 = 1 → red .32 (subred 2); hosts .33 a .62</code></pre>",
+        "enunciado": "<p>En el plan anterior, <strong>Ventas</strong> es la subred 2 (<code>192.168.100.32/27</code>), con la puerta de enlace en <code>192.168.100.33</code>. Un técnico configura un PC con IP <code>192.168.100.70</code>, máscara <code>255.255.255.224</code> y puerta <code>192.168.100.33</code>, y no consigue ni hacer ping a su puerta de enlace.</p><ol><li>¿A qué subred pertenece realmente la IP 192.168.100.70?</li><li>¿Por qué no llega ni a su puerta de enlace?</li><li>Propón una IP correcta y explica cómo la has elegido.</li><li>Escribe, en orden, tres comprobaciones para diagnosticar este tipo de fallo.</li></ol><p><strong>Método.</strong> Haz el AND de la IP con la máscara y compara con la red de la subred; los hosts válidos van de red + 1 a difusión − 1.</p><pre><code>Ejemplo: 192.168.100.45/27 → 45 AND 224 = 32 → red .32 (subred 2); hosts .33 a .62</code></pre>",
         "modelo": "<p><strong>1.</strong> Bloque 32; 70 ÷ 32 = 2 → red 64: pertenece a <strong>192.168.100.64/27</strong> (la subred 3), no a la de Ventas.</p><p><strong>2.</strong> Está conectado a la LAN de Ventas, pero su IP es de otra subred: no está en la misma subred que su puerta (.33) y el router solo atiende ARP de equipos de su propia subred. No llega ni a la puerta.</p><p><strong>3.</strong> Una IP de la subred 2 (.32/27): hosts de .33 a .62, sin usar la puerta ni la difusión (.63); por ejemplo <strong>192.168.100.40</strong>.</p><p><strong>4.</strong> (a) Aplicar la máscara a la IP y comprobar que da la red de la LAN; (b) comprobar que la puerta está en esa misma subred; (c) hacer ping a la puerta de enlace antes de probar destinos remotos.</p>",
         "rubrica": [
-            "Obtuve la subred 192.168.100.64/27 aplicando el bloque 32",
+            "Obtuve la subred 192.168.100.64/27 haciendo el AND",
             "Expliqué que la IP no está en la subred de su puerta de enlace",
             "Propuse una IP entre .34 y .62 sin repetir la puerta",
             "Mencioné aplicar la máscara a la IP y comparar con la red",
@@ -779,7 +779,7 @@ function calcularNota() {
         detalle +
         `<p style="margin-top:12px"><strong>${final >= 5 ? '✅ Aprobado.' : '❌ Suspenso.'}</strong> ` +
         (final >= 7
-            ? 'Adelante con el Mes 4.'
+            ? 'Adelante con el Mes 5.'
             : final >= 5
                 ? 'Repasa las semanas que marque el desglose del test antes de continuar.'
                 : 'Rehaz los tests semanales de las semanas flojas y vuelve a este examen.') + '</p>';
@@ -791,7 +791,7 @@ function calcularNota() {
 /* ============================================================
  * REPASO DE LO FALLADO DURANTE EL MES
  * Se construye con lo que progreso.js ha ido guardando en los
- * quizzes diarios y los tests semanales de las semanas 9 a 12.
+ * quizzes diarios y los tests semanales de las semanas 13 a 16.
  * ============================================================ */
 
 const MES_DE_ESTE_EXAMEN = 4;
@@ -835,7 +835,7 @@ function pintarRepasoMes() {
             '<div class="repaso-mes">' +
             '<h2>🧠 Repaso de lo que fallaste este mes</h2>' +
             '<p class="vacio">No hay nada guardado todavía. Este apartado se rellena solo con las preguntas ' +
-            'que falles en los <strong>quizzes diarios y los tests semanales</strong> de las semanas 9 a 12. ' +
+            'que falles en los <strong>quizzes diarios y los tests semanales</strong> de las semanas 13 a 16. ' +
             'Si haces el examen en otro navegador, o después de borrar los datos de navegación, aparecerá ' +
             'vacío aunque hayas hecho los quizzes.</p>' +
             '</div>';

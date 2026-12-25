@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Día 2 — Laboratorio: una ruta para tres redes</title>
+    <title>Día 2 — Laboratorio: qué admite el router</title>
     <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
     <link rel="stylesheet" href="../../../assets/estudio.css">
 </head>
@@ -11,20 +11,19 @@
 <div class="container">
 
     <div class="header">
-        <h1>Laboratorio — La superred en la tabla</h1>
-        <p>Semana 19 · Día 2 · una ruta, varias redes</p>
+        <h1>Laboratorio — Qué admite el router</h1>
+        <p>Semana 19 · Día 2 · sobre la red de ayer</p>
     </div>
 
     <div class="info-bar">
         <div class="info-item"><strong>Tiempo:</strong> 60 min</div>
-        <div class="info-item"><strong>Partes:</strong> 4</div>
+        <div class="info-item"><strong>Partes:</strong> 3</div>
         <div class="info-item"><strong>Herramienta:</strong> Packet Tracer</div>
     </div>
 
     <div class="content">
 
-        <div class="aviso"><strong>Antes de empezar</strong><ul><li>Red <code>packet_tracer/s19_supernetting.pkt</code>. En R1 están las loopbacks 192.168.2.0/24 y .3.0/24.</li><li>Salidas medidas en Packet Tracer 9.2.</li></ul></div>
-
+        <div class="aviso"><strong>Antes de empezar</strong><p>Abre la red que guardaste ayer o <a href="../../../packet_tracer/s19_libro.pkt">s19_libro.pkt</a>. Si usas ese archivo, quita antes la ruta de R2: <code>no ip route 193.16.0.0 255.255.254.0 216.89.3.1</code>. Salidas medidas en Packet Tracer 9.2.</p></div>
 
         <div class="progress-bar">
             <div class="progress-fill" id="progressBar" style="width: 0%"></div>
@@ -48,7 +47,7 @@
             </div>
         </div>
 
-        <div class="dato"><strong>Criterios de finalización</strong><ul><li>Una ruta /22 en R2 cubre tres redes de R1.</li></ul></div>
+        <div class="dato"><strong>Criterios de finalización</strong><ul><li>Has provocado el rechazo por alineación.</li><li>Has visto fallar el /24 y funcionar el /23.</li><li>R2 queda solo con la ruta 193.16.0.0/23.</li></ul></div>
 
     </div>
 
@@ -61,111 +60,36 @@
 
 <script>
 const ejerciciosData = {
-  "ejercicios": [
-    {
-      "titulo": "PARTE 1: Las redes de R1",
-      "tiempo": "14 min",
-      "enunciado": "<p>En R1: <code>show ip route</code>. Verás <code>192.168.0.0/23</code> y las loopbacks .2.0/24 y .3.0/24.</p>",
-      "items": [
+    ejercicios: [
         {
-          "tipo": "texto",
-          "ancho": "260px",
-          "pregunta": "<strong>a)</strong> Superred que las cubre exactamente (red/prefijo).",
-          "respuestas": [
-            "192.168.0.0/22"
-          ],
-          "explicacion": "0 a 3."
-        },
-        {
-          "tipo": "texto",
-          "ancho": "260px",
-          "pregunta": "<strong>b)</strong> ¿Cuántas direcciones tiene? (número)",
-          "respuestas": [
-            "1024"
-          ],
-          "explicacion": "2^10."
-        }
-      ]
-    },
-    {
-      "titulo": "PARTE 2: La ruta de R2",
-      "tiempo": "18 min",
-      "enunciado": "<p>En R2:</p><div class=\"comando\"><pre><code>show ip route</code></pre></div><p>Salida real (línea clave): <code>S    192.168.0.0/22 [1/0] via 10.0.0.1</code>. Desde PC4:</p><div class=\"comando\"><pre><code>ping 192.168.3.1</code></pre></div><p>Responde 4 de 4 con <code>TTL=254</code>.</p>",
-      "items": [
-        {
-          "tipo": "validado",
-          "validador": "salida",
-          "multilinea": true,
-          "filas": 6,
-          "minimo": 30,
-          "debe": [
-            [
-              "192.168.3.1"
+            titulo: 'PARTE 1: Alineación',
+            tiempo: '20 min',
+            enunciado: '<p>En R2, escribe estas órdenes una a una y anota la respuesta:</p><div class="comando"><pre><code>enable\nconfigure terminal\nip route 193.16.1.0 255.255.248.0 216.89.3.1\nip route 193.16.1.0 255.255.255.0 216.89.3.1\nip route 193.16.2.0 255.255.254.0 216.89.3.1\nip route 193.16.4.0 255.255.254.0 216.89.3.1\nip route 193.16.6.0 255.255.255.0 216.89.3.1\nend\nshow ip route static</code></pre></div>',
+            items: [
+                { tipo: 'texto', ancho: '320px', pregunta: '<strong>a)</strong> Copia el mensaje de la primera orden.', respuestas: ['%Inconsistent address and mask', 'Inconsistent address and mask'], explicacion: '1 no es múltiplo de 8.' },
+                { tipo: 'numero', pregunta: '<strong>b)</strong> Líneas que empiezan por S en la tabla', respuesta: 4, explicacion: '.1/24, .2/23, .4/23 y .6/24.' }
             ]
-          ],
-          "placeholder": "Pega aquí",
-          "pregunta": "<strong>a)</strong> Pega tu ping a 192.168.3.1.",
-          "explicacion": "La /22 lo cubre."
         },
         {
-          "tipo": "opcion",
-          "pregunta": "<strong>b)</strong> ¿Cuántas líneas S necesita R2 para las tres redes de R1?",
-          "opciones": {
-            "a": "Una",
-            "b": "Tres",
-            "c": "Dos",
-            "d": "Cuatro"
-          },
-          "respuesta": "a",
-          "explicacion": "La superred."
-        }
-      ]
-    },
-    {
-      "titulo": "PARTE 3: Fuera del bloque",
-      "tiempo": "16 min",
-      "enunciado": "<p>Desde PC4:</p><div class=\"comando\"><pre><code>ping 192.168.5.1</code></pre></div>",
-      "items": [
-        {
-          "tipo": "opcion",
-          "pregunta": "<strong>a)</strong> ¿R2 tiene ruta a 192.168.5.1 con la /22?",
-          "opciones": {
-            "a": "Sí, por la /22",
-            "b": "No: queda fuera del bloque",
-            "c": "Sí, por la ruta por defecto de R2",
-            "d": "Está conectada"
-          },
-          "respuesta": "b",
-          "explicacion": "0 a 3."
+            titulo: 'PARTE 2: Lo que sobra',
+            tiempo: '20 min',
+            enunciado: '<p>Sin borrar lo anterior, añade el resumen y míralo:</p><div class="comando"><pre><code>configure terminal\nip route 193.16.0.0 255.255.248.0 216.89.3.1\nend\nshow ip route static</code></pre></div><p>Después <strong>borra las cinco rutas</strong>, repitiendo cada orden con <code>no</code> delante.</p>',
+            items: [
+                { tipo: 'validado', validador: 'salida', multilinea: true, filas: 6, minimo: 80, debe: [['193.16.0.0/21'], ['193.16.6.0/24']], placeholder: 'Pega la tabla', pregunta: '<strong>a)</strong> Pega la tabla con las cinco rutas.', explicacion: 'IOS acepta el /21 sin preguntar si las redes son tuyas.' },
+                { tipo: 'opcion', pregunta: '<strong>b)</strong> ¿Qué redes /24 añade el /21 que no estaban?', opciones: { a: 'La .0 y la .7', b: 'La .8 y la .9', c: 'Ninguna' }, respuesta: 'a', explicacion: 'El bloque va de la 0 a la 7.' }
+            ]
         },
         {
-          "tipo": "desarrollo",
-          "pregunta": "<strong>b)</strong> Si hubiera que añadir 192.168.4.0/24 a R1, ¿qué ruta pondrías en R2?",
-          "modelo": "<p>/21 (0 a 7) cubriría, pero promete .5-.7 que no existen; es mejor dos entradas: /22 y /24.</p>",
-          "rubrica": [
-            "Menciono /21 y sus inexistentes",
-            "Propongo dos entradas"
-          ]
+            titulo: 'PARTE 3: Un /24 no basta',
+            tiempo: '20 min',
+            enunciado: '<p>En R2:</p><div class="comando"><pre><code>configure terminal\nip route 193.16.0.0 255.255.255.0 216.89.3.1\nend\nping 193.16.0.10\nping 193.16.1.10\nconfigure terminal\nno ip route 193.16.0.0 255.255.255.0 216.89.3.1\nip route 193.16.0.0 255.255.254.0 216.89.3.1\nend\nping 193.16.1.10</code></pre></div><p>Si un ping falla la primera vez, repítelo: el primer intento puede perderse mientras se resuelve ARP.</p>',
+            items: [
+                { tipo: 'numero', pregunta: '<strong>a)</strong> Con la ruta /24, porcentaje de éxito del ping a 193.16.1.10', respuesta: 0, explicacion: 'R2 no tiene ruta para la mitad .1.' },
+                { tipo: 'opcion', pregunta: '<strong>b)</strong> ¿Por qué 193.16.0.10 sí respondía?', opciones: { a: 'Porque es la primera del rango', b: 'Porque está dentro de 193.16.0.0/24', c: 'Porque usa ARP' }, respuesta: 'b', explicacion: 'La ruta solo cubre la mitad.' },
+                { tipo: 'validado', validador: 'salida', multilinea: true, filas: 5, minimo: 40, debe: [['193.16.1.10'], ['!!!']], placeholder: 'Pega el último ping', pregunta: '<strong>c)</strong> Pega el ping con la ruta /23.', explicacion: 'Con /23 la ruta cubre las dos mitades.' }
+            ]
         }
-      ]
-    },
-    {
-      "titulo": "PARTE 4: Alineación en el router",
-      "tiempo": "10 min",
-      "enunciado": "<p>En R2:</p><div class=\"comando\"><pre><code>configure terminal\nip route 192.168.1.0 255.255.252.0 10.0.0.1</code></pre></div><p>Salida real de IOS con un bloque mal alineado: <code>%Inconsistent address and mask</code>.</p>",
-      "items": [
-        {
-          "tipo": "texto",
-          "ancho": "260px",
-          "pregunta": "<strong>a)</strong> ¿Qué red debería ponerse?",
-          "respuestas": [
-            "192.168.0.0"
-          ],
-          "explicacion": "El bloque /22 que contiene .1 empieza en 0."
-        }
-      ]
-    }
-  ]
+    ]
 };
 </script>
 <script src="../../../assets/interactivo.js"></script>

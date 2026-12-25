@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Día 4 — Laboratorio: resumen automático</title>
+    <title>Día 4 — Laboratorio: el resumen automático</title>
     <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
     <link rel="stylesheet" href="../../../assets/estudio.css">
 </head>
@@ -11,8 +11,8 @@
 <div class="container">
 
     <div class="header">
-        <h1>Laboratorio — Discontiguas</h1>
-        <p>Semana 20 · Día 4 · auto-summary</p>
+        <h1>Laboratorio — El resumen automático en una red discontigua</h1>
+        <p>Semana 20 · Día 4</p>
     </div>
 
     <div class="info-bar">
@@ -23,8 +23,7 @@
 
     <div class="content">
 
-        <div class="aviso"><strong>Antes de empezar</strong><ul><li>Abre <code>packet_tracer/s20_classful_classless.pkt</code> o monta: R1 Gi0/1 172.16.1.1/24 con SW1 (PC1 .10, PC2 .20); R2 Gi0/1 172.16.2.1/24 con SW3 (PC4 .10); enlace R1 Gi0/0 10.0.0.1/30 – R2 Gi0/0 10.0.0.2/30.</li><li>El archivo trae RIPv2 con <code>no auto-summary</code> en los dos routers.</li><li>Salidas medidas en Packet Tracer 9.2.</li></ul></div>
-
+        <div class="aviso"><strong>Antes de empezar</strong><p>Abre <a href="../../../packet_tracer/s20_classful_classless.pkt">s20_classful_classless.pkt</a>: ya es una red discontigua. Si la consola está en <code>&gt;</code>, escribe <code>enable</code>. Salidas medidas en Packet Tracer 9.2.</p></div>
 
         <div class="progress-bar">
             <div class="progress-fill" id="progressBar" style="width: 0%"></div>
@@ -48,7 +47,7 @@
             </div>
         </div>
 
-        <div class="dato"><strong>Criterios de finalización</strong><ul><li>La subred remota aparece con su /24.</li></ul></div>
+        <div class="dato"><strong>Criterios de finalización</strong><ul><li>Tienes las dos tablas, con resumen y sin él.</li><li>La configuración corregida queda guardada.</li></ul></div>
 
     </div>
 
@@ -61,90 +60,35 @@
 
 <script>
 const ejerciciosData = {
-  "ejercicios": [
-    {
-      "titulo": "PARTE 1: Activa el resumen",
-      "tiempo": "16 min",
-      "enunciado": "<p>En R1 y R2:</p><div class=\"comando\"><pre><code>router rip\n auto-summary\nend</code></pre></div><p>Después, en los dos routers: <code>clear ip route *</code> y espera medio minuto.</p><div class=\"comando\"><pre><code>show ip route</code></pre></div><p>Salida real en R1: <code>R 172.16.0.0/16 [120/1] via 10.0.0.2</code>. Desde PC1 el primer ping se pierde y los tres siguientes responden.</p><p>⚠️ Un IOS real descartaría ese /16 y el ping fallaría. Es una diferencia del simulador.</p>",
-      "items": [
+    ejercicios: [
         {
-          "tipo": "validado",
-          "validador": "salida",
-          "multilinea": true,
-          "filas": 6,
-          "minimo": 30,
-          "debe": [
-            [
-              "172.16.0.0/16"
+            titulo: 'PARTE 1: Activa el resumen',
+            tiempo: '20 min',
+            enunciado: '<p>En R1 y R2:</p><div class="comando"><pre><code>configure terminal\nrouter rip\n auto-summary\nend\nclear ip route *</code></pre></div><p>Espera medio minuto y mira <code>show ip route</code> en los dos.</p>',
+            items: [
+                { tipo: 'validado', validador: 'salida', multilinea: true, filas: 10, minimo: 80, debe: [['172.16.0.0/16 [120/1]']], placeholder: 'Pega la tabla de R1', pregunta: '<strong>a)</strong> Pega la tabla de R1.', explicacion: 'R 172.16.0.0/16 [120/1] via 10.0.0.2.' },
+                { tipo: 'opcion', pregunta: '<strong>b)</strong> ¿Qué información se ha perdido?', opciones: { a: 'La IP de R2', b: 'Qué subred concreta tiene R2', c: 'La MAC de PC4', d: 'El número de saltos' }, respuesta: 'b', explicacion: 'Solo queda la red de clase.' },
+                { tipo: 'numero', pregunta: '<strong>c)</strong> Desde PC1, <code>ping 172.16.2.10</code>. ¿Cuántas respuestas de 4? (repítelo si el primero pierde alguno)', respuesta: 4, explicacion: 'En Packet Tracer el resumen acierta con dos routers.' }
             ]
-          ],
-          "placeholder": "Pega aquí",
-          "pregunta": "<strong>a)</strong> Pega tu <code>show ip route</code>.",
-          "explicacion": "El resumen de clase."
         },
         {
-          "tipo": "opcion",
-          "pregunta": "<strong>b)</strong> ¿Qué información se ha perdido?",
-          "opciones": {
-            "a": "La IP de R2",
-            "b": "Qué subred concreta tiene R2",
-            "c": "La MAC de PC4",
-            "d": "El número de saltos"
-          },
-          "respuesta": "b",
-          "explicacion": "Solo queda la red de clase."
-        }
-      ]
-    },
-    {
-      "titulo": "PARTE 2: Corrige",
-      "tiempo": "14 min",
-      "enunciado": "<p>En R1 y R2:</p><div class=\"comando\"><pre><code>router rip\n no auto-summary\nend</code></pre></div><p>Después, en los dos routers: <code>clear ip route *</code> y espera medio minuto.</p>",
-      "items": [
-        {
-          "tipo": "validado",
-          "validador": "salida",
-          "multilinea": true,
-          "filas": 6,
-          "minimo": 30,
-          "debe": [
-            [
-              "172.16.2.0/24"
+            titulo: 'PARTE 2: Corrige',
+            tiempo: '18 min',
+            enunciado: '<p>En R1 y R2:</p><div class="comando"><pre><code>configure terminal\nrouter rip\n no auto-summary\nend\nclear ip route *</code></pre></div><p>Espera medio minuto.</p>',
+            items: [
+                { tipo: 'validado', validador: 'salida', multilinea: true, filas: 10, minimo: 80, debe: [['172.16.2.0/24']], placeholder: 'Pega la tabla de R1', pregunta: '<strong>a)</strong> Pega tu tabla de R1.', explicacion: 'La subred real.' },
+                { tipo: 'texto', ancho: '260px', pregunta: '<strong>b)</strong> ¿Qué línea de R2 aparece con R y prefijo /24? (red/prefijo)', respuestas: ['172.16.1.0/24'], explicacion: 'La de R1.' }
             ]
-          ],
-          "placeholder": "Pega aquí",
-          "pregunta": "<strong>a)</strong> Pega tu tabla de R1.",
-          "explicacion": "La subred real."
         },
         {
-          "tipo": "texto",
-          "ancho": "260px",
-          "pregunta": "<strong>b)</strong> ¿Qué línea de R2 debe aparecer con R? (red/prefijo)",
-          "respuestas": [
-            "172.16.1.0/24"
-          ],
-          "explicacion": "La de R1."
+            titulo: 'PARTE 3: Informe',
+            tiempo: '12 min',
+            enunciado: '<p>Guarda la configuración en los dos routers:</p><div class="comando"><pre><code>copy running-config startup-config</code></pre></div>',
+            items: [
+                { tipo: 'desarrollo', pregunta: 'Documenta las dos tablas (antes y después) y la conclusión.', modelo: '<p>Antes: 172.16.0.0/16 por 10.0.0.2. Después: 172.16.2.0/24. Conclusión: en redes discontiguas hay que desactivar el resumen automático en todos los routers.</p>', rubrica: ['Tabla antes', 'Tabla después', 'Conclusión'] }
+            ]
         }
-      ]
-    },
-    {
-      "titulo": "PARTE 3: Informe",
-      "tiempo": "14 min",
-      "enunciado": "<p>Guarda la configuración (<code>copy running-config startup-config</code>).</p>",
-      "items": [
-        {
-          "tipo": "desarrollo",
-          "pregunta": "<strong>a)</strong> Documenta las dos tablas (antes y después) y la conclusión.",
-          "modelo": "<p>Antes: 172.16.0.0/16. Después: 172.16.2.0/24. Conclusión: en redes discontiguas hay que desactivar el resumen automático.</p>",
-          "rubrica": [
-            "Tabla antes",
-            "Tabla después",
-            "Conclusión"
-          ]
-        }
-      ]
-    }
-  ]
+    ]
 };
 </script>
 <script src="../../../assets/interactivo.js"></script>

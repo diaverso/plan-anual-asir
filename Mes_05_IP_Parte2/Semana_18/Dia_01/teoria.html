@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Día 1 — CIDR: sin clases</title>
+    <title>Día 1 — Encaminamiento sin clase (CIDR)</title>
     <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
     <link rel="stylesheet" href="../../../assets/estudio.css">
 </head>
@@ -11,8 +11,8 @@
 <div class="container">
 
     <div class="header">
-        <h1>CIDR: direccionamiento sin clases</h1>
-        <p>Semana 18 · Día 1 · prefijos y tamaño de bloque</p>
+        <h1>Encaminamiento sin clase: CIDR</h1>
+        <p>Semana 18 · Día 1 · el prefijo sustituye a las clases</p>
     </div>
 
     <div class="info-bar">
@@ -29,75 +29,136 @@
         <div class="toc">
             <h2>Contenido del día</h2>
             <ol>
-                <li><a href="#clases">El problema de las clases</a></li>
-                <li><a href="#cidr">CIDR</a></li>
-                <li><a href="#tamano">Tamaño de un bloque</a></li>
-                <li><a href="#privadas">Bloques privados</a></li>
-                <li><a href="#resumen">Resumen</a></li>
+                <li><a href="#problemas">Dos problemas de Internet</a></li>
+                <li><a href="#cidr">Qué es CIDR</a></li>
+                <li><a href="#prefijo">El prefijo manda</a></li>
+                <li><a href="#tamano">Cuántas direcciones tiene un prefijo</a></li>
+                <li><a href="#mejora">Qué se gana</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
                 <li><a href="#repaso">Flashcards</a></li>
             </ol>
         </div>
 
         <div class="teoria">
 
-            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>CIDR (<strong>RFC 1517 a 1520</strong>), el prefijo que acompaña siempre a la dirección y la reducción de tablas salen del libro (apartado 10.3). Las clases son de la Semana 14.</p>
-            <p>⚠️ <strong>Dos afirmaciones del libro que no se siguen aquí:</strong> dice que los prefijos van de /13 a /27 y que CIDR aprovecha también las clases D y E. Hoy se usan prefijos de cualquier longitud (/8, /30, /32…) y las clases D (multicast) y E (reservada) <strong>no</strong> se reparten a equipos. La norma vigente es el RFC 4632 (fuera de la bibliografía).</p></div>
+            <div class="aviso">
+                <strong>📚 Sobre las fuentes de hoy</strong>
+                <p>Libro, apartado 10.3 (encaminamiento sin clase), y presentación Cisco ITN, capítulo 8 (direccionamiento con clase y sin clase).</p>
+            </div>
 
-            <h2 id="clases">1. El problema de las clases</h2>
-            <p>Con direccionamiento <em>classful</em>, el primer octeto decidía el tamaño: A (16 777 214 hosts), B (65 534) o C (254). Una empresa de 350 equipos no cabía en una C y con una B desperdiciaba más de 65 000 direcciones. Además, cada red C repartida era una entrada más en las tablas de los routers de Internet.</p>
+            <h2 id="problemas">1. Dos problemas de Internet</h2>
 
-            <h2 id="cidr">2. CIDR: la frontera donde haga falta</h2>
-            <p><strong>CIDR</strong> (<em>Classless Inter-Domain Routing</em>) abandona las clases. La división entre red y host la marca <strong>solo el prefijo</strong>, que ahora acompaña siempre a la dirección: <code>172.16.8.0/22</code>.</p>
-<pre><code>Con clases (la frontera depende del primer octeto)
-  A  |red 8 |          host 24           |
-  B  |    red 16      |      host 16     |
-  C  |        red 24          |  host 8  |
+            <p>El libro explica que el crecimiento de Internet, que nadie esperaba al principio, produjo dos efectos:</p>
 
-Con CIDR (la frontera la pone el prefijo)
- /22 |     red 22          |   host 10  |</code></pre>
-            <figure class="figura">
-                <img src="../../../imagenes/m05_s18_d01_clases_cidr.png" width="1344" height="756" loading="lazy"
-                     alt="Cuatro direcciones de 32 bits: en las clases A, B y C la parte de red mide 8, 16 y 24 bits; en CIDR /22 mide 22.">
-                <figcaption>Con clases la frontera es fija; con CIDR la pone el prefijo.</figcaption>
-            </figure>
+            <ul>
+                <li>El <strong>espacio de direcciones IPv4 se quedó pequeño</strong>: no alcanza para dar una dirección única a cada equipo.</li>
+                <li>Los routers de los enlaces principales vieron <strong>saturadas sus tablas de encaminamiento</strong>, al tener que registrar muchísimas redes de destino.</li>
+            </ul>
+
+            <p>La solución definitiva esperada es IPv6. Mientras tanto, la solución a corto plazo es <strong>CIDR</strong>.</p>
+
             <div data-checkpoint="0"></div>
 
-            <h2 id="tamano">3. Cuántas direcciones tiene un bloque</h2>
-            <p>Un <code>/n</code> deja <code>32 − n</code> bits de host: el bloque tiene <code>2<sup>32−n</sup></code> direcciones y <code>2<sup>32−n</sup> − 2</code> hosts utilizables.</p>
-            <div class="tabla-wrap"><table>
-                <thead><tr><th>Prefijo</th><th>Máscara</th><th>Direcciones</th><th>Equivale a</th></tr></thead>
-                <tbody>
-                    <tr><td>/16</td><td><code>255.255.0.0</code></td><td>65536</td><td>una «clase B»</td></tr>
-                    <tr><td>/20</td><td><code>255.255.240.0</code></td><td>4096</td><td>16 redes /24</td></tr>
-                    <tr><td>/22</td><td><code>255.255.252.0</code></td><td>1024</td><td>4 redes /24</td></tr>
-                    <tr><td>/23</td><td><code>255.255.254.0</code></td><td>512</td><td>2 redes /24</td></tr>
-                    <tr><td>/24</td><td><code>255.255.255.0</code></td><td>256</td><td>una «clase C»</td></tr>
-                </tbody>
-            </table></div>
-<pre><code>Ejemplo resuelto: ¿qué bloque dar a 350 equipos?
-  2^8 − 2 = 254  → no llega
-  2^9 − 2 = 510  → sí
-  Prefijo 32 − 9 = /23: 512 direcciones
-  Se desperdician 160 (512 − 2 − 350), no 65 000</code></pre>
+            <h2 id="cidr">2. Qué es CIDR</h2>
+
+            <p><strong>CIDR</strong> (<em>Classless Inter-Domain Routing</em>, encaminamiento entre dominios sin clases; Cisco dice que se pronuncia «cider») está definido en los <strong>RFC 1517, 1518, 1519 y 1520</strong>.</p>
+
+            <p>Cisco lo resume así: creó un conjunto de estándares que permitió a los proveedores de servicios asignar direcciones IPv4 <strong>en cualquier límite de bits</strong> (cualquier longitud de prefijo), en lugar de solo con una dirección de clase A, B o C.</p>
+
+            <figure class="figura">
+                <img src="../../../imagenes/m05_s18_d01_clases_cidr.png" width="1344" height="756" loading="lazy"
+                     alt="Cuatro barras de 32 bits: en las clases A, B y C la frontera entre red y host está en los bits 8, 16 y 24; con CIDR /22 cae en el bit 22.">
+                <figcaption>Con clases la frontera es fija; con CIDR la pone el prefijo.</figcaption>
+            </figure>
+
+            <h2 id="prefijo">3. El prefijo manda</h2>
+
+            <p>Con CIDR las direcciones <strong>ya no se dividen en clases</strong>. La frontera entre número de red y número de equipo se indica con el <strong>prefijo</strong> o la máscara, que ahora <strong>debe acompañar siempre a la dirección</strong>.</p>
+
+<pre><code>  Con clases:  130.20.5.9            → es clase B, luego /16
+  Sin clases:  130.20.5.9/12         → la red son los 12 primeros bits, y punto</code></pre>
+
+            <p>Según el libro, los prefijos usables van de <strong>/13 a /27</strong>: desde redes de 2⁵ = 32 direcciones hasta redes de 2¹⁹ = 524 288.</p>
+
+            <div class="aviso">
+                <strong>Matiz</strong>
+                <p>Ese margen es el que da el libro. Dentro de una organización ya usaste /30 en la Semana 17. El libro dice además que CIDR aprovecha los rangos de las clases D y E; no es así: según Cisco, la D sigue siendo multicast y la E, experimental.</p>
+            </div>
+
             <div data-checkpoint="1"></div>
 
-            <h2 id="privadas">4. Los bloques privados también son CIDR</h2>
-            <p>Las direcciones privadas (RFC 1918) son tres bloques: <code>10.0.0.0/8</code>, <code>172.16.0.0/12</code> y <code>192.168.0.0/16</code>. El segundo <strong>no es ninguna clase</strong>: va de 172.16.0.0 a 172.31.255.255.</p>
+            <h2 id="tamano">4. Cuántas direcciones tiene un prefijo</h2>
 
-            <h2 id="resumen">5. Resumen y errores frecuentes</h2>
+            <p>Si el prefijo es /p, quedan 32 − p bits de equipo y el bloque tiene 2<sup>32−p</sup> direcciones.</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Prefijo</th><th>Máscara</th><th>Direcciones</th><th>Equivale a</th></tr></thead>
+                <tbody>
+                    <tr><td>/13</td><td><code>255.248.0.0</code></td><td>524 288</td><td>8 redes /16</td></tr>
+                    <tr><td>/16</td><td><code>255.255.0.0</code></td><td>65 536</td><td>una antigua clase B</td></tr>
+                    <tr><td>/20</td><td><code>255.255.240.0</code></td><td>4 096</td><td>16 redes /24</td></tr>
+                    <tr><td>/22</td><td><code>255.255.252.0</code></td><td>1 024</td><td>4 redes /24</td></tr>
+                    <tr><td>/23</td><td><code>255.255.254.0</code></td><td>512</td><td>2 redes /24</td></tr>
+                    <tr><td>/24</td><td><code>255.255.255.0</code></td><td>256</td><td>una antigua clase C</td></tr>
+                    <tr><td>/27</td><td><code>255.255.255.224</code></td><td>32</td><td></td></tr>
+                </tbody>
+            </table>
+            </div>
+
+<pre><code>  ¿Cuántas /24 hay en una /p?   2^(24 − p)
+  Ejemplo: /19 → 2^(24−19) = 2^5 = 32 redes /24</code></pre>
+
+            <div data-checkpoint="2"></div>
+
+            <h2 id="mejora">5. Qué se gana</h2>
+
+            <p>El libro da dos motivos por los que CIDR aprovecha mejor las direcciones:</p>
+
             <ul>
-                <li>CIDR = prefijo libre, sin clases.</li>
-                <li>Direcciones de un /n: 2<sup>32−n</sup>. <strong>Prefijo más corto, bloque más grande.</strong></li>
-                <li>❌ Leer la máscara a partir del primer octeto.</li>
-                <li>❌ Pensar que 172.32.0.0 es privada.</li>
+                <li>No se desperdician los bits que antes identificaban la clase.</li>
+                <li>Las <strong>superredes</strong> (Día 3) dan a cada uno un bloque ajustado a lo que necesita.</li>
             </ul>
-            <h2 id="repaso">6. Repaso con flashcards</h2>
+
+            <p>Y uno sobre las tablas: con el <strong>agregado de ruta</strong> (Día 4) muchas entradas se convierten en una.</p>
+
+            <p>Cisco añade quién reparte: las direcciones las asignan los <strong>registros regionales de Internet (RIR)</strong>.</p>
+
+            <p>VLSM y CIDR persiguen lo mismo desde dos sitios: VLSM divide una red en niveles <strong>dentro</strong> de la organización; CIDR abandona las clases y agrupa redes <strong>hacia fuera</strong>.</p>
+
+            <div data-checkpoint="3"></div>
+
+            <h2 id="resumen">6. Resumen y errores frecuentes</h2>
+
+            <div class="destacado">
+                <strong>Lo que hay que llevarse</strong>
+                <ul>
+                    <li>Dos problemas: faltan direcciones y las tablas crecen demasiado.</li>
+                    <li>CIDR: RFC 1517-1520, sin clases, prefijo junto a la dirección.</li>
+                    <li>Cualquier límite de bits.</li>
+                    <li>Un bloque /p tiene 2<sup>32−p</sup> direcciones.</li>
+                </ul>
+            </div>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
+                <tbody>
+                    <tr><td>Deducir el prefijo por el primer octeto</td><td>Sin clases, el prefijo se indica.</td></tr>
+                    <tr><td>Creer que un prefijo mayor da más direcciones</td><td>Da menos: /24 tiene 256 y /16, 65 536.</td></tr>
+                    <tr><td>Pensar que CIDR resuelve el agotamiento para siempre</td><td>Es una solución a corto plazo; la de fondo es IPv6.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">7. Repaso con flashcards</h2>
+
             <div id="flashcards"></div>
         </div>
 
         <div class="separador-quiz" id="quiz-inicio">
             <h2>Quiz del día</h2>
-            <p>14 preguntas · 20 minutos</p>
+            <p>12 preguntas · 20 minutos</p>
         </div>
 
         <div class="quiz-barra-sup">
@@ -135,264 +196,51 @@ Con CIDR (la frontera la pone el prefijo)
 
     <div class="nav-footer">
         <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a></span>
-        <span><a href="../../../Mes_05_IP_Parte2/Semana_17/Dia_05/teoria.html">← Semana 17</a> · <a href="ejercicios.html">Ejercicios →</a></span>
+        <span><a href="../../Semana_17/Dia_05/teoria.html">← Semana 17</a> · <a href="ejercicios.html">Ejercicios →</a></span>
     </div>
 
 </div>
 
 <script>
     const interactivoData = {
-  "checkpoints": [
-    {
-      "pregunta": "Explica qué cambia CIDR respecto a las clases y qué dos problemas alivia.",
-      "modelo": "La frontera red/host la marca el prefijo, no el primer octeto. Alivia el agotamiento de direcciones (bloques a medida) y el crecimiento de las tablas de encaminamiento (agregación)."
-    },
-    {
-      "pregunta": "Una sede necesita 1500 equipos. Calcula el prefijo paso a paso.",
-      "modelo": "2^10 − 2 = 1022 no llega; 2^11 − 2 = 2046 sí. Prefijo 32 − 11 = /21 (2048 direcciones)."
-    }
-  ],
-  "flashcards": [
-    {
-      "frente": "CIDR",
-      "dorso": "Encaminamiento entre dominios <strong>sin clases</strong>."
-    },
-    {
-      "frente": "RFC del libro",
-      "dorso": "<strong>1517 a 1520</strong>."
-    },
-    {
-      "frente": "Direcciones de un /n",
-      "dorso": "<strong>2<sup>32−n</sup></strong>."
-    },
-    {
-      "frente": "/22",
-      "dorso": "1024 direcciones = 4 redes /24."
-    },
-    {
-      "frente": "/23",
-      "dorso": "512 direcciones."
-    },
-    {
-      "frente": "/20",
-      "dorso": "4096 direcciones."
-    },
-    {
-      "frente": "Privada 1",
-      "dorso": "10.0.0.0/8"
-    },
-    {
-      "frente": "Privada 2",
-      "dorso": "172.16.0.0/12 (hasta 172.31)."
-    },
-    {
-      "frente": "Privada 3",
-      "dorso": "192.168.0.0/16"
-    },
-    {
-      "frente": "Prefijo más corto",
-      "dorso": "Bloque <strong>más grande</strong>."
-    },
-    {
-      "frente": "Ventaja de tablas",
-      "dorso": "<strong>Agregación</strong> de rutas."
-    },
-    {
-      "frente": "Clases D y E",
-      "dorso": "No se asignan a equipos."
-    }
-  ]
-};
+        checkpoints: [
+            { pregunta: 'Escribe los dos problemas que CIDR intenta paliar.', modelo: 'El espacio IPv4 se quedó pequeño y las tablas de encaminamiento de los enlaces principales se saturaron.' },
+            { pregunta: '¿Por qué con CIDR el prefijo debe acompañar siempre a la dirección?', modelo: 'Porque ya no hay clases: el primer octeto no dice dónde acaba la red, lo dice el prefijo.' },
+            { pregunta: 'Calcula las direcciones de un /20 y cuántas /24 contiene.', modelo: '2^(32−20) = 4 096 direcciones; 2^(24−20) = 16 redes /24.' },
+            { pregunta: '¿En qué se parecen y en qué se diferencian VLSM y CIDR?', modelo: 'Los dos ahorran direcciones usando prefijos. VLSM subdivide dentro de la organización; CIDR abandona las clases y permite agrupar redes, reduciendo tablas.' }
+        ],
+        flashcards: [
+            { frente: 'CIDR', dorso: 'Encaminamiento entre dominios <strong>sin clases</strong>.' },
+            { frente: 'RFC de CIDR', dorso: '1517, 1518, 1519 y 1520.' },
+            { frente: 'Qué define la frontera red/equipo', dorso: 'El <strong>prefijo</strong> o la máscara.' },
+            { frente: 'Prefijos según el libro', dorso: 'De /13 a /27.' },
+            { frente: 'Direcciones de un /p', dorso: '2<sup>32−p</sup>.' },
+            { frente: '/24 dentro de un /p', dorso: '2<sup>24−p</sup>.' },
+            { frente: '/22', dorso: '1 024 direcciones.' },
+            { frente: 'Quién asigna direcciones', dorso: 'Los <strong>RIR</strong>.' },
+            { frente: 'Solución de fondo al agotamiento', dorso: '<strong>IPv6</strong>.' }
+        ]
+    };
 
     const quizData = {
-  "titulo": "Quiz Día 1 — CIDR: sin clases",
-  "tiempo": "20 minutos",
-  "minutos": 20,
-  "questions": [
-    {
-      "topic": "CIDR",
-      "repaso": "#cidr",
-      "text": "¿Qué decide en CIDR dónde acaba la parte de red?",
-      "options": {
-        "a": "El prefijo que acompaña a la dirección",
-        "b": "El primer octeto",
-        "c": "La clase de la IP",
-        "d": "La puerta de enlace"
-      },
-      "answer": "a",
-      "feedback": "Sin clases, solo manda /n."
-    },
-    {
-      "topic": "Problema",
-      "repaso": "#clases",
-      "text": "Una empresa de 350 equipos con clases recibe una B. ¿Problema principal?",
-      "options": {
-        "a": "No caben los equipos",
-        "b": "Desperdicia decenas de miles de direcciones",
-        "c": "No puede usar ARP",
-        "d": "Se queda sin puerta de enlace"
-      },
-      "answer": "b",
-      "feedback": "65 534 hosts para 350."
-    },
-    {
-      "topic": "Tamaño",
-      "repaso": "#tamano",
-      "text": "¿Cuántas direcciones tiene un /22?",
-      "options": {
-        "a": "512",
-        "b": "2048",
-        "c": "1024",
-        "d": "4096"
-      },
-      "answer": "c",
-      "feedback": "2^10."
-    },
-    {
-      "topic": "Tamaño",
-      "repaso": "#tamano",
-      "text": "¿Cuántos hosts utilizables hay en un /23?",
-      "options": {
-        "a": "512",
-        "b": "254",
-        "c": "1022",
-        "d": "510"
-      },
-      "answer": "d",
-      "feedback": "512 − 2."
-    },
-    {
-      "topic": "Tamaño",
-      "repaso": "#tamano",
-      "text": "¿Cuál bloque es mayor, /19 o /21?",
-      "options": {
-        "a": "/19",
-        "b": "/21",
-        "c": "Iguales",
-        "d": "Depende del primer octeto"
-      },
-      "answer": "a",
-      "feedback": "Prefijo más corto, más direcciones."
-    },
-    {
-      "topic": "Elegir",
-      "repaso": "#tamano",
-      "text": "¿Prefijo mínimo para 600 equipos?",
-      "options": {
-        "a": "/23",
-        "b": "/22",
-        "c": "/21",
-        "d": "/24"
-      },
-      "answer": "b",
-      "feedback": "510 no llega; 1022 sí."
-    },
-    {
-      "topic": "Máscara",
-      "repaso": "#tamano",
-      "text": "¿Máscara de /20?",
-      "options": {
-        "a": "255.255.248.0",
-        "b": "255.255.224.0",
-        "c": "255.255.240.0",
-        "d": "255.240.0.0"
-      },
-      "answer": "c",
-      "feedback": "Cuatro unos en el tercer octeto."
-    },
-    {
-      "topic": "Privadas",
-      "repaso": "#privadas",
-      "text": "¿Cuál de estas es privada?",
-      "options": {
-        "a": "172.32.1.5",
-        "b": "192.169.1.5",
-        "c": "11.0.0.1",
-        "d": "172.20.1.5"
-      },
-      "answer": "d",
-      "feedback": "Dentro de 172.16.0.0/12."
-    },
-    {
-      "topic": "Privadas",
-      "repaso": "#privadas",
-      "text": "¿Hasta qué dirección llega 172.16.0.0/12?",
-      "options": {
-        "a": "172.31.255.255",
-        "b": "172.16.255.255",
-        "c": "172.23.255.255",
-        "d": "172.32.255.255"
-      },
-      "answer": "a",
-      "feedback": "16 valores del segundo octeto."
-    },
-    {
-      "topic": "Libro",
-      "repaso": "#cidr",
-      "text": "¿Qué beneficio tiene reducir entradas en las tablas?",
-      "options": {
-        "a": "Más direcciones públicas",
-        "b": "Menos cálculo y memoria en los routers",
-        "c": "Menos colisiones",
-        "d": "Cifrado"
-      },
-      "answer": "b",
-      "feedback": "Lo dice el apartado 10.3.1."
-    },
-    {
-      "topic": "Relación",
-      "repaso": "#cidr",
-      "text": "¿Qué tiene en común CIDR con VLSM?",
-      "options": {
-        "a": "Ambos usan clases",
-        "b": "Ambos eliminan la máscara",
-        "c": "Ambos usan prefijos de longitud libre",
-        "d": "Ninguno divide redes"
-      },
-      "answer": "c",
-      "feedback": "VLSM dentro de una red; CIDR en el encaminamiento entre dominios."
-    },
-    {
-      "topic": "Equivalencias",
-      "repaso": "#tamano",
-      "text": "¿Cuántas redes /24 caben en un /20?",
-      "options": {
-        "a": "4",
-        "b": "8",
-        "c": "32",
-        "d": "16"
-      },
-      "answer": "d",
-      "feedback": "2^4."
-    },
-    {
-      "topic": "Repaso",
-      "repaso": "#tamano",
-      "text": "(Repaso) ¿Prefijo de un enlace punto a punto?",
-      "options": {
-        "a": "/30",
-        "b": "/24",
-        "c": "/22",
-        "d": "/16"
-      },
-      "answer": "a",
-      "feedback": "Dos hosts."
-    },
-    {
-      "topic": "Repaso",
-      "repaso": "#clases",
-      "text": "(Repaso) ¿Qué clase tenía 180.0.0.1?",
-      "options": {
-        "a": "A",
-        "b": "B",
-        "c": "C",
-        "d": "D"
-      },
-      "answer": "b",
-      "feedback": "Primer octeto entre 128 y 191."
-    }
-  ]
-};
+        titulo: 'Quiz del Día 1 — CIDR',
+        tiempo: '20 minutos',
+        minutos: 20,
+        questions: [
+            { topic: 'Problemas', repaso: '#problemas', text: '¿Qué problema tenían los routers de los enlaces principales?', options: { a: 'Cables demasiado cortos', b: 'Tablas de encaminamiento saturadas', c: 'Falta de direcciones MAC', d: 'Exceso de VLAN' }, answer: 'b', feedback: 'Demasiadas redes de destino.' },
+            { topic: 'CIDR', repaso: '#cidr', text: '¿Qué permitió CIDR a los proveedores?', options: { a: 'Asignar solo clases C', b: 'Usar direcciones de 128 bits', c: 'Asignar direcciones en cualquier límite de bits', d: 'Prescindir de la máscara' }, answer: 'c', feedback: 'Cualquier longitud de prefijo.' },
+            { topic: 'CIDR', repaso: '#cidr', text: '¿Qué documentos definen CIDR?', options: { a: 'RFC 1517 a 1520', b: 'RFC 950', c: 'RFC 1009', d: 'IEEE 802.3' }, answer: 'a', feedback: 'El 950 es el de subredes y el 1009 el de VLSM.' },
+            { topic: 'Prefijo', repaso: '#prefijo', text: 'En CIDR, ¿qué indica que 10.5.0.0/13 es de prefijo 13?', options: { a: 'Que es clase A', b: 'Que tiene 13 equipos', c: 'Que hay 13 subredes', d: 'Que los 13 primeros bits son de red' }, answer: 'd', feedback: 'El prefijo cuenta los bits de red.' },
+            { topic: 'Prefijo', repaso: '#prefijo', text: 'Según el libro, ¿entre qué prefijos se usan las direcciones CIDR?', options: { a: '/8 y /32', b: '/13 y /27', c: '/16 y /24', d: '/1 y /30' }, answer: 'b', feedback: 'De 2¹⁹ a 2⁵ direcciones.' },
+            { topic: 'Tamaño', repaso: '#tamano', text: '¿Cuántas direcciones tiene un /23?', options: { a: '256', b: '23', c: '512', d: '1 024' }, answer: 'c', feedback: '2⁹.' },
+            { topic: 'Tamaño', repaso: '#tamano', text: '¿Cuántas redes /24 caben en un /22?', options: { a: '4', b: '2', c: '8', d: '22' }, answer: 'a', feedback: '2².' },
+            { topic: 'Tamaño', repaso: '#tamano', text: '¿Qué bloque tiene 4 096 direcciones?', options: { a: '/12', b: '/22', c: '/24', d: '/20' }, answer: 'd', feedback: '2¹².' },
+            { topic: 'Ventajas', repaso: '#mejora', text: '¿Qué técnica convierte muchas entradas de tabla en una?', options: { a: 'ARP', b: 'El agregado de ruta', c: 'DHCP', d: 'La fragmentación' }, answer: 'b', feedback: 'Se ve el Día 4.' },
+            { topic: 'Asignación', repaso: '#mejora', text: '¿Quién reparte las direcciones según Cisco?', options: { a: 'Cada usuario', b: 'El fabricante del router', c: 'Los registros regionales de Internet', d: 'El IEEE 802' }, answer: 'c', feedback: 'RIR.' },
+            { topic: 'Error', repaso: '#resumen', text: '«130.20.5.9/12 es clase B, así que su red es 130.20.0.0». ¿Qué falla?', options: { a: 'Nada', b: 'El /12 no existe', c: 'Es clase C', d: 'Manda el prefijo, no la clase' }, answer: 'd', feedback: 'Sin clases.' },
+            { topic: 'IPv6', repaso: '#problemas', text: '¿Qué es CIDR frente al agotamiento, según el libro?', options: { a: 'Una solución a corto plazo', b: 'La solución definitiva', c: 'Lo que sustituye a IPv6', d: 'No tiene relación' }, answer: 'a', feedback: 'La definitiva es IPv6.' }
+        ]
+    };
 </script>
 <script src="../../../assets/interactivo.js"></script>
 <script src="../../../assets/progreso.js"></script>

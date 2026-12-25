@@ -2,8 +2,8 @@
 
 ```text
 📅 Día: Semana 17 — Día 2
-⏱️ Duración prevista: 4 h 35 min
-📚 Objetivo: El método VLSM paso a paso
+⏱️ Duración prevista: 4 h 53 min
+📚 Objetivo: VLSM paso a paso: LAN y WAN
 🛠️ Práctica: 6 ejercicios y laboratorio en Packet Tracer
 ```
 
@@ -11,19 +11,19 @@
 
 ## De qué va hoy
 
-Ordenar, asignar, alinear y tabular. Incluye la práctica 3-1 de clase.
+El ejemplo de Cisco: ocho /27, una se subdivide en /30 y se anota el cuadro.
 
-> 🟡 **Fuentes.** Cisco ITN 9.2, libro 10.4.3 y práctica 3-1 (recalculada).
+> 🟡 **Fuentes.** Cisco ITN, capítulo 9.
 >
-> ⚠️ Los comandos de Packet Tracer y el programa de Python se han ejecutado en Packet Tracer 9.2 / este equipo.
+> ⚠️ Los comandos se han ejecutado en Packet Tracer 9.2.
 
 ---
 
 ## Objetivos concretos
 
-- Aplicar el método en cinco pasos.
-- Comprobar la alineación.
-- Resolver la práctica 3-1 entera.
+- Subdividir una subred libre para los enlaces.
+- Escribir el cuadro de VLSM.
+- Configurar los enlaces /30.
 
 ---
 
@@ -35,17 +35,17 @@ Ordenar, asignar, alinear y tabular. Incluye la práctica 3-1 de clase.
 | 📖 Teoría con paradas | 60 min | [teoria.html](teoria.html) |
 | 🃏 Flashcards | 12 min | En la misma página |
 | ❓ Quiz | 20 min | Al final de la teoría |
-| 🛠️ Ejercicios | 72 min | [ejercicios.html](ejercicios.html) |
-| 💻 Laboratorio | 70 min | [laboratorio.html](laboratorio.html) · [s17_vlsm.pkt](../../../packet_tracer/s17_vlsm.pkt) |
-| 🔁 Repaso acumulativo: tablas de FLSM y VLSM de días anteriores | 6 min | Sin mirar, en papel |
+| 🛠️ Ejercicios | 90 min | [ejercicios.html](ejercicios.html) |
+| 💻 Laboratorio | 70 min | [laboratorio.html](laboratorio.html) · [s17_vlsm_cisco.pkt](../../../packet_tracer/s17_vlsm_cisco.pkt) |
+| 🔁 Repaso acumulativo: cuadros de FLSM y VLSM | 6 min | Sin mirar, en papel |
 | 🧾 Cierre | 15 min | — |
-| | **275 min** | **4 h 35 min** |
+| | **293 min** | **4 h 53 min** |
 
 ---
 
 ## Cierre de la sesión
 
-Mañana: jerarquía y espacio libre.
+Mañana: jerarquía de niveles.
 
 ---
 

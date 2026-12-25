@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 3 — Cómo elige el router</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Cómo elige el router</h1><p>Semana 25 · Día 3 · máscara, distancia y métrica</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 14 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 58 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 20 min</div>
+        <div class="info-item"><strong>Capa:</strong> Capa de red</div>
+    </div>
+    <div class="content">
+        <div id="repaso-fallos"></div>
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#mascara">Aplicar la máscara</a></li>
+                <li><a href="#largo">El prefijo más largo</a></li>
+                <li><a href="#distancia">Distancia administrativa</a></li>
+                <li><a href="#metrica">Métrica y balanceo</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
+                <li><a href="#repaso">Flashcards</a></li>
+            </ol>
+        </div>
+        <div class="teoria">
+            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>LIBRO, §5.2.2, §10.1 y §10.3; Cisco, Routing &amp; Switching, capítulo 4.</p></div>
+
+            <h2 id="mascara">1. Aplicar la máscara</h2>
+            <p>El router recorre la tabla. En cada fila pone a cero los bits de equipo del destino usando la máscara de la fila (un AND) y compara el resultado con la red de la fila.</p>
+<pre><code>Destino 198.64.126.31
+Fila 216.89.3.0/24    -> 198.64.126.0  no es 216.89.3.0
+Fila 198.64.126.0/24  -> 198.64.126.0  coincide</code></pre>
+            <p>Procedimiento: 1) mira el prefijo de la fila; 2) conserva los octetos completos; 3) en el octeto partido, baja al múltiplo del salto (256 − máscara); 4) pon a cero el resto; 5) compara.</p>
+            <div data-checkpoint="0"></div>
+
+            <h2 id="largo">2. El prefijo más largo</h2>
+            <p>Si coinciden varias filas gana la de <strong>prefijo más largo</strong>: es la más específica y describe un conjunto más pequeño de destinos.</p>
+<pre><code>10.0.0.0/8      \
+10.1.0.0/16      > destino 10.1.2.3: coinciden las tres
+10.1.2.0/24     /  gana 10.1.2.0/24
+0.0.0.0/0          coincide siempre, pierde siempre</code></pre>
+            <div data-checkpoint="1"></div>
+
+            <h2 id="distancia">3. Distancia administrativa</h2>
+            <p>Si dos orígenes ofrecen <strong>la misma red con el mismo prefijo</strong>, entra en la tabla el de menor distancia administrativa (fiabilidad del origen).</p>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Origen</th><th>Distancia</th></tr></thead>
+                <tbody>
+                    <tr><td>Conectada</td><td>0</td></tr>
+                    <tr><td>Estática</td><td>1</td></tr>
+                    <tr><td>EIGRP (resumen)</td><td>5</td></tr>
+                    <tr><td>BGP externo</td><td>20</td></tr>
+                    <tr><td>EIGRP</td><td>90</td></tr>
+                    <tr><td>IGRP</td><td>100</td></tr>
+                    <tr><td>OSPF</td><td>110</td></tr>
+                    <tr><td>IS-IS</td><td>115</td></tr>
+                    <tr><td>RIP</td><td>120</td></tr>
+                    <tr><td>EIGRP externo</td><td>170</td></tr>
+                    <tr><td>BGP interno</td><td>200</td></tr>
+                </tbody>
+            </table>
+            </div>
+            <p>A una estática se le puede poner otra distancia al final del comando (<code>ip route … 5</code>). Queda guardada y solo entra en la tabla si falla la principal.</p>
+            <div data-checkpoint="2"></div>
+
+            <h2 id="metrica">4. Métrica y balanceo</h2>
+            <p>Entre caminos del <strong>mismo protocolo</strong> gana la métrica menor:</p>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Protocolo</th><th>Métrica</th></tr></thead>
+                <tbody>
+                    <tr><td>RIP</td><td>Saltos</td></tr>
+                    <tr><td>OSPF</td><td>Coste acumulado según el ancho de banda</td></tr>
+                    <tr><td>EIGRP</td><td>Ancho de banda, retardo (y, si se activan, carga y fiabilidad)</td></tr>
+                </tbody>
+            </table>
+            </div>
+            <p>Si dos caminos empatan en distancia y métrica, los dos entran en la tabla y el tráfico se reparte: <strong>balanceo de carga</strong>.</p>
+<pre><code>S    192.168.2.0/24 [1/0] via 10.0.12.2
+                    [1/0] via 10.0.13.2</code></pre>
+            <div data-checkpoint="3"></div>
+
+            <h2 id="resumen">5. Resumen y errores frecuentes</h2>
+            <div class="destacado">
+                <strong>Orden de decisión</strong>
+                <ol>
+                    <li>Prefijo más largo que coincide.</li>
+                    <li>A igual red y prefijo, menor distancia.</li>
+                    <li>A igual distancia, menor métrica; empate, balanceo.</li>
+                </ol>
+            </div>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
+                <tbody>
+                    <tr><td>La estática siempre gana a RIP</td><td>Solo frente a la misma red y prefijo; un prefijo más largo de RIP gana antes.</td></tr>
+                    <tr><td>Se comparan métricas de protocolos distintos</td><td>Entre protocolos decide la distancia.</td></tr>
+                    <tr><td>La primera fila que coincide gana</td><td>Gana la más larga.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">6. Repaso con flashcards</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio"><h2>Quiz del día</h2><p>12 preguntas · 20 minutos</p></div>
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+        <div id="quiz"></div>
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a></span>
+        <span><a href="../Dia_02/teoria.html">← Día 2</a> · <a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+</div>
+<script>
+    const interactivoData = {
+        checkpoints: [
+            { pregunta: 'Aplica /20 al destino 172.16.45.9.', modelo: 'Máscara 240 en el tercer octeto, salto 16: 45 baja a 32. Red 172.16.32.0.' },
+            { pregunta: 'Hay 10.0.0.0/8 y 10.5.0.0/16. ¿Cuál usa 10.5.9.9?', modelo: '10.5.0.0/16, el prefijo más largo.' },
+            { pregunta: 'La misma red llega por OSPF y por RIP. ¿Cuál entra?', modelo: 'La de OSPF: 110 es menor que 120.' },
+            { pregunta: '¿Cuándo hay balanceo de carga?', modelo: 'Con dos caminos a la misma red, misma distancia y misma métrica.' }
+        ],
+        flashcards: [
+            { frente: 'AND', dorso: 'Destino con la máscara de la fila.' },
+            { frente: 'Prefijo más largo', dorso: 'La fila más específica.' },
+            { frente: 'Conectada', dorso: 'Distancia 0.' },
+            { frente: 'Estática', dorso: 'Distancia 1.' },
+            { frente: 'OSPF', dorso: 'Distancia 110.' },
+            { frente: 'RIP', dorso: 'Distancia 120.' },
+            { frente: 'EIGRP', dorso: 'Distancia 90.' },
+            { frente: 'Empate', dorso: 'Balanceo de carga.' }
+        ]
+    };
+    const quizData = {
+        titulo: 'Quiz del Día 3 — Elegir la ruta',
+        tiempo: '20 minutos',
+        minutos: 20,
+        questions: [
+            { topic: 'Máscara', repaso: '#mascara', text: 'Red de 192.168.9.200 con /26:', options: { a: '192.168.9.128', b: '192.168.9.192', c: '192.168.9.200', d: '192.168.9.0' }, answer: 'b', feedback: 'Salto 64.' },
+            { topic: 'Máscara', repaso: '#mascara', text: '¿Coincide 188.119.77.3 con 188.119.0.0/16?', options: { a: 'No, sobra el tercer octeto', b: 'Solo con ruta por defecto', c: 'No, falta la máscara /24', d: 'Sí' }, answer: 'd', feedback: 'Los dos primeros octetos son iguales.' },
+            { topic: 'Máscara', repaso: '#mascara', text: 'La máscara que se aplica en cada comparación es:', options: { a: 'La de la fila de la tabla', b: 'La del equipo de origen', c: 'Siempre /24', d: 'La de la interfaz de entrada' }, answer: 'a', feedback: 'Cada fila trae la suya.' },
+            { topic: 'Prefijo', repaso: '#largo', text: 'Destino 10.1.2.3 con /8, /16 y /24 que coinciden:', options: { a: 'La /8', b: 'La /16', c: 'La /24', d: 'Se reparte' }, answer: 'c', feedback: 'La más específica.' },
+            { topic: 'Prefijo', repaso: '#largo', text: 'La ruta 0.0.0.0/0:', options: { a: 'Gana siempre', b: 'Coincide con todo y es la última opción', c: 'Solo vale para la red local', d: 'No coincide nunca' }, answer: 'b', feedback: 'Prefijo de longitud cero.' },
+            { topic: 'Prefijo', repaso: '#largo', text: 'Estática 10.0.0.0/8 y RIP 10.2.0.0/16. Un paquete para 10.2.1.1 usa:', options: { a: 'La estática, por distancia', b: 'Las dos', c: 'La ruta por defecto', d: 'La de RIP, por prefijo' }, answer: 'd', feedback: 'El prefijo va antes que la distancia.' },
+            { topic: 'Distancia', repaso: '#distancia', text: 'La distancia de una red conectada es:', options: { a: '0', b: '1', c: '90', d: '120' }, answer: 'a', feedback: 'La más fiable.' },
+            { topic: 'Distancia', repaso: '#distancia', text: 'Misma red por EIGRP y OSPF. Entra:', options: { a: 'OSPF', b: 'Las dos', c: 'EIGRP', d: 'Ninguna' }, answer: 'c', feedback: '90 frente a 110.' },
+            { topic: 'Distancia', repaso: '#distancia', text: 'Una estática con distancia 5 de reserva:', options: { a: 'Sustituye a la de distancia 1', b: 'Entra solo si falla la principal', c: 'Se reparte con la principal', d: 'Se borra al guardar' }, answer: 'b', feedback: 'Queda en la configuración.' },
+            { topic: 'Métrica', repaso: '#metrica', text: 'La métrica de RIP es:', options: { a: 'El ancho de banda', b: 'El retardo', c: 'El coste', d: 'El número de saltos' }, answer: 'd', feedback: 'Saltos.' },
+            { topic: 'Métrica', repaso: '#metrica', text: 'Entre dos rutas de OSPF a la misma red gana:', options: { a: 'La de menor coste', b: 'La de mayor coste', c: 'La más antigua', d: 'La de menor distancia' }, answer: 'a', feedback: 'La distancia es la misma.' },
+            { topic: 'Métrica', repaso: '#metrica', text: 'Dos entradas «via» bajo la misma red indican:', options: { a: 'Un error', b: 'Una ruta de reserva oculta', c: 'Balanceo de carga', d: 'Un bucle' }, answer: 'c', feedback: 'Caminos empatados.' }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

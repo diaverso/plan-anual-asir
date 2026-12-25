@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 4 — Ejercicios: OSPFv3</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Ejercicios — OSPFv3</h1><p>Semana 32 · Día 4</p></div>
+    <div class="info-bar"><div class="info-item"><strong>Tiempo:</strong> 70 min</div><div class="info-item"><strong>Ejercicios:</strong> 5</div></div>
+    <div class="content">
+        <div class="progress-bar"><div class="progress-fill" id="progressBar" style="width: 0%"></div><span class="progress-texto" id="progressTexto"></span></div>
+        <div id="ejercicios"></div>
+        <div class="buttons"><button onclick="corregirTodo()">Corregir todo</button><button onclick="reiniciar()">Reiniciar</button></div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a></span>
+        <span><a href="laboratorio.html">Laboratorio →</a></span>
+    </div>
+</div>
+<script>
+const ejerciciosData = {
+    ejercicios: [
+        { titulo: 'EJERCICIO 1: v2 o v3', tiempo: '15 min', enunciado: '<p>Completa.</p>', items: [
+            { tipo: 'tabla', pregunta: 'Escribe el valor de cada versión.', esquina: 'Aspecto', cabecera: ['OSPFv2', 'OSPFv3'], filas: [
+                { etiqueta: 'Grupo de todos los routers', celdas: [{ respuestas: ['224.0.0.5'] }, { respuestas: ['FF02::5'] }] },
+                { etiqueta: 'Grupo DR/BDR', celdas: [{ respuestas: ['224.0.0.6'] }, { respuestas: ['FF02::6'] }] },
+                { etiqueta: 'Bits del router ID', celdas: [{ respuestas: ['32'] }, { respuestas: ['32'] }] }
+            ], explicacion: 'Cambian las direcciones, no el identificador.' }
+        ] },
+        { titulo: 'EJERCICIO 2: Configura R3', tiempo: '15 min', enunciado: '<p>R3: router ID 3.3.3.3, proceso 1, LAN 2001:db8:3::1/64 en G0/0, área 0.</p>', items: [
+            { tipo: 'huecos', pregunta: 'Completa.', frase: 'ipv6 {{0}} · ipv6 router ospf 1 · router-id {{1}} · interface g0/0 · ipv6 address {{2}} · ipv6 ospf 1 {{3}} 0', respuestas: [['unicast-routing'], ['3.3.3.3'], ['2001:db8:3::1/64'], ['area']], explicacion: 'La activación es por interfaz.' }
+        ] },
+        { titulo: 'EJERCICIO 3: Link-local', tiempo: '10 min', enunciado: '<p>Una interfaz tiene MAC 0011.2233.4455.</p><div class="destacado"><strong>Método EUI-64</strong><ol><li>Parte la MAC en dos mitades de 24 bits.</li><li>Inserta FFFE en medio.</li><li>Invierte el séptimo bit del primer byte: en la práctica, suma o resta 2.</li><li>Antepón FE80::.</li></ol></div><pre><code>MAC 000A.0BCD.EF01 → 000A:0BFF:FECD:EF01 → 020A:… → FE80::20A:BFF:FECD:EF01</code></pre>', items: [
+            { tipo: 'texto', pregunta: '<strong>a)</strong> Link-local resultante', respuestas: ['FE80::211:22FF:FE33:4455', 'fe80::0211:22ff:fe33:4455'], ancho: 30 }
+        ] },
+        { titulo: 'EJERCICIO 4: Lee la tabla', tiempo: '10 min', enunciado: '<pre><code>O   2001:DB8:3::/64 [110/3]\n     via FE80::290:CFF:FE50:4102, GigabitEthernet0/1</code></pre>', items: [
+            { tipo: 'numero', pregunta: '<strong>a)</strong> Métrica', respuesta: 3, explicacion: 'Coste acumulado.' },
+            { tipo: 'desarrollo', pregunta: '<strong>b)</strong> ¿Por qué el siguiente salto va acompañado del nombre de la interfaz?', modelo: '<p>Una link-local solo vale en su enlace y puede repetirse en otros: hay que decir por qué interfaz sale.</p>', rubrica: ['Ámbito de enlace', 'Puede repetirse'] }
+        ] },
+        { titulo: 'EJERCICIO 5: Repaso, cinco direcciones IPv6', tiempo: '20 min', enunciado: '<div class="destacado"><strong>Método para abreviar</strong><ol><li>Quita los ceros a la izquierda de cada grupo.</li><li>Sustituye por :: la serie más larga de grupos 0000, una sola vez.</li></ol></div><pre><code>2001:0db8:0000:0000:0000:0000:0000:0001 → 2001:db8::1</code></pre>', items: [
+            { tipo: 'texto', pregunta: '<strong>a)</strong> 2001:0db8:0012:0000:0000:0000:0000:0002', respuestas: ['2001:db8:12::2'], ancho: 22 },
+            { tipo: 'texto', pregunta: '<strong>b)</strong> fe80:0000:0000:0000:0000:0000:0000:0001', respuestas: ['fe80::1'], ancho: 22 },
+            { tipo: 'texto', pregunta: '<strong>c)</strong> ff02:0000:0000:0000:0000:0000:0000:0005', respuestas: ['ff02::5'], ancho: 22 },
+            { tipo: 'texto', pregunta: '<strong>d)</strong> 2001:0db8:0000:0000:0000:00a0:0000:0001', respuestas: ['2001:db8::a0:0:1'], ancho: 26 },
+            { tipo: 'texto', pregunta: '<strong>e)</strong> 2001:0db8:0000:0000:0000:0000:0000:0000', respuestas: ['2001:db8::'], ancho: 22 }
+        ] }
+    ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

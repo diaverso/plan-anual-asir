@@ -46,8 +46,8 @@
 
             <div class="aviso">
                 <strong>📚 Sobre las fuentes de hoy</strong>
-                <p>Las máscaras por defecto y su uso para obtener la dirección de red salen del libro (apartados 5.2.1 y 5.2.2, ejemplo 5.5) y del material de clase de direccionamiento. Calcular la <strong>difusión como «red OR NOT máscara»</strong> y el <strong>primer y último host</strong>
-                lo desarrollan el material de clase y la presentación Cisco ITN (capítulo 8) 🟡. No hay nada nuevo que memorizar: hoy se <strong>aplica</strong> el AND, el OR y el NOT de la Semana 13.</p>
+                <p>Las máscaras por defecto y su uso para obtener la dirección de red salen del libro (apartados 5.2.1 y 5.2.2, ejemplo 5.5). La <strong>difusión</strong> y el <strong>primer y último host</strong>
+                salen de la presentación Cisco ITN (capítulo 8) 🟡. No hay nada nuevo que memorizar: hoy se <strong>aplica</strong> el AND de la Semana 13.</p>
             </div>
 
             <h2 id="ayer">1. Lo de ayer, convertido en método</h2>
@@ -110,22 +110,10 @@
 
             <p>La difusión tiene <strong>todos los bits de host a 1</strong>. Con las máscaras por defecto es inmediato: se conservan los octetos de red y los de host se ponen a <strong>255</strong>.</p>
 
-            <div class="destacado">
-                <strong>Y con lógica binaria (🟡 Cisco ITN)</strong>
-                <p>Es la operación <strong>red OR (NOT máscara)</strong>. El NOT de la máscara tiene unos justo en la parte de host, y el OR los pone en la red:</p>
-<pre><code>  red        172.30.0.0    10101100.00011110.00000000.00000000
-  NOT máscara  0.0.255.255   00000000.00000000.11111111.11111111
-  OR         172.30.255.255  10101100.00011110.11111111.11111111   ← difusión</code></pre>
-
-<figure class="figura">
-    <img src="../../../imagenes/m04_s14_d02_or_difusion.png"
-         width="1344" height="756" loading="lazy"
-         alt="Operación OR entre la red 172.30.0.0 y el NOT de la máscara, 0.0.255.255, en decimal y binario: los octetos de red se conservan y los de host pasan a 255, dando la difusión 172.30.255.255.">
-    <figcaption>Difusión = red OR NOT máscara: los bits de host pasan todos a 1.</figcaption>
-</figure>
-
-                <p>Hoy usarás el atajo (host a 255); la fórmula te hará falta en la Semana 15, cuando la máscara tenga octetos que no sean ni 255 ni 0.</p>
-            </div>
+            <p>En binario se ve dónde quedan esos unos:</p>
+<pre><code>  red       172.30.0.0      10101100.00011110.00000000.00000000
+  difusión  172.30.255.255  10101100.00011110.11111111.11111111
+                            └──── red ────┘   └─ host a 1 ──┘</code></pre>
 
             <h2 id="rango">6. Paso 5: primer y último host</h2>
 
@@ -184,7 +172,7 @@
                 <ul>
                     <li>Procedimiento: <strong>clase → máscara → red → difusión → primer y último host → hosts</strong>.</li>
                     <li>Máscaras por defecto: A <code>255.0.0.0</code>, B <code>255.255.0.0</code>, C <code>255.255.255.0</code>.</li>
-                    <li>Red = IP AND máscara (host a 0). Difusión = red OR NOT máscara (host a 255).</li>
+                    <li>Red = IP AND máscara (host a 0). Difusión = bits de host a 1 (host a 255).</li>
                     <li>Primer host = red + 1. Último host = difusión − 1.</li>
                     <li>Misma red ⇔ misma dirección de red al aplicar la máscara.</li>
                 </ul>
@@ -271,7 +259,7 @@
             { frente: 'Máscara por defecto de la clase C', dorso: '<strong>255.255.255.0</strong> (/24).' },
             { frente: 'Qué contiene una máscara', dorso: '<strong>Unos</strong> en la parte de red y <strong>ceros</strong> en la de host.' },
             { frente: 'Dirección de red', dorso: 'IP <strong>AND</strong> máscara (host a 0).' },
-            { frente: 'Dirección de difusión', dorso: 'Host <strong>a 1</strong>: red OR NOT máscara.' },
+            { frente: 'Dirección de difusión', dorso: 'La red con todos los bits de host <strong>a 1</strong>.' },
             { frente: 'Primer host', dorso: 'Red <strong>+ 1</strong>.' },
             { frente: 'Último host', dorso: 'Difusión <strong>− 1</strong>.' },
             { frente: '¿Misma red?', dorso: 'Si la <strong>dirección de red</strong> de las dos IP coincide.' },
@@ -329,10 +317,10 @@
             {
                 topic: 'Difusión',
                 repaso: '#broadcast',
-                text: 'La máscara por defecto de una clase B es 255.255.0.0. ¿Cuál es su NOT, octeto a octeto?',
-                options: { a: '255.255.255.255', b: '0.0.0.0', c: '255.255.0.0', d: '0.0.255.255' },
+                text: 'Para escribir la difusión de una red de clase B, ¿cuántos bits se ponen a 1?',
+                options: { a: '32', b: '8', c: '24', d: '16' },
                 answer: 'd',
-                feedback: 'NOT de 255 es 0 y NOT de 0 es 255 (255 − n). Ese resultado, hecho OR con la red, da la difusión.'
+                feedback: 'La clase B tiene 16 bits de host: todos a 1, es decir, los dos últimos octetos a 255.'
             },
             {
                 topic: 'Rango de hosts',
@@ -378,9 +366,9 @@
                 topic: 'Razonamiento',
                 repaso: '#red',
                 text: 'Un alumno calcula la red de 172.30.1.33 y obtiene 0.0.1.33. ¿Qué error ha cometido?',
-                options: { a: 'Ha usado el NOT de la máscara en vez de la máscara', b: 'Ha sumado en vez de hacer el AND', c: 'Ha confundido la clase', d: 'Ninguno: es correcto' },
+                options: { a: 'Ha borrado los octetos de red en lugar de los de host', b: 'Ha sumado en vez de hacer el AND', c: 'Ha confundido la clase', d: 'Ninguno: es correcto' },
                 answer: 'a',
-                feedback: 'Con el NOT de la máscara (0.0.255.255) el AND conserva los octetos de host y borra los de red: justo lo contrario.'
+                feedback: 'La red conserva la parte de red (172.30) y pone a cero la de host: 172.30.0.0. Ha hecho justo lo contrario.'
             },
             {
                 topic: 'Razonamiento',

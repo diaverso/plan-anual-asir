@@ -18,7 +18,7 @@
     <div class="info-bar">
         <div class="info-item"><strong>Tiempo:</strong> 66 min</div>
         <div class="info-item"><strong>Partes:</strong> 4</div>
-        <div class="info-item"><strong>Herramienta:</strong> Packet Tracer y Python 3</div>
+        <div class="info-item"><strong>Herramienta:</strong> Packet Tracer</div>
     </div>
 
     <div class="content">
@@ -27,7 +27,6 @@
             <strong>Antes de empezar</strong>
             <ul>
                 <li>El laboratorio usa <strong>Cisco Packet Tracer 9</strong>. Las salidas de esta página se han ejecutado en Packet Tracer 9.2 sobre esta misma red.</li>
-                <li>Los comandos de <strong>Windows</strong> y el programa de <strong>Python</strong> se han ejecutado y su salida coincide. Los de <strong>Linux</strong> no.</li>
                 <li>Packet Tracer <strong>simula</strong>: donde se desvía de un equipo real, se avisa.</li>
                 <li>Si prefieres dibujar el plano antes de montarlo, <strong>FossFLOW</strong> sirve; pero dibuja, no simula.</li>
             </ul>
@@ -149,7 +148,7 @@ end</code></pre></div>
                 <li>Has montado la red y PC1 hace ping a PC4.</li>
                 <li>Has relacionado cada interfaz de router con su subred.</li>
                 <li>Has comprobado que el router rechaza una subred solapada.</li>
-                <li>Has ejecutado el programa que lista las subredes.</li>
+                <li>Has construido la tabla de subredes de otra red.</li>
             </ul>
         </div>
 
@@ -296,7 +295,7 @@ const ejerciciosData = {
           "respuestas": [
             "192.168.20.192"
           ],
-          "explicacion": "200 está en el bloque 192-255; con bloque 64 la red es 192."
+          "explicacion": "200 = 11001000. Con /26 se conservan los dos primeros bits: 11000000 = 192."
         },
         {
           "tipo": "desarrollo",
@@ -311,59 +310,24 @@ const ejerciciosData = {
       ]
     },
     {
-      "titulo": "PARTE 5: Un programa que lista las subredes",
-      "tiempo": "22 min",
-      "enunciado": "<p>Guarda como <code>subredes.py</code>:</p><div class=\"comando\"><pre><code>import sys\n\nbase = [int(x) for x in sys.argv[1].split(\".\")]\npref = int(sys.argv[2])\nn = int(sys.argv[3])\n\nnuevo = pref + n\ntam = 2 ** (32 - nuevo)\nred0 = (base[0] << 24) | (base[1] << 16) | (base[2] << 8) | base[3]\n\nprint(\"Subredes:\", 2 ** n, \" Prefijo nuevo: /\" + str(nuevo), \" Hosts por subred:\", tam - 2)\nfor i in range(2 ** n):\n    d = red0 + i * tam\n    octetos = [str((d >> s) & 255) for s in (24, 16, 8, 0)]\n    print(i + 1, \".\".join(octetos) + \"/\" + str(nuevo))</code></pre></div><p>Ejecútalo con la red del laboratorio:</p><div class=\"comando\"><pre><code>python subredes.py 192.168.20.0 24 2</code></pre></div><p>Salida esperada:</p><div class=\"comando\"><pre><code>Subredes: 4  Prefijo nuevo: /26  Hosts por subred: 62\n1 192.168.20.0/26\n2 192.168.20.64/26\n3 192.168.20.128/26\n4 192.168.20.192/26</code></pre></div><p>El programa convierte la dirección en un número de 32 bits, calcula el tamaño de cada subred (<code>2<sup>32 − prefijo</sup></code>) y va sumando ese tamaño para obtener cada dirección de red.</p>",
+      "titulo": "PARTE 5: La misma red, con otro reparto",
+      "tiempo": "14 min",
+      "enunciado": "<p>Antes de cambiar nada en la red, hazlo en papel: parte <code>192.168.20.0/24</code> prestando <strong>3 bits</strong>.</p><div class=\"destacado\"><strong>Método</strong><ol><li>Prefijo nuevo = 24 + 3.</li><li>Direcciones por subred = 2<sup>bits de host</sup>.</li><li>Cada red empieza sumando ese número a la anterior.</li><li>Hosts = direcciones − 2.</li></ol><pre><code>Ejemplo con 2 bits: /26, 64 direcciones → .0 .64 .128 .192, 62 hosts</code></pre></div>",
       "items": [
-        {
-          "tipo": "validado",
-          "validador": "salida",
-          "multilinea": true,
-          "filas": 10,
-          "minimo": 30,
-          "debe": [
-            [
-              "172.16.32.0"
-            ],
-            [
-              "172.16.224.0"
-            ],
-            [
-              "8190"
-            ]
+        { "tipo": "tabla", "pregunta": "<strong>a)</strong> Completa las cuatro primeras subredes.", "esquina": "Subred",
+          "cabecera": ["Red", "Difusión"],
+          "filas": [
+            { "etiqueta": "0", "celdas": [ { "respuestas": ["192.168.20.0"] }, { "respuestas": ["192.168.20.31"] } ] },
+            { "etiqueta": "1", "celdas": [ { "respuestas": ["192.168.20.32"] }, { "respuestas": ["192.168.20.63"] } ] },
+            { "etiqueta": "2", "celdas": [ { "respuestas": ["192.168.20.64"] }, { "respuestas": ["192.168.20.95"] } ] },
+            { "etiqueta": "3", "celdas": [ { "respuestas": ["192.168.20.96"] }, { "respuestas": ["192.168.20.127"] } ] }
           ],
-          "placeholder": "Pega aquí la salida",
-          "pregunta": "<strong>a)</strong> Pega la salida de <code>python subredes.py 172.16.0.0 16 3</code>.",
-          "explicacion": "Con 3 bits prestados a una clase B: 8 subredes /19 de 8 190 hosts, de 172.16.0.0 a 172.16.224.0."
-        },
-        {
-          "tipo": "texto",
-          "ancho": "260px",
-          "pregunta": "<strong>b)</strong> ¿Qué prefijo nuevo da <code>python subredes.py 192.168.20.0 24 3</code>?",
-          "respuestas": [
-            "/27"
-          ],
-          "explicacion": "24 + 3 = 27."
-        },
-        {
-          "tipo": "texto",
-          "ancho": "260px",
-          "pregunta": "<strong>c)</strong> ¿Cuántos hosts por subred da esa misma ejecución? (solo el número)",
-          "respuestas": [
-            "30"
-          ],
-          "explicacion": "h = 5; 2⁵ − 2 = 30."
-        },
-        {
-          "tipo": "desarrollo",
-          "pregunta": "<strong>d)</strong> Explica con tus palabras qué hace <code>tam = 2 ** (32 - nuevo)</code>.",
-          "modelo": "<p>Calcula cuántas direcciones tiene cada subred: es 2 elevado al número de bits de host que quedan (32 menos el nuevo prefijo). Ese tamaño es el «salto» entre una subred y la siguiente.</p>",
-          "rubrica": [
-            "Digo que calcula las direcciones por subred",
-            "Relaciono el exponente con los bits de host",
-            "Digo que es el salto entre subredes"
-          ]
-        }
+          "explicacion": "/27: salto de 32." },
+        { "tipo": "texto", "ancho": "120px", "pregunta": "<strong>b)</strong> ¿Cuántas subredes salen en total?", "respuestas": ["8"], "explicacion": "2³." },
+        { "tipo": "texto", "ancho": "120px", "pregunta": "<strong>c)</strong> ¿Cuántos hosts admite cada una?", "respuestas": ["30"], "explicacion": "2⁵ − 2." },
+        { "tipo": "desarrollo", "pregunta": "<strong>d)</strong> Con este reparto, ¿qué ganas y qué pierdes respecto a las /26?",
+          "modelo": "<p>Ganas subredes (8 en lugar de 4, quedan libres para crecer) y pierdes hosts por subred (30 en lugar de 62).</p>",
+          "rubrica": ["Digo que hay más subredes", "Digo que hay menos hosts en cada una"] }
       ]
     }
   ]

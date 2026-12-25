@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Día 4 — Laboratorio: resumir de más y de menos</title>
+    <title>Día 4 — Laboratorio: de diez rutas a una</title>
     <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
     <link rel="stylesheet" href="../../../assets/estudio.css">
 </head>
@@ -11,20 +11,19 @@
 <div class="container">
 
     <div class="header">
-        <h1>Laboratorio — Agregación en el router</h1>
-        <p>Semana 18 · Día 4 · cobertura de un resumen</p>
+        <h1>Laboratorio — De diez rutas a una</h1>
+        <p>Semana 18 · Día 4 · ejemplo 10.2 del libro</p>
     </div>
 
     <div class="info-bar">
         <div class="info-item"><strong>Tiempo:</strong> 60 min</div>
-        <div class="info-item"><strong>Partes:</strong> 4</div>
+        <div class="info-item"><strong>Partes:</strong> 3</div>
         <div class="info-item"><strong>Herramienta:</strong> Packet Tracer</div>
     </div>
 
     <div class="content">
 
-        <div class="aviso"><strong>Antes de empezar</strong><ul><li>Red <code>packet_tracer/s18_cidr.pkt</code>, con su ruta /22 en R2.</li><li>Salidas medidas en Packet Tracer 9.2. No guardes.</li></ul></div>
-
+        <div class="aviso"><strong>Antes de empezar</strong><p>Parte de la red del Día 1, con las diez rutas /16 en R2 (la superred 193.16.0.0/22 del Día 3 puede quedarse). PC1 está en 200.1.1.10. Salidas medidas en Packet Tracer 9.2.</p></div>
 
         <div class="progress-bar">
             <div class="progress-fill" id="progressBar" style="width: 0%"></div>
@@ -48,7 +47,7 @@
             </div>
         </div>
 
-        <div class="dato"><strong>Criterios de finalización</strong><ul><li>Has visto un resumen de más y uno de menos.</li><li>R2 vuelve a tener /22.</li></ul></div>
+        <div class="dato"><strong>Criterios de finalización</strong><ul><li>R2 tiene 130.16.0.0/13 y 130.24.0.0/15.</li><li>Has visto que la respuesta a 130.26.0.1 cambia de router.</li></ul></div>
 
     </div>
 
@@ -61,99 +60,35 @@
 
 <script>
 const ejerciciosData = {
-  "ejercicios": [
-    {
-      "titulo": "PARTE 1: Resumen de más",
-      "tiempo": "18 min",
-      "enunciado": "<p>En R2 cambia /22 por /21:</p><div class=\"comando\"><pre><code>configure terminal\nno ip route 172.16.8.0 255.255.252.0 10.0.0.1\nip route 172.16.8.0 255.255.248.0 10.0.0.1\nend</code></pre></div><div class=\"comando\"><pre><code>show ip route 172.16.12.1</code></pre></div><p>Salida real: <code>Routing entry for 172.16.8.0/21</code>. Desde PC4, <code>ping 172.16.12.1</code>:</p><div class=\"comando\"><pre><code>Reply from 10.0.0.1: Destination host unreachable.</code></pre></div>",
-      "items": [
+    ejercicios: [
         {
-          "tipo": "opcion",
-          "pregunta": "<strong>a)</strong> ¿Quién contesta que no hay camino?",
-          "opciones": {
-            "a": "R1 (10.0.0.1)",
-            "b": "PC4",
-            "c": "R2 (172.16.20.1)",
-            "d": "PC1"
-          },
-          "respuesta": "a",
-          "explicacion": "R2 envió el paquete porque el /21 lo promete."
-        },
-        {
-          "tipo": "validado",
-          "validador": "salida",
-          "multilinea": true,
-          "filas": 6,
-          "minimo": 30,
-          "debe": [
-            [
-              "10.0.0.1"
+            titulo: 'PARTE 1: Una sola entrada',
+            tiempo: '20 min',
+            enunciado: '<p>En R2 quita las diez y pon la del libro:</p><div class="comando"><pre><code>no ip route 130.16.0.0 255.255.0.0 216.89.3.1\n... (repite de 130.17 a 130.25)\nip route 130.16.0.0 255.240.0.0 216.89.3.1\nend\nshow ip route static\nping 130.20.0.1</code></pre></div>',
+            items: [
+                { tipo: 'validado', validador: 'salida', multilinea: true, filas: 8, minimo: 40, debe: [['130.16.0.0/12']], placeholder: 'Pega show ip route static', pregunta: '<strong>a)</strong> Pega la tabla.', explicacion: 'S 130.16.0.0/12 [1/0] via 216.89.3.1' },
+                { tipo: 'numero', unidad: '%', pregunta: '<strong>b)</strong> Éxito hacia 130.20.0.1 desde R2', respuesta: 100, explicacion: 'Sigue llegando.' }
             ]
-          ],
-          "placeholder": "Pega aquí",
-          "pregunta": "<strong>b)</strong> Pega tu ping a 172.16.12.1.",
-          "explicacion": "La respuesta viene de R1."
-        }
-      ]
-    },
-    {
-      "titulo": "PARTE 2: Resumen de menos",
-      "tiempo": "18 min",
-      "enunciado": "<p>Cambia /21 por /23:</p><div class=\"comando\"><pre><code>configure terminal\nno ip route 172.16.8.0 255.255.248.0 10.0.0.1\nip route 172.16.8.0 255.255.254.0 10.0.0.1\nend</code></pre></div><div class=\"comando\"><pre><code>show ip route 172.16.10.1</code></pre></div><p>Salida real: <code>% Subnet not in table</code>. El ping desde PC4 devuelve <code>Reply from 172.16.20.1: Destination host unreachable.</code></p>",
-      "items": [
-        {
-          "tipo": "opcion",
-          "pregunta": "<strong>a)</strong> ¿Por qué ahora contesta 172.16.20.1?",
-          "opciones": {
-            "a": "PC1 está apagado",
-            "b": "R2 no tiene ruta y avisa él mismo",
-            "c": "R1 bloquea",
-            "d": "El /23 es inválido"
-          },
-          "respuesta": "b",
-          "explicacion": "Su interfaz hacia PC4."
         },
         {
-          "tipo": "texto",
-          "ancho": "260px",
-          "pregunta": "<strong>b)</strong> ¿Última dirección que cubre 172.16.8.0/23?",
-          "respuestas": [
-            "172.16.9.255"
-          ],
-          "explicacion": "8 + 2 − 1."
-        }
-      ]
-    },
-    {
-      "titulo": "PARTE 3: Déjalo bien",
-      "tiempo": "12 min",
-      "enunciado": "<p>Vuelve a /22:</p><div class=\"comando\"><pre><code>configure terminal\nno ip route 172.16.8.0 255.255.254.0 10.0.0.1\nip route 172.16.8.0 255.255.252.0 10.0.0.1\nend</code></pre></div>",
-      "items": [
+            titulo: 'PARTE 2: Lo que sobra',
+            tiempo: '20 min',
+            enunciado: '<p>Ahora desde PC1 haz ping a una red que no existe:</p><div class="comando"><pre><code>ping 130.26.0.1</code></pre></div>',
+            items: [
+                { tipo: 'texto', ancho: '220px', pregunta: '<strong>a)</strong> ¿Qué IP responde «Destination host unreachable»?', respuestas: ['216.89.3.1'], explicacion: 'R2 reenvió el paquete a R1, que no tiene esa red.' }
+            ]
+        },
         {
-          "tipo": "validado",
-          "validador": "mascara",
-          "pregunta": "<strong>a)</strong> Máscara de la ruta correcta.",
-          "explicacion": "255.255.252.0."
+            titulo: 'PARTE 3: El resumen exacto',
+            tiempo: '20 min',
+            enunciado: '<p>En R2:</p><div class="comando"><pre><code>no ip route 130.16.0.0 255.240.0.0 216.89.3.1\nip route 130.16.0.0 255.248.0.0 216.89.3.1\nip route 130.24.0.0 255.254.0.0 216.89.3.1\nend\nshow ip route static</code></pre></div><p>Repite desde PC1 <code>ping 130.26.0.1</code> y desde R2 <code>ping 130.25.0.1</code>.</p>',
+            items: [
+                { tipo: 'texto', ancho: '220px', pregunta: '<strong>a)</strong> ¿Qué IP responde ahora al ping a 130.26.0.1?', respuestas: ['200.1.1.1'], explicacion: 'R2 ya no tiene ruta: descarta él mismo.' },
+                { tipo: 'numero', unidad: '%', pregunta: '<strong>b)</strong> Éxito hacia 130.25.0.1 desde R2', respuesta: 100, explicacion: 'Está en el /15.' },
+                { tipo: 'desarrollo', pregunta: '<strong>c)</strong> Explica por qué ha cambiado la IP que responde.', modelo: '<p>Con /12, 130.26.0.1 coincidía con la ruta y viajaba hasta R1, que respondía desde 216.89.3.1. Con /13 y /15 no coincide con ninguna, así que R2 lo descarta y responde desde 200.1.1.1, la puerta de enlace de PC1.</p>', rubrica: ['Digo que con /12 coincidía', 'Digo que con /13 y /15 no', 'Identifico 200.1.1.1 como R2'] }
+            ]
         }
-      ]
-    },
-    {
-      "titulo": "PARTE 4: Conclusión",
-      "tiempo": "12 min",
-      "enunciado": "<p>Desarrolla.</p>",
-      "items": [
-        {
-          "tipo": "desarrollo",
-          "pregunta": "<strong>a)</strong> ¿Cómo comprobarías un resumen antes de aplicarlo?",
-          "modelo": "<p>Calculando su primera y última dirección y comparándolas con la lista de redes reales.</p>",
-          "rubrica": [
-            "Calculo el rango",
-            "Comparo con las redes"
-          ]
-        }
-      ]
-    }
-  ]
+    ]
 };
 </script>
 <script src="../../../assets/interactivo.js"></script>

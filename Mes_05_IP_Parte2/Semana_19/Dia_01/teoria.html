@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Día 1 — Qué es una superred</title>
+    <title>Día 1 — Una superred como una sola red</title>
     <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
     <link rel="stylesheet" href="../../../assets/estudio.css">
 </head>
@@ -11,8 +11,8 @@
 <div class="container">
 
     <div class="header">
-        <h1>Superredes</h1>
-        <p>Semana 19 · Día 1 · unir redes para una LAN grande</p>
+        <h1>Una superred como una sola red</h1>
+        <p>Semana 19 · Día 1 · dos clases C en la misma LAN</p>
     </div>
 
     <div class="info-bar">
@@ -29,59 +29,174 @@
         <div class="toc">
             <h2>Contenido del día</h2>
             <ol>
-                <li><a href="#problema">El problema</a></li>
-                <li><a href="#superred">La superred</a></li>
-                <li><a href="#vs">Subred, superred, agregación</a></li>
-                <li><a href="#resumen">Resumen</a></li>
+                <li><a href="#dos-usos">Dos maneras de usar una superred</a></li>
+                <li><a href="#lan">Dos clases C en una sola LAN</a></li>
+                <li><a href="#intermedias">Las direcciones del medio</a></li>
+                <li><a href="#mascara">La misma máscara en todos</a></li>
+                <li><a href="#directo">Directo o por el router</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
                 <li><a href="#repaso">Flashcards</a></li>
             </ol>
         </div>
 
         <div class="teoria">
 
-            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>La <strong>superred</strong> y el ejemplo de la empresa de 350 equipos salen del libro (apartados 10.3.1 y 10.3.2). La bibliografía trata muy poco este tema: los ejemplos y ejercicios de la semana son propios.</p>
-            <p>⚠️ <strong>Error del libro:</strong> agrupa 193.16.1.0 y 193.16.2.0 como <code>193.16.0.0/15</code>. Un <code>/15</code> abarca 512 redes C; el bloque mínimo que contiene esas dos es <code>193.16.0.0/22</code>, y no se pueden unir en un <code>/23</code>.</p></div>
+            <div class="aviso">
+                <strong>📚 Sobre las fuentes de hoy</strong>
+                <p>Libro, apartado 10.3.2 (superredes) y los de máscara y puerta de enlace del capítulo 5; apuntes de Óscar Maestre, «Enrutamiento». El libro dedica muy poco a este tema: la parte de la LAN única se ha comprobado en Packet Tracer.</p>
+            </div>
 
-            <h2 id="problema">1. El problema</h2>
-            <p>Una empresa tiene <strong>350 equipos</strong> en una sola LAN. Una clase C da 254 hosts: no llega. Una clase B da 65 534: se desperdician más de 65 000 direcciones.</p>
+            <h2 id="dos-usos">1. Dos maneras de usar una superred</h2>
 
-            <h2 id="superred">2. La superred</h2>
-            <p>Una <strong>superred</strong> une varias redes consecutivas de clase C en un solo bloque, con un prefijo <strong>más corto</strong> que el de la clase (menos de /24). Dos redes C consecutivas y alineadas forman un <code>/23</code>:</p>
-<pre><code>192.168.0.0/24  +  192.168.1.0/24  =  192.168.0.0/23
-  256 direc.         256 direc.         512 direcciones, 510 hosts</code></pre>
-            <figure class="figura">
-                <img src="../../../imagenes/m05_s19_d01_superred.png" width="1344" height="756" loading="lazy"
-                     alt="Dos bloques /24 contiguos se unen en 192.168.0.0/23, de 512 direcciones y 510 hosts.">
-                <figcaption>Dos /24 alineadas forman una /23.</figcaption>
-            </figure>
-            <p>Con 350 equipos sobran 160 direcciones, no 65 000.</p>
+            <p>La semana pasada la empresa de <strong>350 equipos</strong> pidió dos clases C consecutivas en lugar de una clase B. Con esas dos redes puede hacer dos cosas distintas:</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th></th><th>Dos redes, anunciadas como una</th><th>Una sola red</th></tr></thead>
+                <tbody>
+                    <tr><td>Dentro</td><td>dos redes /24, cada una en su puerto del router</td><td>una LAN /23, en un solo puerto</td></tr>
+                    <tr><td>Máscara de los equipos</td><td>255.255.255.0</td><td>255.255.254.0</td></tr>
+                    <tr><td>Fuera</td><td>una entrada /23</td><td>una entrada /23</td></tr>
+                    <tr><td>Lo viste</td><td>Semana 18, Día 3</td><td>hoy</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <p>Desde fuera no se nota la diferencia: el router externo tiene la misma entrada en los dos casos. Lo que cambia es la <strong>máscara de los equipos</strong>.</p>
+
             <div data-checkpoint="0"></div>
 
-            <h2 id="vs">3. Subred, superred y agregación</h2>
-            <div class="tabla-wrap"><table>
-                <thead><tr><th>Operación</th><th>Prefijo</th><th>Para qué</th></tr></thead>
-                <tbody>
-                    <tr><td>Subred</td><td>Se <strong>alarga</strong></td><td>Partir una red en varias</td></tr>
-                    <tr><td>Superred</td><td>Se <strong>acorta</strong></td><td>Juntar redes en una LAN más grande</td></tr>
-                    <tr><td>Agregación</td><td>Se acorta, solo en la tabla</td><td>Anunciar varias redes con una ruta</td></tr>
-                </tbody>
-            </table></div>
-            <p>La superred <strong>cambia la configuración de los equipos</strong> (todos usan la máscara nueva). La agregación solo cambia las rutas.</p>
+            <h2 id="lan">2. Dos clases C en una sola LAN</h2>
+
+            <p>Tomamos <code>193.16.0.0/24</code> y <code>193.16.1.0/24</code>. La primera es par, así que forman un <strong>/23 exacto</strong>.</p>
+
+            <figure class="figura">
+                <img src="../../../imagenes/m05_s19_d01_superred.png" width="1672" height="941" loading="lazy"
+                     alt="Dos bloques /24 contiguos, de 256 direcciones cada uno, se unen en un bloque /23 de 512 direcciones y 510 equipos.">
+                <figcaption>La figura usa 192.168.0.0 y 192.168.1.0. Con 193.16.0.0 y 193.16.1.0 el cálculo es el mismo.</figcaption>
+            </figure>
+
+            <p>¿Cuántos equipos caben? Paso a paso:</p>
+
+<pre><code>  1. bits de equipo       32 − 23 = 9
+  2. direcciones          2^9     = 512
+  3. quita red y difusión 512 − 2 = 510 equipos
+
+  red        193.16.0.0
+  primer     193.16.0.1
+  último     193.16.1.254
+  difusión   193.16.1.255
+  máscara    255.255.254.0</code></pre>
+
+            <p>Dos /24 separadas dan 254 + 254 = <strong>508</strong> equipos. Unidas dan <strong>510</strong>: solo hay una dirección de red y una de difusión, no dos.</p>
+
+            <p>Para 350 equipos quedan 510 − 350 = <strong>160</strong> direcciones de equipo libres.</p>
+
+            <div class="dato"><strong>¿Y el 162 del libro?</strong><p>El libro cuenta direcciones (512 − 350 = 162), sin descontar la de red y la de difusión. Las dos cuentas están bien, pero hay que decir qué se cuenta.</p></div>
+
             <div data-checkpoint="1"></div>
 
-            <h2 id="resumen">4. Resumen y errores frecuentes</h2>
-            <ul>
-                <li>Superred = prefijo más corto que el de la clase.</li>
-                <li>❌ Creer que dos redes cualesquiera forman un /23.</li>
-                <li>❌ Confundir superred con ruta resumen.</li>
-            </ul>
-            <h2 id="repaso">5. Repaso con flashcards</h2>
+            <h2 id="intermedias">3. Las direcciones del medio</h2>
+
+            <p>Con /24, <code>193.16.0.255</code> era la difusión de la primera red y <code>193.16.1.0</code>, la dirección de la segunda. Con /23 están <strong>en mitad del bloque</strong> y son direcciones de equipo normales.</p>
+
+<pre><code>  193.16.0.255   tercer octeto 0000000|0   cuarto 11111111
+  193.16.1.0     tercer octeto 0000000|1   cuarto 00000000
+                              └ red ┘└──── equipo (9 bits) ────┘
+
+  equipo de .0.255 = 0 11111111   → ni todo ceros ni todo unos → vale
+  equipo de .1.0   = 1 00000000   → ni todo ceros ni todo unos → vale</code></pre>
+
+            <figure class="figura">
+                <img src="../../../imagenes/m05_s19_d03_hosts_intermedios.png" width="1672" height="941" loading="lazy"
+                     alt="En un bloque /23, la dirección 0.0 es la red, 0.255 y 1.0 son equipos y 1.255 es la difusión.">
+                <figcaption>Solo los extremos están reservados.</figcaption>
+            </figure>
+
+            <p>IOS aplica esa misma regla. Al poner direcciones /23 a una interfaz, respondió esto en Packet Tracer:</p>
+
+<pre><code>ip address 193.16.8.0   255.255.254.0   →  Bad mask /23 for address 193.16.8.0
+ip address 193.16.9.255 255.255.254.0   →  Bad mask /23 for address 193.16.9.255
+ip address 193.16.9.0   255.255.254.0   →  aceptada
+ip address 193.16.8.255 255.255.254.0   →  aceptada</code></pre>
+
+            <p>Las dos primeras son la red y la difusión de <code>193.16.8.0/23</code>. Las otras dos están en medio.</p>
+
+            <div data-checkpoint="2"></div>
+
+            <h2 id="mascara">4. La misma máscara en todos</h2>
+
+            <p>Los equipos no saben que están en una «superred». Cada uno solo tiene su dirección y su <strong>máscara</strong>, y con ellas calcula cuál es su red. Por eso la máscara nueva hay que ponerla en <strong>todos</strong>: PC, servidores, impresoras y la interfaz del router.</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Equipo</th><th>Con 255.255.254.0 cree estar en</th><th>Con 255.255.255.0 cree estar en</th></tr></thead>
+                <tbody>
+                    <tr><td>193.16.0.10</td><td>193.16.0.0/23</td><td>193.16.0.0/24</td></tr>
+                    <tr><td>193.16.1.10</td><td>193.16.0.0/23</td><td>193.16.1.0/24</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <p>Si un solo equipo se queda con la máscara antigua, los dos dejan de estar de acuerdo sobre quién es vecino de quién.</p>
+
+            <h2 id="directo">5. Directo o por el router</h2>
+
+            <p>Encaminar empieza en el propio PC. Antes de enviar, el PC compara la red del destino con la suya:</p>
+
+            <ol>
+                <li>Aplica <strong>su</strong> máscara al destino.</li>
+                <li>Si sale su misma red, lo busca con ARP y se lo entrega <strong>directamente</strong>.</li>
+                <li>Si sale otra red, se lo entrega a su <strong>puerta de enlace</strong>.</li>
+            </ol>
+
+<pre><code>  PC1 193.16.0.10/23 · puerta 193.16.0.1
+
+  hacia 193.16.1.10   193.16.1.10 AND 255.255.254.0 = 193.16.0.0  → mi red  → directo
+  hacia 200.1.1.10    200.1.1.10  AND 255.255.254.0 = 200.1.0.0   → otra    → puerta</code></pre>
+
+            <p>Se ve en la caché ARP de PC1. Tras hacer ping a <code>193.16.1.10</code> solo tiene la MAC de ese equipo; el router no ha intervenido. Tras hacer ping a <code>200.1.1.10</code> aparece la del router, no la del destino:</p>
+
+<pre><code>C:\>arp -a
+  Internet Address      Physical Address      Type
+  193.16.0.1            0002.1757.9a02        dynamic   ← la puerta de enlace
+  193.16.1.10           0001.c9c9.1b1e        dynamic   ← el vecino de la superred</code></pre>
+
+            <div class="aviso"><strong>⚠️ El precio de unir</strong><p>Una sola red es un solo dominio de difusión. Cada petición ARP llega ahora a los 350 equipos, y no a la mitad.</p></div>
+
+            <div data-checkpoint="3"></div>
+
+            <h2 id="resumen">6. Resumen y errores frecuentes</h2>
+
+            <div class="destacado">
+                <strong>Lo que hay que llevarse</strong>
+                <ul>
+                    <li>Dos /24 unidas en una LAN: máscara 255.255.254.0 y 510 equipos.</li>
+                    <li>Solo hay una dirección de red y una de difusión: los extremos del bloque.</li>
+                    <li>La máscara nueva va en todos los equipos y en el router.</li>
+                    <li>Entre vecinos de la superred no interviene el router.</li>
+                </ul>
+            </div>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
+                <tbody>
+                    <tr><td>Un .255 siempre es difusión</td><td>Solo si todos los bits de equipo son 1. En un /23, el .0.255 es un equipo.</td></tr>
+                    <tr><td>Un .0 nunca se puede asignar</td><td>193.16.1.0/23 es un equipo válido.</td></tr>
+                    <tr><td>Basta con cambiar la máscara del router</td><td>Cada equipo decide con la suya.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">7. Repaso con flashcards</h2>
+
             <div id="flashcards"></div>
         </div>
 
         <div class="separador-quiz" id="quiz-inicio">
             <h2>Quiz del día</h2>
-            <p>14 preguntas · 20 minutos</p>
+            <p>12 preguntas · 20 minutos</p>
         </div>
 
         <div class="quiz-barra-sup">
@@ -119,264 +234,51 @@
 
     <div class="nav-footer">
         <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a></span>
-        <span><a href="../../../Mes_05_IP_Parte2/Semana_18/Dia_05/teoria.html">← Semana 18</a> · <a href="ejercicios.html">Ejercicios →</a></span>
+        <span><a href="../../Semana_18/README.md">← Semana 18</a> · <a href="ejercicios.html">Ejercicios →</a></span>
     </div>
 
 </div>
 
 <script>
     const interactivoData = {
-  "checkpoints": [
-    {
-      "pregunta": "Explica por qué 350 equipos no se resuelven bien ni con una C ni con una B.",
-      "modelo": "Una C da 254 hosts (no llega); una B da 65534 y desperdicia más de 65000. Dos C consecutivas en /23 dan 510."
-    },
-    {
-      "pregunta": "¿Qué diferencia hay entre superred y agregación de ruta?",
-      "modelo": "La superred cambia la máscara de la propia LAN; la agregación solo resume rutas en la tabla."
-    }
-  ],
-  "flashcards": [
-    {
-      "frente": "Superred",
-      "dorso": "Varias redes C unidas con prefijo más corto."
-    },
-    {
-      "frente": "/23",
-      "dorso": "510 hosts."
-    },
-    {
-      "frente": "/22",
-      "dorso": "1022 hosts."
-    },
-    {
-      "frente": "/21",
-      "dorso": "2046 hosts."
-    },
-    {
-      "frente": "350 equipos",
-      "dorso": "/23."
-    },
-    {
-      "frente": "Subred",
-      "dorso": "Alarga el prefijo."
-    },
-    {
-      "frente": "Superred",
-      "dorso": "Acorta el prefijo."
-    },
-    {
-      "frente": "Agregación",
-      "dorso": "Solo en la tabla de rutas."
-    },
-    {
-      "frente": "Condición",
-      "dorso": "Redes consecutivas y alineadas."
-    },
-    {
-      "frente": "Máscara /23",
-      "dorso": "255.255.254.0"
-    },
-    {
-      "frente": "Libro 193.16",
-      "dorso": "/15 es un error."
-    },
-    {
-      "frente": "Fuente",
-      "dorso": "Libro 10.3.2."
-    }
-  ]
-};
+        checkpoints: [
+            { pregunta: 'La empresa tiene 193.16.0.0/24 y 193.16.1.0/24. Explica las dos maneras de usarlas y qué cambia en los equipos.', modelo: 'Como dos redes /24, cada una en un puerto del router, con máscara 255.255.255.0; o como una sola LAN /23, en un puerto, con máscara 255.255.254.0. Desde fuera, en ambos casos basta una entrada /23.' },
+            { pregunta: 'Calcula cuántos equipos caben en un /23 y explica por qué son más que en dos /24.', modelo: '32 − 23 = 9 bits de equipo; 2^9 = 512; 512 − 2 = 510. Dos /24 dan 508, porque reservan dos direcciones de red y dos de difusión.' },
+            { pregunta: '¿Por qué 193.16.0.255/23 se puede poner a un PC?', modelo: 'Sus nueve bits de equipo son 0 11111111: no son todos unos, así que no es la difusión. La difusión del bloque es 193.16.1.255.' },
+            { pregunta: 'PC1 (193.16.0.10/23) envía a 193.16.1.10 y después a 200.1.1.10. ¿A quién entrega cada paquete?', modelo: 'El primero directamente a 193.16.1.10, porque con su máscara está en su red. El segundo a la puerta de enlace 193.16.0.1, porque es otra red.' }
+        ],
+        flashcards: [
+            { frente: 'Equipos en un /23', dorso: '2^9 − 2 = <strong>510</strong>.' },
+            { frente: 'Máscara de un /23', dorso: '<strong>255.255.254.0</strong>.' },
+            { frente: 'Difusión de 193.16.0.0/23', dorso: '193.16.<strong>1.255</strong>.' },
+            { frente: '193.16.0.255/23', dorso: 'Un equipo normal.' },
+            { frente: '193.16.1.0/23', dorso: 'Un equipo normal.' },
+            { frente: 'Dos /24 separadas: equipos', dorso: '254 + 254 = 508.' },
+            { frente: 'Bad mask /23 for address…', dorso: 'Has puesto la dirección de red o la de difusión a una interfaz.' },
+            { frente: 'Destino en mi red', dorso: 'ARP y entrega directa.' },
+            { frente: 'Destino en otra red', dorso: 'A la puerta de enlace.' }
+        ]
+    };
 
     const quizData = {
-  "titulo": "Quiz Día 1 — Qué es una superred",
-  "tiempo": "20 minutos",
-  "minutos": 20,
-  "questions": [
-    {
-      "topic": "Problema",
-      "repaso": "#problema",
-      "text": "350 equipos en una LAN. ¿Qué bloque mínimo?",
-      "options": {
-        "a": "/23",
-        "b": "/24",
-        "c": "/22",
-        "d": "/16"
-      },
-      "answer": "a",
-      "feedback": "510 hosts."
-    },
-    {
-      "topic": "Superred",
-      "repaso": "#superred",
-      "text": "¿Qué es una superred?",
-      "options": {
-        "a": "Una red partida en trozos",
-        "b": "Unión de redes consecutivas con un prefijo más corto",
-        "c": "Una red con dos puertas",
-        "d": "Una ruta por defecto"
-      },
-      "answer": "b",
-      "feedback": "Acorta el prefijo."
-    },
-    {
-      "topic": "Superred",
-      "repaso": "#superred",
-      "text": "¿Cuántas direcciones tiene 192.168.0.0/23?",
-      "options": {
-        "a": "256",
-        "b": "510",
-        "c": "512",
-        "d": "1024"
-      },
-      "answer": "c",
-      "feedback": "2^9."
-    },
-    {
-      "topic": "Superred",
-      "repaso": "#superred",
-      "text": "¿Qué máscara tiene un /23?",
-      "options": {
-        "a": "255.255.253.0",
-        "b": "255.255.252.0",
-        "c": "255.255.255.128",
-        "d": "255.255.254.0"
-      },
-      "answer": "d",
-      "feedback": "Salto 2."
-    },
-    {
-      "topic": "Comparar",
-      "repaso": "#vs",
-      "text": "¿Cuál de estas alarga el prefijo?",
-      "options": {
-        "a": "Hacer subredes",
-        "b": "Hacer una superred",
-        "c": "Agregar rutas",
-        "d": "Ninguna"
-      },
-      "answer": "a",
-      "feedback": "Subred = más bits de red."
-    },
-    {
-      "topic": "Comparar",
-      "repaso": "#vs",
-      "text": "Unir varias redes solo en la tabla de un router es…",
-      "options": {
-        "a": "superred de la LAN",
-        "b": "agregación de rutas",
-        "c": "VLSM",
-        "d": "subnetting"
-      },
-      "answer": "b",
-      "feedback": "No cambia los equipos."
-    },
-    {
-      "topic": "Comparar",
-      "repaso": "#vs",
-      "text": "Al convertir dos /24 en una superred /23, ¿qué hay que cambiar?",
-      "options": {
-        "a": "Solo el router",
-        "b": "Los cables",
-        "c": "La máscara de todos los equipos de la LAN",
-        "d": "La MAC"
-      },
-      "answer": "c",
-      "feedback": "Todos deben coincidir."
-    },
-    {
-      "topic": "Libro",
-      "repaso": "#superred",
-      "text": "El libro agrupa 193.16.1.0 y .2.0 como /15. ¿Bloque mínimo correcto?",
-      "options": {
-        "a": "193.16.1.0/23",
-        "b": "193.16.0.0/23",
-        "c": "193.16.2.0/23",
-        "d": "193.16.0.0/22"
-      },
-      "answer": "d",
-      "feedback": "1 y 2 cruzan un límite /23."
-    },
-    {
-      "topic": "Hosts",
-      "repaso": "#superred",
-      "text": "¿Hosts útiles de un /22?",
-      "options": {
-        "a": "1022",
-        "b": "1024",
-        "c": "510",
-        "d": "2046"
-      },
-      "answer": "a",
-      "feedback": "2^10 − 2."
-    },
-    {
-      "topic": "Desperdicio",
-      "repaso": "#problema",
-      "text": "Con /23 para 350 equipos, ¿cuántos hosts sobran?",
-      "options": {
-        "a": "162",
-        "b": "160",
-        "c": "350",
-        "d": "0"
-      },
-      "answer": "b",
-      "feedback": "510 − 350."
-    },
-    {
-      "topic": "Alineación",
-      "repaso": "#superred",
-      "text": "¿Qué pareja forma un /23?",
-      "options": {
-        "a": "192.168.1.0 y 192.168.2.0",
-        "b": "192.168.3.0 y 192.168.4.0",
-        "c": "192.168.2.0 y 192.168.3.0",
-        "d": "192.168.5.0 y 192.168.6.0"
-      },
-      "answer": "c",
-      "feedback": "La primera par."
-    },
-    {
-      "topic": "Elegir",
-      "repaso": "#superred",
-      "text": "¿Prefijo para 900 equipos?",
-      "options": {
-        "a": "/23",
-        "b": "/21",
-        "c": "/20",
-        "d": "/22"
-      },
-      "answer": "d",
-      "feedback": "1022."
-    },
-    {
-      "topic": "Repaso",
-      "repaso": "#vs",
-      "text": "(Repaso) ¿Qué es CIDR?",
-      "options": {
-        "a": "Direccionamiento sin clases",
-        "b": "Una clase nueva",
-        "c": "Un protocolo de enlace",
-        "d": "Un tipo de cable"
-      },
-      "answer": "a",
-      "feedback": "Prefijo libre."
-    },
-    {
-      "topic": "Repaso",
-      "repaso": "#superred",
-      "text": "(Repaso) ¿Dirección de difusión de 192.168.0.0/23?",
-      "options": {
-        "a": "192.168.0.255",
-        "b": "192.168.1.255",
-        "c": "192.168.2.255",
-        "d": "192.168.1.0"
-      },
-      "answer": "b",
-      "feedback": "Última del bloque."
-    }
-  ]
-};
+        titulo: 'Quiz del Día 1 — Una superred como una sola red',
+        tiempo: '20 minutos',
+        minutos: 20,
+        questions: [
+            { topic: 'Dos usos', repaso: '#dos-usos', text: 'Una empresa junta 193.16.0.0/24 y 193.16.1.0/24 en una sola LAN. ¿Qué máscara llevan sus PC?', options: { a: '255.255.255.0', b: '255.255.0.0', c: '255.255.254.0', d: '255.255.252.0' }, answer: 'c', feedback: 'Un /23: siete unos en el tercer octeto.' },
+            { topic: 'Dos usos', repaso: '#dos-usos', text: 'Desde un router externo, ¿cómo se distingue si dentro hay dos /24 o una sola /23?', options: { a: 'No se distingue: basta la misma entrada /23', b: 'Porque aparecen dos entradas', c: 'Por la clase de la dirección', d: 'Por la MAC de los equipos' }, answer: 'a', feedback: 'Lo que cambia está dentro.' },
+            { topic: 'LAN única', repaso: '#lan', text: '¿Cuántos equipos admite 193.16.0.0/23?', options: { a: '254', b: '510', c: '512', d: '508' }, answer: 'b', feedback: '2^9 − 2.' },
+            { topic: 'LAN única', repaso: '#lan', text: '¿Por qué un /23 admite dos equipos más que dos /24?', options: { a: 'Porque el router no gasta dirección', b: 'Porque usa clase B', c: 'Porque no tiene difusión', d: 'Porque reserva una sola red y una sola difusión' }, answer: 'd', feedback: '510 frente a 508.' },
+            { topic: 'LAN única', repaso: '#lan', text: '¿Cuál es el último equipo de 193.16.0.0/23?', options: { a: '193.16.1.254', b: '193.16.0.254', c: '193.16.1.255', d: '193.16.2.254' }, answer: 'a', feedback: 'La difusión es 193.16.1.255.' },
+            { topic: 'Direcciones del medio', repaso: '#intermedias', text: 'En 193.16.0.0/23, ¿qué es 193.16.0.255?', options: { a: 'La difusión', b: 'La dirección de red', c: 'Un equipo', d: 'Una dirección no válida' }, answer: 'c', feedback: 'Sus bits de equipo son 0 11111111.' },
+            { topic: 'Direcciones del medio', repaso: '#intermedias', text: '¿Cuál rechaza IOS con «Bad mask /23 for address»?', options: { a: '193.16.9.0/23', b: '193.16.8.255/23', c: '193.16.9.10/23', d: '193.16.9.255/23' }, answer: 'd', feedback: 'Es la difusión de 193.16.8.0/23.' },
+            { topic: 'Máscara', repaso: '#mascara', text: 'Con 255.255.255.0, ¿en qué red cree estar 193.16.1.10?', options: { a: '193.16.0.0', b: '193.16.1.0', c: '193.16.0.10', d: '193.0.0.0' }, answer: 'b', feedback: 'Y con 255.255.254.0, en 193.16.0.0.' },
+            { topic: 'Máscara', repaso: '#mascara', text: '¿Dónde hay que cambiar la máscara al unir las dos redes?', options: { a: 'Solo en el router', b: 'Solo en los PC de la segunda red', c: 'En el switch', d: 'En todos los equipos y en la interfaz del router' }, answer: 'd', feedback: 'Cada uno decide con la suya.' },
+            { topic: 'Entrega', repaso: '#directo', text: 'PC1 (193.16.0.10/23) hace ping a 193.16.1.10. ¿Pasa por el router?', options: { a: 'Sí, porque cambia el tercer octeto', b: 'No: con su máscara están en la misma red', c: 'Solo el primer paquete', d: 'Sí, si el router tiene ruta' }, answer: 'b', feedback: 'Lo resuelve con ARP.' },
+            { topic: 'Entrega', repaso: '#directo', text: 'Tras hacer ping a 200.1.1.10, ¿qué MAC nueva tiene PC1 en su caché ARP?', options: { a: 'La de la puerta de enlace', b: 'La de 200.1.1.10', c: 'La del switch', d: 'Ninguna' }, answer: 'a', feedback: 'El destino está en otra red.' },
+            { topic: 'Entrega', repaso: '#directo', text: '¿Qué inconveniente tiene unir las dos redes en una LAN?', options: { a: 'Se pierden direcciones', b: 'Hace falta otro router', c: 'Crece el dominio de difusión', d: 'Los PC necesitan dos direcciones' }, answer: 'c', feedback: 'Cada ARP llega a todos.' }
+        ]
+    };
 </script>
 <script src="../../../assets/interactivo.js"></script>
 <script src="../../../assets/progreso.js"></script>

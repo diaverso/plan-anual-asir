@@ -13,7 +13,7 @@
 
 Cómo la clase decide la máscara y qué pasa si un equipo la aplica hoy.
 
-> 🟡 **Fuentes.** Libro 5.2; dos errores del libro señalados. Proxy ARP, medido.
+> 🟡 **Fuentes.** Libro 5.2 y 5.2.1 (dos errores señalados) y apuntes de clase. Proxy ARP, medido.
 >
 > ⚠️ Las salidas de Packet Tracer se han medido en la versión 9.2 con el MCP.
 

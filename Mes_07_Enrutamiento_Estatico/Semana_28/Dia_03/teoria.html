@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 3 — Varios routers</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Rutas en varios routers</h1><p>Semana 28 · Día 3 · Planificar antes de teclear</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 42 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 60 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 20 min</div>
+        <div class="info-item"><strong>Capa:</strong> Capa 3</div>
+    </div>
+    <div class="content">
+        <div id="repaso-fallos"></div>
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#plan">El plan de direcciones</a></li>
+                <li><a href="#anillo">Cuatro routers en anillo</a></li>
+                <li><a href="#criterio">Un criterio para todos</a></li>
+                <li><a href="#ttl">Contar routers con el TTL</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
+                <li><a href="#repaso">Flashcards</a></li>
+            </ol>
+        </div>
+        <div class="teoria">
+            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>LIBRO, §9.5 y §10.1; apuntes de <a href="https://oscarmaestre.github.io/apuntes_redes/">Óscar Maestre</a> (encaminamiento estático), con direcciones propias. Las salidas son de Packet Tracer 9.</p></div>
+
+            <h2 id="plan">1. El plan de direcciones</h2>
+            <p>Con varios routers, antes de escribir órdenes se rellena una tabla. Un convenio sencillo y constante evita errores:</p>
+            <ul>
+                <li>El router toma la <strong>primera</strong> dirección útil de su LAN; el PC, otra de la misma red.</li>
+                <li>En cada enlace entre routers, una red /30: un extremo la primera y el otro la segunda.</li>
+                <li>Cada red del dibujo es distinta, incluidas las de los enlaces.</li>
+            </ul>
+            <div data-checkpoint="0"></div>
+
+            <h2 id="anillo">2. Cuatro routers en anillo</h2>
+<pre><code>192.168.1.0 ─ R1 ──10.0.12.0/30── R2 ─ 192.168.2.0
+              │                    │
+         10.0.41.0/30         10.0.23.0/30
+              │                    │
+192.168.4.0 ─ R4 ──10.0.34.0/30── R3 ─ 192.168.3.0</code></pre>
+<pre><code>Enlace        Primera (.1)   Segunda (.2)
+10.0.12.0/30  R1             R2
+10.0.23.0/30  R2             R3
+10.0.34.0/30  R3             R4
+10.0.41.0/30  R4             R1</code></pre>
+            <p>Cada router tiene conectadas su LAN y dos enlaces. Le faltan las otras tres LAN: tres rutas por router, doce en total.</p>
+            <div data-checkpoint="1"></div>
+
+            <h2 id="criterio">3. Un criterio para todos</h2>
+            <p>En un anillo, a la LAN de enfrente se llega igual por un lado que por el otro. Hay que decidir, y decidir <strong>lo mismo en todos</strong>:</p>
+            <ul>
+                <li>Si hay camino directo (la LAN de un vecino), se usa.</li>
+                <li>Si no, se va en sentido horario: R1→R2, R2→R3, R3→R4, R4→R1.</li>
+            </ul>
+<pre><code>Router   192.168.1.0   192.168.2.0   192.168.3.0   192.168.4.0
+R1       (conectada)   10.0.12.2     10.0.12.2     10.0.41.1
+R2       10.0.12.1     (conectada)   10.0.23.2     10.0.23.2
+R3       10.0.34.2     10.0.23.1     (conectada)   10.0.34.2
+R4       10.0.41.2     10.0.41.2     10.0.34.1     (conectada)</code></pre>
+            <p>Sin criterio puede pasar esto: R2 manda 192.168.4.0 hacia R1 y R1 la devuelve hacia R2. Medido desde PC2:</p>
+<pre><code>  1   192.168.2.1
+  2   10.0.12.1
+  3   192.168.2.1
+  4   10.0.12.1
+  ...
+ 30   10.0.12.1</code></pre>
+            <p>Cada ruta parecía razonable por separado; juntas forman un bucle.</p>
+            <div data-checkpoint="2"></div>
+
+            <h2 id="ttl">4. Contar routers con el TTL</h2>
+            <p>Cada router que reenvía un paquete resta 1 a su tiempo de vida (TTL). En estas pruebas las respuestas salen con 128.</p>
+            <div class="destacado"><strong>Método</strong><ol><li>Mira el TTL de la respuesta del ping.</li><li>Routers atravesados = 128 − TTL.</li><li>Comprueba: cuantos más routers, menor TTL.</li></ol></div>
+<pre><code>Reply from 192.168.2.10: ... TTL=126
+128 - 126 = 2 routers (R1 y R2)</code></pre>
+            <div data-checkpoint="3"></div>
+
+            <h2 id="resumen">5. Resumen y errores frecuentes</h2>
+            <div class="destacado">
+                <strong>Lo que hay que llevarse</strong>
+                <ul>
+                    <li>Primero la tabla, después las órdenes.</li>
+                    <li>Cada router necesita una salida para cada red no conectada.</li>
+                    <li>El mismo criterio en todos evita bucles.</li>
+                </ul>
+            </div>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
+                <tbody>
+                    <tr><td>El siguiente salto es el router final</td><td>Es el vecino inmediato.</td></tr>
+                    <tr><td>Decidir cada router por separado</td><td>Puede formar un bucle.</td></tr>
+                    <tr><td>Probar solo entre dos PC</td><td>Hay que probar todos los pares.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">6. Repaso con flashcards</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio"><h2>Quiz del día</h2><p>12 preguntas · 20 minutos</p></div>
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+        <div id="quiz"></div>
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a></span>
+        <span><a href="../Dia_02/teoria.html">← Día 2</a> · <a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+</div>
+<script>
+    const interactivoData = {
+        checkpoints: [
+            { pregunta: 'En un dibujo con tres routers en línea y una LAN en cada uno, ¿cuántas redes hay?', modelo: 'Cinco: tres LAN y dos enlaces.' },
+            { pregunta: 'En el anillo, ¿qué redes tiene conectadas R3?', modelo: '192.168.3.0/24, 10.0.23.0/30 y 10.0.34.0/30.' },
+            { pregunta: 'Con el criterio horario, ¿por dónde manda R4 los paquetes para 192.168.2.0?', modelo: 'Por R1, siguiente salto 10.0.41.2.' },
+            { pregunta: 'Una respuesta llega con TTL=125. ¿Cuántos routers ha cruzado?', modelo: 'Tres: 128 − 125.' }
+        ],
+        flashcards: [
+            { frente: 'Enlace /30', dorso: 'Dos direcciones útiles, una por router.' },
+            { frente: 'Rutas por router', dorso: 'Redes que no tiene conectadas.' },
+            { frente: 'Criterio común', dorso: 'La misma regla en todos para no formar bucles.' },
+            { frente: 'Sentido horario', dorso: 'Criterio de desempate del anillo.' },
+            { frente: 'TTL', dorso: 'Baja 1 en cada router.' },
+            { frente: '128 − TTL', dorso: 'Routers atravesados en estas pruebas.' },
+            { frente: 'Bucle', dorso: 'Direcciones que se repiten en el tracert.' },
+            { frente: 'Probar', dorso: 'Todos los pares de LAN.' }
+        ]
+    };
+    const quizData = {
+        titulo: 'Quiz del Día 3 — Varios routers',
+        tiempo: '20 minutos',
+        minutos: 20,
+        questions: [
+            { topic: 'Plan', repaso: '#plan', text: 'Entre dos routers, la red habitual del enlace es:', options: { a: 'Un /8', b: 'La misma de la LAN', c: 'Un /32', d: 'Un /30' }, answer: 'd', feedback: 'Dos útiles.' },
+            { topic: 'Plan', repaso: '#plan', text: 'La primera dirección útil de 10.0.23.0/30 es:', options: { a: '10.0.23.0', b: '10.0.23.3', c: '10.0.23.1', d: '10.0.23.4' }, answer: 'c', feedback: '.0 es la red, .3 la difusión.' },
+            { topic: 'Plan', repaso: '#plan', text: 'Cuatro routers en anillo, una LAN cada uno. Redes en total:', options: { a: '4', b: '8', c: '6', d: '12' }, answer: 'b', feedback: '4 LAN y 4 enlaces.' },
+            { topic: 'Anillo', repaso: '#anillo', text: 'Rutas estáticas hacia las LAN que necesita cada router del anillo:', options: { a: '3', b: '1', c: '4', d: '8' }, answer: 'a', feedback: 'Las tres LAN ajenas.' },
+            { topic: 'Anillo', repaso: '#anillo', text: 'R1 alcanza a R4 por la red:', options: { a: '10.0.12.0/30', b: '10.0.23.0/30', c: '10.0.41.0/30', d: '10.0.34.0/30' }, answer: 'c', feedback: 'El enlace 4-1.' },
+            { topic: 'Anillo', repaso: '#anillo', text: 'La IP de R1 en 10.0.41.0/30 es:', options: { a: '10.0.41.1', b: '10.0.41.2', c: '10.0.41.0', d: '10.0.41.3' }, answer: 'b', feedback: 'R4 tiene la .1.' },
+            { topic: 'Criterio', repaso: '#criterio', text: 'Con el criterio horario, R2 llega a 192.168.4.0 por:', options: { a: 'R3', b: 'R1', c: 'Directo', d: 'No llega' }, answer: 'a', feedback: 'R2→R3.' },
+            { topic: 'Criterio', repaso: '#criterio', text: 'R1 manda una red hacia R2 y R2 la manda hacia R1. Resultado:', options: { a: 'Dos caminos útiles', b: 'Reparto de carga', c: 'La ruta se borra', d: 'Bucle' }, answer: 'd', feedback: 'Va y viene.' },
+            { topic: 'Criterio', repaso: '#criterio', text: 'La causa del bucle medido fue:', options: { a: 'Un cable cruzado', b: 'Falta de clock rate', c: 'Rutas incoherentes entre routers', d: 'Una máscara /30' }, answer: 'c', feedback: 'Entradas incoherentes.' },
+            { topic: 'TTL', repaso: '#ttl', text: 'Cada router que reenvía un paquete:', options: { a: 'Suma 1 al TTL', b: 'Resta 1 al TTL', c: 'Lo pone a 128', d: 'No lo toca' }, answer: 'b', feedback: 'Así mueren los bucles.' },
+            { topic: 'TTL', repaso: '#ttl', text: 'Una respuesta con TTL=125 (salida 128) ha cruzado:', options: { a: '3 routers', b: '125 routers', c: '1 router', d: '5 routers' }, answer: 'a', feedback: '128 − 125.' },
+            { topic: 'TTL', repaso: '#ttl', text: 'PC del mismo segmento, sin routers en medio. TTL esperado:', options: { a: '126', b: '127', c: '0', d: '128' }, answer: 'd', feedback: 'Nadie resta.' }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

@@ -4,7 +4,7 @@
 📅 Día: Semana 13 — Día 2
 ⏱️ Duración prevista: 4 h 19 min
 📚 Objetivo: De decimal a binario: divisiones sucesivas, pesos y la IPv4 completa
-🛠️ Práctica: 8 ejercicios y laboratorio con un convertidor en Python y tu servidor DHCP
+🛠️ Práctica: 8 ejercicios y laboratorio con conversiones a mano y tu servidor DHCP
 ```
 
 ---

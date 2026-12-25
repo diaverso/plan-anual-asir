@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Día 2 — Laboratorio: la tabla VLSM de la red real</title>
+    <title>Día 2 — Laboratorio: los enlaces /30</title>
     <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
     <link rel="stylesheet" href="../../../assets/estudio.css">
 </head>
@@ -11,20 +11,19 @@
 <div class="container">
 
     <div class="header">
-        <h1>Laboratorio — La tabla VLSM de la red real</h1>
-        <p>Semana 17 · Día 2 · leer subredes y automatizar la tabla</p>
+        <h1>Laboratorio — Los enlaces WAN con /30</h1>
+        <p>Semana 17 · Día 2 · se continúa la red del Día 1</p>
     </div>
 
     <div class="info-bar">
         <div class="info-item"><strong>Tiempo:</strong> 70 min</div>
-        <div class="info-item"><strong>Partes:</strong> 4</div>
-        <div class="info-item"><strong>Herramienta:</strong> Packet Tracer y Python 3</div>
+        <div class="info-item"><strong>Partes:</strong> 3</div>
+        <div class="info-item"><strong>Herramienta:</strong> Packet Tracer</div>
     </div>
 
     <div class="content">
 
-        <div class="aviso"><strong>Antes de empezar</strong><ul><li>Usa la red del Día 1 (<code>packet_tracer/s17_vlsm.pkt</code>).</li><li>Las salidas son reales, de Packet Tracer 9.2. El programa de Python se ha ejecutado.</li></ul></div>
-
+        <div class="aviso"><strong>Antes de empezar</strong><p>Abre la red que guardaste ayer. Las salidas se han ejecutado en Packet Tracer 9.2; los tiempos en milisegundos cambiarán en tu equipo.</p></div>
 
         <div class="progress-bar">
             <div class="progress-fill" id="progressBar" style="width: 0%"></div>
@@ -48,7 +47,7 @@
             </div>
         </div>
 
-        <div class="dato"><strong>Criterios de finalización</strong><ul><li>Has leído cada subred en los equipos.</li><li>El programa confirma tu tabla.</li></ul></div>
+        <div class="dato"><strong>Criterios de finalización</strong><ul><li>Las seis interfaces serie en <em>up / up</em>.</li><li>R2 llega a sus dos vecinos.</li><li>Sabes explicar por qué R2 no llega a .234.</li></ul></div>
 
     </div>
 
@@ -61,120 +60,36 @@
 
 <script>
 const ejerciciosData = {
-  "ejercicios": [
-    {
-      "titulo": "PARTE 1: Lee la red",
-      "tiempo": "16 min",
-      "enunciado": "<p>En cada router: <code>show ip interface brief</code>. En cada PC: <code>ipconfig</code>.</p><div class=\"comando\"><pre><code>show ip interface brief</code></pre></div>",
-      "items": [
+    ejercicios: [
         {
-          "tipo": "validado",
-          "validador": "mascara",
-          "pregunta": "<strong>a)</strong> Máscara que muestra PC4.",
-          "explicacion": "255.255.255.224 (/27)."
-        },
-        {
-          "tipo": "texto",
-          "ancho": "260px",
-          "pregunta": "<strong>b)</strong> ¿Cuál es la dirección de red de la LAN B?",
-          "respuestas": [
-            "192.168.30.128"
-          ],
-          "explicacion": "/26."
-        },
-        {
-          "tipo": "texto",
-          "ancho": "260px",
-          "pregunta": "<strong>c)</strong> ¿Difusión de la LAN A?",
-          "respuestas": [
-            "192.168.30.127"
-          ],
-          "explicacion": "/25."
-        }
-      ]
-    },
-    {
-      "titulo": "PARTE 2: Automatiza la tabla",
-      "tiempo": "18 min",
-      "enunciado": "<p>Guarda como <code>vlsm.py</code> y ejecuta <code>python vlsm.py</code>:</p><div class=\"comando\"><pre><code>import ipaddress as ip\n\nred = ip.ip_network(\"192.168.30.0/24\")\npeticiones = {\"LAN A\": 100, \"LAN B\": 50, \"LAN C\": 25, \"Enlace\": 2}\n\ncur = int(red.network_address)\nfor nombre, hosts in sorted(peticiones.items(), key=lambda x: -x[1]):\n    h = 1\n    while 2 ** h - 2 &lt; hosts:\n        h += 1\n    s = ip.ip_network((cur, 32 - h))\n    print(f\"{nombre:&lt;7} {s}  difusion {s.broadcast_address}\")\n    cur += s.num_addresses</code></pre></div><p>Salida real:</p><div class=\"comando\"><pre><code>LAN A   192.168.30.0/25  difusion 192.168.30.127\nLAN B   192.168.30.128/26  difusion 192.168.30.191\nLAN C   192.168.30.192/27  difusion 192.168.30.223\nEnlace  192.168.30.224/30  difusion 192.168.30.227</code></pre></div>",
-      "items": [
-        {
-          "tipo": "validado",
-          "validador": "salida",
-          "multilinea": true,
-          "filas": 6,
-          "minimo": 30,
-          "debe": [
-            [
-              "192.168.5.0/26"
-            ],
-            [
-              "192.168.5.64/27"
-            ],
-            [
-              "192.168.5.96/28"
+            titulo: 'PARTE 1: Configura las interfaces serie',
+            tiempo: '25 min',
+            enunciado: '<div class="tabla-wrap"><table><thead><tr><th>Router</th><th>Se0/0/0</th><th>Se0/0/1</th></tr></thead><tbody><tr><td>R1</td><td>192.168.20.225</td><td>—</td></tr><tr><td>R2</td><td>192.168.20.226</td><td>192.168.20.229</td></tr><tr><td>R3</td><td>192.168.20.230</td><td>192.168.20.233</td></tr><tr><td>R4</td><td>192.168.20.234</td><td>—</td></tr></tbody></table></div><p>Todas con máscara <code>255.255.255.252</code>. Ejemplo, R2:</p><div class="comando"><pre><code>configure terminal\ninterface serial 0/0/0\n ip address 192.168.20.226 255.255.255.252\n no shutdown\ninterface serial 0/0/1\n ip address 192.168.20.229 255.255.255.252\n no shutdown\nend</code></pre></div>',
+            items: [
+                { tipo: 'texto', ancho: '260px', pregunta: '<strong>a)</strong> Red a la que pertenece 192.168.20.230.', respuestas: ['192.168.20.228', '192.168.20.228/30'], explicacion: '.228 a .231.' },
+                { tipo: 'texto', ancho: '260px', pregunta: '<strong>b)</strong> Difusión del enlace R3-R4.', respuestas: ['192.168.20.235'], explicacion: '.232 + 3.' }
             ]
-          ],
-          "placeholder": "Pega aquí la salida",
-          "pregunta": "<strong>a)</strong> Cambia las peticiones a 60, 28 y 12 sobre <code>192.168.5.0/24</code> y pega la salida.",
-          "explicacion": "/26, /27, /28 seguidos."
-        }
-      ]
-    },
-    {
-      "titulo": "PARTE 3: Prueba los límites",
-      "tiempo": "22 min",
-      "enunciado": "<p>En PC4 (LAN C, /27) prueba a poner la IP <code>192.168.30.222</code> y después <code>192.168.30.223</code>, con la misma máscara y puerta.</p>",
-      "items": [
-        {
-          "tipo": "opcion",
-          "pregunta": "<strong>a)</strong> ¿Cuál de las dos es un host válido?",
-          "opciones": {
-            "a": "192.168.30.222",
-            "b": "192.168.30.223",
-            "c": "Las dos",
-            "d": "Ninguna"
-          },
-          "respuesta": "a",
-          "explicacion": ".223 es la difusión de .192/27."
         },
         {
-          "tipo": "texto",
-          "ancho": "260px",
-          "pregunta": "<strong>b)</strong> ¿Último host de la LAN C?",
-          "respuestas": [
-            "192.168.30.222"
-          ],
-          "explicacion": "Difusión − 1."
+            titulo: 'PARTE 2: Mira la tabla de R2',
+            tiempo: '20 min',
+            enunciado: '<div class="comando"><pre><code>show ip interface brief\nshow ip route</code></pre></div><p>Salida real (parte):</p><pre><code>     192.168.20.0/24 is variably subnetted, 6 subnets, 3 masks\nC       192.168.20.32/27 is directly connected, GigabitEthernet0/0\nL       192.168.20.33/32 is directly connected, GigabitEthernet0/0\nC       192.168.20.224/30 is directly connected, Serial0/0/0\nL       192.168.20.226/32 is directly connected, Serial0/0/0\nC       192.168.20.228/30 is directly connected, Serial0/0/1\nL       192.168.20.229/32 is directly connected, Serial0/0/1</code></pre>',
+            items: [
+                { tipo: 'opcion', pregunta: '<strong>a)</strong> ¿Qué indica «variably subnetted»?', opciones: { a: 'Que hay un error', b: 'Que la red está dividida con máscaras distintas', c: 'Que las rutas cambian solas', d: 'Que usa RIP' }, respuesta: 'b', explicacion: 'Es VLSM visto por el router.' },
+                { tipo: 'texto', pregunta: '<strong>b)</strong> ¿Con qué letra marca las redes conectadas?', respuestas: ['C'], explicacion: 'C de connected; L es la dirección propia de la interfaz.' },
+                { tipo: 'numero', pregunta: '<strong>c)</strong> ¿Cuántas máscaras distintas cuenta IOS?', respuesta: 3, explicacion: '/27, /30 y /32 (las rutas locales).' }
+            ]
         },
         {
-          "tipo": "desarrollo",
-          "pregunta": "<strong>c)</strong> ¿Por qué el router usa .193 y no .192?",
-          "modelo": "<p>.192 es la dirección de red del /27; .193 es el primer host utilizable.</p>",
-          "rubrica": [
-            "Menciono dirección de red",
-            "Menciono primer host"
-          ]
+            titulo: 'PARTE 3: Prueba los enlaces',
+            tiempo: '25 min',
+            enunciado: '<p>Desde R2:</p><div class="comando"><pre><code>ping 192.168.20.225\nping 192.168.20.230\nping 192.168.20.234</code></pre></div><p>Salida real del tercero:</p><pre><code>Sending 5, 100-byte ICMP Echos to 192.168.20.234, timeout is 2 seconds:\n.....\nSuccess rate is 0 percent (0/5)</code></pre>',
+            items: [
+                { tipo: 'validado', validador: 'salida', multilinea: true, filas: 6, minimo: 30, debe: [['192.168.20.230'], ['Success rate']], placeholder: 'Pega aquí la salida', pregunta: '<strong>a)</strong> Pega la salida de tu <code>ping 192.168.20.230</code>.', explicacion: 'El vecino está en la misma /30.' },
+                { tipo: 'opcion', pregunta: '<strong>b)</strong> ¿Por qué falla el ping a .234?', opciones: { a: 'R4 está apagado', b: 'La máscara /30 es incorrecta', c: 'R2 no está conectado a esa red y no tiene ruta', d: 'El cable es cruzado' }, respuesta: 'c', explicacion: 'En su tabla no aparece .232/30.' }
+            ]
         }
-      ]
-    },
-    {
-      "titulo": "PARTE 4: El hueco libre",
-      "tiempo": "14 min",
-      "enunciado": "<p>El rango .228-.255 está libre.</p>",
-      "items": [
-        {
-          "tipo": "texto",
-          "ancho": "260px",
-          "pregunta": "<strong>a)</strong> ¿Cuál es el mayor bloque alineado que cabe en .228-.255? Escribe red/prefijo.",
-          "respuestas": [
-            "192.168.30.240/28"
-          ],
-          "explicacion": ".240-.255 (16). También caben .232/29 y .228/30, pero menores."
-        }
-      ]
-    }
-  ]
+    ]
 };
 </script>
 <script src="../../../assets/interactivo.js"></script>

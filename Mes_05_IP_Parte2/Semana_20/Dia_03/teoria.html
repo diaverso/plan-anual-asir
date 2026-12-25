@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Día 3 — Protocolos con y sin clases</title>
+    <title>Día 3 — RIPv1 y RIPv2</title>
     <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
     <link rel="stylesheet" href="../../../assets/estudio.css">
 </head>
@@ -11,7 +11,7 @@
 <div class="container">
 
     <div class="header">
-        <h1>RIPv1 frente a RIPv2</h1>
+        <h1>RIPv1 y RIPv2</h1>
         <p>Semana 20 · Día 3 · quién envía la máscara</p>
     </div>
 
@@ -31,59 +31,118 @@
             <ol>
                 <li><a href="#mascara">La máscara en el mensaje</a></li>
                 <li><a href="#rip">RIPv1 y RIPv2</a></li>
-                <li><a href="#network">El comando network</a></li>
-                <li><a href="#resumen">Resumen</a></li>
+                <li><a href="#network">Configurarlo</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
                 <li><a href="#repaso">Flashcards</a></li>
             </ol>
         </div>
 
         <div class="teoria">
 
-            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>RIPv1, RIPv2 y el envío de la máscara salen del libro (apartados 10.4.2 y 10.5). Las salidas y el comando <code>network</code> se han medido en Packet Tracer. El detalle de RIP como protocolo llega en las Semanas 29 y 30.</p></div>
+            <div class="aviso">
+                <strong>📚 Sobre las fuentes de hoy</strong>
+                <p>Libro, apartado 10.5; presentación Cisco RS, unidad de routing dinámico; <a href="https://oscarmaestre.github.io/apuntes_redes/">apuntes de Óscar Maestre</a>, tema 6 (GPLv3). Las salidas están medidas en Packet Tracer 9.2. RIP como protocolo se estudia a fondo en las Semanas 29 y 30.</p>
+            </div>
 
             <h2 id="mascara">1. La máscara en el mensaje</h2>
-            <p>Un protocolo de encaminamiento cuenta a sus vecinos qué redes conoce. La diferencia está en si envía la <strong>máscara</strong>.</p>
-<pre><code>RIPv1 (classful)     «conozco 172.16.0.0»              sin máscara
-RIPv2 (classless)    «conozco 172.16.2.0 /24»          con máscara</code></pre>
+
+            <p>Con un protocolo de encaminamiento los routers se cuentan qué redes conocen. La diferencia entre <strong>con clases</strong> y <strong>sin clases</strong> es si en ese aviso viaja la máscara.</p>
+
+<pre><code>  RIPv1 (con clases)   «conozco 172.16.0.0»        sin máscara
+  RIPv2 (sin clases)   «conozco 172.16.2.0 /24»    con máscara</code></pre>
+
             <figure class="figura">
                 <img src="../../../imagenes/m05_s20_d03_mensaje_rip.png" width="1344" height="756" loading="lazy"
-                     alt="RIPv1 envía 172.16.0.0 sin máscara; RIPv2 envía 172.16.2.0 /24.">
+                     alt="El mensaje de RIPv1 lleva 172.16.0.0 sin máscara; el de RIPv2 lleva 172.16.2.0 /24.">
                 <figcaption>Solo RIPv2 envía la máscara.</figcaption>
             </figure>
-            <p>Sin máscara, el receptor tiene que suponerla: usa la de su interfaz si es de la misma red de clase, o la de clase si no lo es.</p>
+
+            <p>Sin máscara, quien recibe tiene que suponerla. El libro da la regla de RIPv1:</p>
+            <ul>
+                <li>Si el aviso llega por un puerto de la <strong>misma red de clase</strong> que el destino, usa la máscara de subred de ese puerto.</li>
+                <li>Si no, aplica la <strong>máscara de clase</strong>.</li>
+            </ul>
+
             <div data-checkpoint="0"></div>
 
             <h2 id="rip">2. RIPv1 y RIPv2</h2>
-            <div class="tabla-wrap"><table>
-                <thead><tr><th>Característica</th><th>RIPv1</th><th>RIPv2</th></tr></thead>
+
+            <p>Las dos versiones son de <strong>vector distancia</strong> y miden en <strong>saltos</strong>. Máximo 15; 16 significa inalcanzable. Envían avisos cada 30 segundos por UDP, puerto 520, y tienen distancia administrativa 120.</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th></th><th>RIPv1</th><th>RIPv2</th></tr></thead>
                 <tbody>
                     <tr><td>Envía máscara</td><td>No</td><td>Sí</td></tr>
                     <tr><td>VLSM y CIDR</td><td>No</td><td>Sí</td></tr>
                     <tr><td>Destino de los avisos</td><td>255.255.255.255</td><td>224.0.0.9</td></tr>
-                    <tr><td>Métrica</td><td>Saltos</td><td>Saltos</td></tr>
+                    <tr><td>Sumarización</td><td>No</td><td>Sí</td></tr>
+                    <tr><td>Autenticación</td><td>No</td><td>Sí</td></tr>
                 </tbody>
-            </table></div>
+            </table>
+            </div>
 
-            <h2 id="network">3. El comando network</h2>
-            <p><code>network</code> pide la red <strong>de clase</strong>. Si escribes una subred, IOS la convierte:</p>
-<pre><code>R1(config-router)#network 172.16.1.0
-R1#show running-config | section router rip
-router rip
- version 2
- network 10.0.0.0
- network 172.16.0.0</code></pre>
-            <p>Es una herencia del modelo con clases que sigue incluso en RIPv2: la configuración usa clases, los avisos llevan máscara.</p>
+            <p>Como solo cuenta saltos, RIP puede elegir un camino de enlaces lentos con menos routers. Si dos caminos tienen la misma cuenta, reparte el tráfico entre ellos.</p>
+
             <div data-checkpoint="1"></div>
 
+            <h2 id="network">3. Configurarlo</h2>
+
+<pre><code>  router rip
+   version 2
+   network 10.0.0.0
+   network 172.16.0.0</code></pre>
+
+            <p><code>network</code> indica en qué redes conectadas se activa RIP. Trabaja con la <strong>red de clase</strong>: si escribes <code>network 172.16.1.0</code>, IOS guarda <code>network 172.16.0.0</code>.</p>
+
+            <p><code>show ip protocols</code> dice qué versión se usa. Sin <code>version 2</code>, el router envía la versión 1 y acepta cualquiera:</p>
+
+<pre><code>Default version control: send version 1, receive any version
+  Interface             Send  Recv
+  GigabitEthernet0/0    1     2 1</code></pre>
+
+            <p>Por una LAN sin más routers los avisos sobran. <code>passive-interface g0/1</code> deja de enviarlos por ese puerto, pero la red se sigue anunciando a los demás.</p>
+
+            <div data-checkpoint="2"></div>
+
+            <p>En la tabla, una ruta aprendida por RIP se lee así:</p>
+
+<pre><code>R    172.16.2.0/24 [120/1] via 10.0.0.2, 00:00:04, GigabitEthernet0/0
+                    │   └ saltos
+                    └ distancia administrativa</code></pre>
+
+            <div data-checkpoint="3"></div>
+
             <h2 id="resumen">4. Resumen y errores frecuentes</h2>
-            <ul><li>RIPv1 no envía máscara; RIPv2 sí.</li><li>❌ Creer que <code>network 172.16.1.0</code> activa RIP solo en esa subred.</li><li>❌ Activar <code>version 2</code> en un solo router.</li></ul>
+
+            <div class="destacado">
+                <strong>Lo que hay que llevarse</strong>
+                <ul>
+                    <li>RIPv1 no envía máscara; RIPv2 sí.</li>
+                    <li>15 saltos como máximo; 16 es infinito.</li>
+                    <li><code>network</code> usa la red de clase también en RIPv2.</li>
+                </ul>
+            </div>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
+                <tbody>
+                    <tr><td><code>network 172.16.1.0</code> activa RIP solo en esa subred</td><td>La convierte en 172.16.0.0.</td></tr>
+                    <tr><td>Basta poner <code>version 2</code> en un router</td><td>Configúralo en todos.</td></tr>
+                    <tr><td>Menos saltos es el camino más rápido</td><td>RIP no mira la velocidad.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
             <h2 id="repaso">5. Repaso con flashcards</h2>
+
             <div id="flashcards"></div>
         </div>
 
         <div class="separador-quiz" id="quiz-inicio">
             <h2>Quiz del día</h2>
-            <p>14 preguntas · 20 minutos</p>
+            <p>12 preguntas · 20 minutos</p>
         </div>
 
         <div class="quiz-barra-sup">
@@ -128,261 +187,43 @@ router rip
 
 <script>
     const interactivoData = {
-  "checkpoints": [
-    {
-      "pregunta": "¿Cómo deduce la máscara un router RIPv1 que recibe 172.16.2.0?",
-      "modelo": "Si tiene una interfaz en 172.16, usa la máscara de esa interfaz; si no, la de clase /16."
-    },
-    {
-      "pregunta": "¿Qué guarda IOS si escribes network 192.168.5.130?",
-      "modelo": "network 192.168.5.0: la red de clase C."
-    }
-  ],
-  "flashcards": [
-    {
-      "frente": "RIPv1",
-      "dorso": "Sin máscara."
-    },
-    {
-      "frente": "RIPv2",
-      "dorso": "Con máscara."
-    },
-    {
-      "frente": "224.0.0.9",
-      "dorso": "Avisos RIPv2."
-    },
-    {
-      "frente": "255.255.255.255",
-      "dorso": "Avisos RIPv1."
-    },
-    {
-      "frente": "Puerto",
-      "dorso": "UDP 520."
-    },
-    {
-      "frente": "network",
-      "dorso": "Red de clase."
-    },
-    {
-      "frente": "version 2",
-      "dorso": "En todos."
-    },
-    {
-      "frente": "Métrica",
-      "dorso": "Saltos."
-    },
-    {
-      "frente": "120",
-      "dorso": "Distancia de RIP."
-    },
-    {
-      "frente": "VLSM",
-      "dorso": "Pide RIPv2."
-    },
-    {
-      "frente": "clear ip route *",
-      "dorso": "Vacía la tabla."
-    },
-    {
-      "frente": "show ip protocols",
-      "dorso": "Versión y resumen."
-    },
-    {
-      "frente": "OSPF",
-      "dorso": "Sin clases."
-    }
-  ]
-};
+        checkpoints: [
+            { pregunta: '¿Qué máscara supone RIPv1 cuando el aviso llega de una red de clase distinta?', modelo: 'La máscara de clase: /8, /16 o /24 según el primer octeto.' },
+            { pregunta: 'Da tres diferencias entre RIPv1 y RIPv2.', modelo: 'RIPv2 envía la máscara, usa multidifusión 224.0.0.9 en vez de difusión y admite autenticación (también VLSM, CIDR y sumarización).' },
+            { pregunta: '¿Para qué sirve passive-interface?', modelo: 'Para no enviar avisos por un puerto, por ejemplo una LAN sin routers, sin dejar de anunciar esa red.' },
+            { pregunta: 'Explica [120/1].', modelo: '120 es la distancia administrativa de RIP y 1 la métrica en saltos.' }
+        ],
+        flashcards: [
+            { frente: 'Métrica de RIP', dorso: 'Saltos.' },
+            { frente: 'Saltos máximos', dorso: '15; 16 es inalcanzable.' },
+            { frente: 'Cada cuánto avisa', dorso: '30 segundos.' },
+            { frente: 'Puerto', dorso: 'UDP 520.' },
+            { frente: 'Destino RIPv1', dorso: '255.255.255.255' },
+            { frente: 'Destino RIPv2', dorso: '224.0.0.9' },
+            { frente: 'network', dorso: 'Se escribe la red de clase.' },
+            { frente: 'passive-interface', dorso: 'No envía avisos por ese puerto.' }
+        ]
+    };
 
     const quizData = {
-  "titulo": "Quiz Día 3 — RIPv1 y RIPv2",
-  "tiempo": "20 minutos",
-  "minutos": 20,
-  "questions": [
-    {
-      "topic": "Máscara",
-      "repaso": "#mascara",
-      "text": "¿Qué no envía RIPv1?",
-      "options": {
-        "a": "La máscara",
-        "b": "La dirección de red",
-        "c": "La métrica",
-        "d": "Nada"
-      },
-      "answer": "a",
-      "feedback": "Classful."
-    },
-    {
-      "topic": "Máscara",
-      "repaso": "#mascara",
-      "text": "Un protocolo que envía prefijos es…",
-      "options": {
-        "a": "classful",
-        "b": "classless",
-        "c": "de capa 2",
-        "d": "sin métrica"
-      },
-      "answer": "b",
-      "feedback": "Sin clases."
-    },
-    {
-      "topic": "Máscara",
-      "repaso": "#mascara",
-      "text": "RIPv1 recibe 172.16.2.0 por un enlace 10.0.0.0 y no tiene interfaces en 172.16. ¿Qué máscara supone?",
-      "options": {
-        "a": "/24",
-        "b": "/30",
-        "c": "/16",
-        "d": "/8"
-      },
-      "answer": "c",
-      "feedback": "La de clase B."
-    },
-    {
-      "topic": "RIP",
-      "repaso": "#rip",
-      "text": "¿A qué dirección envía RIPv2 sus avisos?",
-      "options": {
-        "a": "255.255.255.255",
-        "b": "127.0.0.1",
-        "c": "10.0.0.255",
-        "d": "224.0.0.9"
-      },
-      "answer": "d",
-      "feedback": "Multidifusión."
-    },
-    {
-      "topic": "RIP",
-      "repaso": "#rip",
-      "text": "¿Qué puerto usa RIP?",
-      "options": {
-        "a": "UDP 520",
-        "b": "TCP 80",
-        "c": "UDP 53",
-        "d": "TCP 23"
-      },
-      "answer": "a",
-      "feedback": "Libro 10.5."
-    },
-    {
-      "topic": "RIP",
-      "repaso": "#rip",
-      "text": "¿Qué métrica usa RIP?",
-      "options": {
-        "a": "Ancho de banda",
-        "b": "Número de saltos",
-        "c": "Retardo",
-        "d": "Carga"
-      },
-      "answer": "b",
-      "feedback": "Saltos."
-    },
-    {
-      "topic": "RIP",
-      "repaso": "#rip",
-      "text": "Una red con subredes /24 y /30 necesita…",
-      "options": {
-        "a": "RIPv1",
-        "b": "Solo ARP",
-        "c": "RIPv2 u otro protocolo sin clases",
-        "d": "Un switch más"
-      },
-      "answer": "c",
-      "feedback": "VLSM."
-    },
-    {
-      "topic": "network",
-      "repaso": "#network",
-      "text": "«network 172.16.1.0» se guarda como…",
-      "options": {
-        "a": "network 172.16.1.0",
-        "b": "network 172.0.0.0",
-        "c": "network 172.16.1.1",
-        "d": "network 172.16.0.0"
-      },
-      "answer": "d",
-      "feedback": "De clase."
-    },
-    {
-      "topic": "network",
-      "repaso": "#network",
-      "text": "Para un enlace 10.0.0.0/30 se escribe…",
-      "options": {
-        "a": "network 10.0.0.0",
-        "b": "network 10.0.0.0 /30",
-        "c": "network 10.0.0.1 255.255.255.252",
-        "d": "network 10.0.0.3"
-      },
-      "answer": "a",
-      "feedback": "Red de clase A."
-    },
-    {
-      "topic": "network",
-      "repaso": "#network",
-      "text": "¿Qué muestra la versión de RIP en uso?",
-      "options": {
-        "a": "show vlan",
-        "b": "show ip protocols",
-        "c": "ipconfig",
-        "d": "show version"
-      },
-      "answer": "b",
-      "feedback": "Send/Recv."
-    },
-    {
-      "topic": "RIP",
-      "repaso": "#rip",
-      "text": "¿Distancia administrativa de RIP?",
-      "options": {
-        "a": "1",
-        "b": "110",
-        "c": "120",
-        "d": "90"
-      },
-      "answer": "c",
-      "feedback": "[120/x]."
-    },
-    {
-      "topic": "Máscara",
-      "repaso": "#mascara",
-      "text": "¿Cuál es sin clases?",
-      "options": {
-        "a": "RIPv1",
-        "b": "Ambos",
-        "c": "Ninguno",
-        "d": "RIPv2"
-      },
-      "answer": "d",
-      "feedback": "Envía máscara."
-    },
-    {
-      "topic": "Repaso",
-      "repaso": "#rip",
-      "text": "(Repaso) ¿Máscara por clase de 192.168.1.1?",
-      "options": {
-        "a": "/24",
-        "b": "/16",
-        "c": "/8",
-        "d": "/30"
-      },
-      "answer": "a",
-      "feedback": "C."
-    },
-    {
-      "topic": "Repaso",
-      "repaso": "#mascara",
-      "text": "(Repaso) Gana la ruta con…",
-      "options": {
-        "a": "prefijo más corto",
-        "b": "prefijo más largo",
-        "c": "más saltos",
-        "d": "mayor IP"
-      },
-      "answer": "b",
-      "feedback": "Día 2."
-    }
-  ]
-};
+        titulo: 'Quiz del Día 3 — RIPv1 y RIPv2',
+        tiempo: '20 minutos',
+        minutos: 20,
+        questions: [
+            { topic: 'Máscara', repaso: '#mascara', text: '¿Qué protocolo es con clases?', options: { a: 'RIPv2', b: 'OSPF', c: 'EIGRP', d: 'RIPv1' }, answer: 'd', feedback: 'No envía máscara.' },
+            { topic: 'Máscara', repaso: '#mascara', text: 'R1 recibe por una interfaz 10.0.0.x un aviso RIPv1 de 172.16.0.0. ¿Qué máscara le da?', options: { a: '/16', b: '/24', c: '/30', d: '/8' }, answer: 'a', feedback: 'Otra red de clase: la de clase B.' },
+            { topic: 'Máscara', repaso: '#mascara', text: '¿Por qué RIPv1 no sirve con VLSM?', options: { a: 'Cuenta mal los saltos', b: 'No puede decir qué máscara tiene cada red', c: 'Usa TCP', d: 'No usa difusión' }, answer: 'b', feedback: 'La máscara no viaja.' },
+            { topic: 'RIP', repaso: '#rip', text: '¿Qué significa una métrica 16?', options: { a: '16 saltos válidos', b: 'Distancia administrativa 16', c: 'Destino inalcanzable', d: '16 Mbps' }, answer: 'c', feedback: 'El máximo válido es 15.' },
+            { topic: 'RIP', repaso: '#rip', text: '¿A qué dirección envía RIPv2?', options: { a: '224.0.0.9', b: '255.255.255.255', c: '127.0.0.1', d: '224.0.0.1' }, answer: 'a', feedback: 'Multidifusión.' },
+            { topic: 'RIP', repaso: '#rip', text: 'Hay un camino de 2 saltos lentos y otro de 3 rápidos. ¿Cuál elige RIP?', options: { a: 'El rápido', b: 'El de 2 saltos', c: 'Los dos', d: 'Ninguno' }, answer: 'b', feedback: 'Solo cuenta saltos.' },
+            { topic: 'RIP', repaso: '#rip', text: '¿Cada cuánto envía RIP sus avisos?', options: { a: '5 s', b: '90 s', c: '30 s', d: 'Solo al cambiar algo' }, answer: 'c', feedback: 'Periódicos.' },
+            { topic: 'Configurar', repaso: '#network', text: 'Escribes network 172.16.1.0. ¿Qué guarda la configuración?', options: { a: 'network 172.16.1.0', b: 'network 172.16.1.0 255.255.255.0', c: 'Nada', d: 'network 172.16.0.0' }, answer: 'd', feedback: 'Red de clase.' },
+            { topic: 'Configurar', repaso: '#network', text: '«send version 1, receive any version». ¿Qué falta?', options: { a: 'network', b: 'version 2', c: 'passive-interface', d: 'ip route' }, answer: 'b', feedback: 'Es el valor por defecto.' },
+            { topic: 'Configurar', repaso: '#network', text: '¿Qué hace passive-interface g0/1?', options: { a: 'No envía avisos por g0/1', b: 'Apaga g0/1', c: 'Deja de anunciar su red', d: 'Activa RIPv2' }, answer: 'a', feedback: 'La red se sigue anunciando.' },
+            { topic: 'Configurar', repaso: '#network', text: 'En [120/1], ¿qué es el 1?', options: { a: 'El puerto', b: 'La distancia administrativa', c: 'La métrica en saltos', d: 'La versión' }, answer: 'c', feedback: '120 es la distancia.' },
+            { topic: 'RIP', repaso: '#rip', text: 'Dos caminos con la misma cuenta de saltos. ¿Qué hace RIP?', options: { a: 'Descarta los dos', b: 'Usa el más antiguo', c: 'Difunde', d: 'Reparte el tráfico' }, answer: 'd', feedback: 'Balanceo de carga.' }
+        ]
+    };
 </script>
 <script src="../../../assets/interactivo.js"></script>
 <script src="../../../assets/progreso.js"></script>

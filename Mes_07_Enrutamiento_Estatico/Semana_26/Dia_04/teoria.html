@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 4 — Acceder al router</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Acceder al router</h1><p>Semana 26 · Día 4 · consola, Telnet y SSH</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 50 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 65 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 22 min</div>
+        <div class="info-item"><strong>Capa:</strong> Administración</div>
+    </div>
+    <div class="content">
+        <div id="repaso-fallos"></div>
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#formas">Dos caminos para entrar</a></li>
+                <li><a href="#consola">La consola</a></li>
+                <li><a href="#red">Telnet, SSH, web y puerto auxiliar</a></li>
+                <li><a href="#proteger">Proteger el acceso</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
+                <li><a href="#repaso">Flashcards</a></li>
+            </ol>
+        </div>
+        <div class="teoria">
+            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>LIBRO, §9.1; Cisco, Introduction to Networks, capítulo 2.</p></div>
+
+            <h2 id="formas">1. Dos caminos para entrar</h2>
+            <ul>
+                <li><strong>Por un puerto especial</strong> (consola): no necesita que la red funcione. Se llama acceso <em>fuera de banda</em>.</li>
+                <li><strong>Por la red</strong>: necesita que el router tenga una interfaz activa con dirección IP.</li>
+            </ul>
+            <p>Un router nuevo, sin configuración conocida, se empieza por consola.</p>
+            <div data-checkpoint="0"></div>
+
+            <h2 id="consola">2. La consola</h2>
+            <p>Un cable de consola une el puerto serie del ordenador (RS-232) con el puerto <em>Console</em> del router. En el ordenador se usa un emulador de terminal: PuTTY, Tera Term, SecureCRT o HyperTerminal. Parámetros habituales:</p>
+<pre><code>9600 bps · 8 bits de datos · sin paridad
+1 bit de parada · sin control de flujo</code></pre>
+            <p>El router debe estar en una sala segura: quien llega a la consola puede tomar el control.</p>
+            <div data-checkpoint="1"></div>
+
+            <h2 id="red">3. Telnet, SSH, web y puerto auxiliar</h2>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Método</th><th>Camino</th><th>Nota</th></tr></thead>
+                <tbody>
+                    <tr><td>Telnet</td><td>Red</td><td>Envía todo sin cifrar</td></tr>
+                    <tr><td>SSH</td><td>Red</td><td>Cifrado y autenticación más segura</td></tr>
+                    <tr><td>Web (HTTP)</td><td>Red</td><td>Configuración con ventanas y menús</td></tr>
+                    <tr><td>Auxiliar (AUX)</td><td>Línea telefónica</td><td>Fuera de banda; también sirve como consola</td></tr>
+                </tbody>
+            </table>
+            </div>
+            <div data-checkpoint="2"></div>
+
+            <h2 id="proteger">4. Proteger el acceso</h2>
+<pre><code>enable secret class        clave del modo privilegiado
+line console 0             consola
+ password cisco
+ login
+line vty 0 4               accesos por la red
+ password cisco
+ login</code></pre>
+            <p>Sin contraseña en las líneas <code>vty</code> el router rechaza el acceso remoto. <code>cisco</code> y <code>class</code> son claves de práctica: en un equipo real se usan otras.</p>
+            <div data-checkpoint="3"></div>
+
+            <h2 id="resumen">5. Resumen y errores frecuentes</h2>
+            <div class="destacado">
+                <strong>Lo que hay que llevarse</strong>
+                <ul>
+                    <li>Consola: sin red. Telnet y SSH: con red.</li>
+                    <li>9600 8N1.</li>
+                    <li>SSH mejor que Telnet.</li>
+                </ul>
+            </div>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
+                <tbody>
+                    <tr><td>Puedo entrar por Telnet en un router recién sacado de la caja</td><td>Sin IP no hay a quién conectarse.</td></tr>
+                    <tr><td>El cable de consola es un cable de red</td><td>Es otro cable, hacia un puerto serie.</td></tr>
+                    <tr><td><code>enable secret</code> protege la consola</td><td>Protege el paso al modo privilegiado.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">6. Repaso con flashcards</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio"><h2>Quiz del día</h2><p>12 preguntas · 22 minutos</p></div>
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+        <div id="quiz"></div>
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a></span>
+        <span><a href="../Dia_03/teoria.html">← Día 3</a> · <a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+</div>
+<script>
+    const interactivoData = {
+        checkpoints: [
+            { pregunta: '¿Por qué un router nuevo se configura por consola?', modelo: 'Porque aún no tiene dirección IP ni interfaces activas.' },
+            { pregunta: 'Di los parámetros de la conexión de consola.', modelo: '9600 bps, 8 datos, sin paridad, 1 parada, sin control de flujo.' },
+            { pregunta: '¿Por qué SSH en lugar de Telnet?', modelo: 'Cifra los datos y autentica mejor.' },
+            { pregunta: '¿Qué protege cada una: enable secret, line console 0 y line vty 0 4?', modelo: 'El modo privilegiado, la consola y el acceso remoto.' }
+        ],
+        flashcards: [
+            { frente: 'Fuera de banda', dorso: 'Sin usar la red.' },
+            { frente: '9600 8N1', dorso: 'Consola.' },
+            { frente: 'PuTTY', dorso: 'Emulador de terminal.' },
+            { frente: 'Telnet', dorso: 'Sin cifrar.' },
+            { frente: 'SSH', dorso: 'Cifrado.' },
+            { frente: 'AUX', dorso: 'Por línea telefónica.' },
+            { frente: 'vty', dorso: 'Líneas de acceso remoto.' },
+            { frente: 'enable secret', dorso: 'Modo privilegiado.' }
+        ]
+    };
+    const quizData = {
+        titulo: 'Quiz del Día 4 — Acceso',
+        tiempo: '22 minutos',
+        minutos: 22,
+        questions: [
+            { topic: 'Formas', repaso: '#formas', text: 'El acceso fuera de banda es el que:', options: { a: 'No depende de la red', b: 'Usa Wi-Fi', c: 'Va por Internet', d: 'No pide cable' }, answer: 'a', feedback: 'Consola o AUX.' },
+            { topic: 'Formas', repaso: '#formas', text: 'Para entrar por la red, el router necesita:', options: { a: 'Un módulo serie', b: 'Ser el DCE', c: 'Una interfaz activa con IP', d: 'Flash vacía' }, answer: 'c', feedback: 'Capa 3 configurada.' },
+            { topic: 'Formas', repaso: '#formas', text: 'Un router recién sacado de la caja se configura primero por:', options: { a: 'SSH', b: 'Consola', c: 'Telnet', d: 'Correo' }, answer: 'b', feedback: 'No tiene red aún.' },
+            { topic: 'Consola', repaso: '#consola', text: 'La velocidad habitual de consola es:', options: { a: '100 Mb/s', b: '56 000 bps', c: '64 kbps', d: '9600 bps' }, answer: 'd', feedback: '9600.' },
+            { topic: 'Consola', repaso: '#consola', text: 'PuTTY y Tera Term son:', options: { a: 'Sistemas operativos', b: 'Módulos', c: 'Emuladores de terminal', d: 'Protocolos de rutas' }, answer: 'c', feedback: 'Programas de terminal.' },
+            { topic: 'Consola', repaso: '#consola', text: 'En el extremo del ordenador, el cable de consola va a:', options: { a: 'El puerto serie', b: 'La tarjeta de red', c: 'La salida de audio', d: 'La toma de corriente' }, answer: 'a', feedback: 'RS-232.' },
+            { topic: 'Red', repaso: '#red', text: 'El método remoto que cifra es:', options: { a: 'Telnet', b: 'SSH', c: 'HTTP', d: 'TFTP' }, answer: 'b', feedback: 'Secure Shell.' },
+            { topic: 'Red', repaso: '#red', text: 'El puerto auxiliar usa:', options: { a: 'Fibra', b: 'La red local', c: 'Wi-Fi', d: 'La línea telefónica' }, answer: 'd', feedback: 'Fuera de banda.' },
+            { topic: 'Red', repaso: '#red', text: 'Configurar con ventanas y menús usa:', options: { a: 'La consola obligatoriamente', b: 'ARP', c: 'Un navegador web', d: 'El bootstrap' }, answer: 'c', feedback: 'HTTP.' },
+            { topic: 'Proteger', repaso: '#proteger', text: 'Las líneas vty son para:', options: { a: 'El acceso remoto', b: 'La consola', c: 'El enlace serie', d: 'La flash' }, answer: 'a', feedback: 'Terminales virtuales.' },
+            { topic: 'Proteger', repaso: '#proteger', text: 'Sin contraseña en vty:', options: { a: 'Entra cualquiera sin preguntar', b: 'Se rechaza el acceso remoto', c: 'Se borra IOS', d: 'Se apaga la consola' }, answer: 'b', feedback: 'IOS no lo permite.' },
+            { topic: 'Proteger', repaso: '#proteger', text: 'enable secret protege:', options: { a: 'El puerto AUX', b: 'La flash', c: 'La tabla de rutas', d: 'El modo privilegiado' }, answer: 'd', feedback: 'El paso de &gt; a #.' }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

@@ -4,7 +4,7 @@
 📅 Día: Semana 15 — Día 1
 ⏱️ Duración prevista: 4 h 21 min
 📚 Objetivo: La máscara de red y el prefijo: de /n a máscara y a hosts
-🛠️ Práctica: 7 ejercicios y laboratorio en Packet Tracer (montar la red)
+🛠️ Práctica: 8 ejercicios y laboratorio en Packet Tracer (montar la red)
 ```
 
 ---
@@ -13,9 +13,9 @@
 
 La Semana 14 dio tres máscaras fijas, una por clase. Hoy se entiende la **máscara de verdad**: una frontera de unos y ceros que puede estar en cualquier bit. Se aprende a pasar de prefijo a máscara y a calcular cuántos hosts caben.
 
-> 🟡 **Fuentes.** El prefijo /n sale del libro (apartado 5.2.1, tabla 5.3) y la máscara como «unos en la red y ceros en el host», de los apuntes de subredes. La fórmula 2^n − 2 sale de Cisco ITN (capítulo 9). Los **nueve valores de un octeto** y las **máscaras no válidas** no vienen en la bibliografía: son conocimiento estándar (RFC 950).
+> 📚 **Fuentes de la teoría.** Libro, apartados 5.2.1 y 5.2.3, y presentaciones de Cisco ITN, capítulos 8 y 9.
 >
-> ⚠️ Los comandos de Packet Tracer y Windows y el programa de Python se han ejecutado; los de Linux, no. El laboratorio se montó y probó con el MCP de Packet Tracer 9.2.
+> ⚠️ El laboratorio se montó y probó con el MCP de Packet Tracer 9.2.
 
 ---
 

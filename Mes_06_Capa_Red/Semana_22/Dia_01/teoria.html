@@ -12,14 +12,14 @@
 
     <div class="header">
         <h1>ARP: de IP a MAC</h1>
-        <p>Semana 22 · Día 1 · ARP e ICMP</p>
+        <p>Semana 22 · Día 1 · encontrar la tarjeta que corresponde a una dirección</p>
     </div>
 
     <div class="info-bar">
         <div class="info-item"><strong>Duración:</strong> 4 h 28 min</div>
         <div class="info-item"><strong>Teoría:</strong> 60 min</div>
         <div class="info-item"><strong>Quiz:</strong> 20 min</div>
-        <div class="info-item"><strong>Capa:</strong> Capa de red</div>
+        <div class="info-item"><strong>Capa:</strong> Capas 2 y 3</div>
     </div>
 
     <div class="content">
@@ -32,38 +32,105 @@
                 <li><a href="#problema">El problema que resuelve</a></li>
                 <li><a href="#proceso">Solicitud y respuesta</a></li>
                 <li><a href="#tabla">La tabla ARP</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
                 <li><a href="#repaso">Flashcards</a></li>
             </ol>
         </div>
 
         <div class="teoria">
 
-            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>Cisco ITN, capítulo 5 (apartado ARP). ⚠️ El formato del mensaje (EtherType, códigos de operación) se completa con RFC 826.</p></div>
+            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>Cisco ITN, capítulo 5 (ARP); libro, apartado 5.5. El formato del mensaje (EtherType, códigos de operación) se completa con la RFC 826.</p></div>
+
             <h2 id="problema">1. El problema que resuelve</h2>
-<p>Para enviar una trama Ethernet hace falta la <strong>MAC</strong> del siguiente salto, pero las aplicaciones solo conocen la <strong>IP</strong>. ARP (<em>Address Resolution Protocol</em>) traduce IPv4 a MAC y guarda el resultado en la <strong>tabla ARP</strong>.</p><pre><code>«Quiero enviar a 192.168.1.7, pero no sé su MAC»</code></pre>
+
+            <p>Para enviar una trama Ethernet hace falta la <strong>MAC</strong> del siguiente salto, pero las aplicaciones solo conocen la <strong>IP</strong>. <strong>ARP</strong> (<em>Address Resolution Protocol</em>) traduce IPv4 a MAC y guarda el resultado en la <strong>tabla ARP</strong>.</p>
+
+<pre><code>«Quiero enviar a 192.168.1.7, pero no sé su MAC»</code></pre>
+
+            <p>Sin esa MAC no se puede crear la trama: el paquete no sale.</p>
+
             <div data-checkpoint="0"></div>
+
             <h2 id="proceso">2. Solicitud y respuesta</h2>
-<div class="tabla-wrap"><table><thead><tr><th></th><th>Solicitud (request)</th><th>Respuesta (reply)</th></tr></thead><tbody><tr><td>Destino de la trama</td><td>FF-FF-FF-FF-FF-FF (difusión)</td><td>MAC del que preguntó (unidifusión)</td></tr><tr><td>Quién la recibe</td><td>Todos los de la LAN</td><td>Solo el solicitante</td></tr><tr><td>Mensaje</td><td>«¿Quién tiene 192.168.1.7?»</td><td>«Yo; mi MAC es …»</td></tr><tr><td>Código de operación</td><td>1</td><td>2</td></tr></tbody></table></div><pre><code>PC-A ── solicitud (difusión) ──> todos
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th></th><th>Solicitud (request)</th><th>Respuesta (reply)</th></tr></thead>
+                <tbody>
+                    <tr><td>Destino de la trama</td><td>FF-FF-FF-FF-FF-FF (difusión)</td><td>MAC del que preguntó (unidifusión)</td></tr>
+                    <tr><td>Quién la recibe</td><td>Todos los de la LAN</td><td>Solo el solicitante</td></tr>
+                    <tr><td>Mensaje</td><td>«¿Quién tiene 192.168.1.7?»</td><td>«Yo; mi MAC es …»</td></tr>
+                    <tr><td>Código de operación</td><td>1</td><td>2</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+<pre><code>PC-A ── solicitud (difusión) ──> todos
 PC-B ── respuesta (unidifusión) ─> PC-A
-Ambos apuntan la pareja IP–MAC del otro</code></pre><p>ARP viaja directamente en la trama (EtherType <code>0x0806</code>), sin cabecera IP. Por eso no atraviesa routers.</p>
-            <div data-checkpoint="1"></div>
+Ambos apuntan la pareja IP–MAC del otro</code></pre>
+
+            <p>Si nadie responde, no hay trama y el paquete se descarta. ARP viaja directamente en la trama (EtherType <code>0x0806</code>), sin cabecera IP: por eso no atraviesa routers.</p>
+
             <figure class="figura">
-    <img src="../../../imagenes/m06_s22_d01_arp.png" width="1344" height="756" loading="lazy"
-         alt="La solicitud ARP de PC-A llega a todos los equipos a través del switch; la respuesta de PC-B vuelve solo a PC-A.">
-    <figcaption>Se pregunta a todos y contesta uno.</figcaption>
-</figure>
+                <img src="../../../imagenes/m06_s22_d01_arp.png" width="1344" height="756" loading="lazy"
+                     alt="La solicitud ARP de PC-A llega a todos los equipos a través del switch; la respuesta de PC-B vuelve solo a PC-A.">
+                <figcaption>Se pregunta a todos y contesta uno.</figcaption>
+            </figure>
+
+            <div data-checkpoint="1"></div>
+
             <h2 id="tabla">3. La tabla ARP</h2>
-<pre><code>C:\> arp -a
+
+<pre><code>C:\&gt; arp -a
 Dirección de Internet   Dirección física      Tipo
 192.168.1.254           64-0f-29-0d-36-91     dinámico
-192.168.1.255           ff-ff-ff-ff-ff-ff     estático</code></pre><div class="tabla-wrap"><table><thead><tr><th>Acción</th><th>Windows</th><th>Router Cisco</th></tr></thead><tbody><tr><td>Ver</td><td><code>arp -a</code></td><td><code>show ip arp</code></td></tr><tr><td>Vaciar</td><td><code>arp -d *</code> (administrador)</td><td><code>clear arp-cache</code></td></tr></tbody></table></div><p>Las entradas dinámicas caducan si no se usan; las estáticas se escriben a mano y es raro hacerlo.</p>
-            <h2 id="repaso">4. Repaso con flashcards</h2>
+192.168.1.255           ff-ff-ff-ff-ff-ff     estático</code></pre>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Acción</th><th>Windows</th><th>Router Cisco</th></tr></thead>
+                <tbody>
+                    <tr><td>Ver</td><td><code>arp -a</code></td><td><code>show ip arp</code></td></tr>
+                    <tr><td>Vaciar</td><td><code>arp -d *</code> (administrador)</td><td><code>clear arp-cache</code></td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <p>Un temporizador borra las entradas dinámicas que no se usan. Las estáticas se escriben a mano y es raro hacerlo.</p>
+
+            <div data-checkpoint="2"></div>
+            <div data-checkpoint="3"></div>
+
+            <h2 id="resumen">4. Resumen y errores frecuentes</h2>
+
+            <div class="destacado">
+                <strong>Lo que hay que llevarse</strong>
+                <ul>
+                    <li>ARP traduce IPv4 a MAC dentro de la LAN.</li>
+                    <li>Solicitud en difusión, respuesta en unidifusión.</li>
+                    <li>La tabla evita preguntar cada vez.</li>
+                </ul>
+            </div>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
+                <tbody>
+                    <tr><td>La respuesta también es difusión</td><td>Es unidifusión.</td></tr>
+                    <tr><td>ARP cruza routers</td><td>No pasa de la LAN.</td></tr>
+                    <tr><td>La tabla guarda las MAC de Internet</td><td>Solo de la red local.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">5. Repaso con flashcards</h2>
+
             <div id="flashcards"></div>
         </div>
 
         <div class="separador-quiz" id="quiz-inicio">
             <h2>Quiz del día</h2>
-            <p>10 preguntas · 20 minutos</p>
+            <p>12 preguntas · 20 minutos</p>
         </div>
 
         <div class="quiz-barra-sup">
@@ -108,185 +175,43 @@ Dirección de Internet   Dirección física      Tipo
 
 <script>
     const interactivoData = {
-  "checkpoints": [
-    {
-      "pregunta": "¿Por qué la solicitud ARP va en difusión y la respuesta no?",
-      "modelo": "Al preguntar no se conoce la MAC de destino; al responder ya se conoce la del solicitante."
-    },
-    {
-      "pregunta": "¿Qué pasa si nadie responde?",
-      "modelo": "El paquete se descarta: no se puede construir la trama."
-    }
-  ],
-  "flashcards": [
-    {
-      "frente": "ARP",
-      "dorso": "Resuelve IPv4 a MAC."
-    },
-    {
-      "frente": "Solicitud",
-      "dorso": "Difusión FF-FF-FF-FF-FF-FF."
-    },
-    {
-      "frente": "Respuesta",
-      "dorso": "Unidifusión."
-    },
-    {
-      "frente": "EtherType ARP",
-      "dorso": "0x0806."
-    },
-    {
-      "frente": "Ver tabla en Windows",
-      "dorso": "arp -a"
-    },
-    {
-      "frente": "Ver en Cisco",
-      "dorso": "show ip arp"
-    },
-    {
-      "frente": "Sin respuesta",
-      "dorso": "Se descarta el paquete."
-    }
-  ]
-};
+        checkpoints: [
+            { pregunta: '¿Qué dato falta para enviar la trama y quién lo consigue?', modelo: 'La MAC del siguiente salto; la consigue ARP.' },
+            { pregunta: 'Describe la solicitud y la respuesta ARP.', modelo: 'Solicitud en difusión preguntando quién tiene una IP; respuesta en unidifusión con la MAC.' },
+            { pregunta: '¿Para qué sirve la tabla ARP y por qué caduca?', modelo: 'Evita preguntar antes de cada paquete; caduca porque las parejas IP–MAC pueden cambiar.' },
+            { pregunta: '¿Por qué ARP no cruza un router?', modelo: 'Va directo en la trama, sin cabecera IP, y la difusión no sale de la LAN.' }
+        ],
+        flashcards: [
+            { frente: 'ARP', dorso: 'IPv4 → MAC.' },
+            { frente: 'Solicitud', dorso: 'Difusión FF-FF-FF-FF-FF-FF.' },
+            { frente: 'Respuesta', dorso: 'Unidifusión.' },
+            { frente: 'EtherType de ARP', dorso: '0x0806.' },
+            { frente: 'arp -a', dorso: 'Ver la tabla en Windows.' },
+            { frente: 'show ip arp', dorso: 'Ver la tabla en Cisco.' },
+            { frente: 'clear arp-cache', dorso: 'Vaciarla en Cisco.' },
+            { frente: 'Sin respuesta ARP', dorso: 'El paquete se descarta.' }
+        ]
+    };
 
     const quizData = {
-  "titulo": "Quiz Día 1 — ARP: de IP a MAC",
-  "tiempo": "20 minutos",
-  "minutos": 20,
-  "questions": [
-    {
-      "topic": "ARP",
-      "repaso": "#problema",
-      "text": "ARP obtiene…",
-      "options": {
-        "a": "la MAC a partir de la IP",
-        "b": "la IP a partir del nombre",
-        "c": "la IP a partir de la MAC en Internet",
-        "d": "el puerto a partir de la IP"
-      },
-      "answer": "a",
-      "feedback": "IPv4 a MAC."
-    },
-    {
-      "topic": "ARP",
-      "repaso": "#problema",
-      "text": "¿Qué dirección hace falta para construir la trama?",
-      "options": {
-        "a": "Puerto de destino",
-        "b": "MAC de destino",
-        "c": "Nombre del host",
-        "d": "Máscara"
-      },
-      "answer": "b",
-      "feedback": "Capa de enlace."
-    },
-    {
-      "topic": "Proceso",
-      "repaso": "#proceso",
-      "text": "La solicitud ARP se envía a…",
-      "options": {
-        "a": "00-00-00-00-00-00",
-        "b": "la MAC del router",
-        "c": "FF-FF-FF-FF-FF-FF",
-        "d": "224.0.0.1"
-      },
-      "answer": "c",
-      "feedback": "Difusión."
-    },
-    {
-      "topic": "Proceso",
-      "repaso": "#proceso",
-      "text": "¿Quién contesta?",
-      "options": {
-        "a": "El switch",
-        "b": "Todos",
-        "c": "El servidor DNS",
-        "d": "El equipo que tiene esa IP"
-      },
-      "answer": "d",
-      "feedback": "Solo el dueño."
-    },
-    {
-      "topic": "Proceso",
-      "repaso": "#proceso",
-      "text": "Un switch recibe la solicitud ARP. ¿Qué hace?",
-      "options": {
-        "a": "La inunda por todos los puertos de la VLAN menos el de entrada",
-        "b": "La descarta",
-        "c": "La responde él",
-        "d": "La envía solo al router"
-      },
-      "answer": "a",
-      "feedback": "Es difusión."
-    },
-    {
-      "topic": "Proceso",
-      "repaso": "#proceso",
-      "text": "¿Cruza un router una solicitud ARP?",
-      "options": {
-        "a": "Sí, siempre",
-        "b": "No",
-        "c": "Solo si hay NAT",
-        "d": "Solo la respuesta"
-      },
-      "answer": "b",
-      "feedback": "No lleva IP."
-    },
-    {
-      "topic": "Tabla",
-      "repaso": "#tabla",
-      "text": "Comando de Windows para ver la tabla ARP:",
-      "options": {
-        "a": "show arp",
-        "b": "ipconfig /arp",
-        "c": "arp -a",
-        "d": "netstat -a"
-      },
-      "answer": "c",
-      "feedback": "arp -a."
-    },
-    {
-      "topic": "Tabla",
-      "repaso": "#tabla",
-      "text": "Una entrada dinámica sin uso…",
-      "options": {
-        "a": "se vuelve estática",
-        "b": "bloquea el puerto",
-        "c": "se envía al DNS",
-        "d": "caduca"
-      },
-      "answer": "d",
-      "feedback": "Temporizador."
-    },
-    {
-      "topic": "Tabla",
-      "repaso": "#tabla",
-      "text": "En un router Cisco:",
-      "options": {
-        "a": "show ip arp",
-        "b": "arp -a",
-        "c": "show mac",
-        "d": "show arp-cache ip"
-      },
-      "answer": "a",
-      "feedback": "IOS."
-    },
-    {
-      "topic": "Repaso",
-      "repaso": "#problema",
-      "text": "(Repaso) La MAC tiene…",
-      "options": {
-        "a": "32 bits",
-        "b": "48 bits",
-        "c": "128 bits",
-        "d": "24 bits"
-      },
-      "answer": "b",
-      "feedback": "Seis bytes."
-    }
-  ]
-};
+        titulo: 'Quiz del Día 1 — ARP',
+        tiempo: '20 minutos',
+        minutos: 20,
+        questions: [
+            { topic: 'Problema', repaso: '#problema', text: '¿Qué traduce ARP?', options: { a: 'Nombre a IP', b: 'IP a nombre', c: 'IPv4 a MAC', d: 'MAC a puerto' }, answer: 'c', feedback: 'Capa 3 a capa 2.' },
+            { topic: 'Problema', repaso: '#problema', text: 'Sin la MAC del siguiente salto:', options: { a: 'No se puede crear la trama', b: 'Se envía sin MAC', c: 'La pone el switch', d: 'Se usa la IP en la trama' }, answer: 'a', feedback: 'Ethernet la exige.' },
+            { topic: 'Problema', repaso: '#problema', text: '¿Dónde se guarda el resultado?', options: { a: 'En la tabla de rutas', b: 'En el DNS', c: 'En la tabla MAC', d: 'En la tabla ARP' }, answer: 'd', feedback: 'Caché IP–MAC.' },
+            { topic: 'Proceso', repaso: '#proceso', text: '¿Cómo se envía la solicitud?', options: { a: 'Unidifusión', b: 'Difusión', c: 'Multidifusión', d: 'Anycast' }, answer: 'b', feedback: 'A todos.' },
+            { topic: 'Proceso', repaso: '#proceso', text: '¿Quién responde?', options: { a: 'Quien tiene esa IP', b: 'Todos', c: 'El switch', d: 'El servidor DNS' }, answer: 'a', feedback: 'Solo el aludido.' },
+            { topic: 'Proceso', repaso: '#proceso', text: '¿Cómo vuelve la respuesta?', options: { a: 'En difusión', b: 'Por IP', c: 'En unidifusión', d: 'Por TCP' }, answer: 'c', feedback: 'Al solicitante.' },
+            { topic: 'Proceso', repaso: '#proceso', text: 'EtherType de ARP:', options: { a: '0x0800', b: '0x86DD', c: '0x8100', d: '0x0806' }, answer: 'd', feedback: '0x0800 es IPv4.' },
+            { topic: 'Proceso', repaso: '#proceso', text: 'Nadie responde a la solicitud:', options: { a: 'Se envía por difusión', b: 'El paquete se descarta', c: 'Lo entrega el switch', d: 'Se usa una MAC al azar' }, answer: 'b', feedback: 'No hay trama posible.' },
+            { topic: 'Tabla', repaso: '#tabla', text: 'Orden de Windows para ver la tabla:', options: { a: 'show arp', b: 'arp -a', c: 'ipconfig /all', d: 'netstat -r' }, answer: 'b', feedback: 'arp -a.' },
+            { topic: 'Tabla', repaso: '#tabla', text: 'En un router Cisco:', options: { a: 'arp -a', b: 'show mac address-table', c: 'show ip arp', d: 'show ip route' }, answer: 'c', feedback: 'Tabla ARP del router.' },
+            { topic: 'Tabla', repaso: '#tabla', text: '¿Qué pasa con una entrada dinámica sin uso?', options: { a: 'Caduca', b: 'Se hace estática', c: 'Se envía al switch', d: 'Permanece siempre' }, answer: 'a', feedback: 'Temporizador de caché.' },
+            { topic: 'Tabla', repaso: '#tabla', text: '¿Cómo vacías la tabla en Cisco?', options: { a: 'no arp', b: 'arp -d', c: 'reload', d: 'clear arp-cache' }, answer: 'd', feedback: 'clear arp-cache.' }
+        ]
+    };
 </script>
 <script src="../../../assets/interactivo.js"></script>
 <script src="../../../assets/progreso.js"></script>

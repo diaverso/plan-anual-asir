@@ -12,7 +12,7 @@
 
     <div class="header">
         <h1>La máscara de red y el prefijo</h1>
-        <p>Semana 15 · Día 1 · unos seguidos, prefijo /n, valores de octeto y hosts por red</p>
+        <p>Semana 15 · Día 1 · subredes, unos seguidos, prefijo /n, valores de octeto y hosts por red</p>
     </div>
 
     <div class="info-bar">
@@ -30,36 +30,102 @@
             <h2>Contenido del día</h2>
             <ol>
                 <li><a href="#repaso-previo">De dónde venimos</a></li>
-                <li><a href="#frontera">La máscara es una frontera</a></li>
-                <li><a href="#octetos">Los nueve valores de un octeto</a></li>
-                <li><a href="#prefijo">De prefijo a máscara y al revés</a></li>
+                <li><a href="#porque">Por qué existen las subredes</a></li>
+                <li><a href="#frontera">La máscara de subred</a></li>
+                <li><a href="#octetos">Los valores de un octeto de máscara</a></li>
+                <li><a href="#prefijo">La longitud de prefijo</a></li>
                 <li><a href="#hosts">Cuántos hosts caben</a></li>
                 <li><a href="#invalidas">Máscaras que no son válidas</a></li>
                 <li><a href="#resumen">Resumen y errores frecuentes</a></li>
                 <li><a href="#repaso">Repaso con flashcards</a></li>
+                <li><a href="#quiz-inicio">Quiz del día</a></li>
             </ol>
         </div>
 
         <div class="teoria">
 
             <div class="aviso">
-                <strong>📚 Sobre las fuentes de hoy</strong>
-                <p>La idea del <strong>prefijo</strong> (/8, /16, /24) y la notación «dirección/prefijo» salen del libro (apartado 5.2.1 y tabla 5.3). La máscara de subred como «unos en la parte de red y ceros en la de host» sale de los apuntes de subredes de clase. La fórmula de hosts 2<sup>n</sup> − 2 sale de Cisco ITN (capítulo 9) 🟡. Los <strong>nueve valores de un octeto de máscara</strong> y las <strong>máscaras no válidas</strong> no vienen en la bibliografía: son conocimiento técnico estándar (RFC 950, que exige unos seguidos) 🟡, y lo de Packet Tracer está medido en el simulador. El libro apenas trata las máscaras que no son de clase.</p>
+                <strong>📚 Fuentes de hoy</strong>
+                <p>Libro, apartados 5.2.1 (prefijos de red) y 5.2.3 (subredes), y presentaciones de Cisco ITN, capítulos 8 y 9.</p>
             </div>
 
             <h2 id="repaso-previo">1. De dónde venimos</h2>
 
-            <p>La Semana 14 terminó con tres máscaras «de serie»: <code>255.0.0.0</code> (/8) para la clase A, <code>255.255.0.0</code> (/16) para la B y <code>255.255.255.0</code> (/24) para la C. Todas tienen algo en común: cada octeto es <strong>255 o 0</strong>. La frontera entre la red y el host cae siempre justo entre dos octetos.</p>
+            <p>En la Semana 14 viste las clases de direcciones. El libro recuerda que hoy a esas clases también se las llama por su <strong>prefijo</strong>, es decir, por el número de bits que identifican a la red:</p>
 
-            <p>Pero una red real no siempre encaja así. Una oficina con 40 equipos no necesita los 254 de una clase C, y una empresa con una clase B no quiere una sola red con 65&nbsp;534 equipos. Para poder <strong>mover la frontera</strong> a cualquier bit hace falta entender la máscara de verdad, no solo memorizar tres valores. De eso va esta semana.</p>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Dirección de estación</th><th>Prefijo</th><th>Qué significa</th></tr></thead>
+                <tbody>
+                    <tr><td><code>118.64.248.86/8</code></td><td>/8 (clase A)</td><td>8 bits de prefijo de red y 24 de número de estación</td></tr>
+                    <tr><td><code>129.0.186.63/16</code></td><td>/16 (clase B)</td><td>16 bits de prefijo y 16 de estación</td></tr>
+                    <tr><td><code>221.118.7.19/24</code></td><td>/24 (clase C)</td><td>24 bits de prefijo y 8 de estación</td></tr>
+                </tbody>
+            </table>
+            </div>
 
-            <h2 id="frontera">2. La máscara es una frontera</h2>
+            <p>En los tres casos la frontera entre red y estación cae justo entre dos octetos. Esta semana esa frontera se mueve.</p>
 
-            <p>Una <strong>máscara de red</strong> es un número de 32 bits, igual que una IPv4, que se escribe también en cuatro octetos. Su regla es una sola:</p>
+            <h2 id="porque">2. Por qué existen las subredes</h2>
+
+            <p>Una <strong>subred</strong> es la división de una dirección de clase A, B o C en direcciones de red más pequeñas. El procedimiento se definió en 1985 (RFC 950). El libro explica que se introdujo porque, al crecer Internet, aparecieron dos problemas graves:</p>
+
+            <ul>
+                <li>Las <strong>tablas de encaminamiento</strong> de los nodos empezaban a crecer.</li>
+                <li>Cada vez que a un administrador se le quedaba pequeña su red, tenía que <strong>pedir otra dirección</strong> al organismo que las repartía antes de conectar la LAN con las nuevas estaciones.</li>
+            </ul>
+
+            <p>La solución fue crear <strong>otro nivel en la jerarquía</strong> de direcciones. El campo de número de estación se parte en dos:</p>
+
+<pre><code>Jerarquía de dos niveles
+[ Prefijo (clase + n.º de red) ][            N.º de estación            ]
+
+Jerarquía de tres niveles
+[ Prefijo (clase + n.º de red) ][ N.º de subred ][   N.º de estación    ]
+└──────────── prefijo de red extendido ─────────┘</code></pre>
+
+<figure class="figura">
+    <img src="../../../imagenes/m04_s15_d01_tres_niveles.png"
+         width="1344" height="756" loading="lazy"
+         alt="División de una dirección IPv4 de 32 bits: en dos niveles, número de red y estación; en tres, número de red, subred y estación, con red más subred como prefijo de red extendido.">
+    <figcaption>La subred sale del campo de estación; la dirección sigue midiendo 32 bits.</figcaption>
+</figure>
+
+            <p>Al conjunto formado por el prefijo de red y el número de subred se le llama <strong>prefijo de red extendido</strong>. La dirección sigue midiendo lo mismo: 32 bits.</p>
 
             <div class="destacado">
-                <strong>Máscara = unos seguidos y, después, ceros seguidos</strong>
-                <p>Los <strong>unos</strong> marcan los bits que pertenecen a la <strong>red</strong>. Los <strong>ceros</strong> marcan los bits que pertenecen al <strong>host</strong>. Nunca se mezclan: no existe un cero entre dos unos.</p>
+                <strong>Desde fuera no se ve</strong>
+                <p>Todas las subredes de una organización se ven desde el exterior como <strong>una única red</strong> con una sola dirección asignada. Los routers de fuera se limitan a enviar el paquete al router que comunica con la organización, que es el único que necesita conocer la división interna.</p>
+                <p>Por eso crear una subred no exige avisar a ningún organismo ni modificar tablas externas.</p>
+            </div>
+
+            <p>Gracias a esto, una organización puede usar <strong>una sola</strong> dirección de clase B en lugar de varias de clase C, o una sola de clase A en lugar de varias de clase B, manteniendo sus subredes por dentro.</p>
+
+            <h3>Ejemplo del libro: estaciones con distinto número de red</h3>
+
+            <p>En una misma instalación hay estaciones <code>172.16.0.x</code> y estaciones <code>10.0.0.x</code>. Las dos estaciones <code>172.16.0.1</code> y <code>172.16.0.2</code> tienen esta tabla de encaminamiento:</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Red destino</th><th>Máscara</th><th>Siguiente</th></tr></thead>
+                <tbody>
+                    <tr><td><code>172.16.0.0</code></td><td><code>255.255.0.0</code></td><td>— (entrega directa)</td></tr>
+                    <tr><td><code>0.0.0.0</code></td><td><code>0.0.0.0</code></td><td><code>172.16.0.3</code></td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <p>Todo lo que no sea de la red <code>172.16.0.0</code> se envía al router <code>172.16.0.3</code>, también lo que va a <code>10.0.0.0</code>. La conclusión del libro: <strong>dos estaciones con distinto número de red no se comunican si no hay un router intermedio</strong>. Y quien decide cuál es el número de red es la máscara.</p>
+
+            <div data-checkpoint="2"></div>
+
+            <h2 id="frontera">3. La máscara de subred</h2>
+
+            <p>Para definir qué parte de una dirección es de red y cuál de host, los equipos usan un patrón separado de 32 bits: la <strong>máscara de subred</strong>.</p>
+
+            <div class="destacado">
+                <strong>La máscara no contiene la dirección: indica dónde mirar</strong>
+                <p>La máscara no contiene las porciones de red y de host de la IPv4; solo señala dónde buscarlas en una dirección determinada. Sus <strong>unos</strong> marcan la porción de <strong>red</strong> y sus <strong>ceros</strong>, la porción de <strong>host</strong>.</p>
             </div>
 
 <pre><code>  IP        192.168.10.70   11000000.10101000.00001010.01000110
@@ -74,148 +140,134 @@
     <figcaption>La máscara /26: 26 bits de red, 6 de host y la frontera entre ambos.</figcaption>
 </figure>
 
-            <p>Fíjate en lo que pasó: la clase C marcaba la frontera tras el bit 24, pero esta máscara la <strong>mueve dos bits a la derecha</strong>, hasta el 26. Ahora la red ocupa 26 bits y quedan solo 6 para los equipos.</p>
+            <p>La clase C marcaba la frontera tras el bit 24. Esta máscara la mueve dos bits a la derecha: la red ocupa 26 bits y quedan 6 para los equipos. Esos dos bits de más son el <strong>número de subred</strong> del apartado anterior.</p>
 
-            <h2 id="octetos">3. Los nueve valores de un octeto de máscara</h2>
+            <p>Para obtener la <strong>dirección de red</strong>, el equipo combina la IP y la máscara bit a bit con la operación <strong>AND</strong>. La practicarás en el Día 2.</p>
 
-            <p>Como los unos van seguidos, un octeto de máscara solo puede tener nueve formas. Se obtienen encendiendo bits <strong>de izquierda a derecha</strong> y sumando sus pesos (los de la Semana 13: 128, 64, 32, 16, 8, 4, 2, 1):</p>
+            <h2 id="octetos">4. Los valores de un octeto de máscara</h2>
+
+            <p>Los unos de una máscara van seguidos, empezando por la izquierda. Por eso un octeto solo admite nueve valores. Se obtienen sumando los pesos 128, 64, 32, 16, 8, 4, 2 y 1:</p>
 
             <div class="tabla-wrap">
             <table>
-                <thead><tr><th>Unos en el octeto</th><th>Binario</th><th>Suma de pesos</th><th>Decimal</th></tr></thead>
+                <thead><tr><th>Valor</th><th>128</th><th>64</th><th>32</th><th>16</th><th>8</th><th>4</th><th>2</th><th>1</th></tr></thead>
                 <tbody>
-                    <tr><td>0</td><td><code>00000000</code></td><td>0</td><td><strong>0</strong></td></tr>
-                    <tr><td>1</td><td><code>10000000</code></td><td>128</td><td><strong>128</strong></td></tr>
-                    <tr><td>2</td><td><code>11000000</code></td><td>128 + 64</td><td><strong>192</strong></td></tr>
-                    <tr><td>3</td><td><code>11100000</code></td><td>128 + 64 + 32</td><td><strong>224</strong></td></tr>
-                    <tr><td>4</td><td><code>11110000</code></td><td>… + 16</td><td><strong>240</strong></td></tr>
-                    <tr><td>5</td><td><code>11111000</code></td><td>… + 8</td><td><strong>248</strong></td></tr>
-                    <tr><td>6</td><td><code>11111100</code></td><td>… + 4</td><td><strong>252</strong></td></tr>
-                    <tr><td>7</td><td><code>11111110</code></td><td>… + 2</td><td><strong>254</strong></td></tr>
-                    <tr><td>8</td><td><code>11111111</code></td><td>… + 1</td><td><strong>255</strong></td></tr>
+                    <tr><td><strong>255</strong></td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td></tr>
+                    <tr><td><strong>254</strong></td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>0</td></tr>
+                    <tr><td><strong>252</strong></td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>0</td><td>0</td></tr>
+                    <tr><td><strong>248</strong></td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>0</td><td>0</td><td>0</td></tr>
+                    <tr><td><strong>240</strong></td><td>1</td><td>1</td><td>1</td><td>1</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+                    <tr><td><strong>224</strong></td><td>1</td><td>1</td><td>1</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+                    <tr><td><strong>192</strong></td><td>1</td><td>1</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+                    <tr><td><strong>128</strong></td><td>1</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+                    <tr><td><strong>0</strong></td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
                 </tbody>
             </table>
             </div>
 
-            <div class="dato">
-                <strong>🧪 Truco para no memorizarlo</strong>
-                <p>Cada valor es <strong>256 menos una potencia de 2</strong>: 256 − 128 = 128, 256 − 64 = 192, 256 − 32 = 224, 256 − 16 = 240, 256 − 8 = 248, 256 − 4 = 252, 256 − 2 = 254, 256 − 1 = 255. Ese «256 − …» volverá a aparecer en el Día 2 con otro nombre: el tamaño del bloque.</p>
+            <div class="aviso">
+                <strong>⚠️ Errata en la presentación de Cisco</strong>
+                <p>En la copia de la asignatura, la tabla de máscaras válidas del capítulo 8 tiene descuadradas las filas a partir del 252. La de arriba está recalculada: comprueba cualquier fila sumando los pesos que tienen un 1.</p>
             </div>
 
-            <div data-checkpoint="0"></div>
+            <div data-checkpoint="1"></div>
 
-            <h2 id="prefijo">4. De prefijo a máscara y de máscara a prefijo</h2>
+            <h2 id="prefijo">5. La longitud de prefijo</h2>
 
-            <p>El <strong>prefijo</strong> (<code>/n</code>) es el número de unos de la máscara. El libro lo presenta así: «118.64.248.86/8» es una dirección clase A con ocho bits de prefijo. Hoy el prefijo deja de ser sinónimo de clase y puede valer <strong>cualquier número</strong> entre /8 y /30 para las redes de equipos.</p>
+            <p>El libro presenta una forma abreviada de escribir lo mismo: la dirección en decimal seguida de una barra y <strong>el número de bits que componen el prefijo</strong>. Ese número es la cantidad de unos de la máscara.</p>
 
             <h3>Método: de prefijo a máscara</h3>
 
             <ol>
-                <li>Divide el prefijo entre 8: el cociente es el número de octetos <strong>completos</strong> a 255; el resto es cuántos unos tiene el octeto siguiente.</li>
-                <li>Busca ese resto en la tabla de los nueve valores.</li>
-                <li>Los octetos que quedan, a 0.</li>
+                <li>Divide el prefijo entre 8: el cociente es el número de octetos a 255 y el resto, los unos del octeto siguiente.</li>
+                <li>Busca ese resto en la tabla de valores.</li>
+                <li>Los octetos que quedan valen 0.</li>
             </ol>
 
-<pre><code>/26  →  26 ÷ 8 = 3 octetos completos, resto 2
-        255 . 255 . 255 . (2 unos = 192)
-        → 255.255.255.192
-
-/20  →  20 ÷ 8 = 2 octetos completos, resto 4
-        255 . 255 . (4 unos = 240) . 0
-        → 255.255.240.0
-
-/12  →  12 ÷ 8 = 1 octeto completo, resto 4
-        255 . (4 unos = 240) . 0 . 0
-        → 255.240.0.0</code></pre>
+<pre><code>/26  →  26 ÷ 8 = 3, resto 2   →  255.255.255.192
+/20  →  20 ÷ 8 = 2, resto 4   →  255.255.240.0
+/12  →  12 ÷ 8 = 1, resto 4   →  255.240.0.0</code></pre>
 
             <h3>Método: de máscara a prefijo</h3>
 
-            <p>Cuenta los unos octeto a octeto: 255 son 8; 0 son 0; el octeto intermedio, según la tabla.</p>
+            <p>Cuenta los unos octeto a octeto: un 255 son 8, un 0 no suma y el octeto intermedio se mira en la tabla.</p>
 
-<pre><code>255.255.252.0   →  8 + 8 + 6 + 0 = 22   →  /22
-255.255.255.248 →  8 + 8 + 8 + 5 = 29   →  /29
-255.192.0.0     →  8 + 2         = 10   →  /10</code></pre>
+<pre><code>255.255.252.0    →  8 + 8 + 6 = 22   →  /22
+255.255.255.248  →  8 + 8 + 8 + 5 = 29   →  /29
+255.192.0.0      →  8 + 2 = 10   →  /10</code></pre>
 
-            <div class="aviso">
-                <strong>⚠️ Comprobación de cordura</strong>
-                <p>A más unos, <strong>menos hosts</strong>. Un /29 es más pequeño que un /24, aunque el número 29 sea mayor que 24. Si un cálculo te dice lo contrario, has invertido algo.</p>
-            </div>
+            <p>El prefijo ya no va atado a la clase: puede haber un <code>/26</code> dentro de una dirección de clase C o un <code>/22</code> dentro de una de clase B, como en el capítulo 9 de Cisco.</p>
 
-            <h2 id="hosts">5. Cuántos hosts caben</h2>
+            <h2 id="hosts">6. Cuántos hosts caben</h2>
 
-            <p>Los bits que no son de red son de host. Si el prefijo es <code>n</code>, quedan <strong>h = 32 − n</strong> bits de host y la red contiene <strong>2<sup>h</sup></strong> direcciones. Dos se reservan: la de red (host todo ceros) y la de difusión (host todo unos). Por eso:</p>
+            <p>Los bits que no son de red son de host. Con <code>n</code> bits de host hay 2<sup>n</sup> direcciones, pero dos no se pueden asignar a un equipo: la <strong>dirección de red</strong> (todos los bits de host a 0) y la de <strong>broadcast</strong> (todos a 1).</p>
 
             <div class="destacado">
-                <strong>Hosts utilizables = 2<sup>h</sup> − 2, con h = 32 − prefijo</strong>
+                <strong>Hosts válidos = 2<sup>n</sup> − 2, siendo n los bits de host (32 − prefijo)</strong>
             </div>
 
-<pre><code>Ejemplo resuelto: /26
-  1) h = 32 − 26 = 6 bits de host
-  2) 2⁶ = 64 direcciones en total
-  3) 64 − 2 = 62 hosts utilizables
-
-Otro: /20
-  1) h = 32 − 20 = 12
-  2) 2¹² = 4 096
-  3) 4 096 − 2 = 4 094 hosts</code></pre>
-
-            <p>La tabla de los prefijos más usados en una LAN:</p>
+            <p>La presentación lo muestra sobre la red <code>10.1.1.0</code> con tres prefijos:</p>
 
             <div class="tabla-wrap">
             <table>
-                <thead><tr><th>Prefijo</th><th>Máscara</th><th>Bits de host</th><th>Direcciones</th><th>Hosts utilizables</th></tr></thead>
+                <thead><tr><th></th><th>10.1.1.0/24</th><th>10.1.1.0/25</th><th>10.1.1.0/26</th></tr></thead>
                 <tbody>
-                    <tr><td>/24</td><td>255.255.255.0</td><td>8</td><td>256</td><td><strong>254</strong></td></tr>
-                    <tr><td>/25</td><td>255.255.255.128</td><td>7</td><td>128</td><td><strong>126</strong></td></tr>
-                    <tr><td>/26</td><td>255.255.255.192</td><td>6</td><td>64</td><td><strong>62</strong></td></tr>
-                    <tr><td>/27</td><td>255.255.255.224</td><td>5</td><td>32</td><td><strong>30</strong></td></tr>
-                    <tr><td>/28</td><td>255.255.255.240</td><td>4</td><td>16</td><td><strong>14</strong></td></tr>
-                    <tr><td>/29</td><td>255.255.255.248</td><td>3</td><td>8</td><td><strong>6</strong></td></tr>
-                    <tr><td>/30</td><td>255.255.255.252</td><td>2</td><td>4</td><td><strong>2</strong></td></tr>
+                    <tr><td>Dirección de red</td><td>10.1.1.0</td><td>10.1.1.0</td><td>10.1.1.0</td></tr>
+                    <tr><td>Primer host</td><td>10.1.1.1</td><td>10.1.1.1</td><td>10.1.1.1</td></tr>
+                    <tr><td>Último host</td><td>10.1.1.254</td><td>10.1.1.126</td><td>10.1.1.62</td></tr>
+                    <tr><td>Broadcast</td><td>10.1.1.255</td><td>10.1.1.127</td><td>10.1.1.63</td></tr>
+                    <tr><td>Bits de host</td><td>8</td><td>7</td><td>6</td></tr>
+                    <tr><td>Hosts válidos</td><td><strong>254</strong></td><td><strong>126</strong></td><td><strong>62</strong></td></tr>
                 </tbody>
             </table>
             </div>
 
-            <p>Fíjate en que cada vez que el prefijo sube un bit, las direcciones se <strong>reparten a la mitad</strong>. El /30, con solo 2 hosts, es el tamaño ideal para un enlace entre dos routers.</p>
+            <p>Cada bit que se le quita al host deja las direcciones en la <strong>mitad</strong>.</p>
 
-            <div data-checkpoint="1"></div>
+            <h3>Bits prestados</h3>
 
-            <h2 id="invalidas">6. Máscaras que no son válidas</h2>
+            <p>El capítulo 9 lo cuenta así: para crear subredes se <strong>toman prestados</strong> bits de la porción de host. Con <code>b</code> bits prestados salen 2<sup>b</sup> subredes.</p>
 
-            <p>Si la regla es «unos seguidos y luego ceros», hay máscaras que parecen razonables y no lo son:</p>
-
-            <div class="tabla-wrap">
-            <table>
-                <thead><tr><th>Máscara</th><th>En binario</th><th>¿Válida?</th><th>Por qué</th></tr></thead>
-                <tbody>
-                    <tr><td><code>255.255.255.100</code></td><td><code>…01100100</code></td><td><strong>No</strong></td><td>Hay un 0 antes de un 1: los unos no son seguidos. 100 no está entre los nueve valores.</td></tr>
-                    <tr><td><code>255.0.255.0</code></td><td><code>11111111.00000000.11111111…</code></td><td><strong>No</strong></td><td>Los unos del tercer octeto aparecen tras un octeto de ceros.</td></tr>
-                    <tr><td><code>255.255.255.192</code></td><td><code>…11000000</code></td><td>Sí</td><td>26 unos seguidos y 6 ceros.</td></tr>
-                    <tr><td><code>255.255.240.0</code></td><td><code>…11110000.00000000</code></td><td>Sí</td><td>20 unos seguidos y 12 ceros.</td></tr>
-                </tbody>
-            </table>
-            </div>
-
-            <div class="dato">
-                <strong>🧪 Lo que hace Packet Tracer</strong>
-                <p>Al escribir <code>ip address 192.168.99.1 255.255.255.100</code> en un router, Packet Tracer responde <code>Bad mask 0xFFFFFF64 for address 192.168.99.1</code>: <code>FFFFFF64</code> es la máscara en hexadecimal, y la rechaza por no ser de unos seguidos. En el laboratorio lo comprobarás.</p>
-            </div>
+<pre><code>192.168.1.0/24, se presta 1 bit  →  /25
+  subred 0: 192.168.1.0   a 192.168.1.127
+  subred 1: 192.168.1.128 a 192.168.1.255
+  quedan 7 bits de host: 2⁷ − 2 = 126 hosts en cada una</code></pre>
 
             <div class="aviso">
-                <strong>💡 Ampliación: /31 y /32</strong>
-                <p>Los prefijos /31 (enlaces punto a punto, RFC 3021) y /32 (una sola dirección, típica de una interfaz de bucle) existen en equipos reales, pero no siguen la regla «2<sup>h</sup> − 2». No se usan en este curso hasta más adelante, y Packet Tracer los rechaza en una interfaz de router (<code>Bad mask /31</code>). Esto último es una limitación del simulador.</p>
+                <strong>Equilibrio y margen</strong>
+                <p>Al elegir la máscara hay dos requisitos: cuántas subredes hacen falta y cuántos hosts tiene la subred más grande. Cisco pide equilibrar ambos y <strong>dejar espacio para crecer</strong>.</p>
             </div>
 
-            <h2 id="resumen">7. Resumen y errores frecuentes</h2>
+            <div data-checkpoint="0"></div>
+
+            <h2 id="invalidas">7. Máscaras que no son válidas</h2>
+
+            <p>De la tabla del apartado 4 se deducen dos reglas: cada octeto es uno de los nueve valores y, después del primer cero, <strong>todo son ceros</strong>.</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Máscara</th><th>¿Válida?</th><th>Por qué</th></tr></thead>
+                <tbody>
+                    <tr><td><code>255.255.255.100</code></td><td><strong>No</strong></td><td>100 es <code>01100100</code>: hay un 0 antes de un 1.</td></tr>
+                    <tr><td><code>255.0.255.0</code></td><td><strong>No</strong></td><td>Hay unos después de un octeto de ceros.</td></tr>
+                    <tr><td><code>255.255.255.192</code></td><td>Sí</td><td>26 unos y 6 ceros.</td></tr>
+                    <tr><td><code>255.255.240.0</code></td><td>Sí</td><td>20 unos y 12 ceros.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <div data-checkpoint="3"></div>
+
+            <h2 id="resumen">8. Resumen y errores frecuentes</h2>
 
             <div class="destacado">
                 <strong>Lo que hay que llevarse</strong>
                 <ul>
-                    <li>La máscara son <strong>unos seguidos y luego ceros</strong>: los unos son la red, los ceros el host.</li>
-                    <li>El prefijo <code>/n</code> es el <strong>número de unos</strong>. Un octeto solo puede valer 0, 128, 192, 224, 240, 248, 252, 254 o 255.</li>
-                    <li>De prefijo a máscara: <strong>n ÷ 8</strong> octetos de 255, el resto lo da la tabla, y el resto de ceros.</li>
-                    <li>Hosts utilizables = <strong>2<sup>(32 − n)</sup> − 2</strong>.</li>
-                    <li>A <strong>más prefijo, menos hosts</strong>.</li>
+                    <li>Las subredes añaden un nivel: <strong>red, subred y estación</strong>. Desde fuera se ve una sola red.</li>
+                    <li>La máscara indica dónde están la red (unos) y el host (ceros).</li>
+                    <li>El prefijo <code>/n</code> es el número de unos.</li>
+                    <li>Un octeto de máscara vale 0, 128, 192, 224, 240, 248, 252, 254 o 255.</li>
+                    <li>Hosts válidos = 2<sup>(32 − n)</sup> − 2; subredes = 2<sup>bits prestados</sup>.</li>
                 </ul>
             </div>
 
@@ -223,16 +275,15 @@ Otro: /20
             <table>
                 <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
                 <tbody>
-                    <tr><td>Creer que /28 tiene más hosts que /24 «porque 28 &gt; 24»</td><td>Más unos en la máscara = <strong>menos</strong> bits de host.</td></tr>
-                    <tr><td>Olvidar restar 2 a los hosts</td><td>La dirección de red y la de difusión no se asignan a ningún equipo.</td></tr>
-                    <tr><td>Inventar una máscara como 255.255.255.100</td><td>Solo existen nueve valores de octeto: 0, 128, 192, 224, 240, 248, 252, 254 y 255.</td></tr>
-                    <tr><td>Calcular hosts con 2<sup>n</sup> en vez de 2<sup>(32 − n)</sup></td><td>Los bits que cuentan son los de <strong>host</strong>, no los de red.</td></tr>
-                    <tr><td>Seguir pensando «un prefijo = una clase»</td><td>Las clases solo fijan /8, /16 y /24; el prefijo puede ser cualquiera.</td></tr>
+                    <tr><td>Creer que /28 tiene más hosts que /24 «porque 28 es mayor»</td><td>Más unos en la máscara significa <strong>menos</strong> bits de host.</td></tr>
+                    <tr><td>No restar 2</td><td>La dirección de red y la de broadcast no se asignan.</td></tr>
+                    <tr><td>Escribir 255.255.255.100</td><td>100 no está entre los nueve valores.</td></tr>
+                    <tr><td>Usar en la fórmula los bits de red</td><td>Los hosts salen de los bits de <strong>host</strong>.</td></tr>
                 </tbody>
             </table>
             </div>
 
-            <h2 id="repaso">8. Repaso con flashcards</h2>
+            <h2 id="repaso">9. Repaso con flashcards</h2>
 
             <div id="flashcards"></div>
         </div>
@@ -286,63 +337,35 @@ Otro: /20
     const interactivoData = {
   "checkpoints": [
     {
-      "pregunta": "Pasa /27 a máscara decimal y calcula cuántos hosts utilizables hay. Escribe cada paso.",
-      "modelo": "27 ÷ 8 = 3 octetos completos y resto 3: 255.255.255 y un octeto con 3 unos = 11100000 = 224. La máscara es 255.255.255.224. Bits de host: 32 − 27 = 5; 2⁵ = 32 direcciones; 32 − 2 = 30 hosts utilizables."
+      "pregunta": "Pasa /27 a máscara decimal y calcula cuántos hosts válidos hay. Escribe cada paso.",
+      "modelo": "27 ÷ 8 = 3 y resto 3: 255.255.255 y un octeto con 3 unos = 11100000 = 224. La máscara es 255.255.255.224. Bits de host: 32 − 27 = 5; 2⁵ = 32 direcciones; 32 − 2 = 30 hosts válidos."
     },
     {
-      "pregunta": "Explica por qué 255.255.255.100 no es una máscara válida y qué tendría que cumplir.",
-      "modelo": "100 en binario es 01100100: tiene un 0 antes de unos, así que los unos no son seguidos. Una máscara debe ser unos seguidos y luego ceros; por eso cada octeto solo puede valer 0, 128, 192, 224, 240, 248, 252, 254 o 255."
+      "pregunta": "¿Por qué un octeto de máscara no puede valer 100? Demuéstralo con los pesos.",
+      "modelo": "100 = 64 + 32 + 4, es decir 01100100: hay un 0 antes de unos. En una máscara los unos van seguidos desde la izquierda, así que los únicos valores son 0, 128, 192, 224, 240, 248, 252, 254 y 255."
+    },
+    {
+      "pregunta": "Con tus palabras: ¿qué problemas resolvieron las subredes y por qué el resto de Internet no se entera?",
+      "modelo": "Las tablas de encaminamiento crecían y cada ampliación exigía pedir otra dirección. Con subredes se divide la que ya se tiene: desde fuera se ve una sola red y solo el router de la organización conoce la división interna."
+    },
+    {
+      "pregunta": "Se presta 1 bit a 192.168.1.0/24. Escribe las dos subredes, su máscara y cuántos hosts válidos tiene cada una.",
+      "modelo": "192.168.1.0/25 (0 a 127) y 192.168.1.128/25 (128 a 255), máscara 255.255.255.128. Quedan 7 bits de host: 2⁷ − 2 = 126 hosts en cada una."
     }
   ],
   "flashcards": [
-    {
-      "frente": "Qué es una máscara",
-      "dorso": "<strong>Unos seguidos</strong> (red) y luego <strong>ceros seguidos</strong> (host)."
-    },
-    {
-      "frente": "Qué es el prefijo /n",
-      "dorso": "El <strong>número de unos</strong> de la máscara."
-    },
-    {
-      "frente": "Valores posibles de un octeto de máscara",
-      "dorso": "<strong>0, 128, 192, 224, 240, 248, 252, 254, 255</strong>."
-    },
-    {
-      "frente": "255.255.255.192",
-      "dorso": "<strong>/26</strong>: 6 bits de host, 62 hosts."
-    },
-    {
-      "frente": "255.255.255.224",
-      "dorso": "<strong>/27</strong>: 5 bits de host, 30 hosts."
-    },
-    {
-      "frente": "255.255.255.240",
-      "dorso": "<strong>/28</strong>: 4 bits de host, 14 hosts."
-    },
-    {
-      "frente": "255.255.255.252",
-      "dorso": "<strong>/30</strong>: 2 bits de host, 2 hosts (enlace entre routers)."
-    },
-    {
-      "frente": "Hosts utilizables",
-      "dorso": "<strong>2<sup>h</sup> − 2</strong>, con h = 32 − prefijo."
-    },
-    {
-      "frente": "/20 a máscara",
-      "dorso": "<strong>255.255.240.0</strong>."
-    },
-    {
-      "frente": "A más prefijo…",
-      "dorso": "<strong>…menos hosts</strong>: el /29 es más pequeño que el /24."
-    },
-    {
-      "frente": "¿Es válida 255.0.255.0?",
-      "dorso": "<strong>No</strong>: los unos no son seguidos."
-    },
-    {
-      "frente": "Truco del octeto",
-      "dorso": "Cada valor es <strong>256 − una potencia de 2</strong>."
-    }
+    { "frente": "Subred", "dorso": "División de una red en redes más pequeñas tomando bits de la parte de estación." },
+    { "frente": "Prefijo de red extendido", "dorso": "Prefijo de red <strong>más</strong> número de subred." },
+    { "frente": "Qué es la máscara de subred", "dorso": "Patrón de 32 bits que indica dónde está la red (unos) y dónde el host (ceros)." },
+    { "frente": "Qué es el prefijo /n", "dorso": "El <strong>número de unos</strong> de la máscara." },
+    { "frente": "Valores posibles de un octeto de máscara", "dorso": "<strong>0, 128, 192, 224, 240, 248, 252, 254, 255</strong>." },
+    { "frente": "255.255.255.192", "dorso": "<strong>/26</strong>: 6 bits de host, 62 hosts." },
+    { "frente": "255.255.255.224", "dorso": "<strong>/27</strong>: 5 bits de host, 30 hosts." },
+    { "frente": "255.255.255.240", "dorso": "<strong>/28</strong>: 4 bits de host, 14 hosts." },
+    { "frente": "Hosts válidos", "dorso": "<strong>2<sup>n</sup> − 2</strong>, con n = bits de host." },
+    { "frente": "Subredes con b bits prestados", "dorso": "<strong>2<sup>b</sup></strong>." },
+    { "frente": "/20 a máscara", "dorso": "<strong>255.255.240.0</strong>." },
+    { "frente": "¿Es válida 255.0.255.0?", "dorso": "<strong>No</strong>: hay unos después de ceros." }
   ]
 };
 
@@ -351,188 +374,48 @@ Otro: /20
   "tiempo": "20 minutos",
   "minutos": 20,
   "questions": [
-    {
-      "topic": "De prefijo a máscara",
-      "repaso": "#prefijo",
-      "text": "¿Qué máscara en decimal corresponde al prefijo /26?",
-      "options": {
-        "a": "255.255.255.192",
-        "b": "255.255.255.128",
-        "c": "255.255.255.224",
-        "d": "255.255.192.0"
-      },
-      "answer": "a",
-      "feedback": "26 = 3 octetos de 255 y resto 2 → dos unos = 11000000 = 192."
-    },
-    {
-      "topic": "De prefijo a máscara",
-      "repaso": "#prefijo",
-      "text": "¿Qué máscara corresponde a /20?",
-      "options": {
-        "a": "255.255.255.240",
-        "b": "255.255.240.0",
-        "c": "255.240.0.0",
-        "d": "255.255.224.0"
-      },
-      "answer": "b",
-      "feedback": "20 = 2 octetos completos y resto 4 → 11110000 = 240, en el tercer octeto."
-    },
-    {
-      "topic": "De máscara a prefijo",
-      "repaso": "#prefijo",
-      "text": "La máscara 255.255.252.0, ¿qué prefijo tiene?",
-      "options": {
-        "a": "/20",
-        "b": "/21",
-        "c": "/22",
-        "d": "/24"
-      },
-      "answer": "c",
-      "feedback": "8 + 8 + 6 + 0 = 22: 252 = 11111100 tiene seis unos."
-    },
-    {
-      "topic": "De máscara a prefijo",
-      "repaso": "#prefijo",
-      "text": "La máscara 255.255.255.248 equivale a…",
-      "options": {
-        "a": "/27",
-        "b": "/28",
-        "c": "/30",
-        "d": "/29"
-      },
-      "answer": "d",
-      "feedback": "248 = 11111000, cinco unos: 24 + 5 = 29."
-    },
-    {
-      "topic": "Octeto de máscara",
-      "repaso": "#octetos",
-      "text": "¿Cuál de estos valores NO puede ser un octeto de una máscara de red?",
-      "options": {
-        "a": "100",
-        "b": "192",
-        "c": "240",
-        "d": "254"
-      },
-      "answer": "a",
-      "feedback": "100 = 01100100 mezcla ceros y unos. Los valores válidos son 0, 128, 192, 224, 240, 248, 252, 254 y 255."
-    },
-    {
-      "topic": "Octeto de máscara",
-      "repaso": "#octetos",
-      "text": "Un octeto de máscara tiene cuatro unos. ¿Cuánto vale?",
-      "options": {
-        "a": "224",
-        "b": "240",
-        "c": "248",
-        "d": "15"
-      },
-      "answer": "b",
-      "feedback": "11110000 = 128 + 64 + 32 + 16 = 240. El 15 sería 00001111: ceros delante, imposible en una máscara."
-    },
-    {
-      "topic": "Hosts",
-      "repaso": "#hosts",
-      "text": "¿Cuántos hosts utilizables tiene una red con máscara 255.255.255.224?",
-      "options": {
-        "a": "32",
-        "b": "31",
-        "c": "30",
-        "d": "62"
-      },
-      "answer": "c",
-      "feedback": "/27 → 5 bits de host → 32 direcciones; se restan la de red y la de difusión: 30."
-    },
-    {
-      "topic": "Hosts",
-      "repaso": "#hosts",
-      "text": "Una red /26, ¿cuántos hosts utilizables admite?",
-      "options": {
-        "a": "64",
-        "b": "26",
-        "c": "60",
-        "d": "62"
-      },
-      "answer": "d",
-      "feedback": "h = 32 − 26 = 6; 2⁶ = 64; 64 − 2 = 62."
-    },
-    {
-      "topic": "Hosts",
-      "repaso": "#hosts",
-      "text": "Un enlace entre dos routers solo necesita dos direcciones. ¿Qué prefijo encaja sin desperdiciar?",
-      "options": {
-        "a": "/30",
-        "b": "/29",
-        "c": "/28",
-        "d": "/24"
-      },
-      "answer": "a",
-      "feedback": "/30 deja 2 bits de host: 4 direcciones, 2 utilizables, justo las de los dos routers."
-    },
-    {
-      "topic": "Razonamiento",
-      "repaso": "#hosts",
-      "text": "Un técnico dice: «el /28 es mayor que el /24 porque 28 es más que 24». ¿Qué le respondes?",
-      "options": {
-        "a": "Tiene razón, el /28 tiene más hosts",
-        "b": "Al revés: /28 deja 4 bits de host (14 hosts) y /24 deja 8 (254)",
-        "c": "Son iguales: solo cambia el nombre",
-        "d": "Depende de la clase de la IP"
-      },
-      "answer": "b",
-      "feedback": "Cuantos más unos, menos bits de host: el prefijo mayor da la red más pequeña."
-    },
-    {
-      "topic": "Razonamiento",
-      "repaso": "#frontera",
-      "text": "Una IP clase C usa la máscara 255.255.255.192. ¿Qué ha pasado con la frontera red/host?",
-      "options": {
-        "a": "Se ha movido a la izquierda: hay menos bits de red",
-        "b": "Sigue igual: la clase fija la máscara para siempre",
-        "c": "Se ha movido dos bits a la derecha respecto a /24: ahora hay 26 bits de red",
-        "d": "Ha desaparecido: ya no hay parte de host"
-      },
-      "answer": "c",
-      "feedback": "La clase C marca /24; con 192 en el último octeto la máscara vale /26: dos bits más de red y 6 de host."
-    },
-    {
-      "topic": "Máscara no válida",
-      "repaso": "#invalidas",
-      "text": "¿Por qué 255.0.255.0 no es una máscara válida?",
-      "options": {
-        "a": "Porque contiene el valor 0",
-        "b": "Porque el segundo octeto debe ser 255",
-        "c": "Porque es de clase D",
-        "d": "Tiene unos después de un octeto de ceros: no son seguidos"
-      },
-      "answer": "d",
-      "feedback": "En una máscara válida, tras el primer 0 todo son ceros."
-    },
-    {
-      "topic": "Aplicación",
-      "repaso": "#prefijo",
-      "text": "Debes configurar un router con la máscara 255.255.255.192. ¿Cómo la escribirías con prefijo?",
-      "options": {
-        "a": "/26",
-        "b": "/24",
-        "c": "/27",
-        "d": "/28"
-      },
-      "answer": "a",
-      "feedback": "192 = 11000000: dos unos, 24 + 2 = 26."
-    },
-    {
-      "topic": "Integración",
-      "repaso": "#hosts",
-      "text": "Una red tiene la máscara 255.255.240.0. ¿Cuántos bits de host quedan?",
-      "options": {
-        "a": "4",
-        "b": "12",
-        "c": "16",
-        "d": "20"
-      },
-      "answer": "b",
-      "feedback": "/20 → 32 − 20 = 12 bits de host (4 094 hosts). El 4 es el número de unos del tercer octeto, no los bits de host."
-    }
+    { "topic": "Prefijo", "repaso": "#prefijo", "text": "¿Qué máscara en decimal corresponde al prefijo /26?",
+      "options": { "a": "255.255.255.192", "b": "255.255.255.128", "c": "255.255.255.224", "d": "255.255.192.0" },
+      "answer": "a", "feedback": "26 = 3 octetos de 255 y resto 2: dos unos = 11000000 = 192." },
+    { "topic": "Prefijo", "repaso": "#prefijo", "text": "¿Qué máscara corresponde a /20?",
+      "options": { "a": "255.255.255.240", "b": "255.255.240.0", "c": "255.240.0.0", "d": "255.255.224.0" },
+      "answer": "b", "feedback": "20 = 2 octetos completos y resto 4: 11110000 = 240, en el tercer octeto." },
+    { "topic": "Prefijo", "repaso": "#prefijo", "text": "La máscara 255.255.252.0, ¿qué prefijo tiene?",
+      "options": { "a": "/20", "b": "/21", "c": "/22", "d": "/24" },
+      "answer": "c", "feedback": "8 + 8 + 6 = 22: 252 = 11111100 tiene seis unos." },
+    { "topic": "Prefijo", "repaso": "#prefijo", "text": "La máscara 255.255.255.248 equivale a…",
+      "options": { "a": "/27", "b": "/28", "c": "/30", "d": "/29" },
+      "answer": "d", "feedback": "248 = 11111000, cinco unos: 24 + 5 = 29." },
+    { "topic": "Octeto de máscara", "repaso": "#octetos", "text": "¿Cuál de estos valores NO puede ser un octeto de una máscara?",
+      "options": { "a": "100", "b": "192", "c": "240", "d": "254" },
+      "answer": "a", "feedback": "100 = 01100100 mezcla ceros y unos." },
+    { "topic": "Octeto de máscara", "repaso": "#octetos", "text": "Un octeto de máscara tiene cuatro unos. ¿Cuánto vale?",
+      "options": { "a": "224", "b": "240", "c": "248", "d": "15" },
+      "answer": "b", "feedback": "11110000 = 128 + 64 + 32 + 16 = 240." },
+    { "topic": "Hosts", "repaso": "#hosts", "text": "¿Cuántos hosts válidos tiene una red con máscara 255.255.255.224?",
+      "options": { "a": "32", "b": "31", "c": "30", "d": "62" },
+      "answer": "c", "feedback": "/27: 5 bits de host, 32 direcciones, menos la de red y la de broadcast: 30." },
+    { "topic": "Hosts", "repaso": "#hosts", "text": "Una red /26, ¿cuántos hosts válidos admite?",
+      "options": { "a": "64", "b": "26", "c": "60", "d": "62" },
+      "answer": "d", "feedback": "32 − 26 = 6; 2⁶ = 64; 64 − 2 = 62." },
+    { "topic": "Subredes", "repaso": "#porque", "text": "¿Cómo ve un router exterior las subredes de una organización?",
+      "options": { "a": "Como una única red", "b": "Como una red distinta por cada subred", "c": "Como una lista de estaciones", "d": "No puede enviarles paquetes" },
+      "answer": "a", "feedback": "La división interna solo la conocen los routers de la organización." },
+    { "topic": "Hosts", "repaso": "#hosts", "text": "Se dice que /28 es mayor que /24 porque 28 es más que 24. ¿Qué es cierto?",
+      "options": { "a": "/28 tiene más hosts", "b": "/28 deja 4 bits de host (14 hosts) y /24 deja 8 (254)", "c": "Son iguales", "d": "Depende de la clase" },
+      "answer": "b", "feedback": "Cuantos más unos, menos bits de host." },
+    { "topic": "Máscara", "repaso": "#frontera", "text": "Una dirección de clase C usa la máscara 255.255.255.192. ¿Qué ha pasado?",
+      "options": { "a": "Hay menos bits de red", "b": "Nada: la clase fija la máscara", "c": "Dos bits de host pasan a ser de subred: 26 bits de red", "d": "Ya no hay parte de host" },
+      "answer": "c", "feedback": "La clase C marca /24; con 192 en el último octeto el prefijo es /26." },
+    { "topic": "Máscara no válida", "repaso": "#invalidas", "text": "¿Por qué 255.0.255.0 no es una máscara válida?",
+      "options": { "a": "Porque contiene un 0", "b": "Porque el segundo octeto debe ser 255", "c": "Porque es de clase D", "d": "Porque hay unos después de ceros" },
+      "answer": "d", "feedback": "Tras el primer 0 todo deben ser ceros." },
+    { "topic": "Subredes", "repaso": "#hosts", "text": "Si se prestan 3 bits de host, ¿cuántas subredes se crean?",
+      "options": { "a": "8", "b": "3", "c": "6", "d": "16" },
+      "answer": "a", "feedback": "2³ = 8." },
+    { "topic": "Hosts", "repaso": "#hosts", "text": "Con la máscara 255.255.240.0, ¿cuántos bits de host quedan?",
+      "options": { "a": "4", "b": "12", "c": "16", "d": "20" },
+      "answer": "b", "feedback": "/20: 32 − 20 = 12 bits de host." }
   ]
 };
 </script>

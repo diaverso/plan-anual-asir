@@ -3,7 +3,7 @@
 ```text
 📅 Día: Semana 17 — Día 3
 ⏱️ Duración prevista: 4 h 42 min
-📚 Objetivo: VLSM jerárquico y crecimiento
+📚 Objetivo: Direccionamiento en un esquema VLSM
 🛠️ Práctica: 6 ejercicios y laboratorio en Packet Tracer
 ```
 
@@ -11,19 +11,19 @@
 
 ## De qué va hoy
 
-Subredes dentro de subredes, enlaces, huecos libres y margen.
+Dos niveles de máscaras con el ejemplo 10.6 del libro.
 
-> 🟡 **Fuentes.** Libro, ejemplo 10.6; la regla antigua del libro (descartar subred cero y unos) no se usa.
+> 🟡 **Fuentes.** Libro, apartado 10.4.3, con sus erratas señaladas.
 >
-> ⚠️ Los comandos de Packet Tracer y el programa de Python se han ejecutado en Packet Tracer 9.2 / este equipo.
+> ⚠️ Los comandos se han ejecutado en Packet Tracer 9.2.
 
 ---
 
 ## Objetivos concretos
 
 - Dividir una subred en sub-subredes.
-- Reservar enlaces /30.
-- Partir el hueco libre en bloques alineados.
+- Decidir qué subredes van en cada nivel.
+- Comunicar los cuatro edificios.
 
 ---
 
@@ -36,8 +36,8 @@ Subredes dentro de subredes, enlaces, huecos libres y margen.
 | 🃏 Flashcards | 12 min | En la misma página |
 | ❓ Quiz | 20 min | Al final de la teoría |
 | 🛠️ Ejercicios | 72 min | [ejercicios.html](ejercicios.html) |
-| 💻 Laboratorio | 70 min | [laboratorio.html](laboratorio.html) · [s17_vlsm.pkt](../../../packet_tracer/s17_vlsm.pkt) |
-| 🔁 Repaso acumulativo: tablas de FLSM y VLSM de días anteriores | 13 min | Sin mirar, en papel |
+| 💻 Laboratorio | 70 min | [laboratorio.html](laboratorio.html) · [s17_vlsm_cisco.pkt](../../../packet_tracer/s17_vlsm_cisco.pkt) |
+| 🔁 Repaso acumulativo: cuadros de FLSM y VLSM | 13 min | Sin mirar, en papel |
 | 🧾 Cierre | 15 min | — |
 | | **282 min** | **4 h 42 min** |
 

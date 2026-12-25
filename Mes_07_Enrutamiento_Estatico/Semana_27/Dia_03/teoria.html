@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 3 — Nombre, contraseñas y guardado</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Nombre, contraseñas y guardado</h1><p>Semana 27 · Día 3 · la configuración de partida</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 44 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 65 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 20 min</div>
+        <div class="info-item"><strong>Capa:</strong> Administración</div>
+    </div>
+    <div class="content">
+        <div id="repaso-fallos"></div>
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#nombre">El nombre</a></li>
+                <li><a href="#claves">Las contraseñas</a></li>
+                <li><a href="#cifrar">Cifrar y avisar</a></li>
+                <li><a href="#guardar">Guardar y conservar copia</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
+                <li><a href="#repaso">Flashcards</a></li>
+            </ol>
+        </div>
+        <div class="teoria">
+            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>Cisco, Introduction to Networks, capítulo 2.</p></div>
+
+            <h2 id="nombre">1. El nombre</h2>
+<pre><code>Router(config)# hostname R1
+R1(config)#</code></pre>
+            <p>Guía de nombres de Cisco: empezar por letra, sin espacios, terminar en letra o dígito, usar letras, dígitos y guiones, y menos de 64 caracteres.</p>
+            <div data-checkpoint="0"></div>
+
+            <h2 id="claves">2. Las contraseñas</h2>
+<pre><code>R1(config)# enable secret class
+R1(config)# line console 0
+R1(config-line)# password cisco
+R1(config-line)# login
+R1(config-line)# line vty 0 4
+R1(config-line)# password cisco
+R1(config-line)# login</code></pre>
+            <p><code>enable secret</code> sustituye al antiguo <code>enable password</code> porque guarda la clave cifrada. El número de líneas vty depende del equipo (en muchos switches, <code>0 15</code>).</p>
+            <div data-checkpoint="1"></div>
+
+            <h2 id="cifrar">3. Cifrar y avisar</h2>
+            <p>Las claves de las líneas aparecen en claro en la configuración. Este comando las cifra:</p>
+<pre><code>R1(config)# service password-encryption
+
+line con 0
+ password 7 0822455D0A16</code></pre>
+            <p>El aviso de acceso (<em>MOTD</em>) se muestra antes de pedir la contraseña. El carácter <code>#</code> delimita el texto:</p>
+<pre><code>R1(config)# banner motd #Acceso solo autorizado#</code></pre>
+            <p>El texto del aviso debe advertir, no dar la bienvenida.</p>
+            <div data-checkpoint="2"></div>
+
+            <h2 id="guardar">4. Guardar y conservar copia</h2>
+<pre><code>R1# copy running-config startup-config
+R1# show startup-config</code></pre>
+            <p>Para volver a fábrica: <code>erase startup-config</code> y <code>reload</code>. En un switch, además, <code>delete vlan.dat</code>. La configuración también puede copiarse a un archivo de texto capturando la sesión del terminal (Tera Term o HyperTerminal) mientras se muestra.</p>
+            <div data-checkpoint="3"></div>
+
+            <h2 id="resumen">5. Resumen y errores frecuentes</h2>
+            <div class="destacado">
+                <strong>Plantilla de partida</strong>
+                <ol>
+                    <li>hostname</li>
+                    <li>enable secret, consola y vty</li>
+                    <li>service password-encryption y banner motd</li>
+                    <li>copy running-config startup-config</li>
+                </ol>
+            </div>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
+                <tbody>
+                    <tr><td>Con <code>password</code> basta en una línea</td><td>Sin <code>login</code> no se pide.</td></tr>
+                    <tr><td><code>service password-encryption</code> cifra <code>enable secret</code></td><td>enable secret ya va cifrada; el comando cifra las de texto claro.</td></tr>
+                    <tr><td>El aviso protege el equipo</td><td>Solo informa; protegen las contraseñas.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">6. Repaso con flashcards</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio"><h2>Quiz del día</h2><p>12 preguntas · 20 minutos</p></div>
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+        <div id="quiz"></div>
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a></span>
+        <span><a href="../Dia_02/teoria.html">← Día 2</a> · <a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+</div>
+<script>
+    const interactivoData = {
+        checkpoints: [
+            { pregunta: '¿Es válido el nombre «1 router»? ¿Por qué?', modelo: 'No: tiene un espacio y no empieza por letra.' },
+            { pregunta: 'Escribe lo necesario para que la consola pida clave.', modelo: 'line console 0, password ..., login.' },
+            { pregunta: '¿Qué hace service password-encryption y qué no?', modelo: 'Cifra las claves escritas en claro en la configuración; no afecta a enable secret, que ya lo está.' },
+            { pregunta: '¿Cómo dejas un router como de fábrica?', modelo: 'erase startup-config y reload sin guardar.' }
+        ],
+        flashcards: [
+            { frente: 'hostname', dorso: 'Nombre del equipo.' },
+            { frente: 'enable secret', dorso: 'Modo privilegiado, cifrada.' },
+            { frente: 'line console 0', dorso: 'Consola.' },
+            { frente: 'line vty 0 4', dorso: 'Remoto.' },
+            { frente: 'login', dorso: 'Exige la contraseña.' },
+            { frente: 'service password-encryption', dorso: 'Cifra las claves en claro.' },
+            { frente: 'banner motd', dorso: 'Aviso de acceso.' },
+            { frente: 'password 7', dorso: 'Clave cifrada en la configuración.' }
+        ]
+    };
+    const quizData = {
+        titulo: 'Quiz del Día 3 — Seguridad básica',
+        tiempo: '20 minutos',
+        minutos: 20,
+        questions: [
+            { topic: 'Nombre', repaso: '#nombre', text: 'Nombre que cumple la guía:', options: { a: 'R 1', b: 'R1-planta', c: '-router', d: 'sala*' }, answer: 'b', feedback: 'Letra al principio, sin espacios.' },
+            { topic: 'Nombre', repaso: '#nombre', text: 'hostname se escribe en:', options: { a: 'Modo usuario', b: 'La interfaz', c: 'La línea vty', d: 'Configuración global' }, answer: 'd', feedback: 'Global.' },
+            { topic: 'Claves', repaso: '#claves', text: 'La clave recomendada para el modo privilegiado:', options: { a: 'enable secret', b: 'enable password', c: 'password en vty', d: 'login' }, answer: 'a', feedback: 'Cifrada.' },
+            { topic: 'Claves', repaso: '#claves', text: 'login en una línea sirve para:', options: { a: 'Guardar', b: 'Cifrar', c: 'Que se pida la contraseña', d: 'Crear un usuario de Windows' }, answer: 'c', feedback: 'Sin él no la pide.' },
+            { topic: 'Claves', repaso: '#claves', text: 'El acceso por Telnet se protege en:', options: { a: 'line console 0', b: 'line vty 0 4', c: 'interface g0/0', d: 'banner motd' }, answer: 'b', feedback: 'vty.' },
+            { topic: 'Cifrar', repaso: '#cifrar', text: 'Tras service password-encryption, la clave de consola se ve como:', options: { a: 'Texto claro', b: 'No aparece', c: 'password 7 y una cadena', d: 'Asteriscos' }, answer: 'c', feedback: 'Tipo 7.' },
+            { topic: 'Cifrar', repaso: '#cifrar', text: 'El aviso MOTD aparece:', options: { a: 'Solo al apagar', b: 'Tras guardar', c: 'En el PC del alumno siempre', d: 'Antes de pedir la contraseña' }, answer: 'd', feedback: 'Al conectar.' },
+            { topic: 'Cifrar', repaso: '#cifrar', text: 'En <code>banner motd #texto#</code>, el # es:', options: { a: 'El delimitador', b: 'El modo privilegiado', c: 'Un comentario', d: 'La clave' }, answer: 'a', feedback: 'Marca principio y fin.' },
+            { topic: 'Guardar', repaso: '#guardar', text: 'Guardar la configuración:', options: { a: 'copy startup-config running-config', b: 'copy running-config startup-config', c: 'save all', d: 'write banner' }, answer: 'b', feedback: 'De RAM a NVRAM.' },
+            { topic: 'Guardar', repaso: '#guardar', text: 'En un switch, para volver a fábrica hace falta además:', options: { a: 'Borrar IOS', b: 'Quitar la MAC', c: 'delete vlan.dat', d: 'Cambiar el nombre' }, answer: 'c', feedback: 'Las VLAN van aparte.' },
+            { topic: 'Guardar', repaso: '#guardar', text: 'Una copia de la configuración en el PC se obtiene:', options: { a: 'Capturando en texto la sesión del terminal', b: 'Con el explorador de archivos', c: 'Por Bluetooth', d: 'No se puede' }, answer: 'a', feedback: 'Tera Term o HyperTerminal.' },
+            { topic: 'Guardar', repaso: '#guardar', text: 'erase startup-config borra:', options: { a: 'La RAM', b: 'IOS', c: 'La ROM', d: 'La configuración de la NVRAM' }, answer: 'd', feedback: 'Solo la guardada.' }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

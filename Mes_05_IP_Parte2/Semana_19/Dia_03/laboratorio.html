@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Día 3 — Laboratorio: hosts y máscaras</title>
+    <title>Día 3 — Laboratorio: ida, vuelta y cuatro routers</title>
     <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
     <link rel="stylesheet" href="../../../assets/estudio.css">
 </head>
@@ -11,20 +11,19 @@
 <div class="container">
 
     <div class="header">
-        <h1>Laboratorio — Dentro de la superred</h1>
-        <p>Semana 19 · Día 3 · direcciones intermedias y máscaras desiguales</p>
+        <h1>Laboratorio — Ida, vuelta y cuatro routers</h1>
+        <p>Semana 19 · Día 3</p>
     </div>
 
     <div class="info-bar">
         <div class="info-item"><strong>Tiempo:</strong> 64 min</div>
-        <div class="info-item"><strong>Partes:</strong> 4</div>
+        <div class="info-item"><strong>Partes:</strong> 3</div>
         <div class="info-item"><strong>Herramienta:</strong> Packet Tracer</div>
     </div>
 
     <div class="content">
 
-        <div class="aviso"><strong>Antes de empezar</strong><ul><li>Red <code>packet_tracer/s19_supernetting.pkt</code>.</li><li>Salidas medidas en Packet Tracer 9.2.</li></ul></div>
-
+        <div class="aviso"><strong>Antes de empezar</strong><p>En un router recién montado el primer ping puede perderse entero mientras se resuelve ARP en cada salto: repítelo. Salidas medidas en Packet Tracer 9.2.</p></div>
 
         <div class="progress-bar">
             <div class="progress-fill" id="progressBar" style="width: 0%"></div>
@@ -48,7 +47,7 @@
             </div>
         </div>
 
-        <div class="dato"><strong>Criterios de finalización</strong><ul><li>Has probado las dos direcciones intermedias.</li><li>Has visto el TTL=127 y lo has arreglado.</li></ul></div>
+        <div class="dato"><strong>Criterios de finalización</strong><ul><li>Has visto fallar el ping por falta de vuelta y lo has arreglado.</li><li>Los cuatro PC del cuadrado se responden.</li></ul></div>
 
     </div>
 
@@ -61,102 +60,37 @@
 
 <script>
 const ejerciciosData = {
-  "ejercicios": [
-    {
-      "titulo": "PARTE 1: Host .0.255",
-      "tiempo": "16 min",
-      "enunciado": "<p>En PC2 pon <code>192.168.0.255</code> con máscara <code>255.255.254.0</code>. Desde PC1:</p><div class=\"comando\"><pre><code>ping 192.168.0.255</code></pre></div><p>Salida real: 4 de 4 con <code>TTL=128</code>.</p>",
-      "items": [
+    ejercicios: [
         {
-          "tipo": "validado",
-          "validador": "salida",
-          "multilinea": true,
-          "filas": 6,
-          "minimo": 30,
-          "debe": [
-            [
-              "192.168.0.255"
-            ],
-            [
-              "TTL=128"
+            titulo: 'PARTE 1: Falta la vuelta',
+            tiempo: '18 min',
+            enunciado: '<p>En la red de la semana (<a href="../../../packet_tracer/s19_libro.pkt">s19_libro.pkt</a>), quita la ruta por defecto de R1 y comprueba que R2 conserva la de la superred:</p><div class="comando"><pre><code>no ip route 0.0.0.0 0.0.0.0 216.89.3.2</code></pre></div><p>Desde PC3: <code>ping 193.16.1.10</code>. Después, en R1:</p><div class="comando"><pre><code>ip route 200.1.1.0 255.255.255.0 216.89.3.2\nend\nshow ip route</code></pre></div>',
+            items: [
+                { tipo: 'numero', pregunta: '<strong>a)</strong> Paquetes perdidos antes de añadir la ruta', respuesta: 4, explicacion: 'Los cuatro: Request timed out.' },
+                { tipo: 'numero', pregunta: '<strong>b)</strong> TTL de las respuestas después', respuesta: 126, explicacion: 'Dos routers.' },
+                { tipo: 'validado', validador: 'salida', multilinea: true, filas: 8, minimo: 60, debe: [['200.1.1.0/24'], ['216.89.3.2']], placeholder: 'Pega show ip route de R1', pregunta: '<strong>c)</strong> Pega la tabla de R1.', explicacion: 'S 200.1.1.0/24 [1/0] via 216.89.3.2' }
             ]
-          ],
-          "placeholder": "Pega aquí",
-          "pregunta": "<strong>a)</strong> Pega tu salida.",
-          "explicacion": "Es un host normal."
-        }
-      ]
-    },
-    {
-      "titulo": "PARTE 2: Host .1.0",
-      "tiempo": "14 min",
-      "enunciado": "<p>Cambia PC2 a <code>192.168.1.0</code>. Desde PC4:</p><div class=\"comando\"><pre><code>ping 192.168.1.0</code></pre></div><p>Responde (el primer paquete se pierde por ARP), <code>TTL=126</code>.</p>",
-      "items": [
-        {
-          "tipo": "opcion",
-          "pregunta": "<strong>a)</strong> ¿Por qué funciona?",
-          "opciones": {
-            "a": "Con /23 los bits de host no son todos cero",
-            "b": "PT tiene un fallo",
-            "c": "Porque es la red",
-            "d": "Porque es difusión"
-          },
-          "respuesta": "a",
-          "explicacion": "Solo .0.0 y .1.255 son especiales."
-        }
-      ]
-    },
-    {
-      "titulo": "PARTE 3: La máscara desigual",
-      "tiempo": "22 min",
-      "enunciado": "<p>PC2: <code>192.168.1.20</code> con <code>255.255.255.0</code> (puerta 192.168.0.1). Desde PC1:</p><div class=\"comando\"><pre><code>ping 192.168.1.20</code></pre></div><p>Salida real: <code>TTL=127</code>. Desde PC2, <code>ping 192.168.0.10</code> da <code>TTL=128</code>.</p>",
-      "items": [
-        {
-          "tipo": "texto",
-          "ancho": "260px",
-          "pregunta": "<strong>a)</strong> ¿Cuántos routers cruza la respuesta de PC2? (número)",
-          "respuestas": [
-            "1"
-          ],
-          "explicacion": "128 − 127."
         },
         {
-          "tipo": "opcion",
-          "pregunta": "<strong>b)</strong> ¿Quién decide usar el router?",
-          "opciones": {
-            "a": "PC1",
-            "b": "PC2, por su máscara /24",
-            "c": "El switch",
-            "d": "R2"
-          },
-          "respuesta": "b",
-          "explicacion": "Ve a PC1 como remoto."
-        }
-      ]
-    },
-    {
-      "titulo": "PARTE 4: Arréglalo",
-      "tiempo": "12 min",
-      "enunciado": "<p>Devuelve a PC2 la máscara <code>255.255.254.0</code> y repite el ping.</p>",
-      "items": [
-        {
-          "tipo": "validado",
-          "validador": "mascara",
-          "pregunta": "<strong>a)</strong> Máscara correcta de PC2.",
-          "explicacion": "255.255.254.0."
+            titulo: 'PARTE 2: Monta el cuadrado',
+            tiempo: '28 min',
+            enunciado: '<p>Cuatro <strong>2911</strong> y cuatro PC. Todos los cables son <strong>cruzados</strong> y las máscaras, 255.0.0.0.</p><div class="tabla-wrap"><table><thead><tr><th>Extremo A</th><th>Extremo B</th></tr></thead><tbody><tr><td>PCn Fa0 (n0.0.0.n0)</td><td>Rn Gi0/0 (n0.0.0.1)</td></tr><tr><td>R1 Gi0/1 1.1.1.1</td><td>R2 Gi0/1 1.1.1.2</td></tr><tr><td>R1 Gi0/2 2.2.2.1</td><td>R3 Gi0/2 2.2.2.2</td></tr><tr><td>R3 Gi0/1 3.3.3.1</td><td>R4 Gi0/1 3.3.3.2</td></tr><tr><td>R2 Gi0/2 4.4.4.1</td><td>R4 Gi0/2 4.4.4.2</td></tr></tbody></table></div><p>PC1 es 10.0.0.10, PC2 20.0.0.20, PC3 30.0.0.30 y PC4 40.0.0.40, con puerta x.0.0.1. Acuérdate del <code>no shutdown</code>. Escribe las rutas del ejercicio 3. Puedes comparar con <a href="../../../packet_tracer/s19_anillo.pkt">s19_anillo.pkt</a>.</p>',
+            items: [
+                { tipo: 'numero', pregunta: '<strong>a)</strong> ¿Cuántas rutas S tiene R1?', respuesta: 3, explicacion: '20, 30 y 40.' },
+                { tipo: 'validado', validador: 'salida', multilinea: true, filas: 8, minimo: 60, debe: [['20.0.0.0/8'], ['40.0.0.0/8']], placeholder: 'Pega show ip route de R1', pregunta: '<strong>b)</strong> Pega la tabla de R1.', explicacion: 'S 40.0.0.0/8 [1/0] via 1.1.1.2' }
+            ]
         },
         {
-          "tipo": "texto",
-          "ancho": "260px",
-          "pregunta": "<strong>b)</strong> ¿Qué TTL esperas ahora? (número)",
-          "respuestas": [
-            "128"
-          ],
-          "explicacion": "Directo."
+            titulo: 'PARTE 3: Por dónde va y por dónde vuelve',
+            tiempo: '18 min',
+            enunciado: '<p>Ejecuta <code>tracert 40.0.0.40</code> en PC1 y <code>tracert 10.0.0.10</code> en PC4.</p>',
+            items: [
+                { tipo: 'texto', ancho: '200px', pregunta: '<strong>a)</strong> Segundo salto desde PC1', respuestas: ['1.1.1.2'], explicacion: 'R2.' },
+                { tipo: 'texto', ancho: '200px', pregunta: '<strong>b)</strong> Segundo salto desde PC4', respuestas: ['3.3.3.1'], explicacion: 'R3: la vuelta usa el otro lado.' },
+                { tipo: 'desarrollo', pregunta: '<strong>c)</strong> El tercer salto de PC1 es 3.3.3.2 y no 4.4.4.2. ¿Por qué?', modelo: '<p>R4 contesta con la dirección de la interfaz por la que sale su respuesta. Su ruta de vuelta a 10.0.0.0 va por R3, así que responde desde 3.3.3.2.</p>', rubrica: ['Digo que es R4', 'Relaciono la IP con la interfaz de salida de la respuesta', 'Menciono la ruta de vuelta por R3'] }
+            ]
         }
-      ]
-    }
-  ]
+    ]
 };
 </script>
 <script src="../../../assets/interactivo.js"></script>

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Día 4 — Laboratorio: bucle y Null0</title>
+    <title>Día 4 — Laboratorio: provocar un bucle</title>
     <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
     <link rel="stylesheet" href="../../../assets/estudio.css">
 </head>
@@ -11,20 +11,19 @@
 <div class="container">
 
     <div class="header">
-        <h1>Laboratorio — Romper un bucle</h1>
-        <p>Semana 19 · Día 4 · resumen, defecto y Null0</p>
+        <h1>Laboratorio — Provocar un bucle y arreglarlo</h1>
+        <p>Semana 19 · Día 4</p>
     </div>
 
     <div class="info-bar">
         <div class="info-item"><strong>Tiempo:</strong> 75 min</div>
-        <div class="info-item"><strong>Partes:</strong> 4</div>
+        <div class="info-item"><strong>Partes:</strong> 3</div>
         <div class="info-item"><strong>Herramienta:</strong> Packet Tracer</div>
     </div>
 
     <div class="content">
 
-        <div class="aviso"><strong>Antes de empezar</strong><ul><li>Red <code>packet_tracer/s19_supernetting.pkt</code> (R1 ya tiene la ruta por defecto a R2).</li><li>Salidas medidas en Packet Tracer 9.2. No guardes.</li></ul></div>
-
+        <div class="aviso"><strong>Antes de empezar</strong><p>Abre <a href="../../../packet_tracer/s19_libro.pkt">s19_libro.pkt</a> sin guardar los cambios de ayer: trae la ruta por defecto en R1 y la de 193.16.0.0/23 en R2. Salidas medidas en Packet Tracer 9.2.</p></div>
 
         <div class="progress-bar">
             <div class="progress-fill" id="progressBar" style="width: 0%"></div>
@@ -48,7 +47,7 @@
             </div>
         </div>
 
-        <div class="dato"><strong>Criterios de finalización</strong><ul><li>Has visto el bucle y lo has roto.</li><li>Red devuelta a la /22.</li></ul></div>
+        <div class="dato"><strong>Criterios de finalización</strong><ul><li>Has visto un tracert alternando dos routers.</li><li>Has quitado la causa y comprobado el cambio de mensaje.</li></ul></div>
 
     </div>
 
@@ -61,107 +60,38 @@
 
 <script>
 const ejerciciosData = {
-  "ejercicios": [
-    {
-      "titulo": "PARTE 1: Provoca el bucle",
-      "tiempo": "18 min",
-      "enunciado": "<p>En R2:</p><div class=\"comando\"><pre><code>configure terminal\nno ip route 192.168.0.0 255.255.252.0 10.0.0.1\nip route 192.168.0.0 255.255.248.0 10.0.0.1\nend</code></pre></div><p>Desde PC4:</p><div class=\"comando\"><pre><code>ping 192.168.5.1\ntracert 192.168.5.1</code></pre></div><p>Salida real: el ping agota el tiempo (4 de 4 perdidos) y el <code>tracert</code> alterna <code>192.168.10.1</code> y <code>10.0.0.1</code> hasta 30 saltos.</p>",
-      "items": [
+    ejercicios: [
         {
-          "tipo": "validado",
-          "validador": "salida",
-          "multilinea": true,
-          "filas": 6,
-          "minimo": 30,
-          "debe": [
-            [
-              "192.168.10.1"
-            ],
-            [
-              "10.0.0.1"
+            titulo: 'PARTE 1: El resumen que sobra',
+            tiempo: '20 min',
+            enunciado: '<p>Mira la tabla de R1 (<code>show ip route</code>). Después, en R2, añade un resumen demasiado grande:</p><div class="comando"><pre><code>enable\nconfigure terminal\nip route 193.16.0.0 255.255.248.0 216.89.3.1\nend</code></pre></div><p>Desde PC3: <code>ping 193.16.7.9</code>. Luego quita el resumen (<code>no ip route ...</code>) y repite el ping.</p>',
+            items: [
+                { tipo: 'texto', ancho: '200px', pregunta: '<strong>a)</strong> ¿Qué <em>Gateway of last resort</em> muestra R1?', respuestas: ['216.89.3.2'], explicacion: 'S* 0.0.0.0/0 [1/0] via 216.89.3.2' },
+                { tipo: 'opcion', pregunta: '<strong>b)</strong> Con el /21, ¿qué ve PC3?', opciones: { a: 'Request timed out', b: 'Reply', c: 'Destination host unreachable en todos' }, respuesta: 'a', explicacion: 'El paquete rebota hasta agotar el TTL.' },
+                { tipo: 'validado', validador: 'salida', multilinea: true, filas: 8, minimo: 60, debe: [['Destination host unreachable', 'Host de destino inaccesible'], ['200.1.1.1']], placeholder: 'Pega el ping sin el resumen', pregunta: '<strong>c)</strong> Pega el ping sin el resumen.', explicacion: 'Ahora R2 descarta en el primer salto y avisa.' }
             ]
-          ],
-          "placeholder": "Pega aquí",
-          "pregunta": "<strong>a)</strong> Pega el principio de tu tracert.",
-          "explicacion": "Dos IP que se alternan."
         },
         {
-          "tipo": "opcion",
-          "pregunta": "<strong>b)</strong> ¿Entre qué equipos rebota?",
-          "opciones": {
-            "a": "R2 y R1",
-            "b": "PC4 y SW3",
-            "c": "PC1 y PC2",
-            "d": "R1 y PC3"
-          },
-          "respuesta": "a",
-          "explicacion": "Resumen y defecto."
-        }
-      ]
-    },
-    {
-      "titulo": "PARTE 2: Null0",
-      "tiempo": "18 min",
-      "enunciado": "<p>En R1:</p><div class=\"comando\"><pre><code>configure terminal\nip route 192.168.0.0 255.255.248.0 Null0\nend\nshow ip route</code></pre></div><p>Repite en PC4 <code>ping 192.168.5.1</code>. Salida real: <code>Reply from 10.0.0.1: Destination host unreachable.</code></p>",
-      "items": [
-        {
-          "tipo": "opcion",
-          "pregunta": "<strong>a)</strong> ¿Quién descarta ahora?",
-          "opciones": {
-            "a": "R2",
-            "b": "R1",
-            "c": "PC4",
-            "d": "El switch"
-          },
-          "respuesta": "b",
-          "explicacion": "La ruta a Null0."
+            titulo: 'PARTE 2: Dos rutas por defecto enfrentadas',
+            tiempo: '25 min',
+            enunciado: '<p>En R2:</p><div class="comando"><pre><code>configure terminal\nip route 0.0.0.0 0.0.0.0 216.89.3.1\nend</code></pre></div><p>Desde PC3: <code>ping 10.9.9.9</code> y <code>tracert 10.9.9.9</code>. Al terminar, borra la ruta por defecto de R2.</p>',
+            items: [
+                { tipo: 'numero', pregunta: '<strong>a)</strong> Paquetes perdidos de 4', respuesta: 4, explicacion: 'Ninguno llega.' },
+                { tipo: 'validado', validador: 'salida', multilinea: true, filas: 10, minimo: 100, debe: [['200.1.1.1'], ['216.89.3.1']], placeholder: 'Pega las primeras líneas del tracert', pregunta: '<strong>b)</strong> Pega el principio del tracert.', explicacion: 'Alterna 200.1.1.1 y 216.89.3.1 hasta 30 saltos.' },
+                { tipo: 'desarrollo', pregunta: '<strong>c)</strong> Explica el recorrido del paquete.', modelo: '<p>R2 no tiene 10.9.9.9 y lo envía por defecto a R1. R1 tampoco y lo envía por defecto a R2. Así hasta que el TTL llega a 0.</p>', rubrica: ['Nombro las dos rutas por defecto', 'Describo el ir y venir', 'Menciono el TTL'] }
+            ]
         },
         {
-          "tipo": "validado",
-          "validador": "salida",
-          "multilinea": true,
-          "filas": 4,
-          "minimo": 30,
-          "debe": [
-            [
-              "Null0"
+            titulo: 'PARTE 3: Avería en el cuadrado',
+            tiempo: '30 min',
+            enunciado: '<p>Abre <a href="../../../packet_tracer/s19_anillo.pkt">s19_anillo.pkt</a>. En R2, cambia la ruta a 40.0.0.0 para que apunte a R1:</p><div class="comando"><pre><code>enable\nconfigure terminal\nno ip route 40.0.0.0 255.0.0.0 4.4.4.2\nip route 40.0.0.0 255.0.0.0 1.1.1.1\nend</code></pre></div><p>Desde PC1: <code>ping 40.0.0.40</code> y <code>tracert 40.0.0.40</code>. Repara la ruta y repite.</p>',
+            items: [
+                { tipo: 'texto', ancho: '200px', pregunta: '<strong>a)</strong> ¿Qué dos IP alternan en el tracert? Escribe la del segundo salto.', respuestas: ['1.1.1.2'], explicacion: '10.0.0.1 y 1.1.1.2.' },
+                { tipo: 'numero', pregunta: '<strong>b)</strong> TTL de la respuesta una vez reparado', respuesta: 125, explicacion: 'Tres routers: 128 − 3.' },
+                { tipo: 'texto', ancho: '420px', pregunta: '<strong>c)</strong> Escribe la orden correcta para R2.', respuestas: ['ip route 40.0.0.0 255.0.0.0 4.4.4.2'], explicacion: 'R4 es el siguiente en el giro horario.' }
             ]
-          ],
-          "placeholder": "Pega aquí",
-          "pregunta": "<strong>b)</strong> Pega la línea de tu show ip route con Null0.",
-          "explicacion": "/21 a Null0."
         }
-      ]
-    },
-    {
-      "titulo": "PARTE 3: Las redes reales",
-      "tiempo": "14 min",
-      "enunciado": "<p>Con la ruta a Null0 puesta:</p><div class=\"comando\"><pre><code>ping 192.168.2.1</code></pre></div><p>Responde 4 de 4 con <code>TTL=254</code>.</p>",
-      "items": [
-        {
-          "tipo": "desarrollo",
-          "pregunta": "<strong>a)</strong> ¿Por qué no la descarta Null0?",
-          "modelo": "<p>192.168.2.0/24 es más específica que la /21.</p>",
-          "rubrica": [
-            "Prefijo más largo"
-          ]
-        }
-      ]
-    },
-    {
-      "titulo": "PARTE 4: Deja la red como estaba",
-      "tiempo": "12 min",
-      "enunciado": "<p><div class=\"comando\"><pre><code>! R1\nno ip route 192.168.0.0 255.255.248.0 Null0\n! R2\nno ip route 192.168.0.0 255.255.248.0 10.0.0.1\nip route 192.168.0.0 255.255.252.0 10.0.0.1</code></pre></div></p>",
-      "items": [
-        {
-          "tipo": "validado",
-          "validador": "mascara",
-          "pregunta": "<strong>a)</strong> Máscara de la ruta final en R2.",
-          "explicacion": "255.255.252.0."
-        }
-      ]
-    }
-  ]
+    ]
 };
 </script>
 <script src="../../../assets/interactivo.js"></script>

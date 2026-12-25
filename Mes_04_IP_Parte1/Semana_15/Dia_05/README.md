@@ -17,7 +17,7 @@ Viernes de evaluación: síntesis de los cuatro días, flashcards de toda la sem
 
 ## Objetivos concretos
 
-- Repasar los cuatro métodos: **prefijo ↔ máscara**, **bloque**, **ficha completa** y **elegir la máscara**.
+- Repasar los cuatro métodos: **prefijo ↔ máscara**, **AND**, **ficha completa** y **elegir la máscara**.
 - Hacer el **test semanal** (24 preguntas, 45 min): cinco por día y cuatro de integración.
 - Recuperar lo fallado con la hoja de recuperación.
 

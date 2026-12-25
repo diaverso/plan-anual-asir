@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Día 3 — Repartir bloques</title>
+    <title>Día 3 — Superredes</title>
     <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
     <link rel="stylesheet" href="../../../assets/estudio.css">
 </head>
@@ -11,8 +11,8 @@
 <div class="container">
 
     <div class="header">
-        <h1>Bloques a medida: del proveedor al cliente</h1>
-        <p>Semana 18 · Día 3 · reparto jerárquico</p>
+        <h1>Superredes</h1>
+        <p>Semana 18 · Día 3 · juntar direcciones de red consecutivas</p>
     </div>
 
     <div class="info-bar">
@@ -29,64 +29,137 @@
         <div class="toc">
             <h2>Contenido del día</h2>
             <ol>
-                <li><a href="#jerarquia">De dónde sale un bloque</a></li>
-                <li><a href="#reparto">Cómo repartir</a></li>
-                <li><a href="#libre">Lo que queda</a></li>
-                <li><a href="#resumen">Resumen</a></li>
+                <li><a href="#desperdicio">El problema de los 350 equipos</a></li>
+                <li><a href="#superred">La superred</a></li>
+                <li><a href="#prefijo">Elegir el prefijo</a></li>
+                <li><a href="#tablas">Quién ve una entrada y quién dos</a></li>
+                <li><a href="#rir">Quién reparte las direcciones</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
                 <li><a href="#repaso">Flashcards</a></li>
             </ol>
         </div>
 
         <div class="teoria">
 
-            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>El reparto de bloques en cualquier límite de bit por parte de los proveedores sale de Cisco ITN (capítulo 8); la agregación en las tablas, del libro (apartado 10.3). La organización de ejemplo <code>200.20.16.0/20</code> es propia.</p></div>
+            <div class="aviso">
+                <strong>📚 Sobre las fuentes de hoy</strong>
+                <p>Libro, apartado 10.3.2, y la presentación Cisco ITN, capítulo 8 (CIDR y registros regionales). El ejemplo del libro trae un prefijo que no es el ajustado; se explica en la sección 3.</p>
+            </div>
 
-            <h2 id="jerarquia">1. De dónde sale un bloque</h2>
-            <p>Las direcciones se reparten en árbol: organismos regionales → proveedores (ISP) → clientes. Con CIDR el proveedor corta <strong>en cualquier bit</strong>: da a cada cliente el bloque justo, y hacia fuera anuncia uno solo.</p>
-<pre><code>ISP: 200.20.16.0/20   (4096 direcciones)
- ├── Cliente A  200.20.16.0/22    1000 equipos
- ├── Cliente B  200.20.20.0/23     500 equipos
- ├── Cliente C  200.20.22.0/24     250 equipos
- ├── Cliente D  200.20.23.0/25     120 equipos
- └── libre      200.20.23.128/25 y 200.20.24.0/21
-Hacia Internet: una sola ruta 200.20.16.0/20</code></pre>
-            <figure class="figura">
-                <img src="../../../imagenes/m05_s18_d03_arbol_isp.png" width="1344" height="756" loading="lazy"
-                     alt="El ISP reparte 200.20.16.0/20 entre cuatro clientes y espacio libre, y anuncia una sola ruta a Internet.">
-                <figcaption>Dentro se reparte; hacia fuera se anuncia un bloque.</figcaption>
-            </figure>
+            <h2 id="desperdicio">1. El problema de los 350 equipos</h2>
+
+            <p>Una empresa necesita direcciones para <strong>350 equipos</strong>. Con clases, una clase C se queda corta (254), así que necesita como mínimo una clase B.</p>
+
+<pre><code>  clase B   2^16 = 65 536 direcciones   → se desperdician más de 65 000
+  clase C   2^8  =    256 direcciones   → no llega
+
+  dos clases C consecutivas:  2^8 + 2^8 − 350 = 162 sin usar</code></pre>
+
+            <p>Con CIDR la empresa pide <strong>dos direcciones de clase C consecutivas</strong> en lugar de una clase B.</p>
+
             <div data-checkpoint="0"></div>
 
-            <h2 id="reparto">2. Cómo repartir</h2>
-            <p>Es el método VLSM de la Semana 17 aplicado al bloque del proveedor: de mayor a menor, alineado y sin solapes. La tabla de arriba:</p>
-            <div class="tabla-wrap"><table>
-                <thead><tr><th>Cliente</th><th>Bloque</th><th>Hosts útiles</th><th>Última dirección</th></tr></thead>
-                <tbody>
-                    <tr><td>A</td><td>200.20.16.0/22</td><td>1022</td><td>200.20.19.255</td></tr>
-                    <tr><td>B</td><td>200.20.20.0/23</td><td>510</td><td>200.20.21.255</td></tr>
-                    <tr><td>C</td><td>200.20.22.0/24</td><td>254</td><td>200.20.22.255</td></tr>
-                    <tr><td>D</td><td>200.20.23.0/25</td><td>126</td><td>200.20.23.127</td></tr>
-                </tbody>
-            </table></div>
+            <h2 id="superred">2. La superred</h2>
 
-            <h2 id="libre">3. Lo que queda libre</h2>
-            <p>Quedan <code>200.20.23.128/25</code> (128 direcciones) y <code>200.20.24.0/21</code> (2048): 2176 en total. Para un cliente nuevo de 1500 equipos, el <code>/21</code> libre sirve.</p>
+            <p>Las dos direcciones se pueden agrupar en una <strong>superred</strong>: se especifica la parte común de ambas con el prefijo adecuado. Es lo contrario de hacer subredes.</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th></th><th>Subredes</th><th>Superred</th></tr></thead>
+                <tbody>
+                    <tr><td>Partes de</td><td>una red</td><td>varias redes consecutivas</td></tr>
+                    <tr><td>El prefijo</td><td>se alarga</td><td>se acorta</td></tr>
+                    <tr><td>Sale</td><td>más redes, más pequeñas</td><td>un solo bloque, más grande</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+<pre><code>  193.16.0.0/24 ┐
+                ├──  193.16.0.0/23      (24 bits → 23 bits comunes)
+  193.16.1.0/24 ┘</code></pre>
+
             <div data-checkpoint="1"></div>
 
-            <h2 id="resumen">4. Resumen y errores frecuentes</h2>
+            <h2 id="prefijo">3. Elegir el prefijo</h2>
+
+            <p>Se escriben en binario los octetos que cambian y se cuentan los bits comunes por la izquierda.</p>
+
+            <p>El libro pone como ejemplo <code>193.16.1.0</code> y <code>193.16.2.0</code>:</p>
+
+<pre><code>  1  =  000000|01
+  2  =  000000|10
+        └─ 6 bits comunes en el 3.er octeto  →  16 + 6 = /22</code></pre>
+
+            <div class="aviso">
+                <strong>⚠️ Errata del libro</strong>
+                <p>El libro agrupa esas dos redes como <code>193.16.0.0/15</code>. Ese bloque sí las contiene, pero va de 193.16.0.0 a 193.17.255.255. El prefijo ajustado es <strong>/22</strong> (193.16.0.0 a 193.16.3.255).</p>
+            </div>
+
+            <p>Fíjate en que 1 y 2 son consecutivas, pero el /22 abarca cuatro redes: de la 0 a la 3. Dos redes caben justas en un /23 solo si la primera es <strong>par</strong>.</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Redes /24</th><th>Superred ajustada</th><th>Sobran</th></tr></thead>
+                <tbody>
+                    <tr><td>193.16.0 y 193.16.1</td><td><code>193.16.0.0/23</code></td><td>ninguna</td></tr>
+                    <tr><td>193.16.2 y 193.16.3</td><td><code>193.16.2.0/23</code></td><td>ninguna</td></tr>
+                    <tr><td>193.16.1 y 193.16.2</td><td><code>193.16.0.0/22</code></td><td>193.16.0 y 193.16.3</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <div data-checkpoint="2"></div>
+
+            <h2 id="tablas">4. Quién ve una entrada y quién dos</h2>
+
+<pre><code>  resto de Internet            organización
+  ┌──────────┐     una entrada  ┌──────────┐──── 193.16.1.0
+  │ router   │ ───────────────→ │ router   │
+  │ externo  │                  │ interno  │──── 193.16.2.0
+  └──────────┘                  └──────────┘   dos entradas</code></pre>
+
             <ul>
-                <li>El proveedor reparte en cualquier bit y anuncia un único bloque.</li>
-                <li>Reparto: de mayor a menor y alineado.</li>
-                <li>❌ Dar a un cliente un bloque que ya incluye el de otro.</li>
-                <li>❌ Creer que un bloque /21 puede empezar en .23.</li>
+                <li>Los equipos <strong>ajenos</strong> a la red solo necesitan <strong>una entrada</strong>: la superred.</li>
+                <li>Los encaminadores <strong>internos</strong> de la organización deben tener <strong>las dos</strong>, porque cada red sale por un sitio.</li>
             </ul>
-            <h2 id="repaso">5. Repaso con flashcards</h2>
+
+            <h2 id="rir">5. Quién reparte las direcciones</h2>
+
+            <p>La presentación de Cisco lo resume así: CIDR permitió que los proveedores de servicios asignaran direcciones IPv4 <strong>en cualquier límite de bits</strong>, no solo como clase A, B o C. Por encima, el reparto lo coordinan los <strong>Registros Regionales de Internet (RIR)</strong>.</p>
+
+            <div data-checkpoint="3"></div>
+
+            <h2 id="resumen">6. Resumen y errores frecuentes</h2>
+
+            <div class="destacado">
+                <strong>Lo que hay que llevarse</strong>
+                <ul>
+                    <li>350 equipos: dos clases C (162 sin usar) en lugar de una B (más de 65 000).</li>
+                    <li>Superred: varias redes consecutivas bajo un prefijo más corto.</li>
+                    <li>El prefijo son los bits comunes; comprueba qué más queda dentro.</li>
+                    <li>Fuera una entrada; dentro, una por red.</li>
+                </ul>
+            </div>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
+                <tbody>
+                    <tr><td>Dos redes consecutivas siempre forman un /23</td><td>Solo si la primera es par.</td></tr>
+                    <tr><td>Cualquier prefijo corto vale</td><td>Uno demasiado corto anuncia redes que no tienes.</td></tr>
+                    <tr><td>Los routers internos también usan la superred</td><td>Necesitan cada red por separado.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">7. Repaso con flashcards</h2>
+
             <div id="flashcards"></div>
         </div>
 
         <div class="separador-quiz" id="quiz-inicio">
             <h2>Quiz del día</h2>
-            <p>14 preguntas · 20 minutos</p>
+            <p>12 preguntas · 20 minutos</p>
         </div>
 
         <div class="quiz-barra-sup">
@@ -131,257 +204,43 @@ Hacia Internet: una sola ruta 200.20.16.0/20</code></pre>
 
 <script>
     const interactivoData = {
-  "checkpoints": [
-    {
-      "pregunta": "El proveedor tiene 200.20.16.0/20. Reparte 2000 y 500 equipos.",
-      "modelo": "2000: /21 → 200.20.16.0/21. 500: /23 → 200.20.24.0/23. Queda libre desde 200.20.26.0."
-    },
-    {
-      "pregunta": "¿Por qué Internet no necesita conocer los bloques de cada cliente?",
-      "modelo": "El proveedor anuncia un único bloque que los contiene; los detalles solo los conoce su red."
-    }
-  ],
-  "flashcards": [
-    {
-      "frente": "Reparto",
-      "dorso": "Organismo → ISP → cliente."
-    },
-    {
-      "frente": "CIDR del ISP",
-      "dorso": "Corta en <strong>cualquier bit</strong>."
-    },
-    {
-      "frente": "Hacia fuera",
-      "dorso": "<strong>Una ruta</strong>."
-    },
-    {
-      "frente": "/20",
-      "dorso": "4096 direcciones."
-    },
-    {
-      "frente": "/21",
-      "dorso": "2048."
-    },
-    {
-      "frente": "Orden",
-      "dorso": "De mayor a menor."
-    },
-    {
-      "frente": "Alineación",
-      "dorso": "Obligatoria."
-    },
-    {
-      "frente": "200.20.16.0/22",
-      "dorso": "Hasta .19.255."
-    },
-    {
-      "frente": "200.20.20.0/23",
-      "dorso": "Hasta .21.255."
-    },
-    {
-      "frente": "Libre",
-      "dorso": "Se documenta."
-    },
-    {
-      "frente": "Solape",
-      "dorso": "Dos clientes no comparten direcciones."
-    },
-    {
-      "frente": "500 equipos",
-      "dorso": "/23."
-    }
-  ]
-};
+        checkpoints: [
+            { pregunta: '¿Cuántas direcciones se desperdician con una clase B y con dos clases C para 350 equipos?', modelo: 'Con la B, más de 65 000 (65 536 − 350). Con dos C, 2^8 + 2^8 − 350 = 162.' },
+            { pregunta: 'Di en qué se diferencia una superred de una subred.', modelo: 'La subred alarga el prefijo y divide una red; la superred lo acorta y agrupa varias consecutivas.' },
+            { pregunta: '¿Por qué 193.16.1.0 y 193.16.2.0 necesitan un /22?', modelo: 'En binario 00000001 y 00000010 solo comparten los seis primeros bits del tercer octeto: 16 + 6 = 22.' },
+            { pregunta: '¿Cuántas entradas tiene un router externo y cuántas uno interno para esa superred?', modelo: 'El externo una (la superred); el interno dos, una por red.' }
+        ],
+        flashcards: [
+            { frente: 'Superred', dorso: 'Varias redes consecutivas agrupadas con un prefijo <strong>más corto</strong>.' },
+            { frente: '350 equipos con clases', dorso: 'Una <strong>clase B</strong>.' },
+            { frente: '350 equipos con CIDR', dorso: 'Dos clases C consecutivas.' },
+            { frente: 'Desperdicio del libro', dorso: '2^8 + 2^8 − 350 = <strong>162</strong>.' },
+            { frente: 'Ajustada de .1 y .2', dorso: '<strong>/22</strong>.' },
+            { frente: 'Ajustada de .0 y .1', dorso: '<strong>/23</strong>.' },
+            { frente: 'Router externo', dorso: 'Una entrada.' },
+            { frente: 'RIR', dorso: 'Registro Regional de Internet.' }
+        ]
+    };
 
     const quizData = {
-  "titulo": "Quiz Día 3 — Repartir bloques",
-  "tiempo": "20 minutos",
-  "minutos": 20,
-  "questions": [
-    {
-      "topic": "Jerarquía",
-      "repaso": "#jerarquia",
-      "text": "¿Quién entrega normalmente el bloque a un cliente pequeño?",
-      "options": {
-        "a": "Su proveedor de Internet",
-        "b": "El router del cliente",
-        "c": "El fabricante del switch",
-        "d": "El DHCP"
-      },
-      "answer": "a",
-      "feedback": "Reparto en árbol."
-    },
-    {
-      "topic": "Jerarquía",
-      "repaso": "#jerarquia",
-      "text": "Con los clientes del ejemplo, ¿qué anuncia el ISP hacia Internet?",
-      "options": {
-        "a": "Cuatro rutas",
-        "b": "200.20.16.0/20",
-        "c": "200.20.0.0/16",
-        "d": "Ninguna"
-      },
-      "answer": "b",
-      "feedback": "Un solo bloque."
-    },
-    {
-      "topic": "Reparto",
-      "repaso": "#reparto",
-      "text": "Cliente de 500 equipos: ¿prefijo?",
-      "options": {
-        "a": "/24",
-        "b": "/22",
-        "c": "/23",
-        "d": "/25"
-      },
-      "answer": "c",
-      "feedback": "510 hosts."
-    },
-    {
-      "topic": "Reparto",
-      "repaso": "#reparto",
-      "text": "Última dirección de 200.20.16.0/22:",
-      "options": {
-        "a": "200.20.16.255",
-        "b": "200.20.20.255",
-        "c": "200.20.19.254",
-        "d": "200.20.19.255"
-      },
-      "answer": "d",
-      "feedback": "16 + 4 − 1."
-    },
-    {
-      "topic": "Reparto",
-      "repaso": "#reparto",
-      "text": "¿Cuántos hosts útiles en 200.20.23.0/25?",
-      "options": {
-        "a": "126",
-        "b": "128",
-        "c": "127",
-        "d": "254"
-      },
-      "answer": "a",
-      "feedback": "128 − 2."
-    },
-    {
-      "topic": "Alineación",
-      "repaso": "#reparto",
-      "text": "¿Cuál puede ser el inicio de un /23 dentro del ejemplo?",
-      "options": {
-        "a": "200.20.23.0",
-        "b": "200.20.22.0",
-        "c": "200.20.21.0",
-        "d": "200.20.19.0"
-      },
-      "answer": "b",
-      "feedback": "Múltiplo de 2."
-    },
-    {
-      "topic": "Libre",
-      "repaso": "#libre",
-      "text": "¿Cuántas direcciones libres quedan tras los cuatro clientes?",
-      "options": {
-        "a": "2048",
-        "b": "128",
-        "c": "2176",
-        "d": "1920"
-      },
-      "answer": "c",
-      "feedback": "128 + 2048."
-    },
-    {
-      "topic": "Libre",
-      "repaso": "#libre",
-      "text": "Llega un cliente de 1500 equipos. ¿Qué bloque se le puede dar?",
-      "options": {
-        "a": "200.20.23.128/25",
-        "b": "200.20.23.0/21",
-        "c": "No cabe",
-        "d": "200.20.24.0/21"
-      },
-      "answer": "d",
-      "feedback": "El /21 libre tiene 2046 hosts."
-    },
-    {
-      "topic": "Libre",
-      "repaso": "#libre",
-      "text": "¿Cabe en 200.20.23.128/25 un cliente de 200 equipos?",
-      "options": {
-        "a": "No",
-        "b": "Sí",
-        "c": "Sí, sin puerta de enlace",
-        "d": "Solo con /24"
-      },
-      "answer": "a",
-      "feedback": "126 hosts."
-    },
-    {
-      "topic": "Solape",
-      "repaso": "#resumen",
-      "text": "Se asignan 10.1.0.0/23 y 10.1.1.0/24 a dos clientes. ¿Problema?",
-      "options": {
-        "a": "Ninguno",
-        "b": "El /24 está dentro del /23",
-        "c": "El /23 no existe",
-        "d": "Falta un router"
-      },
-      "answer": "b",
-      "feedback": "Solapamiento."
-    },
-    {
-      "topic": "Solape",
-      "repaso": "#resumen",
-      "text": "¿Qué bloque queda justo después de 10.1.0.0/23?",
-      "options": {
-        "a": "10.1.1.0",
-        "b": "10.1.3.0",
-        "c": "10.1.2.0",
-        "d": "10.1.23.0"
-      },
-      "answer": "c",
-      "feedback": "Salto 2."
-    },
-    {
-      "topic": "Relación",
-      "repaso": "#reparto",
-      "text": "¿Qué método se usa para repartir?",
-      "options": {
-        "a": "El de clases",
-        "b": "Aleatorio",
-        "c": "El de RIPv1",
-        "d": "El de VLSM"
-      },
-      "answer": "d",
-      "feedback": "Semana 17."
-    },
-    {
-      "topic": "Repaso",
-      "repaso": "#jerarquia",
-      "text": "(Repaso) ¿Direcciones de un /20?",
-      "options": {
-        "a": "4096",
-        "b": "2048",
-        "c": "8192",
-        "d": "1024"
-      },
-      "answer": "a",
-      "feedback": "2^12."
-    },
-    {
-      "topic": "Repaso",
-      "repaso": "#reparto",
-      "text": "(Repaso) ¿Qué máscara es /22?",
-      "options": {
-        "a": "255.255.248.0",
-        "b": "255.255.252.0",
-        "c": "255.255.254.0",
-        "d": "255.255.240.0"
-      },
-      "answer": "b",
-      "feedback": "Salto 4."
-    }
-  ]
-};
+        titulo: 'Quiz del Día 3 — Superredes',
+        tiempo: '20 minutos',
+        minutos: 20,
+        questions: [
+            { topic: 'Desperdicio', repaso: '#desperdicio', text: 'Con clases, ¿qué necesita como mínimo una red de 350 equipos?', options: { a: 'Una clase C', b: 'Una clase A', c: 'Una clase B', d: 'Una clase D' }, answer: 'c', feedback: 'La C solo tiene 254 equipos.' },
+            { topic: 'Desperdicio', repaso: '#desperdicio', text: 'Con dos clases C para 350 equipos quedan sin usar…', options: { a: '162 direcciones', b: '350 direcciones', c: '65 186 direcciones', d: '94 direcciones' }, answer: 'a', feedback: '512 − 350.' },
+            { topic: 'Superred', repaso: '#superred', text: '¿Qué es una superred?', options: { a: 'Una red con más de una puerta de enlace', b: 'Varias redes consecutivas agrupadas con un prefijo más corto', c: 'Una red de clase A', d: 'Una subred con máscara más larga' }, answer: 'b', feedback: 'Se especifica la parte común.' },
+            { topic: 'Superred', repaso: '#superred', text: 'Al formar una superred el prefijo…', options: { a: 'se alarga', b: 'no cambia', c: 'desaparece', d: 'se acorta' }, answer: 'd', feedback: 'Menos bits de red, bloque mayor.' },
+            { topic: 'Prefijo', repaso: '#prefijo', text: '¿Cuál es la superred ajustada de 193.16.0.0/24 y 193.16.1.0/24?', options: { a: '193.16.0.0/23', b: '193.16.0.0/22', c: '193.16.1.0/23', d: '193.16.0.0/15' }, answer: 'a', feedback: 'Comparten 23 bits.' },
+            { topic: 'Prefijo', repaso: '#prefijo', text: '¿Y la de 193.16.1.0/24 y 193.16.2.0/24?', options: { a: '193.16.1.0/23', b: '193.16.2.0/23', c: '193.16.0.0/22', d: '193.16.0.0/24' }, answer: 'c', feedback: '01 y 10 no comparten el penúltimo bit.' },
+            { topic: 'Prefijo', repaso: '#prefijo', text: '¿Qué problema tiene usar 193.16.0.0/15 para esas dos redes?', options: { a: 'No las contiene', b: 'IOS no admite /15', c: 'No es contigua', d: 'Abarca también muchas redes que no son de la empresa' }, answer: 'd', feedback: 'Llega hasta 193.17.255.255.' },
+            { topic: 'Prefijo', repaso: '#prefijo', text: '¿Qué redes /24 entran en 193.16.0.0/22?', options: { a: 'La 1 y la 2', b: 'De la 0 a la 3', c: 'De la 0 a la 21', d: 'De la 0 a la 7' }, answer: 'b', feedback: 'Cuatro redes.' },
+            { topic: 'Tablas', repaso: '#tablas', text: '¿Cuántas entradas necesita un router ajeno a la organización?', options: { a: 'Una', b: 'Dos', c: 'Una por equipo', d: 'Ninguna' }, answer: 'a', feedback: 'La superred.' },
+            { topic: 'Tablas', repaso: '#tablas', text: '¿Qué tienen los routers internos?', options: { a: 'Solo la superred', b: 'Una ruta por equipo', c: 'Las dos redes por separado', d: 'Solo la ruta por defecto' }, answer: 'c', feedback: 'Cada una sale por un sitio.' },
+            { topic: 'RIR', repaso: '#rir', text: 'CIDR permitió a los proveedores asignar direcciones…', options: { a: 'solo de clase C', b: 'en cualquier límite de bits', c: 'solo privadas', d: 'sin máscara' }, answer: 'b', feedback: 'Así lo dice la presentación.' },
+            { topic: 'RIR', repaso: '#rir', text: '¿Qué significa RIR?', options: { a: 'Ruta interna resumida', b: 'Red IP reservada', c: 'Router de interconexión regional', d: 'Registro Regional de Internet' }, answer: 'd', feedback: 'Coordinan el reparto.' }
+        ]
+    };
 </script>
 <script src="../../../assets/interactivo.js"></script>
 <script src="../../../assets/progreso.js"></script>

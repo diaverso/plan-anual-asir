@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Día 3 — Laboratorio: crecer sin solapar</title>
+    <title>Día 3 — Laboratorio: comunicar los edificios</title>
     <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
     <link rel="stylesheet" href="../../../assets/estudio.css">
 </head>
@@ -11,20 +11,19 @@
 <div class="container">
 
     <div class="header">
-        <h1>Laboratorio — Ocupar el espacio libre</h1>
-        <p>Semana 17 · Día 3 · nuevas subredes y un solapamiento silencioso</p>
+        <h1>Laboratorio — Comunicar los cuatro edificios</h1>
+        <p>Semana 17 · Día 3 · rutas con máscara y prueba de extremo a extremo</p>
     </div>
 
     <div class="info-bar">
         <div class="info-item"><strong>Tiempo:</strong> 70 min</div>
-        <div class="info-item"><strong>Partes:</strong> 4</div>
+        <div class="info-item"><strong>Partes:</strong> 3</div>
         <div class="info-item"><strong>Herramienta:</strong> Packet Tracer</div>
     </div>
 
     <div class="content">
 
-        <div class="aviso"><strong>Antes de empezar</strong><ul><li>Red <code>packet_tracer/s17_vlsm.pkt</code>. Vas a simular redes nuevas con interfaces <strong>loopback</strong> en R1.</li><li>Las salidas son reales de Packet Tracer 9.2. No guardes la configuración al terminar.</li></ul></div>
-
+        <div class="aviso"><strong>Antes de empezar</strong><p>Abre la red del Día 2. Cada router necesita saber llegar a las LAN que no tiene conectadas. Hoy se le dice a mano con <code>ip route red máscara siguiente</code>; las rutas estáticas se estudian más adelante. Salidas medidas en Packet Tracer 9.2.</p></div>
 
         <div class="progress-bar">
             <div class="progress-fill" id="progressBar" style="width: 0%"></div>
@@ -48,7 +47,7 @@
             </div>
         </div>
 
-        <div class="dato"><strong>Criterios de finalización</strong><ul><li>Has creado y borrado las loopbacks.</li><li>Sabes qué solapamiento detecta IOS y cuál no.</li></ul></div>
+        <div class="dato"><strong>Criterios de finalización</strong><ul><li>PC1 llega a PC4.</li><li>El <code>tracert</code> muestra cuatro routers.</li><li>Configuración guardada con <code>copy running-config startup-config</code> en los cuatro.</li></ul></div>
 
     </div>
 
@@ -61,102 +60,36 @@
 
 <script>
 const ejerciciosData = {
-  "ejercicios": [
-    {
-      "titulo": "PARTE 1: Ocupar el hueco",
-      "tiempo": "18 min",
-      "enunciado": "<p>En R1:</p><div class=\"comando\"><pre><code>enable\nconfigure terminal\ninterface Loopback1\n ip address 192.168.30.241 255.255.255.240\n exit\ninterface Loopback2\n ip address 192.168.30.229 255.255.255.252\n end\nshow ip route</code></pre></div><p>Las dos órdenes se aceptan: aparecen <code>192.168.30.240/28</code> y <code>192.168.30.228/30</code> como conectadas.</p>",
-      "items": [
+    ejercicios: [
         {
-          "tipo": "texto",
-          "ancho": "260px",
-          "pregunta": "<strong>a)</strong> ¿Cuántos hosts útiles tiene la subred de Loopback1?",
-          "respuestas": [
-            "14"
-          ],
-          "explicacion": "/28."
+            titulo: 'PARTE 1: Las rutas',
+            tiempo: '28 min',
+            enunciado: '<p>Introduce en cada router, en modo configuración:</p><div class="comando"><pre><code>! R1\nip route 192.168.20.32 255.255.255.224 192.168.20.226\nip route 192.168.20.64 255.255.255.224 192.168.20.226\nip route 192.168.20.96 255.255.255.224 192.168.20.226\n! R2\nip route 192.168.20.0 255.255.255.224 192.168.20.225\nip route 192.168.20.64 255.255.255.224 192.168.20.230\nip route 192.168.20.96 255.255.255.224 192.168.20.230\n! R3\nip route 192.168.20.0 255.255.255.224 192.168.20.229\nip route 192.168.20.32 255.255.255.224 192.168.20.229\nip route 192.168.20.96 255.255.255.224 192.168.20.234\n! R4\nip route 192.168.20.0 255.255.255.224 192.168.20.233\nip route 192.168.20.32 255.255.255.224 192.168.20.233\nip route 192.168.20.64 255.255.255.224 192.168.20.233</code></pre></div>',
+            items: [
+                { tipo: 'texto', ancho: '260px', pregunta: '<strong>a)</strong> ¿Qué dirección usa R2 como siguiente salto hacia la LAN D?', respuestas: ['192.168.20.230'], explicacion: 'El extremo de R3 en el enlace R2-R3.' },
+                { tipo: 'texto', ancho: '260px', pregunta: '<strong>b)</strong> ¿Qué máscara acompaña a cada ruta?', respuestas: ['255.255.255.224'], explicacion: 'Las LAN son /27.' }
+            ]
         },
         {
-          "tipo": "validado",
-          "validador": "mascara",
-          "pregunta": "<strong>b)</strong> Máscara de Loopback2 en decimal.",
-          "explicacion": "255.255.255.252."
-        }
-      ]
-    },
-    {
-      "titulo": "PARTE 2: Una subred más",
-      "tiempo": "18 min",
-      "enunciado": "<p>Añade el bloque del medio:</p><div class=\"comando\"><pre><code>configure terminal\ninterface Loopback3\n ip address 192.168.30.233 255.255.255.248\n end</code></pre></div><p>Aceptada: <code>.232/29</code> ocupa de .232 a .239. El /24 está completo.</p>",
-      "items": [
-        {
-          "tipo": "texto",
-          "ancho": "260px",
-          "pregunta": "<strong>a)</strong> ¿Cuántas direcciones quedan libres en el /24? (número)",
-          "respuestas": [
-            "0"
-          ],
-          "explicacion": "128+64+32+4+4+8+16 = 256."
+            titulo: 'PARTE 2: De PC1 a PC4',
+            tiempo: '24 min',
+            enunciado: '<p>Desde PC1:</p><div class="comando"><pre><code>ping 192.168.20.100\ntracert 192.168.20.100</code></pre></div><p>En la prueba, el primer ping perdió un paquete (se resolvía ARP) y el segundo respondió 4 de 4 con <code>TTL=124</code>. Salida real del <code>tracert</code>:</p><pre><code>  1   192.168.20.1\n  2   192.168.20.226\n  3   192.168.20.230\n  4   192.168.20.234\n  5   192.168.20.100</code></pre>',
+            items: [
+                { tipo: 'validado', validador: 'salida', multilinea: true, filas: 8, minimo: 40, debe: [['192.168.20.1'], ['192.168.20.226'], ['192.168.20.234'], ['192.168.20.100']], placeholder: 'Pega aquí la salida', pregunta: '<strong>a)</strong> Pega la salida de tu <code>tracert</code>.', explicacion: 'Cuatro routers y el destino.' },
+                { tipo: 'numero', pregunta: '<strong>b)</strong> El TTL sale en 128 y llega en 124. ¿Cuántos routers ha cruzado?', respuesta: 4, explicacion: 'Cada router resta 1.' }
+            ]
         },
         {
-          "tipo": "opcion",
-          "pregunta": "<strong>b)</strong> ¿Cuál es la difusión de Loopback3?",
-          "opciones": {
-            "a": "192.168.30.239",
-            "b": "192.168.30.240",
-            "c": "192.168.30.247",
-            "d": "192.168.30.255"
-          },
-          "respuesta": "a",
-          "explicacion": "232 + 8 − 1."
+            titulo: 'PARTE 3: La tabla de R1',
+            tiempo: '18 min',
+            enunciado: '<div class="comando"><pre><code>show ip route</code></pre></div><p>Salida real (parte):</p><pre><code>     192.168.20.0/24 is variably subnetted, 7 subnets, 3 masks\nC       192.168.20.0/27 is directly connected, GigabitEthernet0/0\nL       192.168.20.1/32 is directly connected, GigabitEthernet0/0\nS       192.168.20.32/27 [1/0] via 192.168.20.226\nS       192.168.20.64/27 [1/0] via 192.168.20.226\nS       192.168.20.96/27 [1/0] via 192.168.20.226\nC       192.168.20.224/30 is directly connected, Serial0/0/0\nL       192.168.20.225/32 is directly connected, Serial0/0/0</code></pre>',
+            items: [
+                { tipo: 'texto', pregunta: '<strong>a)</strong> ¿Qué letra marca las rutas que has escrito tú?', respuestas: ['S'], explicacion: 'S de static.' },
+                { tipo: 'numero', pregunta: '<strong>b)</strong> ¿Cuántas rutas estáticas hay en la tabla de R1?', respuesta: 3, explicacion: 'Las tres LAN remotas.' },
+                { tipo: 'desarrollo', pregunta: '<strong>c)</strong> R1 no tiene rutas hacia los otros dos enlaces /30. ¿Por qué PC1 llega igualmente a PC4?', modelo: '<p>Los paquetes van dirigidos a la IP de PC4, no a las de los enlaces. R1 solo necesita saber llegar a la red de destino; cada router resuelve su siguiente salto.</p>', rubrica: ['El destino es la IP de PC4', 'Cada router decide su propio salto'] }
+            ]
         }
-      ]
-    },
-    {
-      "titulo": "PARTE 3: El solapamiento que IOS no ve",
-      "tiempo": "20 min",
-      "enunciado": "<p>Cambia Loopback3 a una red que <strong>pisa</strong> la LAN C (que está en R2):</p><div class=\"comando\"><pre><code>configure terminal\ninterface Loopback3\n ip address 192.168.30.209 255.255.255.240\n end\nshow ip route 192.168.30.210</code></pre></div><p>Salida real:</p><div class=\"comando\"><pre><code>Routing entry for 192.168.30.208/28\nKnown via \"connected\", distance 0, metric 0 (connected, via interface)\n  Routing Descriptor Blocks:\n  * directly connected, via Loopback3</code></pre></div>",
-      "items": [
-        {
-          "tipo": "opcion",
-          "pregunta": "<strong>a)</strong> ¿Por qué IOS no lo rechaza?",
-          "opciones": {
-            "a": "Porque /28 nunca solapa",
-            "b": "Solo comprueba solapamientos con sus propias interfaces; la LAN C está en R2 y R1 solo tiene una ruta",
-            "c": "Porque las loopbacks no tienen máscara",
-            "d": "Porque el enlace está apagado"
-          },
-          "respuesta": "b",
-          "explicacion": "Los solapamientos entre routers los detecta el administrador, no IOS."
-        },
-        {
-          "tipo": "texto",
-          "ancho": "260px",
-          "pregunta": "<strong>b)</strong> ¿Por dónde enviaría R1 un paquete a 192.168.30.210?",
-          "respuestas": [
-            "Loopback3"
-          ],
-          "explicacion": "El /28 es más largo que el /27 de la ruta estática."
-        }
-      ]
-    },
-    {
-      "titulo": "PARTE 4: Limpiar",
-      "tiempo": "14 min",
-      "enunciado": "<p>Borra las tres loopbacks:</p><div class=\"comando\"><pre><code>configure terminal\nno interface Loopback1\nno interface Loopback2\nno interface Loopback3\nend</code></pre></div>",
-      "items": [
-        {
-          "tipo": "desarrollo",
-          "pregunta": "<strong>a)</strong> ¿Qué documento habría evitado el solapamiento de la parte 3?",
-          "modelo": "<p>Una <strong>tabla de direccionamiento</strong> con todas las subredes de todos los routers y los huecos libres, actualizada al añadir cada red.</p>",
-          "rubrica": [
-            "Menciono la tabla de direccionamiento",
-            "Menciono los huecos libres"
-          ]
-        }
-      ]
-    }
-  ]
+    ]
 };
 </script>
 <script src="../../../assets/interactivo.js"></script>

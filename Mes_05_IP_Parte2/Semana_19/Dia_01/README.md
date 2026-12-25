@@ -3,17 +3,17 @@
 ```text
 📅 Día: Semana 19 — Día 1
 ⏱️ Duración prevista: 4 h 56 min
-📚 Objetivo: Superredes
-🛠️ Práctica: 6 ejercicios y laboratorio en Packet Tracer
+📚 Objetivo: Una superred como una sola red
+🛠️ Práctica: 7 ejercicios y laboratorio en Packet Tracer
 ```
 
 ---
 
 ## De qué va hoy
 
-Unir redes C para una LAN más grande.
+Dos clases C en una sola LAN /23.
 
-> 🟡 **Fuentes.** Libro 10.3.1-10.3.2, que trata muy poco el tema; ejemplos propios y un error del libro señalado.
+> 🟡 **Fuentes.** Libro, apartado 10.3.2 y capítulo 5. El libro apenas trata la LAN única: se ha comprobado en Packet Tracer.
 >
 > ⚠️ Las salidas de Packet Tracer se han medido en la versión 9.2 con el MCP.
 
@@ -21,9 +21,9 @@ Unir redes C para una LAN más grande.
 
 ## Objetivos concretos
 
-- Decir qué es una superred.
-- Elegir el prefijo.
-- Montar una LAN /23.
+- Calcular red, difusión y equipos de un /23.
+- Poner la misma máscara en todos los equipos.
+- Decir cuándo interviene el router.
 
 ---
 
@@ -36,7 +36,7 @@ Unir redes C para una LAN más grande.
 | 🃏 Flashcards | 12 min | En la misma página |
 | ❓ Quiz | 20 min | Al final de la teoría |
 | 🛠️ Ejercicios | 80 min | [ejercicios.html](ejercicios.html) |
-| 💻 Laboratorio | 75 min | [laboratorio.html](laboratorio.html) · [s19_supernetting.pkt](../../../packet_tracer/s19_supernetting.pkt) |
+| 💻 Laboratorio | 75 min | [laboratorio.html](laboratorio.html) · [s19_libro.pkt](../../../packet_tracer/s19_libro.pkt) |
 | 🔁 Repaso acumulativo: tablas VLSM y FLSM en papel | 19 min | Sin mirar |
 | 🧾 Cierre | 15 min | — |
 | | **296 min** | **4 h 56 min** |
@@ -45,7 +45,7 @@ Unir redes C para una LAN más grande.
 
 ## Cierre de la sesión
 
-Mañana: cuándo se pueden unir.
+Mañana: qué redes se pueden unir.
 
 ---
 

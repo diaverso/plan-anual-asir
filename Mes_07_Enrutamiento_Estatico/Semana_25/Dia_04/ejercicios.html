@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 4 — Ejercicios: salto a salto</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Ejercicios — Salto a salto</h1><p>Semana 25 · Día 4</p></div>
+    <div class="info-bar"><div class="info-item"><strong>Tiempo:</strong> 79 min</div><div class="info-item"><strong>Ejercicios:</strong> 4</div></div>
+    <div class="content">
+        <div class="progress-bar"><div class="progress-fill" id="progressBar" style="width: 0%"></div><span class="progress-texto" id="progressTexto"></span></div>
+        <div id="ejercicios"></div>
+        <div class="buttons"><button onclick="corregirTodo()">Corregir todo</button><button onclick="reiniciar()">Reiniciar</button></div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a></span>
+        <span><a href="laboratorio.html">Laboratorio →</a></span>
+    </div>
+</div>
+<script>
+const ejerciciosData = {
+    ejercicios: [
+        { titulo: 'EJERCICIO 1: El orden', tiempo: '12 min', enunciado: '<p>PC1 envía a un equipo de otra red.</p>', items: [
+            { tipo: 'ordenar', pregunta: 'Ordena.', elementos: ['R1 busca la IP de destino en su tabla', 'PC1 ve que el destino es de otra red', 'R1 encapsula en una trama nueva', 'PC1 envía la trama a la MAC de su puerta de enlace', 'R1 quita la trama recibida'], orden: ['PC1 ve que el destino es de otra red', 'PC1 envía la trama a la MAC de su puerta de enlace', 'R1 quita la trama recibida', 'R1 busca la IP de destino en su tabla', 'R1 encapsula en una trama nueva'], explicacion: 'Decidir, entregar, desencapsular, buscar, encapsular.' }
+        ] },
+        { titulo: 'EJERCICIO 2: Rellena la trama', tiempo: '25 min', enunciado: '<p>PC3 (192.168.3.10) responde a PC1 (192.168.1.10) a través de R3 y R1. Escribe «PC3», «PC1», «R3» o «R1» según de quién es la MAC.</p><div class="destacado"><strong>Método</strong><ol><li>En cada enlace, la MAC origen es la de quien emite en él.</li><li>La MAC destino es la del siguiente que recibe.</li><li>Las IP no cambian.</li></ol></div><pre><code>Enlace R1 -> PC1: MAC origen R1, destino PC1</code></pre>', items: [
+            { tipo: 'tabla', pregunta: 'Completa.', esquina: 'Tramo', cabecera: ['MAC origen', 'MAC destino'], filas: [
+                { etiqueta: 'PC3 → R3', celdas: [{ respuestas: ['PC3'] }, { respuestas: ['R3'] }] },
+                { etiqueta: 'R3 → R1', celdas: [{ respuestas: ['R3'] }, { respuestas: ['R1'] }] },
+                { etiqueta: 'R1 → PC1', celdas: [{ respuestas: ['R1'] }, { respuestas: ['PC1'] }] }
+            ], explicacion: 'En cada router, trama nueva.' },
+            { tipo: 'texto', ancho: '150px', pregunta: 'IP de origen en el tramo R3 → R1', respuestas: ['192.168.3.10'], explicacion: 'No cambia.' },
+            { tipo: 'texto', ancho: '150px', pregunta: 'IP de destino en el tramo PC3 → R3', respuestas: ['192.168.1.10'], explicacion: 'Desde el primer tramo es la del destino final.' }
+        ] },
+        { titulo: 'EJERCICIO 3: TTL y avisos', tiempo: '17 min', enunciado: '<p>PC3 envía con TTL 128.</p><pre><code>Cada router resta 1: con 1 router llega 127</code></pre>', items: [
+            { tipo: 'numero', pregunta: '<strong>a)</strong> TTL al llegar tras 2 routers', respuesta: 126, explicacion: '128 − 2.' },
+            { tipo: 'numero', pregunta: '<strong>b)</strong> Si llega 125, ¿cuántos routers ha cruzado?', respuesta: 3, explicacion: '128 − 125.' },
+            { tipo: 'desarrollo', pregunta: 'El ping contesta «Destination host unreachable» desde 10.0.13.2. ¿Qué equipo revisas y qué miras?', modelo: '<p>El router que tiene 10.0.13.2: su tabla, para ver si tiene ruta al destino. El paquete llegó hasta él.</p>', rubrica: ['El router que contesta', 'show ip route', 'Falta la ruta al destino'] }
+        ] },
+        { titulo: 'EJERCICIO 4: Repaso de la semana', tiempo: '25 min', enunciado: '<p>Tabla de R1: C 192.168.1.0/24; S 192.168.2.0/24 via 10.0.12.2; S* via 10.0.13.2.</p>', items: [
+            { tipo: 'texto', ancho: '150px', pregunta: '<strong>a)</strong> Siguiente salto hacia 192.168.3.10', respuestas: ['10.0.13.2'], explicacion: 'Ruta por defecto.' },
+            { tipo: 'texto', ancho: '150px', pregunta: '<strong>b)</strong> Siguiente salto hacia 192.168.2.200', respuestas: ['10.0.12.2'], explicacion: 'Coincide con la estática.' },
+            { tipo: 'numero', pregunta: '<strong>c)</strong> Distancia de la ruta por defecto si es estática', respuesta: 1, explicacion: 'Es una estática.' }
+        ] }
+    ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

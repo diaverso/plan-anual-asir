@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 3 — Ruta por defecto, autenticación y averías</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Ruta por defecto, autenticación y averías</h1><p>Semana 32 · Día 3 · OSPF, parte 2</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 36 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 60 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 20 min</div>
+        <div class="info-item"><strong>Capa:</strong> Capa de red</div>
+    </div>
+    <div class="content">
+        <div id="repaso-fallos"></div>
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#defecto">Ruta por defecto</a></li>
+                <li><a href="#auth">Autenticación</a></li>
+                <li><a href="#coinciden">Qué debe coincidir entre vecinos</a></li>
+                <li><a href="#averias">Tres averías medidas</a></li>
+                <li><a href="#metodo">Método de diagnóstico</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
+                <li><a href="#repaso">Flashcards</a></li>
+            </ol>
+        </div>
+        <div class="teoria">
+            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>LIBRO, §10.7.2 (autenticación); Cisco, Routing &amp; Switching, capítulo 8, y «Unidad 15» (<code>default-information originate</code>); Óscar Maestre, <a href="https://oscarmaestre.github.io/apuntes_redes/">apuntes de redes</a> (ruta por defecto en OSPF y diagnóstico). Las órdenes <code>ip ospf authentication</code> y <code>ip ospf hello-interval</code> no aparecen en la bibliografía del curso: su efecto se ha medido en Packet Tracer.</p></div>
+
+            <h2 id="defecto">1. Ruta por defecto</h2>
+            <p>Dentro del área se conocen las LAN propias, pero no todo Internet. El router que tiene la salida, R1, configura una ruta por defecto estática (Semana 28) y le dice a OSPF que la anuncie:</p>
+<pre><code>R1(config)# ip route 0.0.0.0 0.0.0.0 203.0.113.1
+R1(config)# router ospf 10
+R1(config-router)# default-information originate</code></pre>
+            <p>Los demás routers no necesitan configurar nada. Esto ve R3:</p>
+<pre><code>Gateway of last resort is 10.0.23.1 to network 0.0.0.0
+...
+O*E2 0.0.0.0/0 [110/1] via 10.0.23.1, 00:00:29, GigabitEthernet0/2</code></pre>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Parte</th><th>Significado</th></tr></thead>
+                <tbody>
+                    <tr><td><code>O</code></td><td>Aprendida por OSPF</td></tr>
+                    <tr><td><code>*</code></td><td>Candidata a ruta por defecto</td></tr>
+                    <tr><td><code>E2</code></td><td>Externa: viene de fuera de OSPF y su métrica no suma los enlaces internos</td></tr>
+                    <tr><td><code>[110/1]</code></td><td>Distancia 110, métrica 1</td></tr>
+                </tbody>
+            </table>
+            </div>
+            <p>Maestre lo resume así: para que OSPF reparta una ruta por defecto se usa <code>default-information originate</code>. Si R1 no tiene ninguna ruta por defecto, no hay nada que anunciar.</p>
+            <p>El proveedor también necesita saber volver. En el laboratorio, el router ISP tiene rutas estáticas hacia las redes privadas. En una salida real a Internet eso lo resuelve NAT, que se estudia más adelante.</p>
+            <div data-checkpoint="0"></div>
+
+            <h2 id="auth">2. Autenticación</h2>
+            <p>Sin protección, cualquier equipo que hable OSPF en un segmento puede hacerse vecino e inyectar rutas falsas. El libro propone una contraseña en la interfaz:</p>
+<pre><code>R1(config)# interface g0/1
+R1(config-if)# ip ospf authentication-key clave1
+R1(config-if)# ip ospf authentication</code></pre>
+            <p>La primera orden guarda la clave. La segunda activa la comprobación. Tiene que hacerse <strong>en los dos extremos del enlace y con la misma clave</strong>. <code>show ip ospf interface g0/1</code> lo confirma con la línea <code>Simple password authentication enabled</code>.</p>
+            <p>Es una autenticación en <strong>texto no cifrado</strong>: quien capture tráfico la lee. Cisco indica que OSPFv2 admite además MD5.</p>
+            <div data-checkpoint="1"></div>
+
+            <h2 id="coinciden">3. Qué debe coincidir entre vecinos</h2>
+            <p>La presentación de Cisco es concreta: para formar adyacencia deben coincidir <strong>intervalo de saludo, intervalo muerto, tipo de red y máscara de subred</strong>. A eso se suman el área y la autenticación.</p>
+<pre><code>Saludo por defecto:   10 s (punto a punto y acceso múltiple)
+Intervalo muerto:     4 × saludo = 40 s</code></pre>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Debe coincidir</th><th>No hace falta que coincida</th></tr></thead>
+                <tbody>
+                    <tr><td>Área</td><td>Número de proceso</td></tr>
+                    <tr><td>Hello y dead</td><td>Router ID (debe ser distinto)</td></tr>
+                    <tr><td>Subred y máscara</td><td>Coste</td></tr>
+                    <tr><td>Autenticación</td><td>Prioridad</td></tr>
+                </tbody>
+            </table>
+            </div>
+            <div data-checkpoint="2"></div>
+
+            <h2 id="averias">4. Tres averías medidas</h2>
+            <h3>Autenticación en un solo extremo</h3>
+            <p>Se activa en R2 G0/1 y no en R1. R2 deja de ver a R1:</p>
+<pre><code>R2# show ip ospf neighbor
+Neighbor ID     Pri   State       Address       Interface
+3.3.3.3           1   FULL/DR     10.0.23.2     GigabitEthernet0/2</code></pre>
+            <h3>Saludo distinto</h3>
+<pre><code>R1(config-if)# ip ospf hello-interval 5</code></pre>
+            <p>R2 pierde a R1. <code>show ip ospf interface</code> delata la diferencia: <code>Hello 5</code> en R1 y <code>Hello 10</code> en R2.</p>
+            <div class="aviso"><strong>🧪 Diferencia del simulador</strong><p>Packet Tracer deja <code>Dead 40</code> al cambiar el saludo. La regla de la presentación es que el intervalo muerto sea cuatro veces el saludo; compruébalo siempre en la salida.</p></div>
+            <h3>Interfaz pasiva por error</h3>
+<pre><code>R1(config-router)# passive-interface g0/1</code></pre>
+            <p>El vecino 2.2.2.2 desaparece al instante. Queda 3.3.3.3, por el serie, y el tráfico sigue pasando por el camino caro.</p>
+
+            <h2 id="metodo">5. Método de diagnóstico</h2>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Paso</th><th>Pregunta</th><th>Orden</th></tr></thead>
+                <tbody>
+                    <tr><td>1</td><td>¿La interfaz está up/up?</td><td><code>show ip interface brief</code></td></tr>
+                    <tr><td>2</td><td>¿OSPF está activo en ella?</td><td><code>show ip ospf interface brief</code></td></tr>
+                    <tr><td>3</td><td>¿Está pasiva?</td><td><code>show ip protocols</code></td></tr>
+                    <tr><td>4</td><td>¿Coinciden área, temporizadores y autenticación?</td><td><code>show ip ospf interface g0/1</code> en los dos</td></tr>
+                    <tr><td>5</td><td>¿Hay vecino en FULL?</td><td><code>show ip ospf neighbor</code></td></tr>
+                    <tr><td>6</td><td>¿Aparece la ruta?</td><td><code>show ip route</code></td></tr>
+                </tbody>
+            </table>
+            </div>
+            <p>Maestre recomienda además <code>debug ip routing</code>, que muestra los cambios de rutas según llegan, y <code>show log</code>. El modo depuración se apaga con <code>no debug ip routing</code> cuando termines.</p>
+            <div data-checkpoint="3"></div>
+
+            <h2 id="resumen">6. Resumen y errores frecuentes</h2>
+            <div class="destacado">
+                <strong>Lo que hay que llevarse</strong>
+                <ul>
+                    <li>Ruta estática en el router de salida + <code>default-information originate</code> = <code>O*E2</code> en los demás.</li>
+                    <li>La autenticación, en los dos extremos.</li>
+                    <li>Hello, dead, subred, área y tipo de red deben coincidir.</li>
+                    <li>Diagnostica de abajo arriba.</li>
+                </ul>
+            </div>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
+                <tbody>
+                    <tr><td>Poner <code>default-information originate</code> sin ruta por defecto</td><td>No se anuncia nada.</td></tr>
+                    <tr><td>Configurar la clave en un solo router</td><td>Se pierde la vecindad.</td></tr>
+                    <tr><td>Creer que la clave va cifrada</td><td>En claro.</td></tr>
+                    <tr><td>Mirar primero las rutas</td><td>Primero interfaz y vecinos.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">7. Repaso con flashcards</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio"><h2>Quiz del día</h2><p>12 preguntas · 20 minutos</p></div>
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+        <div id="quiz"></div>
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="../Dia_02/teoria.html">← Día 2</a></span>
+        <span><a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+</div>
+<script>
+    const interactivoData = {
+        checkpoints: [
+            { pregunta: '¿Qué dos cosas hacen falta en R1 para que R3 reciba una ruta por defecto?', modelo: 'Una ruta por defecto en R1 y default-information originate dentro de router ospf.' },
+            { pregunta: '¿Qué pasa si las claves de los dos extremos son distintas?', modelo: 'No se acepta el saludo y no hay adyacencia.' },
+            { pregunta: 'Nombra cuatro valores que deben coincidir entre vecinos.', modelo: 'Hello, dead, máscara/subred, tipo de red, área o autenticación.' },
+            { pregunta: 'Has perdido un vecino. ¿Qué dos órdenes usas primero?', modelo: 'show ip interface brief y show ip ospf interface.' }
+        ],
+        flashcards: [
+            { frente: 'default-information originate', dorso: 'Anuncia la ruta por defecto en OSPF.' },
+            { frente: 'O*E2', dorso: 'OSPF, por defecto, externa tipo 2.' },
+            { frente: 'authentication-key', dorso: 'Guarda la clave (en claro).' },
+            { frente: 'ip ospf authentication', dorso: 'Activa la comprobación.' },
+            { frente: 'Hello por defecto', dorso: '10 s.' },
+            { frente: 'Dead por defecto', dorso: '40 s.' },
+            { frente: 'Pasiva entre routers', dorso: 'Vecino perdido.' },
+            { frente: 'debug ip routing', dorso: 'Cambios de rutas en directo.' }
+        ]
+    };
+    const quizData = {
+        titulo: 'Quiz del Día 3 — Ruta por defecto y averías',
+        tiempo: '20 minutos',
+        minutos: 20,
+        questions: [
+            { topic: 'Defecto', repaso: '#defecto', text: 'default-information originate se escribe en:', options: { a: 'todos los routers', b: 'la interfaz de salida', c: 'el proveedor', d: 'el proceso OSPF del router de salida' }, answer: 'd', feedback: 'Solo en quien tiene la salida.' },
+            { topic: 'Defecto', repaso: '#defecto', text: 'En los demás routers la ruta aparece como:', options: { a: 'O*E2', b: 'S*', c: 'O IA', d: 'C*' }, answer: 'a', feedback: 'Externa tipo 2.' },
+            { topic: 'Defecto', repaso: '#defecto', text: 'R1 tiene la orden pero ninguna ruta por defecto. R3 verá:', options: { a: 'una ruta a 0.0.0.0', b: 'una ruta E1', c: 'ninguna ruta por defecto', d: 'un bucle' }, answer: 'c', feedback: 'Nada que anunciar.' },
+            { topic: 'Autenticación', repaso: '#auth', text: 'La autenticación sirve para:', options: { a: 'cifrar los datos de usuario', b: 'rechazar vecinos no autorizados', c: 'subir la velocidad', d: 'elegir DR' }, answer: 'b', feedback: 'Protege el enrutamiento.' },
+            { topic: 'Autenticación', repaso: '#auth', text: 'La clave de ip ospf authentication-key viaja:', options: { a: 'en texto no cifrado', b: 'cifrada con AES', c: 'como resumen MD5', d: 'no viaja' }, answer: 'a', feedback: 'MD5 es otra opción.' },
+            { topic: 'Autenticación', repaso: '#auth', text: 'Se configura solo en un extremo:', options: { a: 'funciona igual', b: 'solo cambia el coste', c: 'el otro la aprende', d: 'se pierde la vecindad' }, answer: 'd', feedback: 'Medido en el laboratorio.' },
+            { topic: 'Coincidencias', repaso: '#coinciden', text: '¿Qué puede ser distinto entre dos vecinos?', options: { a: 'El área', b: 'El intervalo de saludo', c: 'El número de proceso', d: 'La máscara' }, answer: 'c', feedback: 'Es local.' },
+            { topic: 'Coincidencias', repaso: '#coinciden', text: 'Intervalo muerto por defecto:', options: { a: '10 s', b: '40 s', c: '30 s', d: '180 s' }, answer: 'b', feedback: 'Cuatro saludos.' },
+            { topic: 'Averías', repaso: '#averias', text: 'R1 tiene Hello 5 y R2 Hello 10. Resultado:', options: { a: 'No hay adyacencia', b: 'Se usa 5', c: 'Se usa 10', d: 'Solo cambia el DR' }, answer: 'a', feedback: 'Deben coincidir.' },
+            { topic: 'Averías', repaso: '#averias', text: 'Tras un cambio, desaparece el vecino del Gigabit pero queda el del serie. Causa probable:', options: { a: 'router-id repetido en los PC', b: 'una ruta por defecto', c: 'la interfaz Gigabit quedó pasiva', d: 'referencia de coste' }, answer: 'c', feedback: 'El coste no tira vecinos.' },
+            { topic: 'Método', repaso: '#metodo', text: 'Primer paso del diagnóstico:', options: { a: 'show ip route', b: 'comprobar que la interfaz está up/up', c: 'reiniciar el router', d: 'borrar la configuración' }, answer: 'b', feedback: 'De abajo arriba.' },
+            { topic: 'Método', repaso: '#metodo', text: '¿Qué orden dice si hay interfaces pasivas?', options: { a: 'show arp', b: 'show version', c: 'show flash', d: 'show ip protocols' }, answer: 'd', feedback: 'Las lista.' }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

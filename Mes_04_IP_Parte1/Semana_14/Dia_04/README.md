@@ -15,7 +15,7 @@ Hoy se aplica todo lo de la semana a la práctica del administrador. Para que un
 
 > 🟡 **Fuentes.** La configuración mínima, el router con una IP por red y la tabla del equipo salen del libro (apartado 5.2.2, ejemplos 5.3 a 5.5). El orden de diagnóstico y los errores típicos son práctica de administración, apoyada en Cisco ITN (capítulo 8).
 >
-> ⚠️ Los comandos de Windows y el programa de Python se han ejecutado; los de Linux, no. El diagrama del router se queda en ASCII hasta que llegue su imagen.
+> ⚠️ Los comandos de Windows se han ejecutado; los de Linux, no. El diagrama del router se queda en ASCII hasta que llegue su imagen.
 
 ---
 

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Día 4 — Elegir la máscara y diagnosticar</title>
+    <title>Día 4 — Elegir la máscara</title>
     <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
     <link rel="stylesheet" href="../../../assets/estudio.css">
 </head>
@@ -11,8 +11,8 @@
 <div class="container">
 
     <div class="header">
-        <h1>Elegir la máscara y diagnosticar una red</h1>
-        <p>Semana 15 · Día 4 · de equipos a máscara, margen de crecimiento y síntomas de máscaras erróneas</p>
+        <h1>Elegir la máscara</h1>
+        <p>Semana 15 · Día 4 · requisitos de subredes y de hosts</p>
     </div>
 
     <div class="info-bar">
@@ -29,13 +29,12 @@
         <div class="toc">
             <h2>Contenido del día</h2>
             <ol>
-                <li><a href="#vuelta">Dar la vuelta al problema</a></li>
-                <li><a href="#metodo">De «cuántos equipos» a la máscara</a></li>
-                <li><a href="#crecer">Dejar espacio para crecer</a></li>
-                <li><a href="#prestamo">Ampliación: pedir bits prestados</a></li>
-                <li><a href="#misma-mascara">La misma máscara para todos</a></li>
-                <li><a href="#sintomas">Cómo falla una máscara equivocada</a></li>
-                <li><a href="#diagnostico">Cómo diagnosticar una máscara</a></li>
+                <li><a href="#vuelta">Del requisito a la máscara</a></li>
+                <li><a href="#hosts">Partir de los hosts</a></li>
+                <li><a href="#redes">Partir de las subredes</a></li>
+                <li><a href="#equilibrio">El equilibrio y el crecimiento</a></li>
+                <li><a href="#ejemplo">El ejemplo 172.16.0.0/22</a></li>
+                <li><a href="#configurar">Configurar la máscara elegida</a></li>
                 <li><a href="#resumen">Resumen y errores frecuentes</a></li>
                 <li><a href="#repaso">Repaso con flashcards</a></li>
             </ol>
@@ -44,138 +43,121 @@
         <div class="teoria">
 
             <div class="aviso">
-                <strong>📚 Sobre las fuentes de hoy</strong>
-                <p>Calcular la máscara necesaria para un número de equipos sale de Cisco ITN (capítulo 9: «Requisitos de la división en subredes basada en host», con la fórmula 2<sup>n</sup> − 2 y la recomendación de dejar espacio para el crecimiento) y del ejercicio 2 de los apuntes de subredes («determinar la máscara para direccionar 4095 equipos»). La idea de que «cada bit que se toma prestado divide la red» sale también de Cisco ITN (capítulo 9) y de los apuntes. Los <strong>síntomas de una máscara errónea</strong> están medidos en Packet Tracer 9.2: la bibliografía solo da la regla general 🟡.</p>
+                <strong>📚 Fuentes de hoy</strong>
+                <p>Libro, apartados 5.2 y 5.2.3, y presentaciones de Cisco ITN, capítulos 8 y 9.</p>
             </div>
 
-            <h2 id="vuelta">1. Dar la vuelta al problema</h2>
+            <h2 id="vuelta">1. Del requisito a la máscara</h2>
 
-            <p>Hasta ahora has hecho: <em>«tengo una máscara, ¿cuántos hosts caben?»</em>. En una oficina real el problema llega al revés: <em>«tengo 60 equipos, ¿qué máscara pongo?»</em>. La respuesta es el mismo cálculo recorrido hacia atrás.</p>
+            <p>Los tres días anteriores partían de una máscara. Al diseñar una red se hace al revés. El ejemplo 5.2 del libro lo plantea así: se pide una dirección de clase C porque <strong>no se prevé que la red se amplíe a más de 200 estaciones</strong>, y si se espera un número muy elevado se pediría una clase A o B, o varias clase C.</p>
 
-            <h2 id="metodo">2. De «cuántos equipos» a la máscara</h2>
+            <p>Con subredes ya no hace falta pedir otra dirección: el libro explica que antes, cada vez que a un administrador se le quedaba pequeña la IP, debía solicitar otra al NIC. La división en subredes permite repartir la que ya se tiene.</p>
+
+            <p>Cisco señala <strong>dos factores</strong> al planificar las subredes:</p>
+            <ul>
+                <li>Cantidad de <strong>subredes</strong> requeridas.</li>
+                <li>Cantidad de <strong>direcciones de host</strong> requeridas.</li>
+            </ul>
+
+            <h2 id="hosts">2. Partir de los hosts</h2>
+
+            <p>Hosts utilizables = 2<sup>n</sup> − 2, donde <em>n</em> son los bits de host que quedan. El −2 son la identificación de subred y la dirección de broadcast.</p>
 
             <div class="destacado">
                 <strong>Método</strong>
                 <ol>
-                    <li>Cuenta las direcciones que necesitas: equipos <strong>más la puerta de enlace</strong> (y otros dispositivos de red, como impresoras).</li>
-                    <li>Busca el <strong>menor h</strong> tal que <code>2<sup>h</sup> − 2 ≥ necesarias</code>.</li>
-                    <li>Prefijo = <code>32 − h</code>. Pásalo a máscara con la tabla de ayer.</li>
+                    <li>Cuenta las direcciones de host que hacen falta, incluida la interfaz del router de esa red.</li>
+                    <li>Busca el menor <em>n</em> con 2<sup>n</sup> − 2 ≥ necesarias.</li>
+                    <li>Prefijo = 32 − <em>n</em>.</li>
                 </ol>
+<pre><code>60 equipos y su router = 61 direcciones
+  2⁵ − 2 = 30   no llega
+  2⁶ − 2 = 62   llega → n = 6 → /26 → 255.255.255.192</code></pre>
             </div>
-
-<pre><code>Ejemplo resuelto: una LAN con 60 equipos y su router
-  1) Necesito 61 direcciones de host.
-  2) 2⁵ − 2 = 30 (poco) · 2⁶ − 2 = 62 ≥ 61  → h = 6
-  3) Prefijo = 32 − 6 = 26 → máscara 255.255.255.192
-
-Otro (apuntes): direccionar 4095 equipos
-  2¹² − 2 = 4 094 < 4 095 (no basta por uno)
-  2¹³ − 2 = 8 190 ≥ 4 095 → h = 13
-  Prefijo = 32 − 13 = 19 → máscara 255.255.224.0</code></pre>
-
-            <p>Fíjate en el segundo ejemplo: 4095 parece caber en 12 bits (2<sup>12</sup> = 4096), pero <strong>hay que restar 2</strong>. Ese «solo uno de más» obliga a un bit de host más y duplica el tamaño de la red.</p>
 
             <div class="tabla-wrap">
             <table>
-                <thead><tr><th>Direcciones de host necesarias</th><th>h</th><th>Prefijo</th><th>Máscara</th><th>Hosts que caben</th></tr></thead>
+                <thead><tr><th>Direcciones necesarias</th><th>n</th><th>Prefijo</th><th>Máscara</th></tr></thead>
                 <tbody>
-                    <tr><td>2</td><td>2</td><td>/30</td><td>255.255.255.252</td><td>2</td></tr>
-                    <tr><td>3 a 6</td><td>3</td><td>/29</td><td>255.255.255.248</td><td>6</td></tr>
-                    <tr><td>7 a 14</td><td>4</td><td>/28</td><td>255.255.255.240</td><td>14</td></tr>
-                    <tr><td>15 a 30</td><td>5</td><td>/27</td><td>255.255.255.224</td><td>30</td></tr>
-                    <tr><td>31 a 62</td><td>6</td><td>/26</td><td>255.255.255.192</td><td>62</td></tr>
-                    <tr><td>63 a 126</td><td>7</td><td>/25</td><td>255.255.255.128</td><td>126</td></tr>
-                    <tr><td>127 a 254</td><td>8</td><td>/24</td><td>255.255.255.0</td><td>254</td></tr>
+                    <tr><td>hasta 2</td><td>2</td><td>/30</td><td>255.255.255.252</td></tr>
+                    <tr><td>3 a 6</td><td>3</td><td>/29</td><td>255.255.255.248</td></tr>
+                    <tr><td>7 a 14</td><td>4</td><td>/28</td><td>255.255.255.240</td></tr>
+                    <tr><td>15 a 30</td><td>5</td><td>/27</td><td>255.255.255.224</td></tr>
+                    <tr><td>31 a 62</td><td>6</td><td>/26</td><td>255.255.255.192</td></tr>
+                    <tr><td>63 a 126</td><td>7</td><td>/25</td><td>255.255.255.128</td></tr>
+                    <tr><td>127 a 254</td><td>8</td><td>/24</td><td>255.255.255.0</td></tr>
                 </tbody>
             </table>
             </div>
 
             <div data-checkpoint="0"></div>
 
-            <h2 id="crecer">3. Dejar espacio para crecer</h2>
+            <h2 id="redes">3. Partir de las subredes</h2>
 
-            <p>Cisco lo recomienda expresamente: <em>«Dejar espacio para el crecimiento en cada subred»</em>. Una red al límite obliga a reconfigurar todo cuando llega un equipo más.</p>
+            <p>Subredes = 2<sup>n</sup>, donde <em>n</em> son los <strong>bits que se toman prestados</strong>.</p>
 
-<pre><code>Hoy hay 28 equipos y 1 puerta de enlace = 29 direcciones.
-  /27 → 30 hosts: cabe, pero sobra solo 1 (sin margen).
-  /26 → 62 hosts: sobra para crecer.</code></pre>
+<pre><code>192.168.1.0/24 y hacen falta 5 subredes
+  2² = 4   no llega
+  2³ = 8   llega → 3 bits prestados → /27
+  Quedan 5 bits de host → 30 hosts por subred</code></pre>
 
-            <p>La decisión es de diseño: el margen depende de cuánto se espere crecer. En los ejercicios se te dirá siempre qué margen usar.</p>
+            <p>Aquí no se resta 2: el −2 es de los hosts, no de las subredes.</p>
 
-            <h2 id="prestamo">4. 💡 Ampliación: pedir bits prestados</h2>
+            <h2 id="equilibrio">4. El equilibrio y el crecimiento</h2>
 
-            <p>Los apuntes y Cisco explican la otra cara: si a una red de clase C (/24) le <strong>quitas bits de host y se los das a la red</strong>, el mismo bloque se parte en redes más pequeñas. Con 1 bit prestado hay 2 redes, con 2 bits hay 4 (2<sup>n</sup>), y cada una conserva el resto de bits de host.</p>
-
-<pre><code>192.168.10.0/24  →  se piden 2 bits  →  /26
-  Redes: 192.168.10.0/26 · .64/26 · .128/26 · .192/26   (2² = 4)
-  Cada una: 6 bits de host → 62 hosts</code></pre>
-
-            <p>Es justo la red del laboratorio de esta semana: dos de esas cuatro mitades. <strong>Cómo repartir una red según los requisitos es el tema de la Semana 16</strong> (FLSM); hoy solo interesa saber que la máscara es lo que la parte.</p>
-
-            <h2 id="misma-mascara">5. La misma máscara para todos</h2>
-
-            <p>Todos los equipos de una LAN y la interfaz del router deben usar <strong>la misma máscara</strong> y estar en <strong>la misma red</strong>. Y la puerta de enlace tiene que estar dentro de esa red. Tres comprobaciones:</p>
-
-            <ol>
-                <li>La red de cada equipo (con su IP y su máscara) debe ser la misma.</li>
-                <li>La puerta de enlace, con esa máscara, debe dar la misma red.</li>
-                <li>Ninguna IP puede ser la de red ni la de difusión.</li>
-            </ol>
-
-            <h2 id="sintomas">6. Cómo falla una máscara equivocada</h2>
-
-            <p>Se ha medido en Packet Tracer sobre la red del laboratorio (LAN1 <code>192.168.10.0/26</code> con PC1 y PC2; LAN2 <code>192.168.10.64/26</code> con PC3 y PC4). Observa que <strong>un error de máscara no siempre se nota</strong>:</p>
+            <p>Los dos factores tiran en sentido contrario: cada bit prestado <strong>duplica las subredes</strong> y <strong>reduce los hosts</strong> de cada una. Cisco pide:</p>
+            <ul>
+                <li>Lograr un equilibrio entre la cantidad de subredes y los hosts de la subred más grande.</li>
+                <li>Diseñar el direccionamiento para admitir la cantidad máxima de hosts de cada subred.</li>
+                <li><strong>Dejar espacio para el crecimiento</strong> en cada subred.</li>
+            </ul>
 
             <div class="tabla-wrap">
             <table>
-                <thead><tr><th>Avería</th><th>Qué se midió</th><th>Por qué</th></tr></thead>
+                <thead><tr><th>Bits prestados a un /24</th><th>Prefijo</th><th>Subredes</th><th>Hosts por subred</th></tr></thead>
                 <tbody>
-                    <tr>
-                        <td>PC1 con máscara <strong>demasiado ancha</strong>: <code>255.255.255.0</code> en vez de /26</td>
-                        <td>El ping a PC3 (<code>192.168.10.70</code>) <strong>funciona</strong>. Pero con <code>TTL=126</code>, no 128: ha pasado por routers.</td>
-                        <td>PC1 cree que PC3 está en su red y hace ARP. El router R1 responde él (<em>Proxy ARP</em>, activo por defecto) y reenvía el paquete. El error queda <strong>escondido</strong>.</td>
-                    </tr>
-                    <tr>
-                        <td>PC4 con máscara <strong>demasiado estrecha</strong>: <code>255.255.255.240</code> (/28) en vez de /26</td>
-                        <td>El ping a su <strong>vecino PC3</strong> (<code>.70</code>, misma LAN) <strong>falla</strong> al 100 %. El ping a la puerta de enlace y a PC1 funciona.</td>
-                        <td>Con /28, PC4 (.80) está en la red .80/28 y cree que .70 es de otra red: no lo busca por ARP, lo manda al router. El resultado es el síntoma raro: <strong>falla el vecino, no el exterior</strong>.</td>
-                    </tr>
-                    <tr>
-                        <td>PC1 con la IP en la <strong>otra mitad</strong>: <code>192.168.10.100</code>/26</td>
-                        <td>Fallan <strong>todos</strong> los ping: a la puerta de enlace, a PC2 y a PC3.</td>
-                        <td>Su red pasa a ser .64/26; la puerta de enlace .1 queda fuera de ella (Día 2).</td>
-                    </tr>
+                    <tr><td>1</td><td>/25</td><td>2</td><td>126</td></tr>
+                    <tr><td>2</td><td>/26</td><td>4</td><td>62</td></tr>
+                    <tr><td>3</td><td>/27</td><td>8</td><td>30</td></tr>
+                    <tr><td>4</td><td>/28</td><td>16</td><td>14</td></tr>
+                    <tr><td>5</td><td>/29</td><td>32</td><td>6</td></tr>
+                    <tr><td>6</td><td>/30</td><td>64</td><td>2</td></tr>
                 </tbody>
             </table>
             </div>
 
-            <div class="aviso">
-                <strong>⚠️ Qué no está medido</strong>
-                <p>En la fila 2 está medido el <em>síntoma</em>. La causa exacta (cómo el router trata un paquete que tendría que salir por la misma interfaz por la que entró) puede variar entre simulador y equipo real. Lo que importa para diagnosticar es el patrón: <strong>un equipo no ve a su vecino pero sí al exterior</strong> apunta a una máscara errónea en uno de ellos.</p>
-            </div>
+            <h2 id="ejemplo">5. El ejemplo 172.16.0.0/22</h2>
 
-            <h2 id="diagnostico">7. Cómo diagnosticar una máscara</h2>
+            <p>Cisco parte del bloque <code>172.16.0.0/22</code>, con 10 bits de host, y toma <strong>4 bits prestados</strong>:</p>
 
-            <ol>
-                <li>En el equipo: <code>ipconfig</code> (IP, máscara y puerta de enlace).</li>
-                <li>Calcula <strong>tu red</strong> y la de la <strong>puerta de enlace</strong>: deben coincidir.</li>
-                <li>Compara con la red de un vecino que funcione: misma máscara, misma red.</li>
-                <li>Mira que tu IP no sea la de red ni la de difusión.</li>
-                <li>Pruébalo en orden: loopback, puerta de enlace, vecino, otra red (Semana 14).</li>
-            </ol>
+<pre><code>Subredes      2⁴ = 16
+Prefijo       22 + 4 = /26
+Hosts         2⁶ − 2 = 62 por subred
+
+0    172.16.0.0/26
+1    172.16.0.64/26
+2    172.16.0.128/26
+3    172.16.0.192/26
+4    172.16.1.0/26
+...
+15   172.16.3.192/26</code></pre>
 
             <div data-checkpoint="1"></div>
 
-            <h2 id="resumen">8. Resumen y errores frecuentes</h2>
+            <h2 id="configurar">6. Configurar la máscara elegida</h2>
+
+            <p>La máscara elegida se escribe junto a la dirección, en los hosts y en la interfaz del router. Cisco muestra la asignación <strong>estática</strong> en las propiedades de la interfaz del host y la <strong>dinámica</strong> con DHCP, el método preferido en redes grandes porque reduce la carga del personal de soporte y prácticamente elimina los errores de entrada.</p>
+
+            <p>Si la máscara está mal, el número de red que calcula el equipo no es el de los demás. El ejemplo 5.6 del libro dice qué ocurre con dos números de red distintos sin un encaminador intermedio: no se comunican. En el laboratorio verás que el síntoma no siempre es total.</p>
+
+            <h2 id="resumen">7. Resumen y errores frecuentes</h2>
 
             <div class="destacado">
                 <strong>Lo que hay que llevarse</strong>
                 <ul>
-                    <li>Para elegir la máscara: <strong>menor h con 2<sup>h</sup> − 2 ≥ direcciones necesarias</strong>; prefijo = 32 − h.</li>
-                    <li>Cuenta la <strong>puerta de enlace</strong> entre las direcciones y deja <strong>margen</strong> si se espera crecer.</li>
-                    <li>Todos en la LAN: <strong>misma máscara y misma red</strong>, con la puerta de enlace dentro.</li>
-                    <li>Una máscara demasiado ancha puede <strong>no notarse</strong> (Proxy ARP); una demasiado estrecha hace fallar al <strong>vecino</strong>.</li>
-                    <li>Diagnóstico: <strong>calcula la red</strong> de cada equipo y de su puerta de enlace.</li>
+                    <li>Dos requisitos: subredes y hosts.</li>
+                    <li>Hosts: 2<sup>n</sup> − 2 con <em>n</em> bits de host. Subredes: 2<sup>n</sup> con <em>n</em> bits prestados.</li>
+                    <li>Dimensiona por la subred más grande y deja margen.</li>
                 </ul>
             </div>
 
@@ -183,16 +165,15 @@ Otro (apuntes): direccionar 4095 equipos
             <table>
                 <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
                 <tbody>
-                    <tr><td>Olvidar la puerta de enlace al contar direcciones</td><td>El router también ocupa una dirección de la LAN.</td></tr>
-                    <tr><td>Usar 2<sup>h</sup> sin restar 2</td><td>4095 equipos no caben en 12 bits de host (4 094); hacen falta 13.</td></tr>
-                    <tr><td>Pensar que si el ping funciona la máscara es correcta</td><td>Una máscara ancha puede funcionar escondida por el Proxy ARP del router.</td></tr>
-                    <tr><td>Buscar el fallo siempre «fuera de la red»</td><td>Si falla el <strong>vecino</strong> pero no el exterior, revisa las máscaras.</td></tr>
-                    <tr><td>Elegir /24 «por costumbre»</td><td>Una oficina de 40 equipos con /24 desperdicia más de 200 direcciones.</td></tr>
+                    <tr><td>Olvidar la interfaz del router al contar</td><td>También ocupa una dirección de la subred.</td></tr>
+                    <tr><td>Restar 2 a las subredes</td><td>Las subredes son 2<sup>n</sup>.</td></tr>
+                    <tr><td>Ajustar la máscara sin margen</td><td>Cisco pide dejar espacio para crecer.</td></tr>
+                    <tr><td>Creer que 62 equipos caben en /26 con router</td><td>Son 63 direcciones: hace falta /25.</td></tr>
                 </tbody>
             </table>
             </div>
 
-            <h2 id="repaso">9. Repaso con flashcards</h2>
+            <h2 id="repaso">8. Repaso con flashcards</h2>
 
             <div id="flashcards"></div>
         </div>
@@ -243,256 +224,76 @@ Otro (apuntes): direccionar 4095 equipos
 </div>
 
 <script>
-    const interactivoData = {
+const interactivoData = {
   "checkpoints": [
-    {
-      "pregunta": "Una oficina tiene 45 equipos y un router. Calcula el prefijo y la máscara y di cuántos hosts sobran.",
-      "modelo": "45 equipos + 1 router = 46 direcciones. 2⁵ − 2 = 30 (no basta); 2⁶ − 2 = 62 ≥ 46 → h = 6. Prefijo /26, máscara 255.255.255.192. Sobran 62 − 46 = 16 direcciones."
-    },
-    {
-      "pregunta": "PC1 y PC2 están en la misma LAN, pero PC2 no puede hablar con PC1 aunque sí con el exterior. ¿Qué revisarías y por qué?",
-      "modelo": "Revisaría la máscara de PC1 y de PC2: un equipo no ve a su vecino pero sí al exterior apunta a una máscara errónea (demasiado estrecha) en uno de ellos. Calcularía la red de cada uno con su IP y su máscara y compararía con la de un equipo que funcione. Después comprobaría que ninguna IP sea la de red ni la de difusión."
-    }
+    { "pregunta": "Una LAN tiene 28 equipos y su router y va a crecer. ¿Qué prefijo eliges? Escribe el cálculo.",
+      "modelo": "29 direcciones. /27 da 30: cabe, pero con un solo hueco. Dejando espacio para crecer, /26 (62 hosts)." },
+    { "pregunta": "Tienes 192.168.5.0/24 y necesitas 6 subredes. ¿Cuántos bits prestas, qué prefijo queda y cuántos hosts por subred?",
+      "modelo": "2² = 4 no llega; 2³ = 8 sí. 3 bits prestados → /27. Quedan 5 bits de host: 30 hosts." }
   ],
   "flashcards": [
-    {
-      "frente": "Elegir la máscara",
-      "dorso": "Menor <strong>h</strong> con <strong>2<sup>h</sup> − 2 ≥ necesarias</strong>; prefijo = 32 − h."
-    },
-    {
-      "frente": "Direcciones necesarias",
-      "dorso": "Equipos <strong>+ puerta de enlace</strong> (+ margen)."
-    },
-    {
-      "frente": "30 equipos más router",
-      "dorso": "31 direcciones → <strong>/26</strong> (62 hosts)."
-    },
-    {
-      "frente": "4095 equipos",
-      "dorso": "h = 13 → <strong>/19</strong> (255.255.224.0)."
-    },
-    {
-      "frente": "Enlace entre dos routers",
-      "dorso": "<strong>/30</strong>."
-    },
-    {
-      "frente": "Máscara demasiado ancha",
-      "dorso": "Puede <strong>pasar inadvertida</strong> (Proxy ARP)."
-    },
-    {
-      "frente": "Máscara demasiado estrecha",
-      "dorso": "Falla el <strong>vecino</strong>, no el exterior."
-    },
-    {
-      "frente": "Misma LAN",
-      "dorso": "<strong>Misma máscara</strong> y misma red para todos."
-    },
-    {
-      "frente": "La puerta de enlace",
-      "dorso": "Debe estar <strong>dentro</strong> de la red del equipo."
-    },
-    {
-      "frente": "Bits prestados",
-      "dorso": "Cada uno <strong>duplica</strong> el número de redes (2<sup>n</sup>)."
-    },
-    {
-      "frente": "¿IP de red o difusión?",
-      "dorso": "<strong>No se asigna</strong> a ningún equipo."
-    },
-    {
-      "frente": "TTL 126 en un ping",
-      "dorso": "Ha pasado por <strong>routers</strong> (128 − 2)."
-    }
+    { "frente": "Dos factores al planificar", "dorso": "Subredes requeridas y hosts requeridos." },
+    { "frente": "Fórmula de hosts", "dorso": "2<sup>n</sup> − 2 (n = bits de host)" },
+    { "frente": "Fórmula de subredes", "dorso": "2<sup>n</sup> (n = bits prestados)" },
+    { "frente": "Qué es el −2", "dorso": "La identificación de subred y el broadcast." },
+    { "frente": "60 equipos + router", "dorso": "/26" },
+    { "frente": "Enlace de 2 hosts", "dorso": "/30" },
+    { "frente": "/24 con 3 bits prestados", "dorso": "8 subredes /27 de 30 hosts" },
+    { "frente": "/22 en /26", "dorso": "16 subredes de 62 hosts" },
+    { "frente": "Más bits prestados", "dorso": "Más subredes, menos hosts." },
+    { "frente": "Crecimiento", "dorso": "Dejar espacio en cada subred." },
+    { "frente": "Asignación preferida en redes grandes", "dorso": "DHCP" },
+    { "frente": "Máscara errónea", "dorso": "El equipo calcula otro número de red." }
   ]
 };
 
-    const quizData = {
-  "titulo": "Quiz del Día 4 — Elegir la máscara y diagnosticar",
+const quizData = {
+  "titulo": "Quiz del Día 4 — Elegir la máscara",
   "tiempo": "22 minutos",
   "minutos": 22,
   "questions": [
-    {
-      "topic": "Elegir máscara",
-      "repaso": "#metodo",
-      "text": "Una LAN necesita 60 direcciones de host. ¿Qué prefijo sirve con el menor desperdicio?",
-      "options": {
-        "a": "/26",
-        "b": "/27",
-        "c": "/25",
-        "d": "/24"
-      },
-      "answer": "a",
-      "feedback": "2⁵ − 2 = 30 no basta; 2⁶ − 2 = 62 sí: h = 6 → /26."
-    },
-    {
-      "topic": "Elegir máscara",
-      "repaso": "#metodo",
-      "text": "Una LAN con 100 equipos y una puerta de enlace. ¿Qué prefijo?",
-      "options": {
-        "a": "/26",
-        "b": "/25",
-        "c": "/24",
-        "d": "/27"
-      },
-      "answer": "b",
-      "feedback": "101 direcciones: 2⁶ − 2 = 62 no basta; 2⁷ − 2 = 126 sí → h = 7 → /25."
-    },
-    {
-      "topic": "Elegir máscara",
-      "repaso": "#metodo",
-      "text": "Una LAN necesita exactamente 126 hosts. ¿Qué prefijo?",
-      "options": {
-        "a": "/26",
-        "b": "/24",
-        "c": "/25",
-        "d": "/23"
-      },
-      "answer": "c",
-      "feedback": "2⁷ − 2 = 126: justo. Sin margen para la puerta de enlace, habría que subir a /24."
-    },
-    {
-      "topic": "Elegir máscara",
-      "repaso": "#metodo",
-      "text": "Del apunte de subredes: direccionar 4095 equipos. ¿Qué máscara se necesita?",
-      "options": {
-        "a": "255.255.240.0 (/20)",
-        "b": "255.255.248.0 (/21)",
-        "c": "255.255.255.0 (/24)",
-        "d": "255.255.224.0 (/19)"
-      },
-      "answer": "d",
-      "feedback": "2¹² − 2 = 4 094 es uno menos; hace falta h = 13 → /19."
-    },
-    {
-      "topic": "Elegir máscara",
-      "repaso": "#metodo",
-      "text": "Un enlace punto a punto entre dos routers. ¿Qué máscara minimiza el desperdicio?",
-      "options": {
-        "a": "255.255.255.252",
-        "b": "255.255.255.248",
-        "c": "255.255.255.240",
-        "d": "255.255.255.0"
-      },
-      "answer": "a",
-      "feedback": "Dos hosts → h = 2 → /30."
-    },
-    {
-      "topic": "Margen",
-      "repaso": "#crecer",
-      "text": "Hay 28 equipos y 1 puerta de enlace, y se prevén más. ¿Qué es más prudente?",
-      "options": {
-        "a": "/27 (30 hosts, sin margen)",
-        "b": "/26",
-        "c": "/28",
-        "d": "/30"
-      },
-      "answer": "b",
-      "feedback": "29 direcciones caben en /27, pero solo sobra una. /26 deja margen."
-    },
-    {
-      "topic": "Contar direcciones",
-      "repaso": "#metodo",
-      "text": "¿Por qué hay que incluir la puerta de enlace al contar?",
-      "options": {
-        "a": "Porque el router no usa dirección",
-        "b": "Porque la puerta de enlace es una difusión",
-        "c": "Porque el router ocupa una dirección de la LAN",
-        "d": "Porque la fórmula lo exige"
-      },
-      "answer": "c",
-      "feedback": "La interfaz del router tiene su IP, que sale del mismo rango."
-    },
-    {
-      "topic": "Misma máscara",
-      "repaso": "#misma-mascara",
-      "text": "Todos los equipos de una LAN deben tener…",
-      "options": {
-        "a": "La misma IP",
-        "b": "Máscaras distintas para repartir carga",
-        "c": "Cada uno su propia puerta de enlace",
-        "d": "La misma máscara y la misma red"
-      },
-      "answer": "d",
-      "feedback": "Si no coinciden, el cálculo de «red» varía de un equipo a otro."
-    },
-    {
-      "topic": "Síntomas",
-      "repaso": "#sintomas",
-      "text": "PC1 (/26) tiene configurada la máscara 255.255.255.0 y aun así llega a otra red del mismo bloque con TTL 126. ¿Qué explica que funcione?",
-      "options": {
-        "a": "El Proxy ARP del router lo oculta",
-        "b": "La máscara era la correcta",
-        "c": "El TTL es de difusión",
-        "d": "PC1 no usa la máscara"
-      },
-      "answer": "a",
-      "feedback": "Con /24 cree que el destino es local, hace ARP y el router responde por él y reenvía."
-    },
-    {
-      "topic": "Síntomas",
-      "repaso": "#sintomas",
-      "text": "PC4 (.80) con 255.255.255.240 (/28) no llega a su vecino PC3 (.70) pero sí a su puerta de enlace y a otra LAN. ¿Qué ha ocurrido?",
-      "options": {
-        "a": "La puerta de enlace está caída",
-        "b": "Su máscara es demasiado estrecha: cree que .70 está fuera de su red",
-        "c": "PC3 tiene la IP duplicada",
-        "d": "La LAN tiene un bucle"
-      },
-      "answer": "b",
-      "feedback": "Con /28 la red de PC4 es .80/28; el vecino .70 queda fuera."
-    },
-    {
-      "topic": "Síntomas",
-      "repaso": "#sintomas",
-      "text": "Un equipo ve a todos fuera de su LAN pero a nadie dentro. ¿Dónde mirarías?",
-      "options": {
-        "a": "El cable de salida",
-        "b": "El DNS",
-        "c": "La máscara y la red del equipo",
-        "d": "El reloj"
-      },
-      "answer": "c",
-      "feedback": "El patrón «falla el vecino» apunta a una máscara distinta de la del resto."
-    },
-    {
-      "topic": "Diagnóstico",
-      "repaso": "#diagnostico",
-      "text": "Un PC tiene 192.168.10.100/26 y puerta de enlace 192.168.10.1. ¿Qué pasa?",
-      "options": {
-        "a": "Todo funciona",
-        "b": "Solo falla Internet",
-        "c": "Falla solo el loopback",
-        "d": "Fallan todos los ping: la puerta de enlace queda fuera de su red"
-      },
-      "answer": "d",
-      "feedback": "100 → red .64/26; la .1 es de la .0/26."
-    },
-    {
-      "topic": "Razonamiento",
-      "repaso": "#metodo",
-      "text": "Un técnico elige /24 para una oficina de 40 equipos «por costumbre». ¿Qué le dirías?",
-      "options": {
-        "a": "Desperdicia más de 200 direcciones: /26 bastaría",
-        "b": "Que es lo mínimo permitido",
-        "c": "Que /24 es obligatorio en clase C",
-        "d": "Que no cambia nada"
-      },
-      "answer": "a",
-      "feedback": "/24 da 254 hosts; /26 da 62, suficiente para 40 con margen."
-    },
-    {
-      "topic": "Integración",
-      "repaso": "#prestamo",
-      "text": "Se parte 192.168.10.0/24 prestando 2 bits. ¿Cuántas redes salen y de qué prefijo?",
-      "options": {
-        "a": "2 redes /25",
-        "b": "4 redes /26",
-        "c": "8 redes /27",
-        "d": "4 redes /24"
-      },
-      "answer": "b",
-      "feedback": "2² = 4 redes, con prefijo 24 + 2 = 26."
-    }
+    { "topic": "Factores", "repaso": "#vuelta", "text": "¿Qué dos factores señala Cisco al planificar subredes?",
+      "options": { "a": "Subredes y hosts requeridos", "b": "Cable y velocidad", "c": "MAC y puerto", "d": "Clase y fabricante" },
+      "answer": "a", "feedback": "De ellos sale el número de bits prestados." },
+    { "topic": "Hosts", "repaso": "#hosts", "text": "¿Qué prefijo mínimo admite 100 direcciones de host?",
+      "options": { "a": "/26", "b": "/25", "c": "/24", "d": "/27" },
+      "answer": "b", "feedback": "/26 da 62; /25 da 126." },
+    { "topic": "Hosts", "repaso": "#hosts", "text": "62 equipos más el router, ¿qué prefijo?",
+      "options": { "a": "/26", "b": "/27", "c": "/25", "d": "/28" },
+      "answer": "c", "feedback": "Son 63 direcciones y /26 solo da 62." },
+    { "topic": "Hosts", "repaso": "#hosts", "text": "12 equipos y el router, ¿qué prefijo mínimo?",
+      "options": { "a": "/29", "b": "/27", "c": "/30", "d": "/28" },
+      "answer": "d", "feedback": "13 direcciones: /28 da 14." },
+    { "topic": "Subredes", "repaso": "#redes", "text": "Para 5 subredes, ¿cuántos bits hay que prestar?",
+      "options": { "a": "3", "b": "2", "c": "5", "d": "4" },
+      "answer": "a", "feedback": "2³ = 8 ≥ 5." },
+    { "topic": "Subredes", "repaso": "#redes", "text": "¿Cuántas subredes salen al prestar 4 bits?",
+      "options": { "a": "8", "b": "16", "c": "14", "d": "4" },
+      "answer": "b", "feedback": "2⁴ = 16; a las subredes no se les resta 2." },
+    { "topic": "Equilibrio", "repaso": "#equilibrio", "text": "Al prestar un bit más, ¿qué ocurre?",
+      "options": { "a": "Suben subredes y hosts", "b": "Bajan los dos", "c": "Se duplican las subredes y bajan los hosts por subred", "d": "Solo cambia la puerta de enlace" },
+      "answer": "c", "feedback": "El total de bits no cambia." },
+    { "topic": "Equilibrio", "repaso": "#equilibrio", "text": "¿Qué subred manda al dimensionar con una sola máscara?",
+      "options": { "a": "La más pequeña", "b": "La primera", "c": "La del enlace WAN", "d": "La más grande" },
+      "answer": "d", "feedback": "Su número de hosts fija los bits que hay que conservar." },
+    { "topic": "Ejemplo", "repaso": "#ejemplo", "text": "172.16.0.0/22 con 4 bits prestados da…",
+      "options": { "a": "16 subredes /26", "b": "4 subredes /24", "c": "16 subredes /24", "d": "64 subredes /28" },
+      "answer": "a", "feedback": "22 + 4 = 26." },
+    { "topic": "Ejemplo", "repaso": "#ejemplo", "text": "En ese reparto, ¿cuál es la subred 4?",
+      "options": { "a": "172.16.0.4", "b": "172.16.1.0", "c": "172.16.4.0", "d": "172.16.0.256" },
+      "answer": "b", "feedback": "Tras 172.16.0.192 viene 172.16.1.0." },
+    { "topic": "Libro", "repaso": "#vuelta", "text": "Sin subredes, ¿qué tenía que hacer un administrador al quedarse sin direcciones?",
+      "options": { "a": "Cambiar de máscara", "b": "Usar la difusión", "c": "Solicitar otra dirección al NIC", "d": "Quitar el router" },
+      "answer": "c", "feedback": "Es uno de los dos problemas que resuelven las subredes." },
+    { "topic": "Configuración", "repaso": "#configurar", "text": "¿Qué método prefiere Cisco para asignar direcciones en redes grandes?",
+      "options": { "a": "Estático", "b": "Por difusión", "c": "Manual en el switch", "d": "DHCP" },
+      "answer": "d", "feedback": "Menos carga de soporte y menos errores." },
+    { "topic": "Razonamiento", "repaso": "#redes", "text": "Necesitas 6 subredes de 30 hosts a partir de un /24. ¿Qué prefijo?",
+      "options": { "a": "/27", "b": "/26", "c": "/28", "d": "/29" },
+      "answer": "a", "feedback": "3 bits prestados: 8 subredes de 30." },
+    { "topic": "Razonamiento", "repaso": "#equilibrio", "text": "Necesitas 10 subredes de 20 hosts a partir de un /24. ¿Es posible con una sola máscara?",
+      "options": { "a": "Sí, con /28", "b": "No: 4 bits prestados dejan solo 14 hosts", "c": "Sí, con /27", "d": "No: un /24 no admite subredes" },
+      "answer": "b", "feedback": "10 subredes exigen 4 bits y entonces no caben 20 hosts." }
   ]
 };
 </script>

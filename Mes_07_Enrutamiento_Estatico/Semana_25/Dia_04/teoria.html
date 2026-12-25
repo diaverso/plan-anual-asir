@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 4 — Reenvío salto a salto</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Reenvío salto a salto</h1><p>Semana 25 · Día 4 · qué cambia en cada router</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 48 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 65 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 22 min</div>
+        <div class="info-item"><strong>Capa:</strong> Capas 2 y 3</div>
+    </div>
+    <div class="content">
+        <div id="repaso-fallos"></div>
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#pasos">Qué hace un router con cada paquete</a></li>
+                <li><a href="#direcciones">IP fijas, MAC que cambian</a></li>
+                <li><a href="#recorrido">Un recorrido completo</a></li>
+                <li><a href="#limites">Cuando no llega</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
+                <li><a href="#repaso">Flashcards</a></li>
+            </ol>
+        </div>
+        <div class="teoria">
+            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>Cisco, Routing &amp; Switching, capítulo 4; LIBRO, §5.2.2 y §10.1. Las direcciones MAC son las medidas en Packet Tracer.</p></div>
+
+            <h2 id="pasos">1. Qué hace un router con cada paquete</h2>
+<pre><code>1. Recibe la trama y saca el paquete IP (desencapsula).
+2. Mira la IP de destino y busca en la tabla.
+3. Averigua la MAC del siguiente salto (ARP).
+4. Mete el paquete en una trama nueva y la envía.</code></pre>
+            <p>El equipo de origen hace lo mismo en pequeño: si el destino es de otra red, la trama va dirigida a la MAC de su puerta de enlace.</p>
+            <div data-checkpoint="0"></div>
+
+            <h2 id="direcciones">2. IP fijas, MAC que cambian</h2>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Dirección</th><th>Alcance</th><th>En cada router</th></tr></thead>
+                <tbody>
+                    <tr><td>IP de origen y destino</td><td>De extremo a extremo</td><td>No cambia</td></tr>
+                    <tr><td>MAC de origen y destino</td><td>Un solo enlace</td><td>Cambia las dos</td></tr>
+                </tbody>
+            </table>
+            </div>
+            <p>La relación IP–MAC se ve con <code>arp -a</code> en el equipo y <code>show arp</code> en el router.</p>
+            <div data-checkpoint="1"></div>
+
+            <h2 id="recorrido">3. Un recorrido completo</h2>
+            <p>PC1 (192.168.1.10) envía a PC2 (192.168.2.10) pasando por R1 y R2:</p>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Tramo</th><th>MAC origen</th><th>MAC destino</th><th>IP origen → destino</th></tr></thead>
+                <tbody>
+                    <tr><td>PC1 → R1</td><td>PC1</td><td>R1 G0/2</td><td>192.168.1.10 → 192.168.2.10</td></tr>
+                    <tr><td>R1 → R2</td><td>R1 G0/0</td><td>R2 G0/0</td><td>192.168.1.10 → 192.168.2.10</td></tr>
+                    <tr><td>R2 → PC2</td><td>R2 G0/2</td><td>PC2</td><td>192.168.1.10 → 192.168.2.10</td></tr>
+                </tbody>
+            </table>
+            </div>
+            <p><code>tracert</code> enseña los routers del camino, uno por línea:</p>
+<pre><code>1   192.168.1.1
+2   10.0.12.2
+3   192.168.2.10</code></pre>
+            <div data-checkpoint="2"></div>
+
+            <h2 id="limites">4. Cuando no llega</h2>
+            <ul>
+                <li>Un router sin ruta descarta el paquete y avisa al origen: <code>Destination host unreachable</code>.</li>
+                <li>El campo <strong>TTL</strong> baja en cada router; al llegar a cero el paquete se descarta. Así un bucle no gira para siempre.</li>
+                <li>La respuesta necesita su propia ruta de vuelta.</li>
+            </ul>
+            <div data-checkpoint="3"></div>
+
+            <h2 id="resumen">5. Resumen y errores frecuentes</h2>
+            <div class="destacado">
+                <strong>Lo que hay que llevarse</strong>
+                <ul>
+                    <li>Desencapsular, decidir, ARP, encapsular.</li>
+                    <li>IP constantes; MAC nuevas en cada enlace.</li>
+                    <li>Ida y vuelta se comprueban por separado.</li>
+                </ul>
+            </div>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
+                <tbody>
+                    <tr><td>PC1 usa la MAC de PC2</td><td>Usa la de su puerta de enlace.</td></tr>
+                    <tr><td>El router cambia la IP de destino</td><td>Solo cambia la trama.</td></tr>
+                    <tr><td>Si la ida tiene ruta, el ping funciona</td><td>Falta comprobar la vuelta.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">6. Repaso con flashcards</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio"><h2>Quiz del día</h2><p>12 preguntas · 22 minutos</p></div>
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+        <div id="quiz"></div>
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a></span>
+        <span><a href="../Dia_03/teoria.html">← Día 3</a> · <a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+</div>
+<script>
+    const interactivoData = {
+        checkpoints: [
+            { pregunta: 'Di los cuatro pasos de un router con un paquete.', modelo: 'Desencapsular, buscar en la tabla, resolver la MAC con ARP y encapsular en una trama nueva.' },
+            { pregunta: '¿Qué direcciones cambian al pasar un router?', modelo: 'Las MAC de origen y destino. Las IP no.' },
+            { pregunta: 'En el tramo R1 → R2, ¿qué MAC de destino lleva la trama?', modelo: 'La de la interfaz G0/0 de R2.' },
+            { pregunta: '¿Para qué sirve el TTL?', modelo: 'Para descartar paquetes que dan vueltas: baja en cada router y al llegar a cero se tira.' }
+        ],
+        flashcards: [
+            { frente: 'Desencapsular', dorso: 'Quitar la trama.' },
+            { frente: 'ARP', dorso: 'De IP a MAC.' },
+            { frente: 'IP', dorso: 'De extremo a extremo.' },
+            { frente: 'MAC', dorso: 'De un enlace al siguiente.' },
+            { frente: 'show arp', dorso: 'IP y MAC en el router.' },
+            { frente: 'tracert', dorso: 'Los routers del camino.' },
+            { frente: 'TTL', dorso: 'Baja en cada router.' },
+            { frente: 'Unreachable', dorso: 'No hay ruta.' }
+        ]
+    };
+    const quizData = {
+        titulo: 'Quiz del Día 4 — Salto a salto',
+        tiempo: '22 minutos',
+        minutos: 22,
+        questions: [
+            { topic: 'Pasos', repaso: '#pasos', text: 'Lo primero que hace un router con una trama que le llega:', options: { a: 'Cambiar la IP de destino', b: 'Sacar el paquete de la trama', c: 'Enviarla por todos los puertos', d: 'Guardarla en la flash' }, answer: 'b', feedback: 'Desencapsula.' },
+            { topic: 'Pasos', repaso: '#pasos', text: 'La MAC del siguiente salto se obtiene con:', options: { a: 'DNS', b: 'DHCP', c: 'RIP', d: 'ARP' }, answer: 'd', feedback: 'De IP a MAC.' },
+            { topic: 'Pasos', repaso: '#pasos', text: 'Para otra red, el equipo dirige la trama a la MAC de:', options: { a: 'Su puerta de enlace', b: 'El destino final', c: 'La difusión', d: 'El switch' }, answer: 'a', feedback: 'La IP sigue siendo la del destino.' },
+            { topic: 'Direcciones', repaso: '#direcciones', text: 'En cada router cambian:', options: { a: 'Las IP', b: 'IP y MAC', c: 'Las MAC', d: 'Nada' }, answer: 'c', feedback: 'Trama nueva.' },
+            { topic: 'Direcciones', repaso: '#direcciones', text: 'La IP de destino en el último tramo es:', options: { a: 'La del último router', b: 'La del equipo final', c: 'La del siguiente salto', d: 'La de difusión' }, answer: 'b', feedback: 'No ha cambiado desde el origen.' },
+            { topic: 'Direcciones', repaso: '#direcciones', text: 'En un router, la relación IP–MAC se ve con:', options: { a: 'show ip route', b: 'show version', c: 'show running-config', d: 'show arp' }, answer: 'd', feedback: 'Tabla ARP.' },
+            { topic: 'Recorrido', repaso: '#recorrido', text: 'En el tramo R2 → PC2 la MAC de origen es la de:', options: { a: 'R2 G0/2', b: 'PC1', c: 'R1 G0/0', d: 'PC2' }, answer: 'a', feedback: 'Quien emite en ese enlace.' },
+            { topic: 'Recorrido', repaso: '#recorrido', text: '<code>tracert</code> muestra:', options: { a: 'La tabla del destino', b: 'Las MAC del camino', c: 'Los routers atravesados', d: 'El ancho de banda' }, answer: 'c', feedback: 'Un salto por línea.' },
+            { topic: 'Recorrido', repaso: '#recorrido', text: 'Entre dos routers hasta PC2, ¿cuántas tramas distintas cruza el paquete?', options: { a: '1', b: '2', c: '4', d: '3' }, answer: 'd', feedback: 'Una por enlace.' },
+            { topic: 'Límites', repaso: '#limites', text: 'Un router sin ruta para el destino:', options: { a: 'Difunde el paquete', b: 'Descarta y avisa al origen', c: 'Lo guarda hasta aprenderla', d: 'Lo devuelve entero' }, answer: 'b', feedback: 'Destino inalcanzable.' },
+            { topic: 'Límites', repaso: '#limites', text: 'El TTL a cero provoca:', options: { a: 'Más prioridad', b: 'Que se reinicie', c: 'Que se descarte el paquete', d: 'Que cambie de ruta' }, answer: 'c', feedback: 'Corta los bucles.' },
+            { topic: 'Límites', repaso: '#limites', text: 'La ida llega y el ping falla. Causa probable:', options: { a: 'Falta la ruta de vuelta', b: 'La máscara del cable', c: 'El nombre del router', d: 'La MAC de PC1 ha cambiado' }, answer: 'a', feedback: 'La respuesta es otro paquete.' }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

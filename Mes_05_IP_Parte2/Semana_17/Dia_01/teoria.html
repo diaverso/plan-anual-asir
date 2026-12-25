@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Día 1 — VLSM y tamaños de bloque</title>
+    <title>Día 1 — El desperdicio de la máscara única y VLSM</title>
     <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
     <link rel="stylesheet" href="../../../assets/estudio.css">
 </head>
@@ -11,8 +11,8 @@
 <div class="container">
 
     <div class="header">
-        <h1>VLSM: una máscara para cada subred</h1>
-        <p>Semana 17 · Día 1 · motivación, bloques y prefijo según hosts</p>
+        <h1>El desperdicio de la máscara única y VLSM</h1>
+        <p>Semana 17 · Día 1 · por qué hacen falta máscaras de longitud variable</p>
     </div>
 
     <div class="info-bar">
@@ -29,12 +29,14 @@
         <div class="toc">
             <h2>Contenido del día</h2>
             <ol>
-                <li><a href="#problema">El problema de la máscara única</a></li>
+                <li><a href="#arranque">Qué vas a aprender</a></li>
+                <li><a href="#flsm">Repaso: subredes iguales</a></li>
+                <li><a href="#desperdicio">El desperdicio</a></li>
+                <li><a href="#ejemplo">El ejemplo del libro</a></li>
                 <li><a href="#vlsm">VLSM</a></li>
-                <li><a href="#bloques">Tamaños de bloque</a></li>
+                <li><a href="#recursiva">Subdividir una subred</a></li>
                 <li><a href="#prefijo">De los hosts al prefijo</a></li>
-                <li><a href="#ventaja">FLSM frente a VLSM</a></li>
-                <li><a href="#resumen">Resumen</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
                 <li><a href="#repaso">Flashcards</a></li>
             </ol>
         </div>
@@ -43,59 +45,124 @@
 
             <div class="aviso">
                 <strong>📚 Sobre las fuentes de hoy</strong>
-                <p>VLSM (máscaras de longitud variable), su estándar <strong>RFC 1009</strong> y sus ventajas salen del libro (apartado 10.4). La tabla de tamaños de bloque y el prefijo según los hosts salen de Cisco ITN (capítulo 9). La red <code>192.168.30.0/24</code> del día es un ejemplo propio, montado y probado en Packet Tracer.</p>
+                <p>Libro, apartado 10.4 (máscaras de longitud variable) y 10.4.1 (aprovechamiento de las direcciones), y presentación Cisco ITN, capítulo 9 (apartado «Beneficios de la máscara de subred de longitud variable»).</p>
             </div>
 
-            <h2 id="problema">1. El problema de la máscara única</h2>
+            <h2 id="arranque">1. Qué vas a aprender y por qué importa</h2>
 
-            <p>En la Semana 16 partiste redes con <strong>FLSM</strong>: todas las subredes con la misma máscara y, por tanto, del mismo tamaño. Las redes reales no son así. Mira esta empresa, que tiene la red <code>192.168.30.0/24</code>:</p>
+            <p>En la Semana 16 partiste una red en subredes <strong>del mismo tamaño</strong>. Funciona, pero las redes reales no piden lo mismo en todas partes: un departamento tiene muchos equipos y un enlace entre dos routers solo dos direcciones. Esta semana aprendes a dar a cada subred <strong>su propia máscara</strong>.</p>
+
+            <p>Lo usarás en la Semana 18 (CIDR), en la 19 (supernetting) y en todo el enrutamiento posterior.</p>
+
+            <h2 id="flsm">2. Repaso: la división tradicional</h2>
+
+            <p>Cisco llama <strong>división en subredes tradicional</strong> a la que asigna la misma cantidad de direcciones a cada subred. Se toman bits prestados de la parte de host y todas las subredes comparten la misma máscara.</p>
+
+<pre><code>  192.168.20.0/24, se prestan 3 bits  →  8 subredes /27 de 32 direcciones (30 hosts)
+
+  .0   .32   .64   .96   .128   .160   .192   .224</code></pre>
+
+            <h2 id="desperdicio">3. El desperdicio de la división tradicional</h2>
+
+            <p>Si todas las subredes miden lo mismo, las que necesitan menos direcciones <strong>se quedan con direcciones sin usar</strong>. El caso más claro que pone Cisco son los <strong>enlaces WAN</strong>: solo necesitan dos direcciones.</p>
+
+            <p>En una /27 hay 30 direcciones de host. Un enlace entre dos routers gasta 2 y deja <strong>28 perdidas</strong>. Con tres enlaces se pierden 84.</p>
 
             <div class="tabla-wrap">
             <table>
-                <thead><tr><th>Segmento</th><th>Equipos que necesita</th></tr></thead>
+                <thead><tr><th>Subred</th><th>Necesita</th><th>Con /27 recibe</th><th>Se pierden</th></tr></thead>
                 <tbody>
-                    <tr><td>LAN A (oficinas)</td><td>100</td></tr>
-                    <tr><td>LAN B (aulas)</td><td>50</td></tr>
-                    <tr><td>LAN C (administración)</td><td>25</td></tr>
-                    <tr><td>Enlace entre los dos routers</td><td>2</td></tr>
+                    <tr><td>LAN de un edificio</td><td>unos 30 equipos</td><td>30</td><td>0</td></tr>
+                    <tr><td>Enlace WAN</td><td>2</td><td>30</td><td>28</td></tr>
                 </tbody>
             </table>
             </div>
 
-            <p>Con FLSM hacen falta 4 subredes: se prestan 2 bits y salen cuatro <code>/26</code> de <strong>62 hosts</strong>. La LAN A, que necesita 100, <strong>no cabe</strong>. Y el enlace de 2 equipos se quedaría con 62 direcciones para nada.</p>
-
             <div data-checkpoint="0"></div>
 
-            <h2 id="vlsm">2. VLSM: una máscara para cada subred</h2>
+            <h2 id="ejemplo">4. El ejemplo del libro: tres redes pequeñas y una enorme</h2>
 
-            <p><strong>VLSM</strong> (<em>Variable Length Subnet Mask</em>) permite usar <strong>máscaras distintas dentro de la misma red</strong>. Cada subred recibe el tamaño que necesita. Lo define el estándar <strong>RFC 1009</strong> (1987) y, según el libro, sus dos ventajas principales son:</p>
+            <p>El libro (ejemplo 10.3) plantea una organización con <strong>tres segmentos de 10 estaciones y uno de 1 200</strong>, y la red de clase B <code>163.18.0.0/16</code>.</p>
 
-            <ul>
-                <li><strong>Aprovechar mejor las direcciones</strong>: se evita el desperdicio de bloques enormes en redes pequeñas.</li>
-                <li><strong>Reducir las tablas de encaminamiento</strong> dentro de la organización, porque las subredes se pueden agrupar.</li>
-            </ul>
-
-            <p>Se puede dividir de forma <strong>recursiva</strong>: subredes, sub-subredes, y así mientras queden bits de host.</p>
-
-<pre><code>192.168.30.0/24 repartida con VLSM (cada carácter = 4 direcciones)
-
- 0                              128             192     224 228    255
- |-------------- A /25 --------------|--- B /26 ----|- C /27 -|·|--libre--|
-            128 dir.                     64 dir.      32 dir.  4     28
-                                                              enlace /30</code></pre>
-            <figure class="figura">
-                <img src="../../../imagenes/m05_s17_d01_reparto_vlsm.png" width="1344" height="756" loading="lazy"
-                     alt="Barra del /24 repartida en A /25 (128 direcciones), B /26 (64), C /27 (32), un enlace /30 (4) y 28 libres.">
-                <figcaption>Cada subred ocupa un bloque de su tamaño; sobran 28 direcciones.</figcaption>
-            </figure>
-
-            <h2 id="bloques">3. Los tamaños de bloque</h2>
-
-            <p>Cada subred ocupa un <strong>bloque cuyo tamaño es potencia de 2</strong>. De esas direcciones, dos se pierden (red y difusión):</p>
+            <p>Con una sola máscara manda la subred grande: para 1 200 estaciones hacen falta <strong>11 bits de host</strong> (2¹¹ − 2 = 2 046). Quedan 5 bits de subred, así que todas las subredes son <code>/21</code>.</p>
 
             <div class="tabla-wrap">
             <table>
-                <thead><tr><th>Prefijo</th><th>Máscara</th><th>Tamaño del bloque</th><th>Hosts utilizables</th></tr></thead>
+                <thead><tr><th>Subred</th><th>Dirección</th><th>Estaciones</th><th>Quedan libres</th></tr></thead>
+                <tbody>
+                    <tr><td>#1</td><td><code>163.18.8.0/21</code></td><td>10</td><td>2 036</td></tr>
+                    <tr><td>#2</td><td><code>163.18.16.0/21</code></td><td>10</td><td>2 036</td></tr>
+                    <tr><td>#3</td><td><code>163.18.24.0/21</code></td><td>1 200</td><td>846</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <p>Las dos primeras desperdician entre las dos <strong>4 072 direcciones</strong>.</p>
+
+            <div class="aviso">
+                <strong>Errata del libro</strong>
+                <p>El libro dice que en la subred #3 sobran 954 direcciones. Son 2 046 − 1 200 = <strong>846</strong>, que es el rango de <code>163.18.28.177</code> a <code>163.18.31.254</code> que el propio ejemplo da.</p>
+            </div>
+
+            <p>El libro señala dos problemas de la máscara única:</p>
+
+            <ul>
+                <li>La red queda <strong>bloqueada en un número fijo de subredes y estaciones</strong>, lo que limita su crecimiento.</li>
+                <li>Se puede llegar al <strong>límite de direcciones disponibles</strong> quedando todavía muchas libres.</li>
+            </ul>
+
+            <p>La solución que propone: una máscara para las subredes pequeñas, que permita direccionar <strong>muchas subredes</strong>, y otra para la grande, que permita <strong>muchas estaciones</strong>.</p>
+
+            <div data-checkpoint="1"></div>
+
+            <h2 id="vlsm">5. VLSM</h2>
+
+            <p><strong>VLSM</strong> (<em>Variable Length Subnet Mask</em>, máscaras de subred de longitud variable) es el estándar que fija las condiciones para usar <strong>máscaras distintas, o longitudes de prefijo distintas, en una misma red</strong>. El libro lo sitúa en el <strong>RFC 1009</strong>, de 1987. Antes, el RFC 950 (1985) había definido el soporte de subredes.</p>
+
+            <p>Sus dos ventajas, según el libro:</p>
+
+            <ul>
+                <li>Un uso <strong>más eficiente del espacio de direcciones</strong>, sin desperdicio excesivo.</li>
+                <li>Reduce de forma significativa las <strong>entradas de las tablas de encaminamiento</strong> de los nodos internos de la organización.</li>
+            </ul>
+
+            <p>Cisco lo resume así: VLSM permite dividir un espacio de red en <strong>partes desiguales</strong>. La máscara varía según la cantidad de bits que se toman prestados para cada subred.</p>
+
+            <h2 id="recursiva">6. Subdividir una subred</h2>
+
+            <p>La mecánica es siempre la misma: <strong>primero se divide la red en subredes y después alguna de esas subredes se vuelve a dividir</strong>. Se repite las veces que haga falta. El libro lo llama división <strong>recursiva</strong>: subredes, sub-subredes, sub-sub-subredes. El límite son los bits disponibles en el campo de host.</p>
+
+<pre><code>  red /24
+   └── 8 subredes /27
+         └── la subred 7 se divide en 8 subredes /30</code></pre>
+
+            <p>Las direcciones forman una jerarquía:</p>
+
+            <ul>
+                <li>Un prefijo <strong>más largo</strong> es <strong>más específico</strong> y describe <strong>menos</strong> destinos.</li>
+                <li>Un prefijo <strong>más corto</strong> es <strong>menos específico</strong> y describe <strong>más</strong> destinos.</li>
+            </ul>
+
+            <p>El libro pone un ejemplo: una organización puede usar los bits para indicar edificio, piso, departamento y oficina. La dirección de un departamento es más específica que la de un edificio.</p>
+
+            <div data-checkpoint="2"></div>
+
+            <h2 id="prefijo">7. De los hosts al prefijo</h2>
+
+            <p>Para elegir la máscara de cada subred se usa la fórmula de Cisco que ya conoces:</p>
+
+<pre><code>  hosts utilizables = 2^h − 2        (h = bits de host)
+  prefijo           = 32 − h</code></pre>
+
+            <ol>
+                <li>Cuenta cuántas direcciones de host necesita la subred, incluida la del router.</li>
+                <li>Busca el menor <strong>h</strong> con 2<sup>h</sup> − 2 mayor o igual.</li>
+                <li>El prefijo es 32 − h y el bloque ocupa 2<sup>h</sup> direcciones.</li>
+            </ol>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Prefijo</th><th>Máscara</th><th>Bloque</th><th>Hosts</th></tr></thead>
                 <tbody>
                     <tr><td>/30</td><td><code>255.255.255.252</code></td><td>4</td><td>2</td></tr>
                     <tr><td>/29</td><td><code>255.255.255.248</code></td><td>8</td><td>6</td></tr>
@@ -103,70 +170,50 @@
                     <tr><td>/27</td><td><code>255.255.255.224</code></td><td>32</td><td>30</td></tr>
                     <tr><td>/26</td><td><code>255.255.255.192</code></td><td>64</td><td>62</td></tr>
                     <tr><td>/25</td><td><code>255.255.255.128</code></td><td>128</td><td>126</td></tr>
-                    <tr><td>/24</td><td><code>255.255.255.0</code></td><td>256</td><td>254</td></tr>
-                    <tr><td>/23</td><td><code>255.255.254.0</code></td><td>512</td><td>510</td></tr>
-                    <tr><td>/22</td><td><code>255.255.252.0</code></td><td>1024</td><td>1022</td></tr>
-                    <tr><td>/21</td><td><code>255.255.248.0</code></td><td>2048</td><td>2046</td></tr>
+                    <tr><td>/21</td><td><code>255.255.248.0</code></td><td>2 048</td><td>2 046</td></tr>
                 </tbody>
             </table>
             </div>
 
-            <h2 id="prefijo">4. De los hosts al prefijo</h2>
+<pre><code>  Ejemplo: 60 equipos
+    h = 5 → 30, no llega
+    h = 6 → 62, sí     → prefijo 32 − 6 = /26, bloque 64</code></pre>
 
-            <p>El cálculo que repetirás toda la semana, en cuatro pasos:</p>
+            <div data-checkpoint="3"></div>
 
-            <ol>
-                <li>Busca el menor <strong>h</strong> (bits de host) con <code>2<sup>h</sup> − 2 ≥ hosts pedidos</code>.</li>
-                <li>El tamaño del bloque es <code>2<sup>h</sup></code>.</li>
-                <li>El prefijo es <code>32 − h</code>.</li>
-                <li>Si piden el enlace entre dos routers: hacen falta 2 hosts → <code>/30</code>.</li>
-            </ol>
-
-<pre><code>Ejemplo: una LAN de 100 equipos
-  h = 6 → 62 hosts, no llega
-  h = 7 → 126 hosts, sí
-  bloque = 128, prefijo = 32 − 7 = /25</code></pre>
+            <h2 id="resumen">8. Resumen y errores frecuentes</h2>
 
             <div class="destacado">
-                <strong>No olvides la puerta de enlace</strong>
-                <p>La interfaz del router gasta una dirección de host. Si el enunciado dice «30 equipos» y el router va aparte, son 31 hosts: <code>/27</code> (30) ya no basta. Cuenta siempre <strong>quién está dentro</strong> de la subred.</p>
+                <strong>Lo que hay que llevarse</strong>
+                <ul>
+                    <li>División tradicional: misma máscara y mismo tamaño para todas.</li>
+                    <li>Desperdicia direcciones en las subredes pequeñas, sobre todo en los enlaces WAN.</li>
+                    <li>VLSM: máscara distinta según la subred. RFC 1009.</li>
+                    <li>Se consigue subdividiendo subredes.</li>
+                    <li>Hosts = 2ʰ − 2; prefijo = 32 − h.</li>
+                </ul>
             </div>
-
-            <div data-checkpoint="1"></div>
-
-            <h2 id="ventaja">5. FLSM frente a VLSM en la empresa</h2>
 
             <div class="tabla-wrap">
             <table>
-                <thead><tr><th>Subred</th><th>Pide</th><th>FLSM /26</th><th>VLSM</th></tr></thead>
+                <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
                 <tbody>
-                    <tr><td>LAN A</td><td>100</td><td>❌ no cabe</td><td>/25 (126)</td></tr>
-                    <tr><td>LAN B</td><td>50</td><td>/26 (62)</td><td>/26 (62)</td></tr>
-                    <tr><td>LAN C</td><td>25</td><td>/26 (62)</td><td>/27 (30)</td></tr>
-                    <tr><td>Enlace</td><td>2</td><td>/26 (62)</td><td>/30 (2)</td></tr>
-                    <tr><td><strong>Direcciones gastadas</strong></td><td></td><td>256 y aun así no cumple</td><td>228, quedan 28</td></tr>
+                    <tr><td>Elegir la máscara con 2ʰ en vez de 2ʰ − 2</td><td>Red y difusión no son de host.</td></tr>
+                    <tr><td>Olvidar la dirección del router</td><td>La interfaz del router consume una dirección de la subred.</td></tr>
+                    <tr><td>Creer que VLSM crea direcciones nuevas</td><td>Solo reparte mejor las que hay.</td></tr>
+                    <tr><td>Pensar que un prefijo más largo es una red más grande</td><td>Es más pequeña y más específica.</td></tr>
                 </tbody>
             </table>
             </div>
 
-            <h2 id="resumen">6. Resumen y errores frecuentes</h2>
-
-            <ul>
-                <li>VLSM = <strong>varias máscaras</strong> en la misma red.</li>
-                <li>Prefijo = <code>32 − h</code>, con el menor h que cumpla <code>2<sup>h</sup> − 2 ≥ hosts</code>.</li>
-                <li>❌ Calcular <code>2<sup>h</sup> ≥ hosts</code>: olvida las direcciones de red y de difusión.</li>
-                <li>❌ Elegir el bloque «redondo» que parece suficiente: para 30 hosts vale /27, para 31 ya no.</li>
-                <li>❌ Olvidar la dirección del router.</li>
-            </ul>
-
-            <h2 id="repaso">7. Repaso con flashcards</h2>
+            <h2 id="repaso">9. Repaso con flashcards</h2>
 
             <div id="flashcards"></div>
         </div>
 
         <div class="separador-quiz" id="quiz-inicio">
             <h2>Quiz del día</h2>
-            <p>14 preguntas · 20 minutos</p>
+            <p>12 preguntas · 20 minutos</p>
         </div>
 
         <div class="quiz-barra-sup">
@@ -211,257 +258,45 @@
 
 <script>
     const interactivoData = {
-  "checkpoints": [
-    {
-      "pregunta": "Con 192.168.30.0/24 y redes de 100, 50, 25 y 2 equipos, explica por qué FLSM no sirve.",
-      "modelo": "Cuatro subredes exigen 2 bits prestados: cuatro /26 de 62 hosts. La de 100 no cabe, y la de 2 desperdicia 60 direcciones. No hay máscara única que valga para todas."
-    },
-    {
-      "pregunta": "Calcula paso a paso el prefijo y el tamaño de bloque para 500 equipos.",
-      "modelo": "h = 8 da 254, no llega. h = 9 da 510, sí. Bloque 512, prefijo 32 − 9 = /23 (255.255.254.0)."
-    }
-  ],
-  "flashcards": [
-    {
-      "frente": "VLSM",
-      "dorso": "Máscaras de subred de <strong>longitud variable</strong> dentro de una misma red."
-    },
-    {
-      "frente": "RFC de VLSM",
-      "dorso": "<strong>RFC 1009</strong> (1987), según el libro."
-    },
-    {
-      "frente": "Prefijo según hosts",
-      "dorso": "<strong>32 − h</strong>, con 2<sup>h</sup> − 2 ≥ hosts."
-    },
-    {
-      "frente": "100 hosts",
-      "dorso": "<strong>/25</strong>, bloque 128."
-    },
-    {
-      "frente": "50 hosts",
-      "dorso": "<strong>/26</strong>, bloque 64."
-    },
-    {
-      "frente": "25 hosts",
-      "dorso": "<strong>/27</strong>, bloque 32."
-    },
-    {
-      "frente": "Enlace de dos routers",
-      "dorso": "<strong>/30</strong>, bloque 4."
-    },
-    {
-      "frente": "500 hosts",
-      "dorso": "<strong>/23</strong>, bloque 512."
-    },
-    {
-      "frente": "2000 hosts",
-      "dorso": "<strong>/21</strong>, bloque 2048."
-    },
-    {
-      "frente": "Direcciones que se pierden",
-      "dorso": "La de <strong>red</strong> y la de <strong>difusión</strong>."
-    },
-    {
-      "frente": "La interfaz del router",
-      "dorso": "<strong>Consume</strong> una dirección de host."
-    },
-    {
-      "frente": "Ventaja para las tablas",
-      "dorso": "Las subredes se pueden <strong>agrupar</strong>."
-    }
-  ]
-};
+        checkpoints: [
+            { pregunta: 'Explica con un enlace WAN por qué la división tradicional desperdicia direcciones. Usa una máscara /27.', modelo: 'Todas las subredes miden lo mismo. Una /27 da 30 hosts y el enlace solo necesita 2: se pierden 28 direcciones.' },
+            { pregunta: 'En el ejemplo 10.3, ¿por qué las subredes de 10 estaciones acaban siendo /21?', modelo: 'Con una sola máscara manda la subred mayor: 1 200 estaciones exigen 11 bits de host (2 046), así que todas quedan con 11 bits de host, es decir, /21.' },
+            { pregunta: '¿Qué significa que un prefijo es más específico que otro? Pon un ejemplo.', modelo: 'Es más largo y describe menos destinos. Por ejemplo, la subred /27 de un departamento es más específica que la /24 de toda la empresa.' },
+            { pregunta: 'Calcula prefijo y bloque para una subred que necesita 14 equipos más la interfaz del router.', modelo: 'Son 15 direcciones de host. h = 4 da 14: no llega. h = 5 da 30: sí. Prefijo /27 y bloque de 32.' }
+        ],
+        flashcards: [
+            { frente: 'División tradicional', dorso: 'Misma cantidad de direcciones en cada subred.' },
+            { frente: 'VLSM', dorso: 'Máscaras de subred de <strong>longitud variable</strong> en una misma red.' },
+            { frente: 'RFC de VLSM según el libro', dorso: '<strong>RFC 1009</strong> (1987).' },
+            { frente: 'RFC 950', dorso: 'Soporte de subredes (1985).' },
+            { frente: 'Dos ventajas de VLSM', dorso: 'Aprovecha direcciones y reduce entradas en las tablas internas.' },
+            { frente: 'Cómo se consigue VLSM', dorso: '<strong>Subdividiendo</strong> subredes.' },
+            { frente: 'Límite de la división recursiva', dorso: 'Los <strong>bits de host</strong> disponibles.' },
+            { frente: 'Prefijo más largo', dorso: 'Más específico: menos destinos.' },
+            { frente: 'Fórmula de hosts', dorso: '<strong>2ʰ − 2</strong>.' },
+            { frente: 'Prefijo a partir de h', dorso: '<strong>32 − h</strong>.' }
+        ]
+    };
 
     const quizData = {
-  "titulo": "Quiz Día 1 — VLSM y tamaños de bloque",
-  "tiempo": "20 minutos",
-  "minutos": 20,
-  "questions": [
-    {
-      "topic": "VLSM",
-      "repaso": "#vlsm",
-      "text": "¿Qué permite VLSM que FLSM no permite?",
-      "options": {
-        "a": "Usar máscaras distintas en subredes de la misma red",
-        "b": "Usar direcciones de 64 bits",
-        "c": "Prescindir de la dirección de difusión",
-        "d": "Que las subredes se solapen"
-      },
-      "answer": "a",
-      "feedback": "Cada subred recibe su propio prefijo."
-    },
-    {
-      "topic": "Motivación",
-      "repaso": "#problema",
-      "text": "Una red /24 se parte en 4 subredes iguales y una necesita 100 equipos. ¿Qué ocurre?",
-      "options": {
-        "a": "Cabe si se quita la puerta de enlace",
-        "b": "No cabe: cada /26 solo da 62 hosts",
-        "c": "Cabe porque 4×62 es más de 100",
-        "d": "Cabe usando la subred 0"
-      },
-      "answer": "b",
-      "feedback": "Con FLSM el tamaño es el mismo para todas."
-    },
-    {
-      "topic": "Prefijo",
-      "repaso": "#prefijo",
-      "text": "¿Qué prefijo corresponde a una LAN de 60 equipos?",
-      "options": {
-        "a": "/27",
-        "b": "/25",
-        "c": "/26",
-        "d": "/28"
-      },
-      "answer": "c",
-      "feedback": "h = 6 → 62 ≥ 60."
-    },
-    {
-      "topic": "Prefijo",
-      "repaso": "#prefijo",
-      "text": "¿Y a una LAN de 30 equipos más la interfaz del router?",
-      "options": {
-        "a": "/27",
-        "b": "/28",
-        "c": "/25",
-        "d": "/26"
-      },
-      "answer": "d",
-      "feedback": "Son 31 hosts: /27 da 30, hace falta /26."
-    },
-    {
-      "topic": "Prefijo",
-      "repaso": "#prefijo",
-      "text": "¿Qué prefijo se usa en un enlace entre dos routers?",
-      "options": {
-        "a": "/30",
-        "b": "/31 obligatoriamente",
-        "c": "/24",
-        "d": "/32"
-      },
-      "answer": "a",
-      "feedback": "Dos hosts útiles, bloque de 4."
-    },
-    {
-      "topic": "Bloques",
-      "repaso": "#bloques",
-      "text": "¿Cuántas direcciones ocupa un bloque /27?",
-      "options": {
-        "a": "30",
-        "b": "32",
-        "c": "27",
-        "d": "64"
-      },
-      "answer": "b",
-      "feedback": "2^5 = 32, de las que 30 son de host."
-    },
-    {
-      "topic": "Prefijo",
-      "repaso": "#prefijo",
-      "text": "Una sede tiene 1000 equipos. ¿Qué prefijo mínimo?",
-      "options": {
-        "a": "/23",
-        "b": "/21",
-        "c": "/22",
-        "d": "/24"
-      },
-      "answer": "c",
-      "feedback": "2^10 − 2 = 1022."
-    },
-    {
-      "topic": "Máscara",
-      "repaso": "#bloques",
-      "text": "¿Cuál es la máscara de /28?",
-      "options": {
-        "a": "255.255.255.224",
-        "b": "255.255.255.248",
-        "c": "255.255.255.28",
-        "d": "255.255.255.240"
-      },
-      "answer": "d",
-      "feedback": "Cuatro unos en el último octeto."
-    },
-    {
-      "topic": "Ventajas",
-      "repaso": "#vlsm",
-      "text": "Según el libro, ¿qué ventaja tiene VLSM además de aprovechar direcciones?",
-      "options": {
-        "a": "Reduce las entradas de las tablas de encaminamiento internas",
-        "b": "Cifra el tráfico entre subredes",
-        "c": "Elimina el ARP",
-        "d": "Acelera los switches"
-      },
-      "answer": "a",
-      "feedback": "Las subredes jerárquicas se agrupan."
-    },
-    {
-      "topic": "Diseño",
-      "repaso": "#ventaja",
-      "text": "En la empresa de ejemplo, ¿cuántas direcciones quedan libres con VLSM?",
-      "options": {
-        "a": "0",
-        "b": "28",
-        "c": "62",
-        "d": "128"
-      },
-      "answer": "b",
-      "feedback": "256 − (128+64+32+4) = 28."
-    },
-    {
-      "topic": "Error",
-      "repaso": "#resumen",
-      "text": "¿Qué error hay en «para 64 equipos basta un /26 porque 2^6 = 64»?",
-      "options": {
-        "a": "El /26 no existe",
-        "b": "El bloque es de 26",
-        "c": "Se olvidan las direcciones de red y de difusión",
-        "d": "No hay error"
-      },
-      "answer": "c",
-      "feedback": "Un /26 solo tiene 62 hosts."
-    },
-    {
-      "topic": "Recursión",
-      "repaso": "#vlsm",
-      "text": "¿Hasta cuándo se puede seguir subdividiendo una subred?",
-      "options": {
-        "a": "Solo dos niveles",
-        "b": "Solo en redes de clase A",
-        "c": "Hasta /24",
-        "d": "Mientras queden bits de host"
-      },
-      "answer": "d",
-      "feedback": "Sub-subredes, sub-sub-subredes…"
-    },
-    {
-      "topic": "Repaso",
-      "repaso": "#bloques",
-      "text": "(Repaso) ¿Cuántos hosts utilizables tiene un /25?",
-      "options": {
-        "a": "126",
-        "b": "128",
-        "c": "127",
-        "d": "62"
-      },
-      "answer": "a",
-      "feedback": "128 − 2."
-    },
-    {
-      "topic": "Repaso",
-      "repaso": "#prefijo",
-      "text": "(Repaso) ¿Qué octeto de la máscara cambia al pasar de /24 a /22?",
-      "options": {
-        "a": "El cuarto",
-        "b": "El tercero",
-        "c": "El segundo",
-        "d": "El primero"
-      },
-      "answer": "b",
-      "feedback": "/22 = 255.255.252.0."
-    }
-  ]
-};
+        titulo: 'Quiz del Día 1 — Desperdicio y VLSM',
+        tiempo: '20 minutos',
+        minutos: 20,
+        questions: [
+            { topic: 'Tradicional', repaso: '#flsm', text: '¿Qué caracteriza a la división en subredes tradicional?', options: { a: 'Cada subred tiene su máscara', b: 'Todas las subredes reciben las mismas direcciones', c: 'No usa bits prestados', d: 'Solo sirve en clase A' }, answer: 'b', feedback: 'Misma máscara y mismo tamaño.' },
+            { topic: 'Desperdicio', repaso: '#desperdicio', text: 'Con subredes /27, ¿cuántas direcciones de host se pierden en un enlace WAN?', options: { a: '2', b: '30', c: '28', d: '32' }, answer: 'c', feedback: '30 disponibles menos 2 usadas.' },
+            { topic: 'Ejemplo del libro', repaso: '#ejemplo', text: 'En el ejemplo 10.3, ¿cuántos bits de host exige la subred de 1 200 estaciones?', options: { a: '11', b: '10', c: '5', d: '21' }, answer: 'a', feedback: '2¹⁰ − 2 = 1 022 no llega; 2¹¹ − 2 = 2 046 sí.' },
+            { topic: 'Ejemplo del libro', repaso: '#ejemplo', text: '¿Qué problema señala el libro en la máscara única?', options: { a: 'Los routers no pueden encaminar', b: 'No se puede usar clase B', c: 'Las estaciones repiten dirección', d: 'Se puede agotar el direccionamiento quedando muchas direcciones libres' }, answer: 'd', feedback: 'Las libres están atrapadas dentro de subredes que no las usan.' },
+            { topic: 'VLSM', repaso: '#vlsm', text: '¿Qué permite VLSM?', options: { a: 'Usar direcciones de 64 bits', b: 'Usar máscaras distintas en una misma red', c: 'Quitar la dirección de difusión', d: 'Solapar subredes' }, answer: 'b', feedback: 'Es su definición.' },
+            { topic: 'VLSM', repaso: '#vlsm', text: 'Además de aprovechar direcciones, ¿qué ventaja da el libro?', options: { a: 'Menos entradas en las tablas de encaminamiento internas', b: 'Cifrado del tráfico', c: 'Más velocidad en los switches', d: 'Elimina ARP' }, answer: 'a', feedback: 'La jerarquía permite resumir.' },
+            { topic: 'Subdividir', repaso: '#recursiva', text: '¿Cómo se obtienen subredes de distinto tamaño?', options: { a: 'Cambiando la clase de la red', b: 'Borrando subredes', c: 'Dividiendo y volviendo a dividir algunas subredes', d: 'Con varios routers, sin tocar máscaras' }, answer: 'c', feedback: 'La red se divide y las subredes se vuelven a dividir.' },
+            { topic: 'Jerarquía', repaso: '#recursiva', text: '¿Cuál de estas direcciones es la más específica?', options: { a: '10.0.0.0/8', b: '10.1.0.0/16', c: '10.1.1.0/24', d: '10.1.1.64/26' }, answer: 'd', feedback: 'El prefijo más largo.' },
+            { topic: 'Prefijo', repaso: '#prefijo', text: '¿Qué prefijo necesita una subred con 60 equipos?', options: { a: '/27', b: '/28', c: '/26', d: '/25' }, answer: 'c', feedback: 'h = 6: 62 hosts.' },
+            { topic: 'Prefijo', repaso: '#prefijo', text: '¿Y una con 30 equipos más la interfaz del router?', options: { a: '/26', b: '/27', c: '/28', d: '/30' }, answer: 'a', feedback: 'Son 31 direcciones: la /27 solo da 30.' },
+            { topic: 'Prefijo', repaso: '#prefijo', text: '¿Qué máscara corresponde a un enlace entre dos routers?', options: { a: '255.255.255.224', b: '255.255.255.252', c: '255.255.255.128', d: '255.255.255.255' }, answer: 'b', feedback: '/30: 2 hosts.' },
+            { topic: 'Error', repaso: '#resumen', text: '«Para 64 equipos basta una /26, porque 2⁶ = 64». ¿Qué falla?', options: { a: 'La /26 no existe', b: 'El bloque es de 26', c: 'Nada', d: 'Se olvidan la dirección de red y la de difusión' }, answer: 'd', feedback: 'La /26 da 62 hosts.' }
+        ]
+    };
 </script>
 <script src="../../../assets/interactivo.js"></script>
 <script src="../../../assets/progreso.js"></script>

@@ -16,7 +16,6 @@
 |---|---|---|
 | Calculadora de Windows (modo programador) | Pasar entre decimal, binario y hexadecimal | 13 |
 | Terminal de Windows o Linux (`ipconfig`, `ip addr`, `ping`, `tracert`) | Ver IP, máscara y puerta de enlace | 13-16 |
-| Python 3 | Scripts de conversión, máscaras, subredes y FLSM de los laboratorios | 13-16 |
 | Cisco Packet Tracer | Direccionar, subnetear y diagnosticar redes | 15-16 |
 | FossFLOW (opcional) | Dibujar el plan de direccionamiento; no simula | 16 |
 
@@ -26,6 +25,5 @@
 
 - Libro de texto: apartado 5.2 (direccionamiento y subredes).
 - Presentaciones Cisco ITN: capítulos 5 y 9.
-- Apuntes de clase de subredes.
 
 > ⚠️ Los ejercicios resueltos de alumno contienen errores de cálculo: úsalos para ver el tipo de ejercicio, nunca como solución.

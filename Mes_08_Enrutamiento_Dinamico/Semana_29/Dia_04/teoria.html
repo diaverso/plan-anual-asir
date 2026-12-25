@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 4 — Convergencia y bucles de enrutamiento</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Convergencia y bucles de enrutamiento</h1><p>Semana 29 · Día 4 · ponerse de acuerdo</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 40 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 60 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 20 min</div>
+        <div class="info-item"><strong>Capa:</strong> Capa de red</div>
+    </div>
+    <div class="content">
+        <div id="repaso-fallos"></div>
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#converge">Convergencia</a></li>
+                <li><a href="#bucles">El bucle y la cuenta a infinito</a></li>
+                <li><a href="#remedios">Remedios</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
+                <li><a href="#repaso">Flashcards</a></li>
+            </ol>
+        </div>
+        <div class="teoria">
+            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>LIBRO (Planificación y administración de redes), capítulo 10, §10.1.3. Los remedios (horizonte dividido, envenenamiento, temporizadores de retención) y los valores 180/180/240 salen de la «Unidad 15» de Cisco y de la RFC 2453, no del libro.</p></div>
+
+            <h2 id="converge">1. Convergencia</h2>
+            <p>La red ha <strong>convergido</strong> cuando todos los routers tienen información completa y coherente. El <strong>tiempo de convergencia</strong> incluye detectar el cambio, avisar, recalcular y actualizar la tabla. Mientras dura, puede haber pérdidas y bucles.</p>
+<pre><code>cae un enlace → detectar → avisar → recalcular → tabla nueva
+|&lt;------------- tiempo de convergencia -------------&gt;|</code></pre>
+            <div data-checkpoint="0"></div>
+
+            <h2 id="bucles">2. El bucle y la cuenta a infinito</h2>
+            <p>R3 pierde la red X. Antes de avisar, R2 (que aún la anuncia a 2 saltos, aprendida de R3) le dice que él sí llega. R3 se lo cree.</p>
+<pre><code>R3: «X caída»
+R2 → R3: «llego a X en 1»    R3 anota: X en 2 vía R2
+R3 → R2: «llego a X en 2»    R2 anota: X en 3 vía R3
+... 4, 5, 6 ...  hasta el infinito</code></pre>
+            <p>Los paquetes rebotan entre R2 y R3 hasta que el <strong>TTL</strong> llega a 0. Por eso RIP define <strong>16 = inalcanzable</strong>.</p>
+            <div data-checkpoint="1"></div>
+
+            <h2 id="remedios">3. Remedios</h2>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Mecanismo</th><th>Idea</th></tr></thead>
+                <tbody>
+                    <tr><td>Máximo de saltos</td><td>16 es infinito: la cuenta se detiene</td></tr>
+                    <tr><td>Horizonte dividido (split horizon)</td><td>No anunciar una red por la interfaz por la que se aprendió</td></tr>
+                    <tr><td>Envenenamiento de ruta</td><td>Anunciar la red caída con métrica 16</td></tr>
+                    <tr><td>Actualizaciones disparadas</td><td>Avisar en cuanto hay cambio, sin esperar los 30 s</td></tr>
+                    <tr><td>Temporizador de retención (hold-down)</td><td>Desconfiar un tiempo de anuncios peores sobre una red caída</td></tr>
+                    <tr><td>TTL</td><td>Limita la vida del paquete atrapado</td></tr>
+                </tbody>
+            </table>
+            </div>
+            <p>En <code>show ip protocols</code> de un router con RIP se ve: actualizaciones cada 30 s, inválida a los 180, retención 180, borrada a los 240.</p>
+            <div data-checkpoint="2"></div>
+            <div data-checkpoint="3"></div>
+
+            <h2 id="resumen">4. Resumen y errores frecuentes</h2>
+            <div class="destacado">
+                <strong>Lo que hay que llevarse</strong>
+                <ul>
+                    <li>Converger: todos coherentes.</li>
+                    <li>16 saltos es inalcanzable.</li>
+                    <li>Horizonte dividido y envenenamiento cortan la cuenta.</li>
+                </ul>
+            </div>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
+                <tbody>
+                    <tr><td>El TTL arregla el bucle</td><td>Solo descarta el paquete; la ruta sigue mal.</td></tr>
+                    <tr><td>15 saltos es inalcanzable</td><td>Es 16.</td></tr>
+                    <tr><td>La convergencia es instantánea</td><td>Lleva tiempo.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">5. Repaso con flashcards</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio"><h2>Quiz del día</h2><p>12 preguntas · 20 minutos</p></div>
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+        <div id="quiz"></div>
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a></span>
+        <span><a href="../Dia_03/teoria.html">← Día 3</a> · <a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+</div>
+<script>
+    const interactivoData = {
+        checkpoints: [
+            { pregunta: '¿Qué significa que una red ha convergido?', modelo: 'Todos los routers tienen información completa y coherente.' },
+            { pregunta: 'Explica la cuenta a infinito.', modelo: 'Dos routers se anuncian mutuamente una red caída, sumando saltos en cada ronda.' },
+            { pregunta: '¿Qué hace el horizonte dividido?', modelo: 'No anuncia una red por la interfaz por la que la aprendió.' },
+            { pregunta: '¿Qué métrica significa inalcanzable en RIP?', modelo: '16.' }
+        ],
+        flashcards: [
+            { frente: 'Convergencia', dorso: 'Todos coherentes.' },
+            { frente: '16 saltos', dorso: 'Inalcanzable.' },
+            { frente: 'Split horizon', dorso: 'No devolver la ruta.' },
+            { frente: 'Envenenamiento', dorso: 'Anunciar con 16.' },
+            { frente: 'Disparada', dorso: 'Aviso inmediato.' },
+            { frente: 'Hold-down', dorso: 'Ignorar peores un tiempo.' },
+            { frente: 'Actualización RIP', dorso: '30 s.' },
+            { frente: 'Inválida / borrada', dorso: '180 / 240 s.' }
+        ]
+    };
+    const quizData = {
+        titulo: 'Quiz del Día 4 — Convergencia y bucles',
+        tiempo: '20 minutos',
+        minutos: 20,
+        questions: [
+            { topic: 'Convergencia', repaso: '#converge', text: 'Una red ha convergido cuando:', options: { a: 'No hay tráfico', b: 'Se reinician los routers', c: 'Todos tienen información coherente', d: 'Solo hay estáticas' }, answer: 'c', feedback: 'Definición.' },
+            { topic: 'Convergencia', repaso: '#converge', text: 'Durante la convergencia puede haber:', options: { a: 'Pérdidas y bucles', b: 'Más direcciones', c: 'Nuevas VLAN', d: 'Cambios de MAC' }, answer: 'a', feedback: 'Información incompleta.' },
+            { topic: 'Convergencia', repaso: '#converge', text: '¿Qué parte NO es del tiempo de convergencia?', options: { a: 'Detectar', b: 'Avisar', c: 'Recalcular', d: 'Cablear la red' }, answer: 'd', feedback: 'Eso es previo.' },
+            { topic: 'Bucles', repaso: '#bucles', text: 'La cuenta a infinito ocurre cuando:', options: { a: 'Hay demasiados PC', b: 'Se anuncian entre sí una red caída', c: 'Falta el DNS', d: 'La MTU es pequeña' }, answer: 'b', feedback: 'Sumando saltos.' },
+            { topic: 'Bucles', repaso: '#bucles', text: 'Un paquete atrapado muere por:', options: { a: 'El TTL', b: 'La métrica', c: 'La AD', d: 'La máscara' }, answer: 'a', feedback: 'Llega a 0.' },
+            { topic: 'Bucles', repaso: '#bucles', text: 'Inalcanzable en RIP:', options: { a: '15', b: '30', c: '16', d: '255' }, answer: 'c', feedback: '16.' },
+            { topic: 'Remedios', repaso: '#remedios', text: 'No anunciar por donde se aprendió:', options: { a: 'Hold-down', b: 'Horizonte dividido', c: 'Envenenamiento', d: 'Disparada' }, answer: 'b', feedback: 'Split horizon.' },
+            { topic: 'Remedios', repaso: '#remedios', text: 'Anunciar la red caída con 16:', options: { a: 'Split horizon', b: 'TTL', c: 'Hold-down', d: 'Envenenamiento' }, answer: 'd', feedback: 'Poisoning.' },
+            { topic: 'Remedios', repaso: '#remedios', text: 'Avisar sin esperar al periodo:', options: { a: 'Retención', b: 'Máximo de saltos', c: 'Actualización disparada', d: 'Equilibrado' }, answer: 'c', feedback: 'Triggered.' },
+            { topic: 'Remedios', repaso: '#remedios', text: 'Periodo de actualización de RIP:', options: { a: '30 s', b: '10 s', c: '180 s', d: '240 s' }, answer: 'a', feedback: 'Cada 30.' },
+            { topic: 'Remedios', repaso: '#remedios', text: 'Una ruta se marca inválida a los:', options: { a: '30 s', b: '60 s', c: '240 s', d: '180 s' }, answer: 'd', feedback: 'Seis periodos.' },
+            { topic: 'Remedios', repaso: '#remedios', text: 'Desconfiar un tiempo de anuncios peores:', options: { a: 'TTL', b: 'Hold-down', c: 'Split horizon', d: 'maximum-paths' }, answer: 'b', feedback: 'Retención.' }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

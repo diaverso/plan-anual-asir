@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Examen Mensual 8 — Enrutamiento dinámico</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../assets/estudio.css">
+    <style>
+        /* ---- Repaso de fallos del mes: autocontenido en esta página ---- */
+        .repaso-mes {
+            background: var(--info-bg);
+            border-left: 5px solid var(--info-bd);
+            border-radius: 8px;
+            padding: 22px 24px;
+            margin-bottom: 34px;
+        }
+        .repaso-mes h2 {
+            color: var(--info-txt);
+            font-size: 1.35em;
+            margin: 0 0 10px;
+            border: none;
+            padding: 0;
+        }
+        .repaso-mes .intro,
+        .repaso-mes .vacio {
+            color: var(--info-txt);
+            margin-bottom: 16px;
+            line-height: 1.6;
+        }
+        .repaso-mes .aviso-borrado {
+            color: var(--texto-tenue);
+            font-size: 0.86em;
+            margin-top: 14px;
+            line-height: 1.5;
+        }
+        details.repaso-dia {
+            background: var(--superficie);
+            border: 1px solid var(--borde);
+            border-radius: 8px;
+            margin-bottom: 10px;
+            overflow: hidden;
+        }
+        details.repaso-dia > summary {
+            cursor: pointer;
+            padding: 12px 16px;
+            font-weight: 600;
+            color: var(--texto);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            list-style: none;
+        }
+        details.repaso-dia > summary::-webkit-details-marker { display: none; }
+        details.repaso-dia > summary:hover { background: var(--superficie-alt); }
+        details.repaso-dia .cuantas {
+            background: var(--mal-bg);
+            color: var(--mal-txt);
+            border-radius: 12px;
+            padding: 2px 10px;
+            font-size: 0.8em;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        .repaso-item {
+            border-top: 1px solid var(--borde);
+            padding: 14px 16px;
+        }
+        .repaso-item .preg { font-weight: 600; color: var(--texto); margin-bottom: 6px; }
+        .repaso-item .sol { color: var(--ok-txt); background: var(--ok-bg); border-radius: 6px; padding: 6px 10px; margin-bottom: 6px; }
+        .repaso-item .porque { color: var(--texto-suave); font-size: 0.93em; line-height: 1.55; }
+        .repaso-item .volver { display: inline-block; margin-top: 8px; font-size: 0.88em; color: var(--enlace, var(--primario-txt)); }
+
+        /* ---- Parte práctica ---- */
+        .bloque-titulo {
+            margin: 42px 0 18px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid var(--primario);
+            color: var(--texto);
+        }
+        .bloque-titulo h2 { margin: 0 0 4px; font-size: 1.6em; }
+        .bloque-titulo p { margin: 0; color: var(--texto-suave); }
+
+        .rubrica-check { list-style: none; padding: 0; margin: 10px 0 0; }
+        .rubrica-check li {
+            display: flex;
+            gap: 10px;
+            align-items: flex-start;
+            padding: 7px 0;
+            border-bottom: 1px dashed var(--borde);
+            line-height: 1.5;
+        }
+        .rubrica-check li:last-child { border-bottom: none; }
+        .rubrica-check input { margin-top: 4px; flex-shrink: 0; width: 17px; height: 17px; accent-color: var(--primario); }
+        .puntos-ej { font-size: 0.9em; color: var(--texto-suave); margin-top: 10px; }
+
+        .nota-final {
+            margin-top: 34px;
+            background: var(--superficie-alt);
+            border: 2px solid var(--primario);
+            border-radius: 12px;
+            padding: 24px;
+            text-align: center;
+        }
+        .nota-final h2 { margin: 0 0 12px; color: var(--texto); }
+        .nota-final .cifra { font-size: 3em; font-weight: 700; color: var(--primario-txt); }
+        .nota-final .desglose { color: var(--texto-suave); margin-top: 8px; line-height: 1.7; }
+    </style>
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>Examen Mensual 8 — Enrutamiento dinámico</h1>
+        <p>Semanas 29 a 32 · Protocolos dinámicos · RIP · OSPF</p>
+    </div>
+
+    <div class="info-bar">
+        <div class="info-item"><strong>Test:</strong> 24 preguntas (50 %)</div>
+        <div class="info-item"><strong>Práctica:</strong> 4 ejercicios (50 %)</div>
+        <div class="info-item"><strong>Tiempo:</strong> 120 min</div>
+        <div class="info-item"><strong>Aprobado:</strong> 5/10</div>
+    </div>
+
+    <div class="content">
+
+        <div id="repasoMes"></div>
+
+        <div class="aviso">
+            <strong>Cómo se corrige</strong>
+            El test se corrige solo. La parte práctica se <strong>autoevalúa</strong>: escribes tu respuesta,
+            revelas la solución modelo y marcas en la rúbrica los puntos que realmente habías puesto. Sé honesto:
+            la nota es para ti, no para nadie más.
+        </div>
+
+        <div class="bloque-titulo">
+            <h2>Parte 1 — Test</h2>
+            <p>24 preguntas · vale el 50 % de la nota</p>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+
+        <div id="quiz"></div>
+
+        <div class="buttons">
+            <button onclick="corregirTest()">Corregir test</button>
+            <button onclick="reiniciarTest()">Reiniciar test</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultado del test</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">24</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown">
+                <h3>Resultado por semana</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+
+        <div class="bloque-titulo">
+            <h2>Parte 2 — Práctica</h2>
+            <p>4 ejercicios · vale el 50 % de la nota · ninguna solución aparece antes de que escribas la tuya</p>
+        </div>
+
+        <div id="practicas"></div>
+
+        <div class="buttons">
+            <button onclick="calcularNota()">Calcular nota final</button>
+        </div>
+
+        <div class="nota-final" id="notaFinal" style="display:none">
+            <h2>Nota final del Mes 8</h2>
+            <div class="cifra" id="notaCifra">—</div>
+            <div class="desglose" id="notaDesglose"></div>
+        </div>
+
+    </div>
+
+    <div class="nav-footer">
+        <span><a href="../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Índice del Mes 8</a></span>
+        <span><a href="Semana_32/Dia_05/teoria.html">← Test semanal de la Semana 32</a></span>
+    </div>
+
+</div>
+
+<script src="../assets/progreso.js"></script>
+<script src="../assets/interactivo.js"></script>
+<script>
+/* ==================================================================
+ * EXAMEN MENSUAL DEL MES 7
+ *
+ * Página autocontenida: usa estudio.css y progreso.js, pero lleva su
+ * propio motor porque quiz.js y ejercicios.js comparten los mismos
+ * identificadores del DOM y no pueden convivir en una página.
+ * ================================================================== */
+
+const semanas = {
+    "29": "Protocolos dinámicos",
+    "30": "RIP",
+    "31": "OSPF, parte 1",
+    "32": "OSPF, parte 2"
+};
+
+const preguntas = [
+{ semana: 29, text: 'Una empresa enlaza dos sedes con dos caminos y quiere que, si cae uno, el tráfico cambie solo. ¿Qué usas?', options: { a: 'Un protocolo de enrutamiento dinámico', b: 'Una única ruta estática', c: 'Solo una ruta por defecto', d: 'Un protocolo enrutable como IPv4' }, answer: 'a', feedback: 'El dinámico recalcula ante un cambio.' },
+{ semana: 30, text: 'RIP elige entre un camino de un salto a 64 kb/s y otro de dos saltos Gigabit:', options: { a: 'El Gigabit, por velocidad', b: 'El de 64 kb/s, por tener menos saltos', c: 'Los dos a partes iguales', d: 'Ninguno' }, answer: 'b', feedback: 'Su métrica es solo el número de saltos.' },
+{ semana: 31, text: 'En una Ethernet con seis routers OSPF se elige un DR para:', options: { a: 'Dar direcciones por DHCP', b: 'Enrutar todo el tráfico de datos', c: 'Reducir las adyacencias y el intercambio de LSA', d: 'Dividir la red en áreas' }, answer: 'c', feedback: 'Sin DR harían falta 15 adyacencias.' },
+{ semana: 32, text: 'R3 muestra «O*E2 0.0.0.0/0 [110/1]». ¿Qué la ha producido?', options: { a: 'Una estática en R3', b: 'RIP', c: 'Un resumen automático', d: 'default-information originate en el router con salida' }, answer: 'd', feedback: 'Ruta por defecto externa aprendida por OSPF.' },
+{ semana: 29, text: 'Un router aprende la misma red por OSPF y por RIP. ¿Cuál instala?', options: { a: 'La de OSPF, por menor distancia administrativa', b: 'La de RIP, por menor métrica', c: 'Las dos', d: 'La que llegó primero' }, answer: 'a', feedback: '110 frente a 120; las métricas no se comparan.' },
+{ semana: 30, text: 'Con RIPv2 las subredes de una red discontigua siguen sin verse. ¿Qué falta?', options: { a: 'passive-interface', b: 'no auto-summary', c: 'version 1', d: 'default-information originate' }, answer: 'b', feedback: 'El resumen automático oculta las subredes.' },
+{ semana: 31, text: 'Dos routers no pasan a ser vecinos. ¿Cuál de estas diferencias lo explica?', options: { a: 'Número de proceso', b: 'Coste de la interfaz', c: 'Intervalo de saludo', d: 'Router ID distinto' }, answer: 'c', feedback: 'Saludo y muerto deben coincidir; el router ID debe ser distinto.' },
+{ semana: 32, text: 'Comodín de la subred 10.4.8.0/22:', options: { a: '255.255.252.0', b: '0.0.0.255', c: '0.0.7.255', d: '0.0.3.255' }, answer: 'd', feedback: '255 menos cada octeto de la máscara.' },
+{ semana: 29, text: 'Tabla con 10.0.0.0/8 estática y 10.1.0.0/16 por RIP. Un paquete va a 10.1.2.3. ¿Qué ruta usa?', options: { a: 'La /16 de RIP, por prefijo más largo', b: 'La estática, por distancia 1', c: 'Las dos', d: 'Se descarta' }, answer: 'a', feedback: 'El prefijo más largo se mira antes que la distancia.' },
+{ semana: 30, text: 'Una ruta RIP alcanza métrica 16. Significa que:', options: { a: 'Está a 16 saltos y es válida', b: 'Es inalcanzable', c: 'Es la ruta por defecto', d: 'Tiene distancia 16' }, answer: 'b', feedback: 'El máximo válido es 15.' },
+{ semana: 31, text: 'Llega un saludo de un vecino en el que aún no apareces. ¿En qué estado queda?', options: { a: '2-Way', b: 'Full', c: 'Init', d: 'Exchange' }, answer: 'c', feedback: 'A 2-Way se pasa al verse en el saludo del otro.' },
+{ semana: 32, text: 'Con referencia 100 Mb/s, ¿cuánto cuesta una serie de 1544 kb/s?', options: { a: '65', b: '647', c: '1562', d: '64' }, answer: 'd', feedback: '64,7 sin decimales.' },
+{ semana: 29, text: '¿Qué es split horizon?', options: { a: 'No anunciar una ruta por la interfaz por la que se aprendió', b: 'Dividir la red en áreas', c: 'Repartir el tráfico entre dos rutas', d: 'Anunciar con métrica 16' }, answer: 'a', feedback: 'Evita que el vecino crea que hay camino de vuelta.' },
+{ semana: 30, text: 'En la LAN de usuarios no quieres enviar actualizaciones RIP, pero sí anunciar esa red:', options: { a: 'no network', b: 'passive-interface', c: 'shutdown', d: 'version 2' }, answer: 'b', feedback: 'Calla la interfaz sin retirar la red.' },
+{ semana: 31, text: 'Un router conecta interfaces del área 0 y del área 1. Es un:', options: { a: 'ASBR', b: 'DROTHER', c: 'ABR', d: 'BDR' }, answer: 'c', feedback: 'Area Border Router.' },
+{ semana: 32, text: 'Activas la autenticación OSPF solo en un extremo de un enlace:', options: { a: 'El otro la copia', b: 'Sube el coste', c: 'Cambia el DR y siguen vecinos', d: 'Se pierde la vecindad' }, answer: 'd', feedback: 'Debe estar en los dos con la misma clave.' },
+{ semana: 29, text: '¿Qué protocolo se usa entre sistemas autónomos?', options: { a: 'BGP', b: 'RIPv2', c: 'OSPF', d: 'EIGRP' }, answer: 'a', feedback: 'Es el protocolo exterior.' },
+{ semana: 30, text: '¿Cada cuánto envía RIP sus actualizaciones periódicas?', options: { a: '10 s', b: '30 s', c: '180 s', d: '240 s' }, answer: 'b', feedback: '180 para darla por inválida y 240 para borrarla.' },
+{ semana: 31, text: 'Todos los routers de un mismo área tienen idéntica:', options: { a: 'Tabla de rutas', b: 'Tabla de vecinos', c: 'Base de datos de estado de enlace', d: 'Prioridad' }, answer: 'c', feedback: 'Cada uno calcula su tabla con SPF sobre ella.' },
+{ semana: 32, text: 'En OSPFv3, el siguiente salto de una ruta aprendida es:', options: { a: 'La dirección global del vecino', b: 'Su router ID', c: 'FF02::5', d: 'La link-local del vecino' }, answer: 'd', feedback: 'OSPFv3 habla desde la link-local.' },
+{ semana: 29, text: 'Una red acaba de converger cuando:', options: { a: 'Todos los routers tienen una visión coherente de los caminos', b: 'Se suman las métricas', c: 'Se borran las rutas conectadas', d: 'Todas las interfaces son pasivas' }, answer: 'a', feedback: 'Mientras no converge pueden aparecer bucles.' },
+{ semana: 30, text: 'R1 muestra «R* 0.0.0.0/0 [120/1]». ¿Qué es?', options: { a: 'Una ruta rota', b: 'Una ruta por defecto aprendida por RIP', c: 'Una estática con distancia 120', d: 'Una ruta OSPF externa' }, answer: 'b', feedback: 'El asterisco marca la candidata a por defecto.' },
+{ semana: 31, text: 'Un router sin router-id tiene loopback 2.2.2.2 y una física 192.168.9.1. ¿Qué ID usa?', options: { a: '192.168.9.1', b: 'La MAC', c: '2.2.2.2', d: 'Ninguno' }, answer: 'c', feedback: 'La loopback va antes que las físicas.' },
+{ semana: 32, text: 'Quieres que un enlace Gigabit quede solo como respaldo sin apagarlo:', options: { a: 'Ponerlo pasivo', b: 'Cambiar su área', c: 'Subir su prioridad', d: 'Subir su coste con ip ospf cost' }, answer: 'd', feedback: 'Pasivo no forma vecinos; la prioridad no cambia rutas.' }
+];
+const practicas = [
+{ semana: 29, titulo: 'Ejercicio 1 — Qué ruta se instala y cuál se usa', tiempo: '20 min', enunciado: '<p>Un router conoce: (a) 172.16.0.0/16 estática; (b) 172.16.4.0/24 por RIP, 2 saltos; (c) 172.16.4.0/24 por OSPF, coste 20. Di qué entradas quedan en la tabla y por cuál sale un paquete a 172.16.4.9 y otro a 172.16.8.1.</p><p><strong>Método.</strong> 1) Mismo prefijo: gana la menor distancia administrativa. 2) Misma fuente: la menor métrica. 3) Al reenviar: el prefijo más largo.</p><pre><code>Ejemplo: /24 por RIP y /16 estática → un destino de la /24 usa la de RIP</code></pre>', modelo: '<p>Quedan la estática /16 y la /24 de OSPF (110 gana a 120). A 172.16.4.9 se usa la /24 de OSPF; a 172.16.8.1, la estática /16.</p>', rubrica: ['Descarté la de RIP por distancia', 'Mantuve la /16', '172.16.4.9 por OSPF', '172.16.8.1 por la estática'] },
+{ semana: 30, titulo: 'Ejercicio 2 — Configurar RIPv2', tiempo: '20 min', enunciado: '<p>R1 tiene la LAN 192.168.1.0/24 en G0/0, el enlace 10.0.0.0/30 en G0/1 y la salida a Internet en G0/2 (siguiente salto 203.0.113.1). Escribe su configuración para que anuncie por RIPv2 sus redes internas, no moleste a la LAN y reparta la salida.</p><p><strong>Método.</strong> Versión, sin resumen, redes de clase, interfaz pasiva y ruta por defecto repartida.</p>', modelo: '<p><code>ip route 0.0.0.0 0.0.0.0 203.0.113.1</code>, <code>router rip</code>, <code>version 2</code>, <code>no auto-summary</code>, <code>network 192.168.1.0</code>, <code>network 10.0.0.0</code>, <code>passive-interface g0/0</code>, <code>default-information originate</code>.</p>', rubrica: ['version 2 y no auto-summary', 'Dos network correctos', 'Pasiva en G0/0', 'Ruta por defecto estática', 'default-information originate'] },
+{ semana: 31, titulo: 'Ejercicio 3 — Coste y elección de DR', tiempo: '25 min', enunciado: '<p>R1 llega a una LAN FastEthernet por dos caminos: A, un enlace serie de 1544 kb/s directo al router de la LAN; B, dos enlaces Ethernet de 10 Mb/s. Referencia 100. Calcula las dos métricas. Además, en una LAN hay tres routers con prioridades 1, 1 y 0 y router ID 3.3.3.3, 1.1.1.1 y 9.9.9.9: di quién es DR y BDR.</p><p><strong>Método.</strong> Coste = 100 ÷ Mb/s, sin decimales, mínimo 1; suma las interfaces de salida, incluida la de la LAN destino. DR: prioridad más alta, después router ID; prioridad 0 no participa.</p><pre><code>Ejemplo: enlace de 4 Mb/s y LAN de 100 → 25 + 1 = 26</code></pre>', modelo: '<p>A: 64 + 1 = 65. B: 10 + 10 + 1 = 21: se usa B. DR: 3.3.3.3; BDR: 1.1.1.1; 9.9.9.9 no participa porque tiene prioridad 0.</p>', rubrica: ['Métrica A = 65', 'Métrica B = 21', 'Elegí B', 'DR 3.3.3.3 y BDR 1.1.1.1', 'Expliqué la prioridad 0'] },
+{ semana: 32, titulo: 'Ejercicio 4 — La adyacencia que no se forma', tiempo: '30 min', enunciado: '<p>R1 y R2 se unen por Gigabit, con ping correcto entre sus interfaces, pero R2 no aparece en <code>show ip ospf neighbor</code> de R1. Escribe tu orden de comprobación con las órdenes que usarías y tres causas posibles con su arreglo.</p><p><strong>Método.</strong> De abajo arriba: interfaz, OSPF activo, pasiva, parámetros de los dos extremos, vecinos, rutas.</p>', modelo: '<p><code>show ip interface brief</code>, <code>show ip ospf interface brief</code>, <code>show ip protocols</code>, <code>show ip ospf interface g0/1</code> en los dos. Causas: interfaz pasiva (<code>no passive-interface</code>), saludo distinto (<code>no ip ospf hello-interval</code>), autenticación en un extremo (configurar la misma en ambos); también falta de <code>network</code> o área distinta.</p>', rubrica: ['Orden de abajo arriba', 'Comparé los dos extremos', 'Al menos tres órdenes', 'Tres causas', 'Arreglo de cada una'] }
+];
+
+/* ------------------------------------------------------- render del test */
+
+const respuestasCorrectas = {};
+preguntas.forEach((q, i) => { respuestasCorrectas['q' + (i + 1)] = q.answer; });
+
+function escaparTexto(t) {
+    const d = document.createElement('div');
+    d.textContent = t == null ? '' : String(t);
+    return d.innerHTML;
+}
+
+function renderTest() {
+    document.getElementById('quiz').innerHTML = preguntas.map((q, i) => {
+        const n = i + 1;
+        const opciones = Object.keys(q.options).map(letra => `
+                    <div class="option">
+                        <input type="radio" id="q${n}${letra}" name="q${n}" value="${letra}">
+                        <label for="q${n}${letra}">${q.options[letra]}</label>
+                    </div>`).join('');
+        return `
+            <div class="question" data-question="${n}">
+                <div class="question-header">
+                    <span class="question-number">Pregunta ${n}</span>
+                    <span class="question-topic">Semana ${q.semana} · ${semanas[q.semana]}</span>
+                </div>
+                <div class="question-text">${q.text}</div>
+                <div class="options">${opciones}</div>
+                <div class="feedback">${q.feedback}</div>
+            </div>`;
+    }).join('');
+
+    document.getElementById('total').textContent = preguntas.length;
+    document.querySelectorAll('#quiz input[type="radio"]').forEach(inp => {
+        inp.addEventListener('change', actualizarProgreso);
+    });
+}
+
+function actualizarProgreso() {
+    const total = preguntas.length;
+    let hechas = 0;
+    for (let i = 1; i <= total; i++) {
+        if (document.querySelector(`input[name="q${i}"]:checked`)) hechas++;
+    }
+    const pct = Math.round((hechas / total) * 100);
+    document.getElementById('progressBar').style.width = pct + '%';
+    document.getElementById('progressTexto').textContent = pct + '% contestado';
+}
+
+let notaTest = null;
+
+function corregirTest() {
+    const total = preguntas.length;
+    const sinResponder = [];
+    const porSemana = {};
+    Object.keys(semanas).forEach(s => { porSemana[s] = { correct: 0, total: 0 }; });
+    preguntas.forEach(q => { porSemana[q.semana].total++; });
+
+    for (let i = 1; i <= total; i++) {
+        if (!document.querySelector(`input[name="q${i}"]:checked`)) sinResponder.push(i);
+    }
+    if (sinResponder.length) {
+        alert('Faltan preguntas por responder: ' + sinResponder.join(', '));
+        return;
+    }
+
+    let correctas = 0;
+    const fallos = [];
+
+    for (let i = 1; i <= total; i++) {
+        const q = preguntas[i - 1];
+        const elegida = document.querySelector(`input[name="q${i}"]:checked`);
+        const div = document.querySelector(`[data-question="${i}"]`);
+        const feedback = div.querySelector('.feedback');
+        const opciones = div.querySelectorAll('.option');
+        opciones.forEach(o => o.classList.remove('correct', 'incorrect'));
+
+        if (elegida.value === q.answer) {
+            correctas++;
+            porSemana[q.semana].correct++;
+            div.classList.add('correct');
+            div.classList.remove('incorrect');
+            feedback.classList.add('show', 'correct');
+            feedback.classList.remove('incorrect');
+            elegida.parentElement.classList.add('correct');
+        } else {
+            div.classList.add('incorrect');
+            div.classList.remove('correct');
+            feedback.classList.add('show', 'incorrect');
+            feedback.classList.remove('correct');
+            elegida.parentElement.classList.add('incorrect');
+            div.querySelector(`input[value="${q.answer}"]`).parentElement.classList.add('correct');
+            fallos.push({
+                texto: q.text,
+                solucion: q.options[q.answer],
+                porque: q.feedback,
+                tema: 'Semana ' + q.semana + ' — ' + semanas[q.semana],
+                repaso: '',
+                titulo: 'Examen mensual del Mes 8'
+            });
+        }
+    }
+
+    const pct = Math.round((correctas / total) * 100);
+    notaTest = correctas / total;
+
+    document.getElementById('score').textContent = pct + '%';
+    document.getElementById('correct').textContent = correctas;
+    document.getElementById('incorrect').textContent = total - correctas;
+
+    const veredicto = document.getElementById('verdict');
+    if (pct >= 90)      veredicto.innerHTML = '<strong>Excelente.</strong> El mes está dominado.';
+    else if (pct >= 70) veredicto.innerHTML = '<strong>Muy bien.</strong> Puedes pasar al Mes 9.';
+    else if (pct >= 50) veredicto.innerHTML = '<strong>Aprobado.</strong> Repasa las semanas que marque el desglose antes de continuar.';
+    else                veredicto.innerHTML = '<strong>Suspenso.</strong> Rehaz los tests semanales de las semanas flojas y repite el examen.';
+
+    document.getElementById('breakdownRows').innerHTML = Object.keys(semanas).map(s => {
+        const d = porSemana[s];
+        const p = Math.round((d.correct / d.total) * 100);
+        const aviso = p < 50 ? ' — repasar' : '';
+        return `<div class="breakdown-row">
+                    <span>Semana ${s}: ${semanas[s]}</span>
+                    <span><strong>${d.correct}/${d.total}</strong> (${p}%)${aviso}</span>
+                </div>`;
+    }).join('');
+
+    if (typeof PARProgreso !== 'undefined') {
+        PARProgreso.registrar(correctas, total, fallos);
+    }
+
+    document.getElementById('results').classList.add('show');
+    document.getElementById('progressBar').style.width = pct + '%';
+    document.getElementById('progressTexto').textContent = pct + '% de aciertos';
+    document.getElementById('results').scrollIntoView({ behavior: 'smooth' });
+}
+
+function reiniciarTest() {
+    document.querySelectorAll('#quiz input[type="radio"]').forEach(i => { i.checked = false; });
+    document.querySelectorAll('#quiz .question').forEach(q => q.classList.remove('correct', 'incorrect'));
+    document.querySelectorAll('#quiz .option').forEach(o => o.classList.remove('correct', 'incorrect'));
+    document.querySelectorAll('#quiz .feedback').forEach(f => f.classList.remove('show', 'correct', 'incorrect'));
+    document.getElementById('results').classList.remove('show');
+    document.getElementById('breakdownRows').innerHTML = '';
+    document.getElementById('progressBar').style.width = '0%';
+    document.getElementById('progressTexto').textContent = '';
+    notaTest = null;
+    document.getElementById('quiz').scrollIntoView({ behavior: 'smooth' });
+}
+
+/* -------------------------------------------------- render de la práctica */
+
+function renderPracticas() {
+    document.getElementById('practicas').innerHTML = practicas.map((p, i) => {
+        const rub = p.rubrica.map((r, j) => `
+                    <li><input type="checkbox" id="r${i}_${j}" data-ej="${i}">
+                        <label for="r${i}_${j}">${r}</label></li>`).join('');
+        return `
+        <div class="ejercicio" data-ej="${i}">
+            <div class="ejercicio-header">
+                <h2>${p.titulo}</h2>
+                <span class="tiempo-ej">⏱️ ${p.tiempo} · Semana ${p.semana}</span>
+            </div>
+            <div class="enunciado">${p.enunciado}</div>
+            <div class="item-ej">
+                <div class="pregunta-ej"><p>Escribe aquí tu respuesta. Hasta que no escribas algo,
+                    el botón de la solución modelo no se activa.</p></div>
+                <textarea class="resp-desarrollo" id="resp${i}" rows="9"
+                          placeholder="Tu razonamiento, con los cálculos si los hay..."></textarea>
+                <div class="ejercicio-acciones">
+                    <button type="button" class="btn-solucion" id="btnSol${i}" disabled
+                            onclick="verModelo(${i})">Ver solución modelo</button>
+                </div>
+            </div>
+            <div class="feedback-ej modelo" id="modelo${i}">
+                <strong>Solución modelo</strong>
+                ${p.modelo}
+                <p style="margin-top:14px"><strong>Marca lo que realmente habías puesto:</strong></p>
+                <ul class="rubrica-check">${rub}</ul>
+                <p class="puntos-ej" id="puntos${i}">0 de ${p.rubrica.length} puntos marcados.</p>
+            </div>
+        </div>`;
+    }).join('');
+
+    practicas.forEach((p, i) => {
+        const ta = document.getElementById('resp' + i);
+        ta.addEventListener('input', () => {
+            document.getElementById('btnSol' + i).disabled = ta.value.trim().length < 15;
+        });
+        document.querySelectorAll(`input[data-ej="${i}"]`).forEach(chk => {
+            chk.addEventListener('change', () => contarPuntos(i));
+        });
+    });
+}
+
+function verModelo(i) {
+    document.getElementById('modelo' + i).classList.add('show');
+    document.getElementById('btnSol' + i).disabled = true;
+    document.getElementById('btnSol' + i).textContent = 'Solución mostrada';
+}
+
+function contarPuntos(i) {
+    const marcados = document.querySelectorAll(`input[data-ej="${i}"]:checked`).length;
+    const total = practicas[i].rubrica.length;
+    document.getElementById('puntos' + i).textContent =
+        marcados + ' de ' + total + ' puntos marcados.';
+}
+
+/* ------------------------------------------------------------ nota final */
+
+function calcularNota() {
+    if (notaTest === null) {
+        alert('Corrige primero el test: su resultado es la mitad de la nota.');
+        document.getElementById('quiz').scrollIntoView({ behavior: 'smooth' });
+        return;
+    }
+
+    let marcados = 0, puntosTotales = 0;
+    const detalle = practicas.map((p, i) => {
+        const m = document.querySelectorAll(`input[data-ej="${i}"]:checked`).length;
+        marcados += m;
+        puntosTotales += p.rubrica.length;
+        return `<div>${p.titulo}: <strong>${m}/${p.rubrica.length}</strong></div>`;
+    }).join('');
+
+    const notaPractica = puntosTotales ? marcados / puntosTotales : 0;
+    const final = (notaTest * 0.5 + notaPractica * 0.5) * 10;
+
+    document.getElementById('notaCifra').textContent = final.toFixed(1) + ' / 10';
+    document.getElementById('notaDesglose').innerHTML =
+        `<p><strong>Test:</strong> ${(notaTest * 10).toFixed(1)}/10 · pesa el 50 %</p>` +
+        `<p><strong>Práctica:</strong> ${(notaPractica * 10).toFixed(1)}/10 (${marcados} de ${puntosTotales} puntos de rúbrica) · pesa el 50 %</p>` +
+        detalle +
+        `<p style="margin-top:12px"><strong>${final >= 5 ? '✅ Aprobado.' : '❌ Suspenso.'}</strong> ` +
+        (final >= 7
+            ? 'Adelante con el Mes 9.'
+            : final >= 5
+                ? 'Repasa las semanas que marque el desglose del test antes de continuar.'
+                : 'Rehaz los tests semanales de las semanas flojas y vuelve a este examen.') + '</p>';
+
+    document.getElementById('notaFinal').style.display = 'block';
+    document.getElementById('notaFinal').scrollIntoView({ behavior: 'smooth' });
+}
+
+/* ============================================================
+ * REPASO DE LO FALLADO DURANTE EL MES
+ * Se construye con lo que progreso.js ha ido guardando en los
+ * quizzes diarios y los tests semanales de las semanas 29 a 32.
+ * ============================================================ */
+
+const MES_DE_ESTE_EXAMEN = 8;
+
+function nombreActividad(a) {
+    const tipo = a.archivo === 'teoria' ? 'Quiz' : a.archivo;
+    if (!a.semana) return tipo;
+    if (!a.dia) return 'Semana ' + a.semana + ' — ' + tipo;
+    return 'Semana ' + a.semana + ' · Día ' + a.dia;
+}
+
+// Las rutas de repaso se guardaron relativas a la página del día;
+// este examen vive en Mes_08_Enrutamiento_Dinamico/, así que hay que rehacerlas.
+function enlaceRepaso(clave, repaso) {
+    if (!repaso) return '';
+    const dir = clave.split('/').slice(1, -1).join('/');   // Semana_0X/Dia_0Y
+    if (!dir) return '';
+    if (repaso.charAt(0) === '#') return dir + '/teoria.html' + repaso;
+    const base = dir.split('/');
+    const partes = repaso.split('/');
+    while (partes.length && partes[0] === '..') { partes.shift(); base.pop(); }
+    return base.concat(partes).join('/');
+}
+
+function pintarRepasoMes() {
+    const cont = document.getElementById('repasoMes');
+    if (!cont || typeof PARProgreso === 'undefined') return;
+
+    let actividades = [];
+    try { actividades = PARProgreso.fallosDelMes(MES_DE_ESTE_EXAMEN, 60) || []; }
+    catch (e) { return; }
+
+    // Este examen también guarda sus fallos; no tiene sentido que aparezcan
+    // en su propio repaso al repetirlo.
+    actividades = actividades.filter(a => a.archivo !== 'examen_mensual');
+
+    const total = actividades.reduce((n, a) => n + a.fallos.length, 0);
+
+    if (!total) {
+        cont.innerHTML =
+            '<div class="repaso-mes">' +
+            '<h2>🧠 Repaso de lo que fallaste este mes</h2>' +
+            '<p class="vacio">No hay nada guardado todavía. Este apartado se rellena solo con las preguntas ' +
+            'que falles en los <strong>quizzes diarios y los tests semanales</strong> de las semanas 29 a 32. ' +
+            'Si haces el examen en otro navegador, o después de borrar los datos de navegación, aparecerá ' +
+            'vacío aunque hayas hecho los quizzes.</p>' +
+            '</div>';
+        return;
+    }
+
+    const bloques = actividades.map(function (a) {
+        const items = a.fallos.map(function (f) {
+            const destino = enlaceRepaso(a.clave, f.repaso);
+            return '<div class="repaso-item">' +
+                '<div class="preg">' + escaparTexto(f.texto) + '</div>' +
+                '<div class="sol">✔ ' + escaparTexto(f.solucion) + '</div>' +
+                (f.porque ? '<div class="porque">' + f.porque + '</div>' : '') +
+                (destino ? '<a class="volver" href="' + destino + '">→ Repasar este apartado</a>' : '') +
+                '</div>';
+        }).join('');
+
+        return '<details class="repaso-dia">' +
+            '<summary>' + escaparTexto(nombreActividad(a)) +
+            '<span class="cuantas">' + a.fallos.length +
+            (a.fallos.length === 1 ? ' fallo' : ' fallos') + '</span></summary>' +
+            items + '</details>';
+    }).join('');
+
+    cont.innerHTML =
+        '<div class="repaso-mes">' +
+        '<h2>🧠 Repaso de lo que fallaste este mes</h2>' +
+        '<p class="intro">Antes de empezar, repasa las <strong>' + total + '</strong> preguntas que fallaste ' +
+        'en los quizzes y tests del Mes 8. Están ordenadas por semana y por día, siguiendo el orden del ' +
+        'temario. Pulsa en cada bloque para desplegarlo.</p>' +
+        bloques +
+        '<p class="aviso-borrado">Este repaso se genera con el progreso guardado en este navegador. Al ' +
+        'repetir un quiz, sus fallos sustituyen a los de la vez anterior. Solo se registran fallos de quiz ' +
+        'y test: el motor de ejercicios guarda la nota, no qué apartado se falló.</p>' +
+        '</div>';
+}
+
+renderTest();
+renderPracticas();
+pintarRepasoMes();
+</script>
+</body>
+</html>

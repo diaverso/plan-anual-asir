@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 1 — Configurar OSPF de área única</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Configurar OSPF de área única</h1><p>Semana 32 · Día 1 · OSPF, parte 2</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 44 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 60 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 20 min</div>
+        <div class="info-item"><strong>Capa:</strong> Capa de red</div>
+    </div>
+    <div class="content">
+        <div id="repaso-fallos"></div>
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#plan">Antes de teclear</a></li>
+                <li><a href="#id">El identificador del router</a></li>
+                <li><a href="#wildcard">La máscara comodín</a></li>
+                <li><a href="#network">El proceso y la orden network</a></li>
+                <li><a href="#pasivas">Interfaces pasivas</a></li>
+                <li><a href="#verificar">Verificación</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
+                <li><a href="#repaso">Flashcards</a></li>
+            </ol>
+        </div>
+        <div class="teoria">
+            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>LIBRO, §10.7.2 y §9.4 (máscara comodín); Cisco, Routing &amp; Switching, capítulo 8, apartado 8.2. Las salidas se han obtenido en Packet Tracer.</p></div>
+
+            <h2 id="plan">1. Antes de teclear</h2>
+            <p>La Semana 31 explicó qué hace OSPF: descubre vecinos, sincroniza la base de estado de enlace y calcula rutas con SPF. Esta semana se configura, se ajusta y se avería. El libro resume el trabajo en pasos:</p>
+            <ol>
+                <li>Dejar las interfaces configuradas y activas. OSPF no levanta nada por sí mismo.</li>
+                <li>Fijar el <strong>identificador</strong> del router.</li>
+                <li>Arrancar el proceso con <code>router ospf</code>.</li>
+                <li>Declarar con <code>network</code> las redes directamente conectadas y su área.</li>
+                <li>Ajustar después prioridad, coste y autenticación si hace falta.</li>
+            </ol>
+            <p>La red de toda la semana es un triángulo de tres routers, con dos lados Gigabit y uno serie:</p>
+<pre><code>PC1 ── R1 ══ Gigabit 10.0.12.0/30 ══ R2 ── PC2
+        \                             /
+   serie 10.0.13.0/30      Gigabit 10.0.23.0/30
+          \                         /
+           R3 ────────────────────── 
+           |
+          PC3            R1 ── ISP (salida a Internet, Día 3)
+
+LAN de cada router: 192.168.N.0/24 · PC: .10 · puerta: .1</code></pre>
+
+            <h2 id="id">2. El identificador del router</h2>
+            <p>Cada router OSPF se presenta con un número de 32 bits, escrito como una IPv4: el <strong>router ID</strong>. Aparece en la tabla de vecinos y decide la elección de DR cuando las prioridades empatan. El router lo elige por este orden:</p>
+<pre><code>1. El configurado con router-id
+2. Si no hay, la IP más alta de las interfaces loopback
+3. Si no hay loopback, la IP más alta de las interfaces físicas activas</code></pre>
+            <p>El libro usa una interfaz de <strong>loopback</strong>: una interfaz virtual que no se cae porque no tiene cable. La presentación de Cisco añade la orden directa:</p>
+<pre><code>R1(config)# interface loopback 0
+R1(config-if)# ip address 1.1.1.1 255.255.255.255
+
+R1(config)# router ospf 10
+R1(config-router)# router-id 1.1.1.1</code></pre>
+            <p>Si el proceso ya estaba en marcha, el nuevo identificador no se aplica solo. IOS lo avisa y hay que reiniciar el proceso:</p>
+<pre><code>% OSPF: Reload or use "clear ip ospf process" command, for this to take effect
+R1# clear ip ospf process
+Reset ALL OSPF processes? [no]: y</code></pre>
+            <p>Reiniciar el proceso tira las adyacencias durante unos segundos. En una red en producción se hace fuera de horario.</p>
+            <div data-checkpoint="0"></div>
+
+            <h2 id="wildcard">3. La máscara comodín</h2>
+            <p>OSPF no pide la máscara, sino la <strong>máscara comodín</strong> (<em>wildcard</em>). Indica qué bits de la dirección hay que comparar:</p>
+<pre><code>bit 0 en el comodín → ese bit debe coincidir
+bit 1 en el comodín → ese bit da igual</code></pre>
+            <p>Para describir una subred, el comodín es la inversa de la máscara. Se calcula restando cada octeto de 255:</p>
+<pre><code>/26 → máscara  255.255.255.192
+      comodín  255−255 . 255−255 . 255−255 . 255−192 = 0.0.0.63</code></pre>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Prefijo</th><th>Máscara</th><th>Comodín</th></tr></thead>
+                <tbody>
+                    <tr><td>/8</td><td>255.0.0.0</td><td>0.255.255.255</td></tr>
+                    <tr><td>/16</td><td>255.255.0.0</td><td>0.0.255.255</td></tr>
+                    <tr><td>/22</td><td>255.255.252.0</td><td>0.0.3.255</td></tr>
+                    <tr><td>/24</td><td>255.255.255.0</td><td>0.0.0.255</td></tr>
+                    <tr><td>/27</td><td>255.255.255.224</td><td>0.0.0.31</td></tr>
+                    <tr><td>/30</td><td>255.255.255.252</td><td>0.0.0.3</td></tr>
+                    <tr><td>/32 (una sola dirección)</td><td>255.255.255.255</td><td>0.0.0.0</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="network">4. El proceso y la orden network</h2>
+<pre><code>R1(config)# router ospf 10
+R1(config-router)# router-id 1.1.1.1
+R1(config-router)# network 192.168.1.0 0.0.0.255 area 0
+R1(config-router)# network 10.0.12.0 0.0.0.3 area 0
+R1(config-router)# network 10.0.13.0 0.0.0.3 area 0</code></pre>
+            <p>El <strong>10</strong> es el número de proceso, entre 1 y 65 535. Solo tiene significado dentro del router: dos vecinos pueden usar números distintos. El <strong>área</strong>, en cambio, sí debe coincidir. En área única se usa la 0, la troncal.</p>
+            <p><code>network</code> no significa «anuncia esta red». Significa: «activa OSPF en toda interfaz cuya dirección encaje con este patrón, y anuncia su subred». Por eso vale también apuntar a la dirección exacta de cada interfaz con comodín <code>0.0.0.0</code>:</p>
+<pre><code>R1(config-router)# network 10.0.12.1 0.0.0.0 area 0</code></pre>
+            <div class="aviso"><strong>⚠️ Errata del libro</strong><p>El ejemplo 10.9 escribe <code>network 192.168.1.0 0.255.255.255</code>. Ese comodín solo compara el primer octeto: activaría OSPF en cualquier interfaz 192.x.x.x. Para la subred /24 es <code>0.0.0.255</code>.</p></div>
+            <div data-checkpoint="1"></div>
+
+            <h2 id="pasivas">5. Interfaces pasivas</h2>
+            <p>En la LAN no hay routers: enviar saludos por ahí gasta ancho de banda y deja que cualquiera que conecte un equipo intente hacerse vecino. Una interfaz <strong>pasiva</strong> sigue anunciándose como red, pero no envía ni acepta saludos.</p>
+<pre><code>R1(config-router)# passive-interface GigabitEthernet 0/0</code></pre>
+            <p>Si la pones por error en un enlace entre routers, el vecino desaparece. Lo comprobarás el Día 3.</p>
+            <div data-checkpoint="2"></div>
+
+            <h2 id="verificar">6. Verificación</h2>
+            <p>Primero, los vecinos. Sin ellos no hay rutas.</p>
+<pre><code>R1# show ip ospf neighbor
+Neighbor ID     Pri   State        Dead Time   Address         Interface
+2.2.2.2           1   FULL/DR      00:00:34    10.0.12.2       GigabitEthernet0/1
+3.3.3.3           0   FULL/  -     00:00:37    10.0.13.2       Serial0/0/0</code></pre>
+            <p><code>FULL</code> es el estado final. Detrás va el papel del <strong>vecino</strong>: en el enlace Ethernet, R2 es el DR; en el serie, que es punto a punto, no hay elección y aparece un guion.</p>
+<pre><code>R1# show ip route ospf
+     10.0.0.0/8 is variably subnetted, 5 subnets, 2 masks
+O       10.0.23.0 [110/2] via 10.0.12.2, 00:00:26, GigabitEthernet0/1
+O    192.168.2.0 [110/2] via 10.0.12.2, 00:00:26, GigabitEthernet0/1
+O    192.168.3.0 [110/3] via 10.0.12.2, 00:00:26, GigabitEthernet0/1</code></pre>
+            <p>Entre corchetes van la distancia administrativa (110) y la métrica. Fíjate en la última línea: para llegar a la LAN de R3, R1 <strong>no usa su enlace directo</strong>. El camino por R2 cuesta 3 y el serie mucho más.</p>
+<pre><code>R1# show ip ospf interface brief
+Interface     PID   Area   IP Address/Mask               Cost  State  Nbrs F/C
+Gig0/0         10   0      192.168.1.1/255.255.255.0     1     WAIT   0/0
+Se0/0/0        10   0      10.0.13.1/255.255.255.252     64    POINT  0/0
+Gig0/1         10   0      10.0.12.1/255.255.255.252     1     BDR    0/0</code></pre>
+            <p><code>show ip protocols</code> completa la revisión: muestra el router ID, las órdenes <code>network</code>, las interfaces pasivas y la distancia.</p>
+            <div class="aviso"><strong>🧪 Diferencia del simulador</strong><p>En Packet Tracer la columna <code>Nbrs F/C</code> aparece a 0/0 aunque haya vecinos. Cuenta los vecinos con <code>show ip ospf neighbor</code>.</p></div>
+            <div data-checkpoint="3"></div>
+
+            <h2 id="resumen">7. Resumen y errores frecuentes</h2>
+            <div class="destacado">
+                <strong>Lo que hay que llevarse</strong>
+                <ul>
+                    <li>Router ID: configurado, loopback más alta o física más alta.</li>
+                    <li>Comodín = 255 − máscara, octeto a octeto.</li>
+                    <li><code>network</code> activa interfaces; el área debe coincidir, el proceso no.</li>
+                    <li>LAN pasiva.</li>
+                    <li>Revisa vecinos, después rutas.</li>
+                </ul>
+            </div>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
+                <tbody>
+                    <tr><td>Escribir la máscara en <code>network</code></td><td>Se escribe el comodín.</td></tr>
+                    <tr><td>Exigir el mismo número de proceso en los vecinos</td><td>Es local.</td></tr>
+                    <tr><td>Cambiar el router ID y no reiniciar el proceso</td><td>Sigue el antiguo.</td></tr>
+                    <tr><td>Poner pasivo el enlace entre routers</td><td>Se pierde el vecino.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">8. Repaso con flashcards</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio"><h2>Quiz del día</h2><p>12 preguntas · 20 minutos</p></div>
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+        <div id="quiz"></div>
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a></span>
+        <span><a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+</div>
+<script>
+    const interactivoData = {
+        checkpoints: [
+            { pregunta: 'Un router sin router-id tiene loopback 10.9.9.9 y una física 192.168.50.1. ¿Cuál es su ID?', modelo: '10.9.9.9: la loopback gana a las físicas aunque el número sea menor.' },
+            { pregunta: 'Escribe el network de la subred 172.16.4.64/27 en el área 0.', modelo: 'network 172.16.4.64 0.0.0.31 area 0' },
+            { pregunta: '¿Qué gana y qué no pierde la red al hacer pasiva la interfaz de la LAN?', modelo: 'Deja de enviar saludos a los equipos; la red se sigue anunciando a los demás routers.' },
+            { pregunta: '¿Por qué R1 llega a 192.168.3.0 por R2 si tiene un enlace directo con R3?', modelo: 'Porque OSPF elige el menor coste, no el menor número de saltos: el enlace serie cuesta 64.' }
+        ],
+        flashcards: [
+            { frente: 'Router ID', dorso: 'Configurado, loopback más alta, física más alta.' },
+            { frente: 'Comodín', dorso: '255 menos la máscara.' },
+            { frente: 'Comodín de /30', dorso: '0.0.0.3.' },
+            { frente: 'Número de proceso', dorso: 'Local al router.' },
+            { frente: 'network', dorso: 'Activa OSPF en las interfaces que encajan.' },
+            { frente: 'passive-interface', dorso: 'Anuncia la red, sin saludos.' },
+            { frente: 'clear ip ospf process', dorso: 'Aplica el nuevo router ID.' },
+            { frente: '[110/3]', dorso: 'Distancia 110, métrica 3.' }
+        ]
+    };
+    const quizData = {
+        titulo: 'Quiz del Día 1 — Configurar OSPF',
+        tiempo: '20 minutos',
+        minutos: 20,
+        questions: [
+            { topic: 'Router ID', repaso: '#id', text: 'Un router tiene router-id 5.5.5.5 y una loopback 200.0.0.1. ¿Qué ID usa?', options: { a: '200.0.0.1', b: '5.5.5.5', c: 'La física más alta', d: 'Ninguno' }, answer: 'b', feedback: 'El configurado manda.' },
+            { topic: 'Router ID', repaso: '#id', text: 'Cambias el router-id con el proceso en marcha. ¿Qué falta?', options: { a: 'Guardar la configuración', b: 'Apagar la loopback', c: 'clear ip ospf process o reiniciar', d: 'Nada' }, answer: 'c', feedback: 'IOS lo avisa al escribirlo.' },
+            { topic: 'Comodín', repaso: '#wildcard', text: 'Comodín de 255.255.255.240:', options: { a: '0.0.0.15', b: '0.0.0.240', c: '0.0.0.31', d: '0.0.0.16' }, answer: 'a', feedback: '255 − 240.' },
+            { topic: 'Comodín', repaso: '#wildcard', text: 'Un bit a 0 en el comodín significa que ese bit:', options: { a: 'se ignora', b: 'es de equipo', c: 'vale siempre 0', d: 'debe coincidir' }, answer: 'd', feedback: 'Al revés que en la máscara.' },
+            { topic: 'network', repaso: '#network', text: 'R1 usa proceso 10 y R2 proceso 20, en el área 0. ¿Forman vecindad?', options: { a: 'No, los procesos difieren', b: 'Sí, el proceso es local', c: 'Solo por enlace serie', d: 'Solo con el mismo router ID' }, answer: 'b', feedback: 'Lo que debe coincidir es el área.' },
+            { topic: 'network', repaso: '#network', text: '¿Qué hace network 10.0.12.1 0.0.0.0 area 0?', options: { a: 'Anuncia toda la 10.0.0.0', b: 'Crea una loopback', c: 'Da error por el comodín', d: 'Activa OSPF en la interfaz con esa IP' }, answer: 'd', feedback: 'Comodín 0.0.0.0: coincidencia exacta.' },
+            { topic: 'network', repaso: '#network', text: 'network 192.168.1.0 0.255.255.255 area 0 activa OSPF en:', options: { a: 'cualquier interfaz 192.x.x.x', b: 'solo 192.168.1.0/24', c: 'ninguna', d: 'solo las 192.168.x.x' }, answer: 'a', feedback: 'Solo compara el primer octeto.' },
+            { topic: 'Pasivas', repaso: '#pasivas', text: 'La interfaz que conviene hacer pasiva es:', options: { a: 'la del enlace entre routers', b: 'la loopback del vecino', c: 'la de la LAN de usuarios', d: 'todas' }, answer: 'c', feedback: 'Allí no hay routers.' },
+            { topic: 'Verificación', repaso: '#verificar', text: 'FULL/- junto a un vecino indica:', options: { a: 'que es el DR', b: 'que falta el área', c: 'un fallo', d: 'adyacencia completa sin elección de DR' }, answer: 'd', feedback: 'Enlace punto a punto.' },
+            { topic: 'Verificación', repaso: '#verificar', text: 'En [110/2], el 2 es:', options: { a: 'la distancia administrativa', b: 'la métrica', c: 'el área', d: 'el número de vecinos' }, answer: 'b', feedback: '110 es la distancia.' },
+            { topic: 'Verificación', repaso: '#verificar', text: '¿Qué orden lista las órdenes network configuradas y las pasivas?', options: { a: 'show ip route', b: 'show version', c: 'show ip protocols', d: 'show arp' }, answer: 'c', feedback: 'También el router ID.' },
+            { topic: 'Verificación', repaso: '#verificar', text: 'No aparecen rutas O. ¿Qué miras primero?', options: { a: 'show ip ospf neighbor', b: 'la tabla ARP del PC', c: 'el nombre del router', d: 'el DNS' }, answer: 'a', feedback: 'Sin vecinos no hay rutas.' }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

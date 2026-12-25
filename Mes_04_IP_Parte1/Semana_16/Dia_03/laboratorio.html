@@ -18,7 +18,7 @@
     <div class="info-bar">
         <div class="info-item"><strong>Tiempo:</strong> 66 min</div>
         <div class="info-item"><strong>Partes:</strong> 4</div>
-        <div class="info-item"><strong>Herramienta:</strong> Packet Tracer y Python 3</div>
+        <div class="info-item"><strong>Herramienta:</strong> Packet Tracer</div>
     </div>
 
     <div class="content">
@@ -27,7 +27,6 @@
             <strong>Antes de empezar</strong>
             <ul>
                 <li>Usa la red del Día 1 (abre <code>packet_tracer/s16_subnetting_flsm.pkt</code> si no la tienes). Las salidas de esta página se han ejecutado en Packet Tracer 9.2 sobre esa red.</li>
-                <li>Los programas de Python se han ejecutado y su salida coincide. Los comandos de Linux, no.</li>
                 <li>Esta sesión <strong>cambia la IP de PC2</strong> varias veces: al final restáurala a <code>192.168.20.20 / 255.255.255.192 / puerta 192.168.20.1</code>.</li>
                 <li>Packet Tracer <strong>simula</strong>: donde se desvía de un equipo real, se avisa.</li>
             </ul>
@@ -60,7 +59,7 @@
             <strong>Criterios de finalización</strong>
             <ul>
                 <li>Has comprobado qué ocurre cuando un PC usa la red, la difusión o la última dirección de su subred.</li>
-                <li>Has ejecutado el programa que decide si una petición cabe.</li>
+                <li>Has ejecutado qué peticiones caben en la red.</li>
                 <li>Has restaurado la IP de PC2.</li>
             </ul>
         </div>
@@ -127,71 +126,24 @@ const ejerciciosData = {
       ]
     },
     {
-      "titulo": "PARTE 2: Un programa que decide si cabe",
+      "titulo": "PARTE 2: Decide si la petición cabe",
       "tiempo": "26 min",
-      "enunciado": "<p>Guarda como <code>plan.py</code>:</p><div class=\"comando\"><pre><code>import sys\n\npref = int(sys.argv[2])\nhosts = int(sys.argv[3])\n\nprint(\"Red:\", sys.argv[1] + \"/\" + str(pref))\n\nh = 1\nwhile 2 ** h - 2 &lt; hosts:\n    h += 1\nnuevo = 32 - h\n\nprint(\"Hosts pedidos:\", hosts)\nprint(\"h =\", h, \" Prefijo maximo por hosts: /\" + str(nuevo), \" Hosts por subred:\", 2 ** h - 2)\n\nif len(sys.argv) &gt; 4:\n    s = int(sys.argv[4])\n    n = 0\n    while 2 ** n &lt; s:\n        n += 1\n    minimo = pref + n\n    print(\"Subredes pedidas:\", s, \" Prefijo minimo por subredes: /\" + str(minimo))\n    print(\"Cabe\" if minimo &lt;= nuevo else \"NO cabe: hace falta una red mayor\")\nelif nuevo &gt;= pref:\n    print(\"Subredes que salen:\", 2 ** (nuevo - pref))\nelse:\n    print(\"NO cabe: la red de partida es mas pequena que una subred\")</code></pre></div><p>Los argumentos son: red, prefijo original, hosts por subred y, opcional, número de subredes. Ejecuta:</p><div class=\"comando\"><pre><code>python plan.py 192.168.20.0 24 55</code></pre></div><div class=\"comando\"><pre><code>Red: 192.168.20.0/24\nHosts pedidos: 55\nh = 6  Prefijo maximo por hosts: /26  Hosts por subred: 62\nSubredes que salen: 4</code></pre></div><div class=\"comando\"><pre><code>python plan.py 192.168.20.0 24 25 8</code></pre></div><div class=\"comando\"><pre><code>Red: 192.168.20.0/24\nHosts pedidos: 25\nh = 5  Prefijo maximo por hosts: /27  Hosts por subred: 30\nSubredes pedidas: 8  Prefijo minimo por subredes: /27\nCabe</code></pre></div>",
+      "enunciado": "<p>En papel, antes de tocar ningún equipo. Red disponible: <code>192.168.20.0/24</code>.</p><div class=\"destacado\"><strong>Método</strong><ol><li>Subredes: menor n con 2<sup>n</sup> ≥ subredes. El prefijo debe ser /24+n o más largo.</li><li>Hosts: menor h con 2<sup>h</sup> − 2 ≥ hosts. El prefijo debe ser /32−h o más corto.</li><li>Cabe si 24 + n ≤ 32 − h.</li></ol><pre><code>Ejemplo: 2 subredes de 100 hosts\n  n = 1 → /25 o más largo;  h = 7 → /25 o más corto  →  cabe con /25</code></pre></div>",
       "items": [
-        {
-          "tipo": "validado",
-          "validador": "salida",
-          "multilinea": true,
-          "filas": 6,
-          "minimo": 30,
-          "debe": [
-            [
-              "/27"
-            ],
-            [
-              "/26"
-            ],
-            [
-              "NO cabe"
-            ]
+        { "tipo": "tabla", "pregunta": "<strong>a)</strong> Completa. Escribe los prefijos con barra y «sí» o «no».", "esquina": "Petición",
+          "cabecera": ["Mínimo por subredes", "Máximo por hosts", "¿Cabe?"],
+          "filas": [
+            { "etiqueta": "4 subredes de 55 hosts", "celdas": [ { "respuestas": ["/26"] }, { "respuestas": ["/26"] }, { "respuestas": ["sí", "si"] } ] },
+            { "etiqueta": "8 subredes de 25 hosts", "celdas": [ { "respuestas": ["/27"] }, { "respuestas": ["/27"] }, { "respuestas": ["sí", "si"] } ] },
+            { "etiqueta": "5 subredes de 50 hosts", "celdas": [ { "respuestas": ["/27"] }, { "respuestas": ["/26"] }, { "respuestas": ["no"] } ] }
           ],
-          "placeholder": "Pega aquí la salida",
-          "pregunta": "<strong>a)</strong> Pega la salida de <code>python plan.py 192.168.20.0 24 50 5</code>.",
-          "explicacion": "5 subredes exigen /27 como mínimo y 50 hosts, /26 como máximo: no cabe."
-        },
-        {
-          "tipo": "validado",
-          "validador": "salida",
-          "multilinea": true,
-          "filas": 6,
-          "minimo": 30,
-          "debe": [
-            [
-              "/23"
-            ],
-            [
-              "/22"
-            ],
-            [
-              "Cabe"
-            ]
-          ],
-          "placeholder": "Pega aquí la salida",
-          "pregunta": "<strong>b)</strong> Pega la salida de <code>python plan.py 172.16.0.0 16 500 60</code>.",
-          "explicacion": "60 subredes → /22 mínimo; 500 hosts → /23 máximo: cabe (sirven /22 y /23)."
-        },
-        {
-          "tipo": "texto",
-          "ancho": "260px",
-          "pregunta": "<strong>c)</strong> ¿Qué prefijo <em>máximo por hosts</em> da <code>python plan.py 192.168.20.0 24 400</code>?",
-          "respuestas": [
-            "/23"
-          ],
-          "explicacion": "400 hosts → h = 9 (510) → /23; y avisa de que no cabe en un /24 porque una subred sería mayor que la red."
-        },
-        {
-          "tipo": "desarrollo",
-          "pregunta": "<strong>d)</strong> Explica con tus palabras qué significa el mensaje «NO cabe: hace falta una red mayor».",
-          "modelo": "<p>Significa que no existe ningún prefijo que cumpla a la vez el número de subredes y el de hosts por subred dentro de esa red: las subredes necesitarían más bits de los que dejan los hosts. La solución es partir de una red con más bits de host (un prefijo más corto).</p>",
-          "rubrica": [
-            "Digo que los dos requisitos se contradicen",
-            "Relaciono subredes con bits prestados y hosts con bits de host",
-            "Propongo una red de partida mayor"
-          ]
-        }
+          "explicacion": "En la última, los dos límites se cruzan." },
+        { "tipo": "opcion", "pregunta": "<strong>b)</strong> ¿Vale la red del laboratorio (cuatro /26) si una LAN pasa a necesitar 70 equipos?",
+          "opciones": { "a": "Sí, sin cambios", "b": "No: 70 hosts exigen /25 y con /25 solo hay 2 subredes", "c": "Sí, con /27" },
+          "respuesta": "b", "explicacion": "h = 7." },
+        { "tipo": "desarrollo", "pregunta": "<strong>c)</strong> Explica qué significa que una petición no quepa y cómo se resuelve.",
+          "modelo": "<p>No hay ningún prefijo que dé a la vez las subredes y los hosts pedidos dentro de esa red. Se resuelve partiendo de una red mayor, con más bits de host.</p>",
+          "rubrica": ["Digo que los requisitos se contradicen", "Propongo una red mayor"] }
       ]
     },
     {
@@ -222,8 +174,8 @@ const ejerciciosData = {
         },
         {
           "tipo": "desarrollo",
-          "pregunta": "<strong>c)</strong> En FLSM todas las subredes miden lo mismo. Explica por qué eso causa el desperdicio del enlace y qué técnica lo resuelve.",
-          "modelo": "<p>FLSM aplica la misma máscara a todas las subredes, y esa máscara la marca la subred más grande (62 hosts). Al enlace, que solo necesita dos, le toca un /26 entero y se desaprovechan 60 direcciones. Lo resuelve <strong>VLSM</strong>: cada subred recibe el prefijo justo (un /30 para el enlace).</p>",
+          "pregunta": "<strong>c)</strong> Aquí todas las subredes miden lo mismo. Explica por qué eso causa el desperdicio del enlace y qué técnica lo resuelve.",
+          "modelo": "<p>La subdivisión tradicional aplica la misma máscara a todas las subredes, y esa máscara la marca la subred más grande (62 hosts). Al enlace, que solo necesita dos, le toca un /26 entero y se desaprovechan 60 direcciones. Lo resuelve <strong>VLSM</strong>: cada subred recibe el prefijo justo (un /30 para el enlace).</p>",
           "rubrica": [
             "Digo que la máscara única la fija la subred mayor",
             "Cuento las 60 direcciones desaprovechadas",

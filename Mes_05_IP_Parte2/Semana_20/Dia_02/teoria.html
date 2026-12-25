@@ -11,8 +11,8 @@
 <div class="container">
 
     <div class="header">
-        <h1>Direccionamiento classless</h1>
-        <p>Semana 20 · Día 2 · el prefijo decide</p>
+        <h1>El modelo sin clases</h1>
+        <p>Semana 20 · Día 2 · manda el prefijo</p>
     </div>
 
     <div class="info-bar">
@@ -29,62 +29,113 @@
         <div class="toc">
             <h2>Contenido del día</h2>
             <ol>
-                <li><a href="#prefijo">El prefijo manda</a></li>
-                <li><a href="#comparar">Frente a frente</a></li>
-                <li><a href="#tabla">La tabla de rutas</a></li>
-                <li><a href="#resumen">Resumen</a></li>
+                <li><a href="#prefijo">El prefijo</a></li>
+                <li><a href="#comparar">Con clases y sin clases</a></li>
+                <li><a href="#tabla">La máscara en la tabla de rutas</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
                 <li><a href="#repaso">Flashcards</a></li>
             </ol>
         </div>
 
         <div class="teoria">
 
-            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>El direccionamiento sin clases es el apartado 10.3 del libro; la regla del prefijo más largo, el 10.4.</p>
-            <p>⚠️ <strong>Errores del libro:</strong> dice que CIDR solo admite prefijos de /13 a /27 (no hay tal límite) y que usa los rangos de las clases D y E (siguen siendo multidifusión y reservado). En el 5.2.4 da a entender que el prefijo IPv6 cuenta bits de host: cuenta bits de <strong>red</strong>, igual que en IPv4.</p></div>
+            <div class="aviso">
+                <strong>📚 Sobre las fuentes de hoy</strong>
+                <p>Libro, apartados 10.3 (CIDR) y 10.4; presentación Cisco ITN, capítulo 8; <a href="https://oscarmaestre.github.io/apuntes_redes/">apuntes de Óscar Maestre</a>, tema 6 (GPLv3). Las salidas están medidas en Packet Tracer 9.2.</p>
+            </div>
 
-            <h2 id="prefijo">1. El prefijo manda</h2>
-            <p>En el modelo <strong>sin clases</strong> (<em>classless</em>), la dirección va siempre con su prefijo. La clase ya no decide nada.</p>
-<pre><code>La misma dirección 172.20.5.9 con distinto prefijo
-  /16  →  red 172.20.0.0     65 534 hosts
-  /22  →  red 172.20.4.0      1 022 hosts
-  /28  →  red 172.20.5.0         14 hosts</code></pre>
+            <h2 id="prefijo">1. El prefijo</h2>
+
+            <p>En el modelo <strong>sin clases</strong> (<em>classless</em>) cada dirección va con su <strong>prefijo</strong>: cuántos bits son de red. La clase ya no decide nada. Maestre lo resume así: los protocolos modernos no miran la clase, y por eso existen redes como 10.65.128.0/28.</p>
+
+<pre><code>  172.20.5.9 /16  →  red 172.20.0.0    65 534 hosts
+  172.20.5.9 /22  →  red 172.20.4.0     1 022 hosts
+  172.20.5.9 /28  →  red 172.20.5.0        14 hosts</code></pre>
+
             <figure class="figura">
                 <img src="../../../imagenes/m05_s20_d02_prefijos.png" width="1344" height="756" loading="lazy"
-                     alt="La dirección 172.20.5.9 con /16, /22 y /28 pertenece a tres redes distintas.">
-                <figcaption>El prefijo decide la red.</figcaption>
+                     alt="La dirección 172.20.5.9 con /16, /22 y /28 pertenece a tres redes de tamaño distinto.">
+                <figcaption>La misma dirección, tres redes: depende del prefijo.</figcaption>
             </figure>
+
+            <p>Para calcular la red con /22: la máscara es 255.255.252.0. El octeto que se corta salta de 4 en 4 (256 − 252). El 5 cae en el bloque que empieza en 4.</p>
+
             <div data-checkpoint="0"></div>
 
-            <h2 id="comparar">2. Frente a frente</h2>
-            <div class="tabla-wrap"><table>
-                <thead><tr><th>Característica</th><th>Classful</th><th>Classless</th></tr></thead>
-                <tbody>
-                    <tr><td>Máscara</td><td>La deduce la clase</td><td>Viaja como prefijo</td></tr>
-                    <tr><td>Tamaños de red</td><td>Tres</td><td>Cualquier potencia de 2</td></tr>
-                    <tr><td>VLSM</td><td>No</td><td>Sí</td></tr>
-                    <tr><td>Agregación y superredes</td><td>No</td><td>Sí</td></tr>
-                    <tr><td>Protocolo de ejemplo</td><td>RIPv1</td><td>RIPv2, OSPF</td></tr>
-                </tbody>
-            </table></div>
+            <h2 id="comparar">2. Con clases y sin clases</h2>
 
-            <h2 id="tabla">3. Lo que se ve en la tabla de rutas</h2>
-            <p>IOS agrupa las rutas bajo su red de clase y avisa si dentro hay varias máscaras:</p>
-<pre><code>172.16.0.0/16 is variably subnetted, 3 subnets, 2 masks
-C    172.16.1.0/24 is directly connected, GigabitEthernet0/1
-L    172.16.1.1/32 is directly connected, GigabitEthernet0/1
-R    172.16.2.0/24 [120/1] via 10.0.0.2</code></pre>
-            <p>La cabecera usa la red de clase (172.16.0.0/16) solo para agrupar. Al reenviar gana la línea con el <strong>prefijo más largo</strong> que contenga el destino.</p>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th></th><th>Con clases</th><th>Sin clases (CIDR)</th></tr></thead>
+                <tbody>
+                    <tr><td>Quién fija la máscara</td><td>El primer octeto</td><td>El prefijo escrito</td></tr>
+                    <tr><td>Tamaños de red</td><td>Tres: /8, /16, /24</td><td>El que haga falta</td></tr>
+                    <tr><td>Subredes de distinto tamaño (VLSM)</td><td>No</td><td>Sí</td></tr>
+                    <tr><td>Superredes</td><td>No</td><td>Sí</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <p>El reparto de direcciones también cambió con CIDR: IANA entrega bloques a los registros regionales (RIR), y estos a los proveedores, con el prefijo que corresponde.</p>
+
             <div data-checkpoint="1"></div>
 
+            <h2 id="tabla">3. La máscara en la tabla de rutas</h2>
+
+            <p>Un router sin clases guarda cada red <strong>con su máscara</strong>. Esto es lo que muestra R1 en el laboratorio:</p>
+
+<pre><code>     10.0.0.0/8 is variably subnetted, 2 subnets, 2 masks
+C       10.0.0.0/30 is directly connected, GigabitEthernet0/0
+L       10.0.0.1/32 is directly connected, GigabitEthernet0/0
+     172.16.0.0/16 is variably subnetted, 3 subnets, 2 masks
+C       172.16.1.0/24 is directly connected, GigabitEthernet0/1
+L       172.16.1.1/32 is directly connected, GigabitEthernet0/1
+S       172.16.2.0/24 [1/0] via 10.0.0.2</code></pre>
+
+            <p>Las líneas sin código son títulos: agrupan bajo la red de clase las subredes que de verdad se usan. «Variably subnetted» avisa de que hay máscaras distintas.</p>
+
+            <p>Si varias entradas contienen el destino, gana la de <strong>prefijo más largo</strong>. Para 172.16.1.1 valen la /24 y la /32: gana la /32.</p>
+
+            <div data-checkpoint="2"></div>
+
+            <p>En la interfaz pasa lo mismo: 172.16.1.1 es «de clase B», pero el router usa el /24 que se le configuró.</p>
+
+<pre><code>R1#show ip interface g0/1
+GigabitEthernet0/1 is up, line protocol is up (connected)
+  Internet address is 172.16.1.1/24</code></pre>
+
+            <div data-checkpoint="3"></div>
+
             <h2 id="resumen">4. Resumen y errores frecuentes</h2>
-            <ul><li>Sin prefijo, una dirección no dice cuál es su red.</li><li>❌ Aplicar la máscara de clase por costumbre.</li><li>❌ Leer «variably subnetted» como un error.</li></ul>
+
+            <div class="destacado">
+                <strong>Lo que hay que llevarse</strong>
+                <ul>
+                    <li>Sin clases, una dirección sin prefijo no dice a qué red pertenece.</li>
+                    <li>VLSM, CIDR y superredes necesitan este modelo.</li>
+                    <li>La tabla guarda red y máscara; gana el prefijo más largo.</li>
+                </ul>
+            </div>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
+                <tbody>
+                    <tr><td>172.16.x.x lleva siempre /16</td><td>Lleva el prefijo que se configure.</td></tr>
+                    <tr><td>La línea <code>172.16.0.0/16 is variably subnetted</code> es una ruta</td><td>Es un título.</td></tr>
+                    <tr><td>Gana la primera entrada de la tabla</td><td>Gana la más específica.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
             <h2 id="repaso">5. Repaso con flashcards</h2>
+
             <div id="flashcards"></div>
         </div>
 
         <div class="separador-quiz" id="quiz-inicio">
             <h2>Quiz del día</h2>
-            <p>14 preguntas · 20 minutos</p>
+            <p>12 preguntas · 20 minutos</p>
         </div>
 
         <div class="quiz-barra-sup">
@@ -129,261 +180,43 @@ R    172.16.2.0/24 [120/1] via 10.0.0.2</code></pre>
 
 <script>
     const interactivoData = {
-  "checkpoints": [
-    {
-      "pregunta": "¿Cuál es la red de 10.20.30.40 con /12 y con /28?",
-      "modelo": "/12: 10.16.0.0. /28: 10.20.30.32."
-    },
-    {
-      "pregunta": "¿Qué significa «variably subnetted, 3 subnets, 2 masks»?",
-      "modelo": "Dentro de la red de clase hay 3 entradas con 2 máscaras distintas. No es un error."
-    }
-  ],
-  "flashcards": [
-    {
-      "frente": "Classless",
-      "dorso": "El prefijo decide."
-    },
-    {
-      "frente": "CIDR",
-      "dorso": "Sin clases."
-    },
-    {
-      "frente": "VLSM",
-      "dorso": "Máscaras distintas."
-    },
-    {
-      "frente": "Prefijo más largo",
-      "dorso": "Gana."
-    },
-    {
-      "frente": "/32",
-      "dorso": "Un solo equipo."
-    },
-    {
-      "frente": "L",
-      "dorso": "Dirección local del router."
-    },
-    {
-      "frente": "C",
-      "dorso": "Conectada."
-    },
-    {
-      "frente": "R",
-      "dorso": "RIP."
-    },
-    {
-      "frente": "S",
-      "dorso": "Estática."
-    },
-    {
-      "frente": "[120/1]",
-      "dorso": "Distancia / saltos."
-    },
-    {
-      "frente": "/22",
-      "dorso": "1022 hosts."
-    },
-    {
-      "frente": "/28",
-      "dorso": "14 hosts."
-    },
-    {
-      "frente": "variably",
-      "dorso": "Varias máscaras."
-    }
-  ]
-};
+        checkpoints: [
+            { pregunta: 'Calcula la red de 172.20.9.200 con /22 y explica el salto.', modelo: 'Máscara 255.255.252.0, salto de 4 en el tercer octeto: bloques 0, 4, 8, 12. El 9 cae en el 8: 172.20.8.0.' },
+            { pregunta: 'Da dos cosas que solo permite el modelo sin clases.', modelo: 'Subredes de distinto tamaño (VLSM) y superredes (CIDR).' },
+            { pregunta: '¿Qué significa «variably subnetted, 3 subnets, 2 masks»?', modelo: 'Bajo esa red de clase hay tres entradas con dos máscaras distintas. La línea es un título, no una ruta.' },
+            { pregunta: '¿Cómo se sabe qué máscara usa una interfaz?', modelo: 'show ip interface: la línea Internet address is muestra dirección y prefijo.' }
+        ],
+        flashcards: [
+            { frente: 'Classless', dorso: 'El prefijo acompaña a la dirección.' },
+            { frente: 'CIDR', dorso: 'Encaminamiento entre dominios sin clases.' },
+            { frente: '/22', dorso: '255.255.252.0 · salto 4 · 1022 hosts.' },
+            { frente: '/28', dorso: '255.255.255.240 · salto 16 · 14 hosts.' },
+            { frente: 'C en la tabla', dorso: 'Red conectada.' },
+            { frente: 'L en la tabla', dorso: 'La dirección del propio router, /32.' },
+            { frente: 'Qué entrada gana', dorso: 'La de prefijo más largo.' },
+            { frente: 'IANA y RIR', dorso: 'Reparten los bloques de direcciones.' }
+        ]
+    };
 
     const quizData = {
-  "titulo": "Quiz Día 2 — Modelo sin clases",
-  "tiempo": "20 minutos",
-  "minutos": 20,
-  "questions": [
-    {
-      "topic": "Prefijo",
-      "repaso": "#prefijo",
-      "text": "Red de 172.20.5.9/22:",
-      "options": {
-        "a": "172.20.4.0",
-        "b": "172.20.0.0",
-        "c": "172.20.5.0",
-        "d": "172.20.8.0"
-      },
-      "answer": "a",
-      "feedback": "Salto 4."
-    },
-    {
-      "topic": "Prefijo",
-      "repaso": "#prefijo",
-      "text": "Red de 172.20.5.9/28:",
-      "options": {
-        "a": "172.20.5.8",
-        "b": "172.20.5.0",
-        "c": "172.20.4.0",
-        "d": "172.20.0.0"
-      },
-      "answer": "b",
-      "feedback": "Salto 16."
-    },
-    {
-      "topic": "Prefijo",
-      "repaso": "#prefijo",
-      "text": "¿Qué dice por sí sola la dirección 10.1.1.1 sin prefijo en el modelo sin clases?",
-      "options": {
-        "a": "Que la máscara es /8",
-        "b": "Que es /32",
-        "c": "No se puede saber su red",
-        "d": "Que es pública"
-      },
-      "answer": "c",
-      "feedback": "Falta el prefijo."
-    },
-    {
-      "topic": "Comparar",
-      "repaso": "#comparar",
-      "text": "¿Qué permite classless y no classful?",
-      "options": {
-        "a": "Tener IP",
-        "b": "Usar routers",
-        "c": "Hacer ping",
-        "d": "VLSM"
-      },
-      "answer": "d",
-      "feedback": "Máscaras variables."
-    },
-    {
-      "topic": "Comparar",
-      "repaso": "#comparar",
-      "text": "¿Cuál es un protocolo sin clases?",
-      "options": {
-        "a": "OSPF",
-        "b": "RIPv1",
-        "c": "ARP",
-        "d": "Ethernet"
-      },
-      "answer": "a",
-      "feedback": "Envía la máscara."
-    },
-    {
-      "topic": "Comparar",
-      "repaso": "#comparar",
-      "text": "¿Cuántos tamaños de red permite classful?",
-      "options": {
-        "a": "32",
-        "b": "Tres",
-        "c": "Cualquiera",
-        "d": "Uno"
-      },
-      "answer": "b",
-      "feedback": "A, B, C."
-    },
-    {
-      "topic": "Tabla",
-      "repaso": "#tabla",
-      "text": "En la tabla, la letra L indica…",
-      "options": {
-        "a": "una ruta RIP",
-        "b": "una ruta estática",
-        "c": "la dirección propia del router en esa interfaz",
-        "d": "la puerta por defecto"
-      },
-      "answer": "c",
-      "feedback": "/32."
-    },
-    {
-      "topic": "Tabla",
-      "repaso": "#tabla",
-      "text": "Destino 172.16.1.1 con entradas 172.16.0.0/16 y 172.16.1.0/24: gana…",
-      "options": {
-        "a": "la /16",
-        "b": "las dos",
-        "c": "ninguna",
-        "d": "la /24"
-      },
-      "answer": "d",
-      "feedback": "Más larga."
-    },
-    {
-      "topic": "Tabla",
-      "repaso": "#tabla",
-      "text": "[120/1] en una ruta RIP significa…",
-      "options": {
-        "a": "distancia 120, 1 salto",
-        "b": "120 saltos",
-        "c": "1 ms, 120 Mb/s",
-        "d": "puerto 120"
-      },
-      "answer": "a",
-      "feedback": "AD/métrica."
-    },
-    {
-      "topic": "Tabla",
-      "repaso": "#tabla",
-      "text": "«172.16.0.0/16 is variably subnetted» indica…",
-      "options": {
-        "a": "un error de máscara",
-        "b": "subredes con máscaras distintas",
-        "c": "que la red es /16 sin dividir",
-        "d": "que falta una ruta"
-      },
-      "answer": "b",
-      "feedback": "Cabecera."
-    },
-    {
-      "topic": "Prefijo",
-      "repaso": "#prefijo",
-      "text": "¿Cuántos hosts útiles tiene 192.168.1.0/28?",
-      "options": {
-        "a": "16",
-        "b": "30",
-        "c": "14",
-        "d": "28"
-      },
-      "answer": "c",
-      "feedback": "2^4 − 2."
-    },
-    {
-      "topic": "Prefijo",
-      "repaso": "#prefijo",
-      "text": "¿Qué prefijo equivale a 255.255.240.0?",
-      "options": {
-        "a": "/19",
-        "b": "/21",
-        "c": "/28",
-        "d": "/20"
-      },
-      "answer": "d",
-      "feedback": "8+8+4."
-    },
-    {
-      "topic": "Repaso",
-      "repaso": "#comparar",
-      "text": "(Repaso) Máscara por clase de 150.1.1.1:",
-      "options": {
-        "a": "255.255.0.0",
-        "b": "255.255.255.0",
-        "c": "255.0.0.0",
-        "d": "255.255.240.0"
-      },
-      "answer": "a",
-      "feedback": "B."
-    },
-    {
-      "topic": "Repaso",
-      "repaso": "#tabla",
-      "text": "(Repaso) ¿Qué une cuatro /24 alineadas en una ruta?",
-      "options": {
-        "a": "Un /26",
-        "b": "Un /22",
-        "c": "Un /20",
-        "d": "Un /25"
-      },
-      "answer": "b",
-      "feedback": "Agregación."
-    }
-  ]
-};
+        titulo: 'Quiz del Día 2 — Modelo sin clases',
+        tiempo: '20 minutos',
+        minutos: 20,
+        questions: [
+            { topic: 'Prefijo', repaso: '#prefijo', text: '¿Qué indica el prefijo /22?', options: { a: '22 bits de host', b: '22 hosts', c: '22 bits de red', d: '22 subredes' }, answer: 'c', feedback: 'Quedan 10 de host.' },
+            { topic: 'Prefijo', repaso: '#prefijo', text: '¿Cuál es la red de 172.20.5.9/22?', options: { a: '172.20.4.0', b: '172.20.5.0', c: '172.20.0.0', d: '172.20.8.0' }, answer: 'a', feedback: 'El tercer octeto salta de 4 en 4.' },
+            { topic: 'Prefijo', repaso: '#prefijo', text: '¿Cuántos hosts válidos tiene un /28?', options: { a: '16', b: '30', c: '28', d: '14' }, answer: 'd', feedback: '16 − 2.' },
+            { topic: 'Comparar', repaso: '#comparar', text: 'En el modelo sin clases, ¿quién fija la máscara?', options: { a: 'El primer octeto', b: 'El prefijo configurado', c: 'El switch', d: 'La MAC' }, answer: 'b', feedback: 'La clase ya no decide.' },
+            { topic: 'Comparar', repaso: '#comparar', text: '¿Qué permite VLSM?', options: { a: 'Cambiar la clase', b: 'Quitar las máscaras', c: 'Subredes de distinto tamaño', d: 'Más de 32 bits' }, answer: 'c', feedback: 'Cada subred con su prefijo.' },
+            { topic: 'Comparar', repaso: '#comparar', text: '¿Quién entrega bloques a los registros regionales?', options: { a: 'IANA', b: 'El proveedor', c: 'El router', d: 'El usuario' }, answer: 'a', feedback: 'IANA → RIR → proveedor.' },
+            { topic: 'Tabla', repaso: '#tabla', text: '¿Qué es «172.16.0.0/16 is variably subnetted»?', options: { a: 'Una ruta estática', b: 'Un título que agrupa subredes', c: 'Un error', d: 'La ruta por defecto' }, answer: 'b', feedback: 'No lleva código ni siguiente salto.' },
+            { topic: 'Tabla', repaso: '#tabla', text: '¿Qué código marca una ruta estática?', options: { a: 'C', b: 'L', c: 'R', d: 'S' }, answer: 'd', feedback: 'Static.' },
+            { topic: 'Tabla', repaso: '#tabla', text: '¿Qué indica la línea L 10.0.0.1/32?', options: { a: 'La dirección del propio router', b: 'Una red de 32 hosts', c: 'Una ruta aprendida', d: 'La difusión' }, answer: 'a', feedback: 'Local.' },
+            { topic: 'Tabla', repaso: '#tabla', text: 'Hay 172.16.0.0/16 y 172.16.2.0/24. ¿Cuál se usa para 172.16.2.10?', options: { a: 'La /16', b: 'Las dos a la vez', c: 'La /24', d: 'Ninguna' }, answer: 'c', feedback: 'Prefijo más largo.' },
+            { topic: 'Tabla', repaso: '#tabla', text: '¿Con qué orden se ve la máscara de una interfaz?', options: { a: 'show mac address-table', b: 'show ip interface', c: 'show cdp', d: 'ping' }, answer: 'b', feedback: 'Línea Internet address is.' },
+            { topic: 'Comparar', repaso: '#comparar', text: 'Te dan 10.1.1.1 sin prefijo en un entorno sin clases. ¿A qué red pertenece?', options: { a: '10.0.0.0', b: '10.1.0.0', c: '10.1.1.0', d: 'No se puede saber' }, answer: 'd', feedback: 'Falta el prefijo.' }
+        ]
+    };
 </script>
 <script src="../../../assets/interactivo.js"></script>
 <script src="../../../assets/progreso.js"></script>

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Día 4 — Ruta por defecto, bucles y Null0</title>
+    <title>Día 4 — La ruta por defecto y los bucles</title>
     <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
     <link rel="stylesheet" href="../../../assets/estudio.css">
 </head>
@@ -11,8 +11,8 @@
 <div class="container">
 
     <div class="header">
-        <h1>Resúmenes que fallan</h1>
-        <p>Semana 19 · Día 4 · defecto, bucle y Null0</p>
+        <h1>La ruta por defecto y los bucles</h1>
+        <p>Semana 19 · Día 4 · qué pasa cuando las rutas no se ponen de acuerdo</p>
     </div>
 
     <div class="info-bar">
@@ -29,54 +29,140 @@
         <div class="toc">
             <h2>Contenido del día</h2>
             <ol>
-                <li><a href="#defecto">Ruta por defecto</a></li>
+                <li><a href="#defecto">La ruta por defecto</a></li>
+                <li><a href="#elegir">Cuál gana</a></li>
                 <li><a href="#bucle">El bucle</a></li>
-                <li><a href="#null">Null0</a></li>
-                <li><a href="#resumen">Resumen</a></li>
+                <li><a href="#saltos">La cuenta de saltos</a></li>
+                <li><a href="#diagnostico">Reconocerlo y arreglarlo</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
                 <li><a href="#repaso">Flashcards</a></li>
             </ol>
         </div>
 
         <div class="teoria">
 
-            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>La agregación es del libro (10.3.1). ⚠️ La <strong>ruta por defecto</strong>, el <strong>bucle</strong> y la <strong>ruta a Null0</strong> no salen de la bibliografía: se basan en el funcionamiento de Cisco IOS y se han medido en Packet Tracer 9.2.</p></div>
-            <h2 id="defecto">1. La superred de todo: 0.0.0.0/0</h2>
-            <p>Si el prefijo se acorta hasta cero, el bloque contiene <strong>todas</strong> las direcciones. Es la <strong>ruta por defecto</strong>: se usa cuando ninguna otra coincide, porque es la menos específica.</p>
-<pre><code>ip route 0.0.0.0 0.0.0.0 10.0.0.2
-S*   0.0.0.0/0 [1/0] via 10.0.0.2</code></pre>
+            <div class="aviso">
+                <strong>📚 Sobre las fuentes de hoy</strong>
+                <p>Libro, apartados 9.5 (ruta por defecto) y 10.1.3 (bucles); presentación Cisco RS, capítulo 4; <a href="https://oscarmaestre.github.io/apuntes_redes/">apuntes de Óscar Maestre</a> (GPLv3). El libro presenta los bucles en protocolos dinámicos; aquí se provocan con rutas estáticas, medidos en Packet Tracer 9.2.</p>
+            </div>
+
+            <h2 id="defecto">1. La ruta por defecto</h2>
+
+            <p>Sirve para todo destino que no tiene otra entrada. Se escribe con destino y máscara a cero:</p>
+
+<pre><code>  ip route 0.0.0.0 0.0.0.0 216.89.3.2
+
+Router#show ip route
+Gateway of last resort is 216.89.3.2 to network 0.0.0.0
+C    193.16.0.0/23 is directly connected, GigabitEthernet0/1
+S*   0.0.0.0/0 [1/0] via 216.89.3.2</code></pre>
+
+            <p><code>S*</code> es «estática y candidata por defecto». La línea <em>Gateway of last resort</em> dice a quién se entrega lo desconocido. Sin ella, el router descarta.</p>
+
             <div data-checkpoint="0"></div>
-            <h2 id="bucle">2. El bucle</h2>
-            <p>R2 resume <code>192.168.0.0/21</code> hacia R1. R1 manda por defecto a R2. Un destino del resumen que no existe va y viene hasta que caduca el TTL.</p>
-<pre><code>PC4 → R2  (192.168.0.0/21 → R1)
-R1  no tiene 192.168.5.0 → por defecto a R2
-R2  → R1 → R2 → R1 …
-tracert: 192.168.10.1, 10.0.0.1, 192.168.10.1, 10.0.0.1 … (30 saltos)</code></pre>
+
+            <h2 id="elegir">2. Cuál gana</h2>
+
+            <p>Cuando varias entradas cubren un destino, gana la de <strong>prefijo más largo</strong>. La /0 es la más corta, así que solo se usa si no hay otra.</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Destino</th><th>Entradas que lo cubren</th><th>Se usa</th></tr></thead>
+                <tbody>
+                    <tr><td>193.16.1.10</td><td>193.16.0.0/23 · 0.0.0.0/0</td><td>/23</td></tr>
+                    <tr><td>8.8.8.8</td><td>0.0.0.0/0</td><td>/0</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="bucle">3. El bucle</h2>
+
+            <p>Un <strong>bucle de encaminamiento</strong> se da cuando un paquete pasa una y otra vez por los mismos routers sin llegar. El libro da la causa: <strong>entradas incoherentes</strong> en las tablas.</p>
+
+            <p>El caso típico une las dos cosas de la semana: un resumen demasiado grande de un lado y una ruta por defecto del otro.</p>
+
             <figure class="figura">
-                <img src="../../../imagenes/m05_s19_d04_bucle.png" width="1344" height="756" loading="lazy"
-                     alt="R2 envía a R1 por el resumen /21 y R1 devuelve a R2 por la ruta por defecto.">
-                <figcaption>El paquete a 192.168.5.1 rebota entre R2 y R1.</figcaption>
+                <img src="../../../imagenes/m05_s19_d04_bucle.png" width="1672" height="941" loading="lazy"
+                     alt="R2 envía el resumen /21 a R1 y R1 envía por defecto a R2; un paquete a una red que no existe dentro del resumen rebota entre los dos.">
+                <figcaption>La figura usa 192.168.x. En el laboratorio el paquete va a 193.16.7.9.</figcaption>
             </figure>
-            <h2 id="null">3. La solución: descartar en casa</h2>
-            <p>En el router que anuncia el resumen se pone una ruta <strong>del propio bloque a Null0</strong> («la papelera»). Las redes reales tienen prefijo más largo y siguen funcionando; el resto se descarta ahí.</p>
-<pre><code>ip route 192.168.0.0 255.255.248.0 Null0
-S    192.168.0.0/21 is directly connected, Null0
-C    192.168.0.0/23 is directly connected, GigabitEthernet0/1</code></pre>
-            <figure class="figura">
-                <img src="../../../imagenes/m05_s19_d04_null0.png" width="1344" height="756" loading="lazy"
-                     alt="R1 descarta en Null0 el tráfico del /21 que no pertenece a sus redes 192.168.0.0/23 y 192.168.2.0/24.">
-                <figcaption>Null0 descarta lo que el resumen cubre y no existe.</figcaption>
-            </figure>
-            <p>Medido: con la ruta a Null0, el ping a 192.168.5.1 responde <code>Destination host unreachable</code> desde 10.0.0.1, sin bucle.</p>
+
+<pre><code>  R2:  193.16.0.0/21 → R1        R1:  0.0.0.0/0 → R2
+  R1 solo tiene conectada 193.16.0.0/23
+
+  paquete a 193.16.7.9
+  R2: entra en el /21     → se lo doy a R1
+  R1: no la tengo, /0     → se lo doy a R2
+  R2: entra en el /21     → se lo doy a R1 ...</code></pre>
+
             <div data-checkpoint="1"></div>
-            <h2 id="resumen">4. Resumen</h2>
-            <ul><li>0.0.0.0/0 = menos específica.</li><li>Resumen + defecto puede crear bucle.</li><li>Ruta a Null0 del bloque resumido.</li></ul>
-            <h2 id="repaso">5. Repaso con flashcards</h2>
+
+            <h2 id="saltos">4. La cuenta de saltos</h2>
+
+            <p>El libro explica el remedio: cada paquete lleva la cuenta de los routers cruzados y, al llegar a un máximo, se descarta. En IP ese contador es el <strong>TTL</strong>: cada router resta 1 y en 0 el paquete se tira.</p>
+
+            <p>El TTL <strong>no arregla</strong> el bucle: solo evita que el paquete circule para siempre. Mientras las tablas sigan mal, el destino no responde.</p>
+
+            <p>Por eso <code>tracert</code> lo delata: muestra los mismos dos routers alternados hasta los 30 saltos.</p>
+
+<pre><code>  1   200.1.1.1
+  2   216.89.3.1
+  3   200.1.1.1
+  4   216.89.3.1
+  ...</code></pre>
+
+            <div data-checkpoint="2"></div>
+
+            <h2 id="diagnostico">5. Reconocerlo y arreglarlo</h2>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Lo que ves</th><th>Qué indica</th></tr></thead>
+                <tbody>
+                    <tr><td><code>Destination host unreachable</code> desde un router</td><td>Ese router no tiene ruta: descarta</td></tr>
+                    <tr><td><code>Request timed out</code> y tracert alternando</td><td>Bucle</td></tr>
+                    <tr><td><code>Request timed out</code> y tracert que se para</td><td>Falta la ruta de vuelta o el destino no está</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <p>Se arregla corrigiendo la entrada incoherente: ajustar el resumen a las redes que existen, o enviar el siguiente salto al vecino correcto.</p>
+
+            <p>En el cuadrado de ayer pasa lo mismo si R2 manda 40.0.0.0 a R1: R1 la manda a R2, y vuelta a empezar.</p>
+
+            <div data-checkpoint="3"></div>
+
+            <h2 id="resumen">6. Resumen y errores frecuentes</h2>
+
+            <div class="destacado">
+                <strong>Lo que hay que llevarse</strong>
+                <ul>
+                    <li><code>ip route 0.0.0.0 0.0.0.0 siguiente</code>: la ruta por defecto, S* en la tabla.</li>
+                    <li>Gana el prefijo más largo.</li>
+                    <li>Un resumen grande enfrentado a una /0 crea un bucle.</li>
+                    <li>El TTL corta el paquete, no arregla las tablas.</li>
+                </ul>
+            </div>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
+                <tbody>
+                    <tr><td>Con TTL no hay problema de bucles</td><td>El destino sigue sin responder y se gasta el enlace.</td></tr>
+                    <tr><td>La ruta por defecto pisa a las demás</td><td>Es la última en usarse.</td></tr>
+                    <tr><td>Dos rutas por defecto enfrentadas no importan</td><td>Todo lo desconocido rebota.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">7. Repaso con flashcards</h2>
+
             <div id="flashcards"></div>
         </div>
 
         <div class="separador-quiz" id="quiz-inicio">
             <h2>Quiz del día</h2>
-            <p>14 preguntas · 22 minutos</p>
+            <p>12 preguntas · 22 minutos</p>
         </div>
 
         <div class="quiz-barra-sup">
@@ -121,257 +207,43 @@ C    192.168.0.0/23 is directly connected, GigabitEthernet0/1</code></pre>
 
 <script>
     const interactivoData = {
-  "checkpoints": [
-    {
-      "pregunta": "Explica por qué un resumen y una ruta por defecto pueden formar un bucle.",
-      "modelo": "El router que recibe el resumen no tiene la red concreta y la envía por defecto de vuelta al que anunció el resumen."
-    },
-    {
-      "pregunta": "¿Para qué sirve la ruta a Null0 del bloque resumido y por qué no rompe las redes reales?",
-      "modelo": "Descarta lo que no existe; las redes reales tienen prefijo más largo y ganan."
-    }
-  ],
-  "flashcards": [
-    {
-      "frente": "0.0.0.0/0",
-      "dorso": "Ruta por defecto."
-    },
-    {
-      "frente": "S*",
-      "dorso": "Candidata por defecto."
-    },
-    {
-      "frente": "Menos específica",
-      "dorso": "La /0."
-    },
-    {
-      "frente": "Bucle",
-      "dorso": "Paquete que va y vuelve."
-    },
-    {
-      "frente": "TTL",
-      "dorso": "Acaba con el bucle."
-    },
-    {
-      "frente": "Null0",
-      "dorso": "Interfaz que descarta."
-    },
-    {
-      "frente": "Ruta a Null0",
-      "dorso": "Del bloque resumido."
-    },
-    {
-      "frente": "Más larga",
-      "dorso": "Gana."
-    },
-    {
-      "frente": "tracert",
-      "dorso": "Muestra los saltos repetidos."
-    },
-    {
-      "frente": "Resumen",
-      "dorso": "Puede prometer de más."
-    },
-    {
-      "frente": "/21",
-      "dorso": "Ocho redes /24."
-    },
-    {
-      "frente": "Fuente",
-      "dorso": "Null0 no es bibliografía."
-    }
-  ]
-};
+        checkpoints: [
+            { pregunta: 'Escribe la ruta por defecto hacia 216.89.3.2 y di cómo aparece en la tabla.', modelo: 'ip route 0.0.0.0 0.0.0.0 216.89.3.2. Aparece como S* 0.0.0.0/0 y en «Gateway of last resort».' },
+            { pregunta: 'Explica el bucle entre un resumen /21 y una ruta por defecto.', modelo: 'R2 envía todo el /21 a R1. R1 solo tiene una parte; el resto lo manda por su /0 a R2, que lo vuelve a enviar a R1.' },
+            { pregunta: '¿Qué hace y qué no hace el TTL ante un bucle?', modelo: 'Descarta el paquete cuando llega a 0, así no circula para siempre. No corrige las tablas.' },
+            { pregunta: '¿Cómo distingues en un PC un descarte por falta de ruta de un bucle?', modelo: 'Sin ruta, un router responde «Destination host unreachable». En un bucle hay «Request timed out» y tracert alterna dos routers.' }
+        ],
+        flashcards: [
+            { frente: 'Ruta por defecto', dorso: '<code>ip route 0.0.0.0 0.0.0.0 siguiente</code>.' },
+            { frente: 'S*', dorso: 'Estática candidata por defecto.' },
+            { frente: 'Gateway of last resort', dorso: 'A quién se entrega lo que no tiene entrada.' },
+            { frente: 'Qué entrada gana', dorso: 'La de prefijo más largo.' },
+            { frente: 'Causa de un bucle', dorso: 'Entradas incoherentes en las tablas.' },
+            { frente: 'TTL', dorso: 'Cada router resta 1; en 0 descarta.' },
+            { frente: 'tracert alternando', dorso: 'Bucle.' },
+            { frente: 'Destination host unreachable', dorso: 'Un router sin ruta.' }
+        ]
+    };
 
     const quizData = {
-  "titulo": "Quiz Día 4 — Defecto, bucle y Null0",
-  "tiempo": "22 minutos",
-  "minutos": 22,
-  "questions": [
-    {
-      "topic": "Defecto",
-      "repaso": "#defecto",
-      "text": "¿Qué destinos cubre 0.0.0.0/0?",
-      "options": {
-        "a": "Todos",
-        "b": "Ninguno",
-        "c": "Solo los privados",
-        "d": "Solo la LAN"
-      },
-      "answer": "a",
-      "feedback": "Cero bits de red."
-    },
-    {
-      "topic": "Defecto",
-      "repaso": "#defecto",
-      "text": "¿Cuándo usa el router la ruta por defecto?",
-      "options": {
-        "a": "Siempre",
-        "b": "Cuando no hay ninguna otra coincidencia",
-        "c": "Antes que las conectadas",
-        "d": "Nunca"
-      },
-      "answer": "b",
-      "feedback": "Menos específica."
-    },
-    {
-      "topic": "Defecto",
-      "repaso": "#defecto",
-      "text": "¿Cómo aparece en la tabla?",
-      "options": {
-        "a": "C",
-        "b": "L",
-        "c": "S*",
-        "d": "R sin asterisco"
-      },
-      "answer": "c",
-      "feedback": "Ver la teoría de hoy."
-    },
-    {
-      "topic": "Bucle",
-      "repaso": "#bucle",
-      "text": "R2 anuncia /21, R1 tiene defecto a R2 y falta 192.168.5.0. ¿Qué pasa con 192.168.5.1?",
-      "options": {
-        "a": "Se entrega en PC1",
-        "b": "R2 lo responde",
-        "c": "Se difunde",
-        "d": "Va y viene hasta agotar el TTL"
-      },
-      "answer": "d",
-      "feedback": "Medido."
-    },
-    {
-      "topic": "Bucle",
-      "repaso": "#bucle",
-      "text": "¿Qué muestra tracert en un bucle?",
-      "options": {
-        "a": "Dos IP que se alternan",
-        "b": "Un solo salto",
-        "c": "Ningún salto",
-        "d": "La MAC"
-      },
-      "answer": "a",
-      "feedback": "Ver la teoría de hoy."
-    },
-    {
-      "topic": "Bucle",
-      "repaso": "#bucle",
-      "text": "¿Qué evita que el paquete circule eternamente?",
-      "options": {
-        "a": "El ARP",
-        "b": "El TTL",
-        "c": "El switch",
-        "d": "La máscara"
-      },
-      "answer": "b",
-      "feedback": "Ver la teoría de hoy."
-    },
-    {
-      "topic": "Null0",
-      "repaso": "#null",
-      "text": "¿Qué hace una ruta a Null0?",
-      "options": {
-        "a": "Los difunde",
-        "b": "Los guarda",
-        "c": "Descarta los paquetes",
-        "d": "Los envía al DHCP"
-      },
-      "answer": "c",
-      "feedback": "Ver la teoría de hoy."
-    },
-    {
-      "topic": "Null0",
-      "repaso": "#null",
-      "text": "¿Por qué las redes reales siguen funcionando con Null0?",
-      "options": {
-        "a": "Null0 no se usa",
-        "b": "Son públicas",
-        "c": "El switch decide",
-        "d": "Tienen un prefijo más largo"
-      },
-      "answer": "d",
-      "feedback": "Ver la teoría de hoy."
-    },
-    {
-      "topic": "Null0",
-      "repaso": "#null",
-      "text": "¿Dónde se configura la ruta a Null0 del resumen?",
-      "options": {
-        "a": "En el router que posee las redes resumidas",
-        "b": "En el PC",
-        "c": "En el switch",
-        "d": "En el router que recibe el resumen"
-      },
-      "answer": "a",
-      "feedback": "Ver la teoría de hoy."
-    },
-    {
-      "topic": "Comando",
-      "repaso": "#null",
-      "text": "Orden para descartar 10.4.0.0/22:",
-      "options": {
-        "a": "ip route Null0 10.4.0.0 /22",
-        "b": "ip route 10.4.0.0 255.255.252.0 Null0",
-        "c": "no ip route 10.4.0.0",
-        "d": "ip drop 10.4.0.0"
-      },
-      "answer": "b",
-      "feedback": "Ver la teoría de hoy."
-    },
-    {
-      "topic": "Resumen",
-      "repaso": "#bucle",
-      "text": "¿Qué causa el riesgo?",
-      "options": {
-        "a": "Que sea demasiado corto el cable",
-        "b": "Que haya VLAN",
-        "c": "Que el resumen incluya redes inexistentes",
-        "d": "Que use /30"
-      },
-      "answer": "c",
-      "feedback": "Ver la teoría de hoy."
-    },
-    {
-      "topic": "Elegir",
-      "repaso": "#defecto",
-      "text": "Rutas /0, /21 y /23. Destino .0.10 (dentro de los tres). ¿Gana?",
-      "options": {
-        "a": "La /21",
-        "b": "La /0",
-        "c": "La primera escrita",
-        "d": "La /23"
-      },
-      "answer": "d",
-      "feedback": "Ver la teoría de hoy."
-    },
-    {
-      "topic": "Repaso",
-      "repaso": "#bucle",
-      "text": "(Repaso) ¿TTL inicial típico de un PC de Packet Tracer?",
-      "options": {
-        "a": "128",
-        "b": "64 siempre",
-        "c": "255",
-        "d": "32"
-      },
-      "answer": "a",
-      "feedback": "Ver la teoría de hoy."
-    },
-    {
-      "topic": "Repaso",
-      "repaso": "#defecto",
-      "text": "(Repaso) ¿Qué es agregación?",
-      "options": {
-        "a": "Partir una red",
-        "b": "Una ruta para varias redes",
-        "c": "Unir cables",
-        "d": "Cambiar MAC"
-      },
-      "answer": "b",
-      "feedback": "Ver la teoría de hoy."
-    }
-  ]
-};
+        titulo: 'Quiz del Día 4 — Ruta por defecto y bucles',
+        tiempo: '22 minutos',
+        minutos: 22,
+        questions: [
+            { topic: 'Defecto', repaso: '#defecto', text: '¿Qué destino y máscara lleva la ruta por defecto?', options: { a: '255.255.255.255 0.0.0.0', b: '0.0.0.0 255.255.255.255', c: '127.0.0.0 255.0.0.0', d: '0.0.0.0 0.0.0.0' }, answer: 'd', feedback: 'Coincide con cualquier destino.' },
+            { topic: 'Defecto', repaso: '#defecto', text: '«Gateway of last resort is not set» y llega un destino sin entrada. ¿Qué hace el router?', options: { a: 'Lo difunde', b: 'Lo descarta', c: 'Lo devuelve al origen', d: 'Espera a aprender la ruta' }, answer: 'b', feedback: 'No tiene a quién entregarlo.' },
+            { topic: 'Defecto', repaso: '#defecto', text: '¿Qué marca la ruta por defecto en la tabla?', options: { a: 'S*', b: 'C', c: 'L', d: 'R' }, answer: 'a', feedback: 'Estática candidata por defecto.' },
+            { topic: 'Cuál gana', repaso: '#elegir', text: 'Hay 193.16.0.0/23 y 0.0.0.0/0. ¿Cuál se usa para 193.16.1.10?', options: { a: 'La /0', b: 'Las dos', c: 'La /23', d: 'Ninguna' }, answer: 'c', feedback: 'Prefijo más largo.' },
+            { topic: 'Cuál gana', repaso: '#elegir', text: '¿Y para 193.16.7.9 con esas mismas entradas?', options: { a: 'La /0', b: 'La /23', c: 'Ninguna', d: 'Las dos' }, answer: 'a', feedback: 'El /23 acaba en 193.16.1.255.' },
+            { topic: 'Bucle', repaso: '#bucle', text: 'Según el libro, ¿a qué se deben los bucles?', options: { a: 'A cables defectuosos', b: 'A direcciones MAC repetidas', c: 'A entradas incoherentes en las tablas', d: 'A un TTL demasiado alto' }, answer: 'c', feedback: 'Apartado 10.1.3.' },
+            { topic: 'Bucle', repaso: '#bucle', text: 'R2 resume /21 hacia R1; R1 tiene conectado solo el /23 y una /0 hacia R2. ¿Qué destino entra en bucle?', options: { a: '193.16.0.9', b: '193.16.1.9', c: '10.0.0.1 si R2 no tiene /0', d: '193.16.5.9' }, answer: 'd', feedback: 'Está en el /21 pero no en el /23.' },
+            { topic: 'Saltos', repaso: '#saltos', text: '¿Qué ocurre cuando el TTL llega a 0?', options: { a: 'El paquete vuelve al origen', b: 'El router descarta el paquete', c: 'El TTL se reinicia', d: 'Se borra la ruta' }, answer: 'b', feedback: 'Es la cuenta de saltos.' },
+            { topic: 'Saltos', repaso: '#saltos', text: '¿Qué muestra tracert en un bucle entre dos routers?', options: { a: 'Los dos alternados hasta 30 saltos', b: 'Un solo salto', c: 'El destino en el segundo salto', d: 'Nada' }, answer: 'a', feedback: 'El paquete va y viene.' },
+            { topic: 'Diagnóstico', repaso: '#diagnostico', text: 'Ves «Destination host unreachable» desde 200.1.1.1. ¿Qué indica?', options: { a: 'Un bucle', b: 'El destino apagó el ping', c: 'Que falta la vuelta', d: 'Que ese router no tiene ruta' }, answer: 'd', feedback: 'Lo descarta y avisa.' },
+            { topic: 'Diagnóstico', repaso: '#diagnostico', text: '¿Cómo se arregla el bucle del resumen /21?', options: { a: 'Subiendo el TTL', b: 'Ajustando el resumen a las redes que existen', c: 'Quitando las máscaras', d: 'Reiniciando los PC' }, answer: 'b', feedback: 'Corregir la entrada incoherente.' },
+            { topic: 'Diagnóstico', repaso: '#diagnostico', text: 'R2 manda 40.0.0.0 a R1 y R1 la manda a R2. ¿Qué verá PC1 al hacer ping a 40.0.0.40?', options: { a: 'Reply con TTL=125', b: 'Destination host unreachable', c: 'Request timed out', d: 'Un error de ARP' }, answer: 'c', feedback: 'El paquete rebota hasta agotar el TTL.' }
+        ]
+    };
 </script>
 <script src="../../../assets/interactivo.js"></script>
 <script src="../../../assets/progreso.js"></script>

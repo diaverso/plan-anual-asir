@@ -3,7 +3,7 @@
 ```text
 📅 Día: Semana 19 — Día 3
 ⏱️ Duración prevista: 4 h 20 min
-📚 Objetivo: Hosts y máscaras en una superred
+📚 Objetivo: La ruta estática hacia una superred
 🛠️ Práctica: 6 ejercicios y laboratorio en Packet Tracer
 ```
 
@@ -11,9 +11,9 @@
 
 ## De qué va hoy
 
-Direcciones intermedias y máscaras desiguales.
+La orden `ip route`, la tabla y la ida y vuelta.
 
-> 🟡 **Fuentes.** Medido en Packet Tracer; la bibliografía no lo desarrolla.
+> 🟡 **Fuentes.** Libro, apartado 9.5, y [apuntes de Óscar Maestre](https://oscarmaestre.github.io/apuntes_redes/) (GPLv3).
 >
 > ⚠️ Las salidas de Packet Tracer se han medido en la versión 9.2 con el MCP.
 
@@ -21,8 +21,9 @@ Direcciones intermedias y máscaras desiguales.
 
 ## Objetivos concretos
 
-- Distinguir host, red y difusión.
-- Diagnosticar una máscara desigual.
+- Escribir rutas estáticas.
+- Leer `show ip route`.
+- Configurar ida y vuelta en cuatro routers.
 
 ---
 
@@ -35,7 +36,7 @@ Direcciones intermedias y máscaras desiguales.
 | 🃏 Flashcards | 12 min | En la misma página |
 | ❓ Quiz | 20 min | Al final de la teoría |
 | 🛠️ Ejercicios | 75 min | [ejercicios.html](ejercicios.html) |
-| 💻 Laboratorio | 64 min | [laboratorio.html](laboratorio.html) · [s19_supernetting.pkt](../../../packet_tracer/s19_supernetting.pkt) |
+| 💻 Laboratorio | 64 min | [laboratorio.html](laboratorio.html) · [s19_libro.pkt](../../../packet_tracer/s19_libro.pkt) · [s19_anillo.pkt](../../../packet_tracer/s19_anillo.pkt) |
 | 🧾 Cierre | 19 min | — |
 | | **260 min** | **4 h 20 min** |
 
@@ -43,7 +44,7 @@ Direcciones intermedias y máscaras desiguales.
 
 ## Cierre de la sesión
 
-Mañana: resúmenes que fallan.
+Mañana: ruta por defecto y bucles.
 
 ---
 

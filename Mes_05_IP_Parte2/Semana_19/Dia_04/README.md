@@ -3,7 +3,7 @@
 ```text
 📅 Día: Semana 19 — Día 4
 ⏱️ Duración prevista: 4 h 53 min
-📚 Objetivo: Ruta por defecto, bucles y Null0
+📚 Objetivo: La ruta por defecto y los bucles
 🛠️ Práctica: 6 ejercicios y laboratorio en Packet Tracer
 ```
 
@@ -11,9 +11,9 @@
 
 ## De qué va hoy
 
-La /0, el bucle y cómo romperlo.
+La /0, el bucle y cómo reconocerlo.
 
-> 🟡 **Fuentes.** La ruta por defecto, el bucle y Null0 no salen de la bibliografía; se han medido en Packet Tracer.
+> 🟡 **Fuentes.** Libro, apartados 9.5 y 10.1.3, Cisco RS capítulo 4 y [apuntes de Óscar Maestre](https://oscarmaestre.github.io/apuntes_redes/) (GPLv3).
 >
 > ⚠️ Las salidas de Packet Tracer se han medido en la versión 9.2 con el MCP.
 
@@ -21,9 +21,9 @@ La /0, el bucle y cómo romperlo.
 
 ## Objetivos concretos
 
-- Elegir ruta.
+- Configurar la ruta por defecto.
 - Reconocer un bucle.
-- Romperlo con Null0.
+- Corregir la ruta incoherente.
 
 ---
 
@@ -36,7 +36,7 @@ La /0, el bucle y cómo romperlo.
 | 🃏 Flashcards | 12 min | En la misma página |
 | ❓ Quiz | 22 min | Al final de la teoría |
 | 🛠️ Ejercicios | 75 min | [ejercicios.html](ejercicios.html) |
-| 💻 Laboratorio | 75 min | [laboratorio.html](laboratorio.html) · [s19_supernetting.pkt](../../../packet_tracer/s19_supernetting.pkt) |
+| 💻 Laboratorio | 75 min | [laboratorio.html](laboratorio.html) · [s19_libro.pkt](../../../packet_tracer/s19_libro.pkt) · [s19_anillo.pkt](../../../packet_tracer/s19_anillo.pkt) |
 | 🔁 Repaso acumulativo: tablas VLSM y FLSM en papel | 16 min | Sin mirar |
 | 🧾 Cierre | 15 min | — |
 | | **293 min** | **4 h 53 min** |

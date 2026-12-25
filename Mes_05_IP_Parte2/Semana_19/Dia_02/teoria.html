@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Día 2 — Condiciones de la superred</title>
+    <title>Día 2 — Qué redes se pueden unir</title>
     <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
     <link rel="stylesheet" href="../../../assets/estudio.css">
 </head>
@@ -11,7 +11,7 @@
 <div class="container">
 
     <div class="header">
-        <h1>Cuándo se pueden unir redes</h1>
+        <h1>Qué redes se pueden unir</h1>
         <p>Semana 19 · Día 2 · consecutivas, potencia de 2 y alineadas</p>
     </div>
 
@@ -29,55 +29,141 @@
         <div class="toc">
             <h2>Contenido del día</h2>
             <ol>
-                <li><a href="#condiciones">Condiciones</a></li>
-                <li><a href="#calculo">Cálculo</a></li>
-                <li><a href="#nopuede">Cuando no se puede</a></li>
-                <li><a href="#resumen">Resumen</a></li>
+                <li><a href="#tres">Las tres condiciones</a></li>
+                <li><a href="#bits">Los bits comunes</a></li>
+                <li><a href="#metodo">El método en cuatro pasos</a></li>
+                <li><a href="#ios">Lo que responde IOS</a></li>
+                <li><a href="#sobra">Unir lo que no es tuyo</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
                 <li><a href="#repaso">Flashcards</a></li>
             </ol>
         </div>
 
         <div class="teoria">
 
-            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>Las condiciones de agrupación son la aplicación de la agregación del libro (10.3.1) y de la alineación de la Semana 18. Ejemplos propios.</p></div>
-            <h2 id="condiciones">1. Cuándo se pueden unir</h2>
+            <div class="aviso">
+                <strong>📚 Sobre las fuentes de hoy</strong>
+                <p>Libro, apartados 10.3.1 (agregación de ruta) y 10.3.2 (superredes). Las respuestas de IOS se han medido en Packet Tracer 9.2.</p>
+            </div>
+
+            <h2 id="tres">1. Las tres condiciones</h2>
+
+            <p>Ayer juntaste dos /24. Hoy toca saber <strong>cuándo se puede</strong>. Un grupo de redes /24 forma un solo bloque exacto si cumple las tres:</p>
+
             <ol>
-                <li>Las redes son <strong>consecutivas</strong>.</li>
-                <li>Son un número <strong>potencia de 2</strong> (2, 4, 8…).</li>
-                <li>La primera está <strong>alineada</strong>: su tercer octeto es múltiplo del número de redes.</li>
+                <li><strong>Consecutivas</strong>: no falta ninguna en medio.</li>
+                <li><strong>Potencia de 2</strong>: son 2, 4, 8, 16…</li>
+                <li><strong>Alineadas</strong>: el tercer octeto de la primera es <strong>múltiplo del número de redes</strong>.</li>
             </ol>
-<pre><code>Unir 4 redes /24
-  .8 .9 .10 .11   ✅  8 es múltiplo de 4   →  /22
-  .9 .10 .11 .12  ❌  9 no lo es: sería otro bloque</code></pre>
+
             <figure class="figura">
-                <img src="../../../imagenes/m05_s19_d02_condiciones.png" width="1344" height="756" loading="lazy"
-                     alt="Los bloques 8 a 11 forman un /22 porque 8 es múltiplo de 4; los bloques 9 a 12 no.">
-                <figcaption>El primer bloque debe ser múltiplo del número de bloques.</figcaption>
+                <img src="../../../imagenes/m05_s19_d02_condiciones.png" width="1672" height="941" loading="lazy"
+                     alt="Cuatro redes consecutivas, de la 8 a la 11, forman un /22 porque 8 es múltiplo de 4; de la 9 a la 12 no forman un bloque.">
+                <figcaption>La figura usa 192.168.x. La regla es la misma con cualquier dirección.</figcaption>
             </figure>
-            <div data-checkpoint="0"></div>
-            <h2 id="calculo">2. Cómo se calcula</h2>
-            <p>Con <code>2<sup>k</sup></code> redes /24, el prefijo es <code>24 − k</code>.</p>
-            <div class="tabla-wrap"><table>
-                <thead><tr><th>Redes C</th><th>k</th><th>Prefijo</th><th>Máscara</th><th>Hosts</th></tr></thead>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Redes (193.16.x.0/24)</th><th>Consecutivas</th><th>Potencia de 2</th><th>Alineadas</th><th>Resultado</th></tr></thead>
                 <tbody>
-                    <tr><td>2</td><td>1</td><td>/23</td><td><code>255.255.254.0</code></td><td>510</td></tr>
-                    <tr><td>4</td><td>2</td><td>/22</td><td><code>255.255.252.0</code></td><td>1022</td></tr>
-                    <tr><td>8</td><td>3</td><td>/21</td><td><code>255.255.248.0</code></td><td>2046</td></tr>
-                    <tr><td>16</td><td>4</td><td>/20</td><td><code>255.255.240.0</code></td><td>4094</td></tr>
+                    <tr><td>8, 9, 10, 11</td><td>sí</td><td>4</td><td>8 = 4 × 2</td><td><strong>193.16.8.0/22</strong></td></tr>
+                    <tr><td>9, 10, 11, 12</td><td>sí</td><td>4</td><td>no: 9</td><td>no es un bloque</td></tr>
+                    <tr><td>4, 5, 6</td><td>sí</td><td>no: 3</td><td>—</td><td>no es un bloque</td></tr>
+                    <tr><td>2, 4</td><td>no</td><td>2</td><td>—</td><td>no es un bloque</td></tr>
                 </tbody>
-            </table></div>
-            <h2 id="nopuede">3. Cuando no se puede</h2>
-            <p>Si las redes no son múltiplo de 2 o no están alineadas, se usa la superred mínima (que sobra) o varias entradas. Tres redes .4, .5, .6: el <code>/22</code> de .4 a .7 incluye la .7, que habrá que reservar.</p>
+            </table>
+            </div>
+
+            <div data-checkpoint="0"></div>
+
+            <h2 id="bits">2. Los bits comunes</h2>
+
+            <p>Las tres condiciones son una forma rápida de mirar los bits. Escribe el tercer octeto de cada red:</p>
+
+<pre><code>   8 = 000010|00          9 = 00001001
+   9 = 000010|01         10 = 00001010
+  10 = 000010|10         11 = 00001011
+  11 = 000010|11         12 = 00001100
+       └ 6 comunes            └ solo 5 comunes</code></pre>
+
+            <p>A la izquierda hay 6 bits comunes en el octeto: 16 + 6 = <strong>/22</strong>, y los dos bits que sobran dan exactamente las cuatro redes. A la derecha solo hay 5 comunes: eso es un <strong>/21</strong>, que va de la 8 a la 15 y se lleva cuatro redes que no querías.</p>
+
             <div data-checkpoint="1"></div>
-            <h2 id="resumen">4. Resumen</h2>
-            <ul><li>Consecutivas, potencia de 2 y alineadas.</li><li>2<sup>k</sup> redes → /(24 − k).</li></ul>
-            <h2 id="repaso">5. Repaso con flashcards</h2>
+
+            <h2 id="metodo">3. El método en cuatro pasos</h2>
+
+<pre><code>  Ejemplo: 193.16.16.0/24 a 193.16.23.0/24
+
+  1. cuenta las redes              23 − 16 + 1 = 8
+  2. ¿es potencia de 2?            8 = 2^3        → sí
+  3. ¿la primera es múltiplo?      16 / 8 = 2     → sí
+  4. prefijo = 24 − exponente      24 − 3 = /21
+
+  resultado 193.16.16.0/21, máscara 255.255.248.0</code></pre>
+
+            <p><strong>Cordura:</strong> cada vez que duplicas el número de redes, el prefijo baja en 1.</p>
+
+            <p>Si el grupo no cumple, se parte en <strong>varios bloques que sí cumplan</strong>. De la 9 a la 12: la 9 sola (/24), la 10 y la 11 (/23) y la 12 sola (/24). Tres entradas en lugar de cuatro.</p>
+
+            <h2 id="ios">4. Lo que responde IOS</h2>
+
+            <p>Si escribes una ruta cuya dirección tiene bits de equipo a 1 según su máscara, el router la rechaza:</p>
+
+<pre><code>ip route 193.16.1.0 255.255.248.0 216.89.3.1   →  %Inconsistent address and mask
+ip route 193.16.2.0 255.255.252.0 216.89.3.1   →  %Inconsistent address and mask
+ip route 193.16.2.0 255.255.254.0 216.89.3.1   →  aceptada
+ip route 193.16.4.0 255.255.252.0 216.89.3.1   →  aceptada</code></pre>
+
+            <p>Es la condición de alineación: 2 es múltiplo de 2 (/23), pero no de 4 (/22).</p>
+
+            <div data-checkpoint="2"></div>
+
+            <h2 id="sobra">5. Unir lo que no es tuyo</h2>
+
+            <p>IOS solo comprueba la alineación. <strong>No comprueba que las redes sean tuyas.</strong> Con las rutas 193.16.1.0/24, 193.16.2.0/23, 193.16.4.0/23 y 193.16.6.0/24, acepta además:</p>
+
+<pre><code>Router#show ip route static
+S    193.16.0.0/21 [1/0] via 216.89.3.1     ← incluye la .0 y la .7, que no tienes
+S    193.16.1.0/24 [1/0] via 216.89.3.1
+S    193.16.2.0/23 [1/0] via 216.89.3.1
+S    193.16.4.0/23 [1/0] via 216.89.3.1
+S    193.16.6.0/24 [1/0] via 216.89.3.1</code></pre>
+
+            <p>Si anuncias el /21 en lugar de las cuatro, te llegará también el tráfico de la .0 y la .7. Un resumen es exacto solo cuando cumple las tres condiciones.</p>
+
+            <div data-checkpoint="3"></div>
+
+            <h2 id="resumen">6. Resumen y errores frecuentes</h2>
+
+            <div class="destacado">
+                <strong>Lo que hay que llevarse</strong>
+                <ul>
+                    <li>Consecutivas, potencia de 2 y alineadas.</li>
+                    <li>Prefijo = 24 − exponente.</li>
+                    <li>Si no cumplen, varios bloques menores.</li>
+                    <li>IOS comprueba la alineación, no la propiedad.</li>
+                </ul>
+            </div>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
+                <tbody>
+                    <tr><td>Cuatro redes seguidas siempre son un /22</td><td>Solo si la primera es múltiplo de 4.</td></tr>
+                    <tr><td>Un resumen mayor no importa</td><td>Atrae tráfico de redes ajenas.</td></tr>
+                    <tr><td>Si IOS la acepta, está bien</td><td>IOS no sabe qué redes tienes.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">7. Repaso con flashcards</h2>
+
             <div id="flashcards"></div>
         </div>
 
         <div class="separador-quiz" id="quiz-inicio">
             <h2>Quiz del día</h2>
-            <p>14 preguntas · 20 minutos</p>
+            <p>12 preguntas · 20 minutos</p>
         </div>
 
         <div class="quiz-barra-sup">
@@ -122,257 +208,43 @@
 
 <script>
     const interactivoData = {
-  "checkpoints": [
-    {
-      "pregunta": "¿Qué tres condiciones deben cumplir unas redes para formar una superred exacta?",
-      "modelo": "Consecutivas, en número potencia de 2 y con la primera alineada."
-    },
-    {
-      "pregunta": "Une 192.168.16.0 a .23.0 y da máscara y hosts.",
-      "modelo": "8 redes → /21, 255.255.248.0, 2046 hosts."
-    }
-  ],
-  "flashcards": [
-    {
-      "frente": "Condición 1",
-      "dorso": "Consecutivas."
-    },
-    {
-      "frente": "Condición 2",
-      "dorso": "Potencia de 2."
-    },
-    {
-      "frente": "Condición 3",
-      "dorso": "Alineada."
-    },
-    {
-      "frente": "2 redes",
-      "dorso": "/23"
-    },
-    {
-      "frente": "4 redes",
-      "dorso": "/22"
-    },
-    {
-      "frente": "8 redes",
-      "dorso": "/21"
-    },
-    {
-      "frente": "16 redes",
-      "dorso": "/20"
-    },
-    {
-      "frente": "/23 máscara",
-      "dorso": "255.255.254.0"
-    },
-    {
-      "frente": "/22 máscara",
-      "dorso": "255.255.252.0"
-    },
-    {
-      "frente": "/21 máscara",
-      "dorso": "255.255.248.0"
-    },
-    {
-      "frente": ".9-.12",
-      "dorso": "No forman /22."
-    },
-    {
-      "frente": "3 redes",
-      "dorso": "Superred que sobra una o dos entradas."
-    }
-  ]
-};
+        checkpoints: [
+            { pregunta: 'Escribe las tres condiciones para que varias /24 formen un bloque exacto.', modelo: 'Consecutivas, en número potencia de 2 y con la primera alineada: su tercer octeto es múltiplo del número de redes.' },
+            { pregunta: '¿Por qué 9, 10, 11 y 12 no forman un /22? Razónalo con bits.', modelo: 'Solo comparten 5 bits del tercer octeto. El bloque que las contiene es un /21, de la 8 a la 15.' },
+            { pregunta: '¿Qué significa que IOS responda «%Inconsistent address and mask»?', modelo: 'La dirección tiene a 1 algún bit de equipo según esa máscara: no es la dirección de un bloque.' },
+            { pregunta: 'IOS acepta 193.16.0.0/21 aunque no tengas la .0 ni la .7. ¿Qué problema provoca?', modelo: 'Te llegará el tráfico destinado a redes que no son tuyas.' }
+        ],
+        flashcards: [
+            { frente: 'Condición 1', dorso: 'Redes consecutivas.' },
+            { frente: 'Condición 2', dorso: 'Número de redes potencia de 2.' },
+            { frente: 'Condición 3', dorso: 'La primera, múltiplo del número de redes.' },
+            { frente: '8 redes /24 forman un…', dorso: '<strong>/21</strong>.' },
+            { frente: '16 redes /24 forman un…', dorso: '<strong>/20</strong>.' },
+            { frente: '8 a 11', dorso: '/22.' },
+            { frente: '9 a 12', dorso: '/24 + /23 + /24.' },
+            { frente: '%Inconsistent address and mask', dorso: 'La dirección no es la de un bloque con esa máscara.' }
+        ]
+    };
 
     const quizData = {
-  "titulo": "Quiz Día 2 — Condiciones de la superred",
-  "tiempo": "20 minutos",
-  "minutos": 20,
-  "questions": [
-    {
-      "topic": "Condiciones",
-      "repaso": "#condiciones",
-      "text": "¿Qué grupo forma un /22 exacto?",
-      "options": {
-        "a": ".8 .9 .10 .11",
-        "b": ".9 .10 .11 .12",
-        "c": ".6 .7 .8 .9",
-        "d": ".10 .11 .12 .13"
-      },
-      "answer": "a",
-      "feedback": "8 es múltiplo de 4."
-    },
-    {
-      "topic": "Condiciones",
-      "repaso": "#condiciones",
-      "text": "Tres redes consecutivas, ¿forman una superred exacta?",
-      "options": {
-        "a": "Sí, con /23",
-        "b": "No: 3 no es potencia de 2",
-        "c": "Sí, con /22",
-        "d": "Siempre"
-      },
-      "answer": "b",
-      "feedback": "Hace falta 2, 4, 8…"
-    },
-    {
-      "topic": "Cálculo",
-      "repaso": "#calculo",
-      "text": "¿Prefijo de 8 redes C?",
-      "options": {
-        "a": "/22",
-        "b": "/20",
-        "c": "/21",
-        "d": "/27"
-      },
-      "answer": "c",
-      "feedback": "24 − 3."
-    },
-    {
-      "topic": "Cálculo",
-      "repaso": "#calculo",
-      "text": "¿Máscara de 16 redes C?",
-      "options": {
-        "a": "255.255.248.0",
-        "b": "255.255.224.0",
-        "c": "255.240.0.0",
-        "d": "255.255.240.0"
-      },
-      "answer": "d",
-      "feedback": "/20."
-    },
-    {
-      "topic": "Cálculo",
-      "repaso": "#calculo",
-      "text": "¿Hosts de un /21?",
-      "options": {
-        "a": "2046",
-        "b": "2048",
-        "c": "1022",
-        "d": "4094"
-      },
-      "answer": "a",
-      "feedback": "2^11 − 2."
-    },
-    {
-      "topic": "Alineación",
-      "repaso": "#condiciones",
-      "text": "¿Cuál puede iniciar un /21?",
-      "options": {
-        "a": "192.168.12.0",
-        "b": "192.168.16.0",
-        "c": "192.168.20.0",
-        "d": "192.168.18.0"
-      },
-      "answer": "b",
-      "feedback": "16 es múltiplo de 8."
-    },
-    {
-      "topic": "No exacto",
-      "repaso": "#nopuede",
-      "text": "Redes .4 .5 .6: ¿superred mínima?",
-      "options": {
-        "a": "192.168.4.0/23",
-        "b": "192.168.4.0/24",
-        "c": "192.168.4.0/22",
-        "d": "192.168.0.0/21"
-      },
-      "answer": "c",
-      "feedback": "Contiene .4 a .7."
-    },
-    {
-      "topic": "No exacto",
-      "repaso": "#nopuede",
-      "text": "Con la /22 de .4-.6, ¿qué hay que hacer con la .7?",
-      "options": {
-        "a": "Borrarla",
-        "b": "Anunciarla en otra máscara",
-        "c": "Nada",
-        "d": "Reservarla"
-      },
-      "answer": "d",
-      "feedback": "Queda dentro del bloque."
-    },
-    {
-      "topic": "Cálculo",
-      "repaso": "#calculo",
-      "text": "¿Última dirección de 192.168.8.0/22?",
-      "options": {
-        "a": "192.168.11.255",
-        "b": "192.168.8.255",
-        "c": "192.168.12.255",
-        "d": "192.168.11.0"
-      },
-      "answer": "a",
-      "feedback": "8+4−1."
-    },
-    {
-      "topic": "Cálculo",
-      "repaso": "#calculo",
-      "text": "¿Primer host de 192.168.16.0/21?",
-      "options": {
-        "a": "192.168.16.0",
-        "b": "192.168.16.1",
-        "c": "192.168.17.1",
-        "d": "192.168.8.1"
-      },
-      "answer": "b",
-      "feedback": "Red + 1."
-    },
-    {
-      "topic": "Alineación",
-      "repaso": "#condiciones",
-      "text": "¿.2 .3 .4 .5 es un /22?",
-      "options": {
-        "a": "Sí",
-        "b": "Solo con /23",
-        "c": "No",
-        "d": "Solo con clase B"
-      },
-      "answer": "c",
-      "feedback": "2 no es múltiplo de 4."
-    },
-    {
-      "topic": "Elegir",
-      "repaso": "#calculo",
-      "text": "Se necesitan 1500 equipos. ¿Cuántas C consecutivas?",
-      "options": {
-        "a": "4",
-        "b": "6",
-        "c": "16",
-        "d": "8"
-      },
-      "answer": "d",
-      "feedback": "/21 = 2046; 4 darían 1022."
-    },
-    {
-      "topic": "Repaso",
-      "repaso": "#calculo",
-      "text": "(Repaso) ¿Máscara de /23?",
-      "options": {
-        "a": "255.255.254.0",
-        "b": "255.255.252.0",
-        "c": "255.255.255.128",
-        "d": "255.254.0.0"
-      },
-      "answer": "a",
-      "feedback": "Salto 2 en el tercer octeto."
-    },
-    {
-      "topic": "Repaso",
-      "repaso": "#condiciones",
-      "text": "(Repaso) ¿Qué significa alineado?",
-      "options": {
-        "a": "Que las redes son privadas",
-        "b": "Que el inicio es múltiplo del tamaño",
-        "c": "Que usan el mismo cable",
-        "d": "Que tienen la misma clase"
-      },
-      "answer": "b",
-      "feedback": "Regla de los bloques CIDR."
-    }
-  ]
-};
+        titulo: 'Quiz del Día 2 — Qué redes se pueden unir',
+        tiempo: '20 minutos',
+        minutos: 20,
+        questions: [
+            { topic: 'Condiciones', repaso: '#tres', text: '¿Qué grupo forma un bloque exacto?', options: { a: '193.16.5, 6, 7 y 8', b: '193.16.4, 5, 6 y 7', c: '193.16.4, 5 y 6', d: '193.16.4, 6, 8 y 10' }, answer: 'b', feedback: 'Consecutivas, cuatro y 4 es múltiplo de 4.' },
+            { topic: 'Condiciones', repaso: '#tres', text: 'Tienes tres redes consecutivas. ¿Forman un bloque?', options: { a: 'Sí, un /22', b: 'Sí, un /23', c: 'Solo si la primera es par', d: 'No: tres no es potencia de 2' }, answer: 'd', feedback: 'Harán falta al menos dos entradas.' },
+            { topic: 'Condiciones', repaso: '#tres', text: '193.16.12.0 a 193.16.19.0 son ocho redes. ¿Forman un /21?', options: { a: 'No: 12 no es múltiplo de 8', b: 'Sí', c: 'No: no son consecutivas', d: 'No: hacen falta 16' }, answer: 'a', feedback: 'Los múltiplos de 8 son 8, 16, 24…' },
+            { topic: 'Bits', repaso: '#bits', text: '¿Cuántos bits del tercer octeto comparten las redes 8 a 11?', options: { a: '4', b: '5', c: '6', d: '8' }, answer: 'c', feedback: '000010xx.' },
+            { topic: 'Bits', repaso: '#bits', text: '¿Qué bloque es el más pequeño que contiene las redes 9 y 12?', options: { a: '193.16.8.0/21', b: '193.16.9.0/22', c: '193.16.8.0/22', d: '193.16.0.0/21' }, answer: 'a', feedback: 'Cubre de la 8 a la 15.' },
+            { topic: 'Método', repaso: '#metodo', text: '¿Qué prefijo une 16 redes /24?', options: { a: '/16', b: '/28', c: '/21', d: '/20' }, answer: 'd', feedback: '24 − 4.' },
+            { topic: 'Método', repaso: '#metodo', text: '¿Qué máscara corresponde a 193.16.16.0/21?', options: { a: '255.255.252.0', b: '255.255.248.0', c: '255.255.240.0', d: '255.255.254.0' }, answer: 'b', feedback: '256 − 8 = 248.' },
+            { topic: 'Método', repaso: '#metodo', text: '¿En cuántas entradas exactas se agrupan las redes 9 a 12?', options: { a: '1', b: '2', c: '3', d: '4' }, answer: 'c', feedback: '9 sola, 10-11 juntas y 12 sola.' },
+            { topic: 'IOS', repaso: '#ios', text: '¿Cuál de estas rutas rechaza IOS?', options: { a: 'ip route 193.16.2.0 255.255.252.0 …', b: 'ip route 193.16.4.0 255.255.252.0 …', c: 'ip route 193.16.2.0 255.255.254.0 …', d: 'ip route 193.16.6.0 255.255.255.0 …' }, answer: 'a', feedback: '2 no es múltiplo de 4.' },
+            { topic: 'IOS', repaso: '#ios', text: '¿Qué comprueba IOS al aceptar una ruta resumen?', options: { a: 'Que las redes existan', b: 'Que las redes sean tuyas', c: 'Que haya una potencia de 2 de rutas', d: 'Que la dirección no tenga bits de equipo a 1' }, answer: 'd', feedback: 'Solo la alineación.' },
+            { topic: 'Sobra', repaso: '#sobra', text: 'Tienes las redes 1 a 6 y anuncias 193.16.0.0/21. ¿Qué atraes de más?', options: { a: 'Nada', b: 'Las redes 0 y 7', c: 'Las redes 8 a 15', d: 'Solo la red 0' }, answer: 'b', feedback: 'El /21 va de la 0 a la 7.' },
+            { topic: 'Sobra', repaso: '#sobra', text: '¿Cuándo es exacto un resumen?', options: { a: 'Cuando IOS lo acepta', b: 'Cuando tiene prefijo /21', c: 'Cuando cubre justo las redes que tienes', d: 'Cuando hay una sola ruta' }, answer: 'c', feedback: 'Ni una red más ni una menos.' }
+        ]
+    };
 </script>
 <script src="../../../assets/interactivo.js"></script>
 <script src="../../../assets/progreso.js"></script>

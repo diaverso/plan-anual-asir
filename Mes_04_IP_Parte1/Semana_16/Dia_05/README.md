@@ -17,7 +17,7 @@ Es la **cuarta semana del mes**, así que el viernes se dedica a evaluar: sínte
 
 ## Objetivos concretos
 
-- Repasar los cuatro métodos: **bits prestados**, **FLSM por subredes**, **FLSM por hosts** y **subred de una IP**.
+- Repasar los cuatro métodos: **bits prestados**, **por número de subredes**, **por número de hosts** y **subred de una IP**.
 - Hacer el **test semanal** (24 preguntas, 35 min): cinco por día y cuatro de integración.
 - Recuperar lo fallado con la hoja de recuperación.
 - Hacer el **examen mensual** (23 preguntas de test y 4 ejercicios prácticos, con repaso previo de los fallos del mes).
@@ -45,7 +45,7 @@ Es la **cuarta semana del mes**, así que el viernes se dedica a evaluar: sínte
 
 ## Cierre de la sesión
 
-Termina el Mes 4. El **Mes 5** profundiza en el subnetting: VLSM (Semana 17), CIDR (18), supernetting (19) y classful frente a classless (20). Lo que más se usará: el método de la **tabla de subredes**, el **cálculo por hosts** y la idea de que FLSM desperdicia direcciones. Repasa especialmente lo que falles en el examen.
+Termina el Mes 4. El **Mes 5** profundiza en el subnetting: VLSM (Semana 17), CIDR (18), supernetting (19) y classful frente a classless (20). Lo que más se usará: el método de la **tabla de subredes**, el **cálculo por hosts** y la idea de que las subredes iguales desperdician direcciones. Repasa especialmente lo que falles en el examen.
 
 ---
 

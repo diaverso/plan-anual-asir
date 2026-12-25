@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Día 2 — El método VLSM</title>
+    <title>Día 2 — VLSM paso a paso: LAN y WAN</title>
     <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
     <link rel="stylesheet" href="../../../assets/estudio.css">
 </head>
@@ -11,12 +11,12 @@
 <div class="container">
 
     <div class="header">
-        <h1>VLSM paso a paso</h1>
-        <p>Semana 17 · Día 2 · ordenar, asignar, alinear y tabular</p>
+        <h1>VLSM paso a paso: LAN y WAN</h1>
+        <p>Semana 17 · Día 2 · subdividir una subred y anotar el cuadro de direccionamiento</p>
     </div>
 
     <div class="info-bar">
-        <div class="info-item"><strong>Duración:</strong> 4 h 35 min</div>
+        <div class="info-item"><strong>Duración:</strong> 4 h 53 min</div>
         <div class="info-item"><strong>Teoría:</strong> 60 min</div>
         <div class="info-item"><strong>Quiz:</strong> 20 min</div>
         <div class="info-item"><strong>Capa:</strong> Capa de red</div>
@@ -29,99 +29,152 @@
         <div class="toc">
             <h2>Contenido del día</h2>
             <ol>
-                <li><a href="#metodo">El método</a></li>
-                <li><a href="#ejemplo">Ejemplo resuelto</a></li>
-                <li><a href="#orden">Por qué de mayor a menor</a></li>
-                <li><a href="#alineacion">Alineación</a></li>
-                <li><a href="#grande">La práctica 3-1</a></li>
-                <li><a href="#resumen">Resumen</a></li>
+                <li><a href="#arranque">El problema de hoy</a></li>
+                <li><a href="#primera">Primera división: ocho /27</a></li>
+                <li><a href="#segunda">Subdividir la subred 7</a></li>
+                <li><a href="#cuadro">El cuadro de VLSM</a></li>
+                <li><a href="#configurar">Llevarlo al router</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
                 <li><a href="#repaso">Flashcards</a></li>
             </ol>
         </div>
 
         <div class="teoria">
 
-            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>El procedimiento (ordenar y asignar de mayor a menor) sale de Cisco ITN, capítulo 9.2, y del libro (apartado 10.4.3). La práctica 3-1 de clase es el ejemplo grande. Todos los resultados se han recalculado.</p></div>
+            <div class="aviso">
+                <strong>📚 Sobre las fuentes de hoy</strong>
+                <p>Presentación Cisco ITN, capítulo 9: «VLSM básica», «VLSM en la práctica» y «Cuadro de VLSM».</p>
+            </div>
 
-            <h2 id="metodo">1. El método en cinco pasos</h2>
-            <ol>
-                <li><strong>Ordena</strong> las peticiones de <strong>mayor a menor</strong> número de equipos.</li>
-                <li>Para cada una, calcula el <strong>prefijo</strong> (menor h con 2<sup>h</sup> − 2 ≥ hosts).</li>
-                <li><strong>Asigna</strong> los bloques seguidos: la siguiente empieza donde acaba la anterior.</li>
-                <li>Comprueba la <strong>alineación</strong>: el inicio de cada bloque es múltiplo de su tamaño.</li>
-                <li>Escribe la <strong>tabla</strong> (red, primer host, último host, difusión) y revisa que <strong>nada se solape</strong>.</li>
-            </ol>
+            <h2 id="arranque">1. El problema de hoy</h2>
 
-            <h2 id="ejemplo">2. Ejemplo resuelto entero</h2>
-            <p>Red <code>192.168.30.0/24</code> con 100, 50, 25 equipos y un enlace.</p>
-<pre><code>Orden:  100 → 50 → 25 → 2
-100: h=7, /25, bloque 128 → .0   … .127
- 50: h=6, /26, bloque  64 → .128 … .191
- 25: h=5, /27, bloque  32 → .192 … .223
-  2: h=2, /30, bloque   4 → .224 … .227
-Libre: .228 … .255 (28 direcciones)</code></pre>
-            <div class="tabla-wrap"><table>
-                <thead><tr><th>Subred</th><th>Red / prefijo</th><th>Primer host</th><th>Último host</th><th>Difusión</th></tr></thead>
-                <tbody>
-                    <tr><td>LAN A (100)</td><td>192.168.30.0/25</td><td>.1</td><td>.126</td><td>.127</td></tr>
-                    <tr><td>LAN B (50)</td><td>192.168.30.128/26</td><td>.129</td><td>.190</td><td>.191</td></tr>
-                    <tr><td>LAN C (25)</td><td>192.168.30.192/27</td><td>.193</td><td>.222</td><td>.223</td></tr>
-                    <tr><td>Enlace</td><td>192.168.30.224/30</td><td>.225</td><td>.226</td><td>.227</td></tr>
-                </tbody>
-            </table></div>
+            <p>Tienes la red <code>192.168.20.0/24</code> y cuatro edificios (A, B, C y D), cada uno con su LAN, unidos por tres enlaces WAN entre routers:</p>
+
+<pre><code>  Edificio A        Edificio B        Edificio C        Edificio D
+      |                 |                 |                 |
+     R1 ----- WAN ----- R2 ----- WAN ----- R3 ----- WAN ----- R4</code></pre>
+
+            <p>Son <strong>siete subredes</strong>: cuatro LAN de hasta 30 equipos y tres enlaces de 2 direcciones. Con la división tradicional las siete serían /27 y los tres enlaces desperdiciarían 28 direcciones cada uno.</p>
+
             <div data-checkpoint="0"></div>
 
-            <h2 id="orden">3. ¿Por qué de mayor a menor?</h2>
-            <p>Un bloque solo puede empezar en un <strong>múltiplo de su tamaño</strong>. Un /25 empieza en .0 o .128; un /26 en .0, .64, .128 o .192. Si repartes primero el pequeño, rompes los huecos grandes:</p>
-<pre><code>Mal:  primero el enlace /30 en .0 (.0-.3)
-      después LAN A /25: .0 está ocupado → solo queda .128 … .255
-      y ya no hay sitio para la LAN B ni para la C juntas
+            <h2 id="primera">2. Primera división: ocho subredes /27</h2>
 
-Bien: LAN A .0-.127 · LAN B .128-.191 · LAN C .192-.223 · enlace .224-.227</code></pre>
-            <figure class="figura">
-                <img src="../../../imagenes/m05_s17_d02_orden_asignacion.png" width="1344" height="756" loading="lazy"
-                     alt="Dos repartos del mismo /24: empezando por el enlace no caben las LAN B y C; de mayor a menor entran A, B, C, el enlace y queda espacio libre.">
-                <figcaption>El orden de asignación decide si el plan cabe.</figcaption>
-            </figure>
-            <p>Al ir de mayor a menor, cada inicio resulta alineado automáticamente.</p>
+            <p>Para 30 equipos hacen falta 5 bits de host (2⁵ − 2 = 30). Quedan 3 bits prestados, es decir, <strong>8 subredes /27</strong> con un salto de 32:</p>
 
-            <h2 id="alineacion">4. Comprobar la alineación</h2>
-            <div class="destacado"><strong>Regla</strong><p>El último octeto (o el que marca la frontera) del inicio de la subred debe ser divisible por el tamaño del bloque: 64 → 0, 64, 128, 192. Si sale 100 para un bloque de 64, la red está mal: la red real sería .64.</p></div>
-            <p>En el router el error se nota así: si das a una interfaz una dirección cuyo bloque coincide con otro, IOS la rechaza con <code>% … overlaps with …</code>. Lo verás el Día 4.</p>
+<pre><code>  192.168.20.0/24   11000000.10101000.00010100.00000000
 
-            <h2 id="grande">5. La práctica 3-1: red <code>172.25.0.0/16</code></h2>
-            <p>Piden 2 subredes de 1000, una de 2000, una de 5, una de 60, una de 70 y 15 enlaces de 2. Ordenado:</p>
-            <div class="tabla-wrap"><table>
-                <thead><tr><th>Subred</th><th>Red / prefijo</th><th>Primer host</th><th>Último host</th><th>Difusión</th></tr></thead>
-                <tbody>
-                    <tr><td>2000</td><td>172.25.0.0/21</td><td>172.25.0.1</td><td>172.25.7.254</td><td>172.25.7.255</td></tr>
-                    <tr><td>1000 (a)</td><td>172.25.8.0/22</td><td>172.25.8.1</td><td>172.25.11.254</td><td>172.25.11.255</td></tr>
-                    <tr><td>1000 (b)</td><td>172.25.12.0/22</td><td>172.25.12.1</td><td>172.25.15.254</td><td>172.25.15.255</td></tr>
-                    <tr><td>70</td><td>172.25.16.0/25</td><td>172.25.16.1</td><td>172.25.16.126</td><td>172.25.16.127</td></tr>
-                    <tr><td>60</td><td>172.25.16.128/26</td><td>172.25.16.129</td><td>172.25.16.190</td><td>172.25.16.191</td></tr>
-                    <tr><td>5</td><td>172.25.16.192/29</td><td>172.25.16.193</td><td>172.25.16.198</td><td>172.25.16.199</td></tr>
-                    <tr><td>Enlace 1</td><td>172.25.16.200/30</td><td>.201</td><td>.202</td><td>.203</td></tr>
-                    <tr><td>…</td><td>de 4 en 4</td><td></td><td></td><td></td></tr>
-                    <tr><td>Enlace 15</td><td>172.25.17.0/30</td><td>172.25.17.1</td><td>172.25.17.2</td><td>172.25.17.3</td></tr>
-                </tbody>
-            </table></div>
-            <p>Fíjate en el último enlace: los 14 primeros van de .200 a .255 y el 15.º <strong>pasa al octeto siguiente</strong> (172.25.17.0).</p>
+  0   192.168.20.0/27     .000 00000     LAN edificio A
+  1   192.168.20.32/27    .001 00000     LAN edificio B
+  2   192.168.20.64/27    .010 00000     LAN edificio C
+  3   192.168.20.96/27    .011 00000     LAN edificio D
+  4   192.168.20.128/27   .100 00000     sin utilizar
+  5   192.168.20.160/27   .101 00000     sin utilizar
+  6   192.168.20.192/27   .110 00000     sin utilizar
+  7   192.168.20.224/27   .111 00000     para los enlaces WAN</code></pre>
+
+            <h2 id="segunda">3. Segunda división: la subred 7</h2>
+
+            <p>La subred 7 (<code>192.168.20.224/27</code>) no se asigna a una LAN: <strong>se vuelve a dividir</strong>. Cada enlace necesita 2 hosts, así que bastan 2 bits de host (2² − 2 = 2). De los 5 bits de host de la /27 se toman prestados <strong>3 más</strong>:</p>
+
+<pre><code>  192.168.20.224/27   111 00000
+
+  7:0   192.168.20.224/30   111 000 00   WAN
+  7:1   192.168.20.228/30   111 001 00   WAN
+  7:2   192.168.20.232/30   111 010 00   WAN
+  7:3   192.168.20.236/30   111 011 00   libre
+  7:4   192.168.20.240/30   111 100 00   libre
+  7:5   192.168.20.244/30   111 101 00   libre
+  7:6   192.168.20.248/30   111 110 00   libre
+  7:7   192.168.20.252/30   111 111 00   libre</code></pre>
+
+            <p>Salen 2³ = <strong>8 subredes /30</strong>, con un salto de 4. Se usan tres y quedan cinco disponibles.</p>
+
             <div data-checkpoint="1"></div>
 
+            <h2 id="cuadro">4. El cuadro de VLSM</h2>
+
+            <p>El resultado se anota en un cuadro. De cada subred interesan la dirección de red y el rango de hosts:</p>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Uso</th><th>Red /27</th><th>Hosts</th></tr></thead>
+                <tbody>
+                    <tr><td>Edificio A</td><td>.0</td><td>.1 - .30</td></tr>
+                    <tr><td>Edificio B</td><td>.32</td><td>.33 - .62</td></tr>
+                    <tr><td>Edificio C</td><td>.64</td><td>.65 - .94</td></tr>
+                    <tr><td>Edificio D</td><td>.96</td><td>.97 - .126</td></tr>
+                    <tr><td>Sin utilizar</td><td>.128</td><td>.129 - .158</td></tr>
+                    <tr><td>Sin utilizar</td><td>.160</td><td>.161 - .190</td></tr>
+                    <tr><td>Sin utilizar</td><td>.192</td><td>.193 - .222</td></tr>
+                    <tr><td>Se subdivide</td><td>.224</td><td>ver el cuadro /30</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Uso</th><th>Red /30</th><th>Hosts</th></tr></thead>
+                <tbody>
+                    <tr><td>WAN R1-R2</td><td>.224</td><td>.225 - .226</td></tr>
+                    <tr><td>WAN R2-R3</td><td>.228</td><td>.229 - .230</td></tr>
+                    <tr><td>WAN R3-R4</td><td>.232</td><td>.233 - .234</td></tr>
+                    <tr><td>Sin utilizar</td><td>.236 a .252 (cinco /30)</td><td>—</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <p>Fíjate en que las subredes /30 están <strong>dentro</strong> del hueco que ocupaba la /27 número 7. No pisan ninguna otra.</p>
+
+            <div data-checkpoint="2"></div>
+
+            <h2 id="configurar">5. Llevarlo al router</h2>
+
+            <p>Cada interfaz lleva la dirección y la máscara <strong>de su subred</strong>. En R1, según Cisco:</p>
+
+<pre><code>R1(config)# interface gigabitethernet 0/0
+R1(config-if)# ip address 192.168.20.1 255.255.255.224
+R1(config-if)# exit
+R1(config)# interface serial 0/0/0
+R1(config-if)# ip address 192.168.20.225 255.255.255.252
+R1(config-if)# end</code></pre>
+
+            <p>La LAN lleva <code>255.255.255.224</code> (/27) y el enlace <code>255.255.255.252</code> (/30): dos máscaras distintas en el mismo router y de la misma red. Eso es VLSM.</p>
+
+            <div data-checkpoint="3"></div>
+
             <h2 id="resumen">6. Resumen y errores frecuentes</h2>
-            <ul>
-                <li>Ordenar, calcular, asignar, alinear, tabular.</li>
-                <li>❌ Repartir en el orden del enunciado.</li>
-                <li>❌ Empezar un bloque en una dirección que no es múltiplo de su tamaño.</li>
-                <li>❌ Sumar al último octeto y olvidar el acarreo al anterior (255 + 1 = 0 y sube 1).</li>
-            </ul>
+
+            <div class="destacado">
+                <strong>Lo que hay que llevarse</strong>
+                <ul>
+                    <li>Primero se divide según las subredes grandes (las LAN).</li>
+                    <li>Luego se toma una subred libre y se subdivide para las pequeñas.</li>
+                    <li>Bits prestados de nuevo n: salen 2ⁿ sub-subredes.</li>
+                    <li>Todo se anota en el cuadro: red, rango de hosts y uso.</li>
+                </ul>
+            </div>
+
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
+                <tbody>
+                    <tr><td>Sacar las /30 de una /27 ya asignada a una LAN</td><td>Se solapan. Se subdivide una subred libre.</td></tr>
+                    <tr><td>Contar el salto de la /30 como 32</td><td>El salto de una /30 es 4.</td></tr>
+                    <tr><td>Poner la máscara /27 en el enlace serie</td><td>Cada interfaz lleva la máscara de su subred.</td></tr>
+                    <tr><td>No anotar lo que queda libre</td><td>El cuadro es la documentación del reparto.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
             <h2 id="repaso">7. Repaso con flashcards</h2>
+
             <div id="flashcards"></div>
         </div>
 
         <div class="separador-quiz" id="quiz-inicio">
             <h2>Quiz del día</h2>
-            <p>14 preguntas · 20 minutos</p>
+            <p>12 preguntas · 20 minutos</p>
         </div>
 
         <div class="quiz-barra-sup">
@@ -166,257 +219,45 @@ Bien: LAN A .0-.127 · LAN B .128-.191 · LAN C .192-.223 · enlace .224-.227</c
 
 <script>
     const interactivoData = {
-  "checkpoints": [
-    {
-      "pregunta": "Reparte 192.168.5.0/24 con 60, 28 y 12 equipos. Da red y prefijo de cada una.",
-      "modelo": "60: /26 → 192.168.5.0/26. 28: /27 → 192.168.5.64/27. 12: /28 → 192.168.5.96/28. Libre desde .112."
-    },
-    {
-      "pregunta": "Un /25 debe empezar en .0 o en .128. Explica por qué.",
-      "modelo": "Su bloque tiene 128 direcciones: los inicios son múltiplos de 128. Cualquier otro valor deja la red mal definida (la máscara lo recorta)."
-    }
-  ],
-  "flashcards": [
-    {
-      "frente": "Paso 1",
-      "dorso": "<strong>Ordenar</strong> de mayor a menor."
-    },
-    {
-      "frente": "Paso 2",
-      "dorso": "Prefijo de cada subred."
-    },
-    {
-      "frente": "Paso 3",
-      "dorso": "Asignar bloques <strong>seguidos</strong>."
-    },
-    {
-      "frente": "Paso 4",
-      "dorso": "Comprobar <strong>alineación</strong>."
-    },
-    {
-      "frente": "Paso 5",
-      "dorso": "Tabla y <strong>solapamientos</strong>."
-    },
-    {
-      "frente": "Alineación",
-      "dorso": "Inicio = <strong>múltiplo del tamaño</strong> del bloque."
-    },
-    {
-      "frente": "Difusión",
-      "dorso": "Inicio del siguiente bloque − 1."
-    },
-    {
-      "frente": "Acarreo",
-      "dorso": "172.25.16.255 + 1 = <strong>172.25.17.0</strong>."
-    },
-    {
-      "frente": "Orden mal hecho",
-      "dorso": "Fragmenta el espacio y deja bloques grandes sin sitio."
-    },
-    {
-      "frente": "Libre tras el ejemplo",
-      "dorso": "<strong>.228 a .255</strong>."
-    },
-    {
-      "frente": "Enlaces /30",
-      "dorso": "Van <strong>de 4 en 4</strong>."
-    },
-    {
-      "frente": "Práctica 3-1",
-      "dorso": "2000 → /21 · 1000 → /22 · 70 → /25 · 60 → /26 · 5 → /29."
-    }
-  ]
-};
+        checkpoints: [
+            { pregunta: '¿Cuántas subredes hay en la topología de los cuatro edificios y cuántas direcciones de host necesita cada tipo?', modelo: 'Siete: cuatro LAN de hasta 30 equipos y tres enlaces WAN de 2 direcciones.' },
+            { pregunta: 'Explica cómo se obtienen las tres subredes /30 a partir de la /27 número 7.', modelo: 'La 192.168.20.224/27 tiene 5 bits de host. Se toman prestados 3 más y quedan 2: salen 8 subredes /30 con salto 4; se usan .224, .228 y .232.' },
+            { pregunta: 'Escribe el rango de hosts de la LAN del edificio C y el de la WAN R2-R3.', modelo: 'Edificio C (.64/27): .65 a .94. WAN R2-R3 (.228/30): .229 y .230.' },
+            { pregunta: 'Escribe los comandos para la interfaz serie de R1 del enlace con R2.', modelo: 'interface serial 0/0/0 y después ip address 192.168.20.225 255.255.255.252.' }
+        ],
+        flashcards: [
+            { frente: 'Bits de host para 30 equipos', dorso: '<strong>5</strong>: 2⁵ − 2 = 30.' },
+            { frente: 'Salto de una /27', dorso: '<strong>32</strong>.' },
+            { frente: 'Salto de una /30', dorso: '<strong>4</strong>.' },
+            { frente: 'Máscara /30', dorso: '255.255.255.252.' },
+            { frente: 'Máscara /27', dorso: '255.255.255.224.' },
+            { frente: '/27 subdividida en /30', dorso: 'Se prestan 3 bits: <strong>8</strong> subredes.' },
+            { frente: 'Hosts de .32/27', dorso: '.33 a .62.' },
+            { frente: 'Hosts de .232/30', dorso: '.233 y .234.' },
+            { frente: 'Qué se anota en el cuadro', dorso: 'Uso, red y rango de hosts.' },
+            { frente: 'Qué subred se subdivide', dorso: 'Una <strong>libre</strong>, nunca una asignada.' }
+        ]
+    };
 
     const quizData = {
-  "titulo": "Quiz Día 2 — El método VLSM",
-  "tiempo": "20 minutos",
-  "minutos": 20,
-  "questions": [
-    {
-      "topic": "Método",
-      "repaso": "#metodo",
-      "text": "¿En qué orden se asignan las subredes en VLSM?",
-      "options": {
-        "a": "De la que más equipos necesita a la que menos",
-        "b": "De menor a mayor",
-        "c": "En el orden del enunciado",
-        "d": "Alfabéticamente"
-      },
-      "answer": "a",
-      "feedback": "Evita fragmentar el espacio."
-    },
-    {
-      "topic": "Alineación",
-      "repaso": "#alineacion",
-      "text": "¿Cuál puede ser el inicio de un /26?",
-      "options": {
-        "a": "192.168.1.100",
-        "b": "192.168.1.128",
-        "c": "192.168.1.32",
-        "d": "192.168.1.96"
-      },
-      "answer": "b",
-      "feedback": "Múltiplo de 64."
-    },
-    {
-      "topic": "Alineación",
-      "repaso": "#alineacion",
-      "text": "¿Cuál NO es un inicio válido de /27?",
-      "options": {
-        "a": ".32",
-        "b": ".64",
-        "c": ".48",
-        "d": ".96"
-      },
-      "answer": "c",
-      "feedback": "48 no es múltiplo de 32."
-    },
-    {
-      "topic": "Tabla",
-      "repaso": "#ejemplo",
-      "text": "En 192.168.30.128/26, ¿cuál es la difusión?",
-      "options": {
-        "a": "192.168.30.192",
-        "b": "192.168.30.190",
-        "c": "192.168.30.255",
-        "d": "192.168.30.191"
-      },
-      "answer": "d",
-      "feedback": "128 + 64 − 1."
-    },
-    {
-      "topic": "Asignar",
-      "repaso": "#ejemplo",
-      "text": "Tras un /25 en .0 y un /26 en .128, ¿dónde empieza el siguiente bloque?",
-      "options": {
-        "a": ".192",
-        "b": ".128",
-        "c": ".191",
-        "d": ".224"
-      },
-      "answer": "a",
-      "feedback": "128 + 64."
-    },
-    {
-      "topic": "Asignar",
-      "repaso": "#ejemplo",
-      "text": "192.168.30.0/24: ¿qué red corresponde a la LAN C de 25 equipos tras A (100) y B (50)?",
-      "options": {
-        "a": "192.168.30.160/27",
-        "b": "192.168.30.192/27",
-        "c": "192.168.30.224/27",
-        "d": "192.168.30.192/28"
-      },
-      "answer": "b",
-      "feedback": "Sigue a B."
-    },
-    {
-      "topic": "Hosts",
-      "repaso": "#ejemplo",
-      "text": "¿Cuál es el último host de 192.168.30.224/30?",
-      "options": {
-        "a": "192.168.30.227",
-        "b": "192.168.30.225",
-        "c": "192.168.30.226",
-        "d": "192.168.30.228"
-      },
-      "answer": "c",
-      "feedback": "Difusión .227."
-    },
-    {
-      "topic": "Orden",
-      "repaso": "#orden",
-      "text": "¿Qué pasa si asignas primero el enlace /30 en .0 con esa empresa?",
-      "options": {
-        "a": "Nada, el orden no importa",
-        "b": "La máscara cambia sola",
-        "c": "El router lo reordena",
-        "d": "La LAN A ya no puede usar la primera mitad"
-      },
-      "answer": "d",
-      "feedback": "El /25 tendría que irse a .128."
-    },
-    {
-      "topic": "Práctica",
-      "repaso": "#grande",
-      "text": "En la práctica 3-1, ¿qué red recibe la de 2000 equipos?",
-      "options": {
-        "a": "172.25.0.0/21",
-        "b": "172.25.0.0/22",
-        "c": "172.25.0.0/20",
-        "d": "172.25.0.0/16"
-      },
-      "answer": "a",
-      "feedback": "2046 hosts."
-    },
-    {
-      "topic": "Práctica",
-      "repaso": "#grande",
-      "text": "¿Dónde empieza la primera subred de 1000?",
-      "options": {
-        "a": "172.25.4.0",
-        "b": "172.25.8.0",
-        "c": "172.25.7.0",
-        "d": "172.25.12.0"
-      },
-      "answer": "b",
-      "feedback": "Tras 2048 direcciones."
-    },
-    {
-      "topic": "Acarreo",
-      "repaso": "#grande",
-      "text": "¿Qué red tiene el enlace número 15?",
-      "options": {
-        "a": "172.25.16.256/30",
-        "b": "172.25.16.252/30",
-        "c": "172.25.17.0/30",
-        "d": "172.25.17.4/30"
-      },
-      "answer": "c",
-      "feedback": "El octeto pasa a 17."
-    },
-    {
-      "topic": "Acarreo",
-      "repaso": "#grande",
-      "text": "¿Cuál es la difusión de 172.25.12.0/22?",
-      "options": {
-        "a": "172.25.12.255",
-        "b": "172.25.16.0",
-        "c": "172.25.13.255",
-        "d": "172.25.15.255"
-      },
-      "answer": "d",
-      "feedback": "Bloque de 4 en el 3.er octeto."
-    },
-    {
-      "topic": "Repaso",
-      "repaso": "#metodo",
-      "text": "(Repaso) ¿Prefijo para 12 equipos?",
-      "options": {
-        "a": "/28",
-        "b": "/29",
-        "c": "/27",
-        "d": "/26"
-      },
-      "answer": "a",
-      "feedback": "14 hosts."
-    },
-    {
-      "topic": "Repaso",
-      "repaso": "#metodo",
-      "text": "(Repaso) ¿Qué se pierde en cada subred?",
-      "options": {
-        "a": "La puerta de enlace",
-        "b": "La dirección de red y la de difusión",
-        "c": "La primera y la segunda IP",
-        "d": "Nada"
-      },
-      "answer": "b",
-      "feedback": "No son de host."
-    }
-  ]
-};
+        titulo: 'Quiz del Día 2 — VLSM paso a paso',
+        tiempo: '20 minutos',
+        minutos: 20,
+        questions: [
+            { topic: 'Planteamiento', repaso: '#arranque', text: '¿Cuántas subredes exige la topología de los cuatro edificios?', options: { a: '4', b: '3', c: '8', d: '7' }, answer: 'd', feedback: 'Cuatro LAN y tres WAN.' },
+            { topic: 'Primera división', repaso: '#primera', text: 'Al dividir la /24 en /27, ¿cuántas subredes salen?', options: { a: '8', b: '3', c: '32', d: '30' }, answer: 'a', feedback: '3 bits prestados: 2³.' },
+            { topic: 'Primera división', repaso: '#primera', text: '¿Cuál es la subred número 3 (la de D)?', options: { a: '192.168.20.64/27', b: '192.168.20.96/27', c: '192.168.20.90/27', d: '192.168.20.128/27' }, answer: 'b', feedback: 'Saltos de 32: 0, 32, 64, 96.' },
+            { topic: 'Segunda división', repaso: '#segunda', text: '¿Cuántos bits más se toman de la /27 para hacer enlaces de 2 hosts?', options: { a: '2', b: '5', c: '3', d: '30' }, answer: 'c', feedback: 'Deben quedar 2 bits de host.' },
+            { topic: 'Segunda división', repaso: '#segunda', text: '¿Cuántas subredes /30 caben en una /27?', options: { a: '8', b: '4', c: '6', d: '16' }, answer: 'a', feedback: '32 / 4.' },
+            { topic: 'Cuadro', repaso: '#cuadro', text: '¿Qué hosts tiene el enlace R3-R4?', options: { a: '.229 - .230', b: '.233 - .234', c: '.232 - .235', d: '.225 - .226' }, answer: 'b', feedback: 'La /30 .232.' },
+            { topic: 'Cuadro', repaso: '#cuadro', text: '¿Cuál es el último host de la LAN del edificio B?', options: { a: '.63', b: '.64', c: '.61', d: '.62' }, answer: 'd', feedback: 'La .63 es la difusión.' },
+            { topic: 'Cuadro', repaso: '#cuadro', text: '¿Cuál es la difusión de la WAN .224/30?', options: { a: '.225', b: '.255', c: '.227', d: '.228' }, answer: 'c', feedback: 'La siguiente empieza en .228.' },
+            { topic: 'Router', repaso: '#configurar', text: '¿Qué máscara lleva la interfaz serie de R1?', options: { a: '255.255.255.252', b: '255.255.255.224', c: '255.255.255.0', d: '255.255.255.240' }, answer: 'a', feedback: 'El enlace es /30.' },
+            { topic: 'Router', repaso: '#configurar', text: '¿Qué dirección pone Cisco en Gi0/0 de R1?', options: { a: '192.168.20.0', b: '192.168.20.225', c: '192.168.20.1', d: '192.168.20.31' }, answer: 'c', feedback: 'Primer host de la LAN A.' },
+            { topic: 'Error', repaso: '#resumen', text: 'Alguien saca las /30 de la 192.168.20.0/27, que ya usa el edificio A. ¿Qué ocurre?', options: { a: 'Nada', b: 'Las direcciones se solapan', c: 'Se gana espacio', d: 'Cambia la clase' }, answer: 'b', feedback: 'Se subdivide una subred libre.' },
+            { topic: 'Cuadro', repaso: '#segunda', text: 'Tras asignar tres enlaces, ¿cuántas /30 quedan libres dentro de la subred 7?', options: { a: '3', b: '4', c: '8', d: '5' }, answer: 'd', feedback: '8 − 3.' }
+        ]
+    };
 </script>
 <script src="../../../assets/interactivo.js"></script>
 <script src="../../../assets/progreso.js"></script>

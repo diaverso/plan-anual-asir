@@ -13,7 +13,7 @@
 
 El resumen automático y cómo desactivarlo.
 
-> 🟡 **Fuentes.** No sale de la bibliografía: medido en Packet Tracer y documentación de Cisco IOS.
+> 🟡 **Fuentes.** Cisco RS (redes no contiguas y sumarización). El detalle de `auto-summary` está medido en Packet Tracer; la bibliografía no lo desarrolla.
 >
 > ⚠️ Las salidas de Packet Tracer se han medido en la versión 9.2 con el MCP.
 

@@ -3,7 +3,7 @@
 ```text
 📅 Día: Semana 19 — Día 2
 ⏱️ Duración prevista: 4 h 02 min
-📚 Objetivo: Condiciones de la superred
+📚 Objetivo: Qué redes se pueden unir
 🛠️ Práctica: 6 ejercicios y laboratorio en Packet Tracer
 ```
 
@@ -13,7 +13,7 @@
 
 Consecutivas, potencia de 2 y alineadas.
 
-> 🟡 **Fuentes.** Ejemplos propios sobre la agregación del libro.
+> 🟡 **Fuentes.** Libro, apartados 10.3.1 y 10.3.2.
 >
 > ⚠️ Las salidas de Packet Tracer se han medido en la versión 9.2 con el MCP.
 
@@ -23,6 +23,7 @@ Consecutivas, potencia de 2 y alineadas.
 
 - Comprobar las tres condiciones.
 - Calcular la superred.
+- Entender «%Inconsistent address and mask».
 
 ---
 
@@ -35,7 +36,7 @@ Consecutivas, potencia de 2 y alineadas.
 | 🃏 Flashcards | 12 min | En la misma página |
 | ❓ Quiz | 20 min | Al final de la teoría |
 | 🛠️ Ejercicios | 60 min | [ejercicios.html](ejercicios.html) |
-| 💻 Laboratorio | 60 min | [laboratorio.html](laboratorio.html) · [s19_supernetting.pkt](../../../packet_tracer/s19_supernetting.pkt) |
+| 💻 Laboratorio | 60 min | [laboratorio.html](laboratorio.html) · [s19_libro.pkt](../../../packet_tracer/s19_libro.pkt) |
 | 🔁 Repaso acumulativo: tablas VLSM y FLSM en papel | 9 min | Sin mirar |
 | 🧾 Cierre | 15 min | — |
 | | **242 min** | **4 h 02 min** |
@@ -44,7 +45,7 @@ Consecutivas, potencia de 2 y alineadas.
 
 ## Cierre de la sesión
 
-Mañana: qué pasa dentro de la superred.
+Mañana: rutas estáticas hacia la superred.
 
 ---
 

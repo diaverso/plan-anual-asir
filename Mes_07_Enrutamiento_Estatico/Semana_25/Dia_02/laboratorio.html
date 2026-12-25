@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 2 — Laboratorio: llenar la tabla</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Laboratorio — Llenar la tabla y leerla</h1><p>Semana 25 · Día 2</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Tiempo:</strong> 75 min</div>
+        <div class="info-item"><strong>Partes:</strong> 2</div>
+        <div class="info-item"><strong>Herramienta:</strong> Packet Tracer</div>
+    </div>
+    <div class="content">
+        <div class="aviso"><strong>Antes de empezar</strong><p>Usa la red del <a href="../Dia_01/laboratorio.html">laboratorio del Día 1</a>. Para comparar al final: <a href="../../../packet_tracer/s25_rutas.pkt">s25_rutas.pkt</a>. El comando <code>ip route</code> se estudia a fondo en la Semana 28. Salidas medidas en Packet Tracer 9.</p></div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+        <div id="ejercicios"></div>
+        <div class="buttons">
+            <button onclick="corregirTodo()">Corregir todo</button>
+            <button onclick="reiniciar()">Reiniciar</button>
+        </div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+        <div class="dato"><strong>Criterios de finalización</strong><ul><li>PC1 llega a PC2 y a PC3 y sabes leer cada línea de las tres tablas.</li></ul></div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a> · <a href="ejercicios.html">Ejercicios</a></span>
+        <span><a href="../Dia_03/teoria.html">Día 3 →</a></span>
+    </div>
+</div>
+<script>
+const ejerciciosData = {
+    ejercicios: [
+        { titulo: 'PARTE 1: Escribe las rutas', tiempo: '35 min', enunciado: '<p>R1 usa una ruta concreta y otra por defecto; R2 saca una por interfaz.</p><div class="comando"><pre><code>R1(config)# ip route 192.168.2.0 255.255.255.0 10.0.12.2\nR1(config)# ip route 0.0.0.0 0.0.0.0 10.0.13.2\nR2(config)# ip route 192.168.1.0 255.255.255.0 GigabitEthernet0/0\nR2(config)# ip route 192.168.3.0 255.255.255.0 10.0.23.2\nR3(config)# ip route 192.168.1.0 255.255.255.0 10.0.13.1\nR3(config)# ip route 192.168.2.0 255.255.255.0 10.0.23.1</code></pre></div><p>En R2 aparece un aviso sobre rutas sin siguiente salto en interfaces que no son punto a punto. No es un error.</p>', items: [
+            { tipo: 'validado', validador: 'salida', multilinea: true, filas: 12, minimo: 100, debe: [['192.168.2.0/24'], ['S*'], ['10.0.13.2']], placeholder: 'Pega show ip route de R1', pregunta: '<strong>a)</strong> <code>show ip route</code> en R1.', explicacion: 'Una S, una S* y la línea «Gateway of last resort».' },
+            { tipo: 'validado', validador: 'salida', multilinea: true, filas: 10, minimo: 80, debe: [['192.168.1.0/24 is directly connected'], ['10.0.23.2']], placeholder: 'Pega show ip route de R2', pregunta: '<strong>b)</strong> <code>show ip route</code> en R2.', explicacion: 'La estática por interfaz dice «directly connected» y lleva S.' },
+            { tipo: 'validado', validador: 'salida', multilinea: true, filas: 6, minimo: 60, debe: [['192.168.3.10'], ['TTL=126']], placeholder: 'Pega el ping', pregunta: '<strong>c)</strong> <code>ping 192.168.3.10</code> desde PC1. Repítelo: los primeros se pierden.', explicacion: 'TTL 126: dos routers por el camino (PC3 sale con 128).' }
+        ] },
+        { titulo: 'PARTE 2: Preguntar por un destino', tiempo: '40 min', enunciado: '<div class="comando"><pre><code>R1# show ip route 192.168.2.10</code></pre></div><p>Después, desde PC1: <code>ping 172.16.1.1</code>.</p>', items: [
+            { tipo: 'validado', validador: 'salida', multilinea: true, filas: 6, minimo: 60, debe: [['static'], ['distance 1'], ['10.0.12.2']], placeholder: 'Pega la salida', pregunta: '<strong>a)</strong> La salida del comando.', explicacion: 'Origen, distancia, métrica y siguiente salto.' },
+            { tipo: 'texto', ancho: '150px', pregunta: '<strong>b)</strong> ¿Qué dirección contesta al ping a 172.16.1.1?', respuestas: ['10.0.13.2'], explicacion: 'R1 lo mandó por defecto a R3, y R3 no tiene ruta.' },
+            { tipo: 'desarrollo', pregunta: '¿Por qué contesta otro router y no R1?', modelo: '<p>R1 sí tiene una ruta: la de por defecto. Entrega el paquete a R3; R3 no tiene ninguna coincidencia y responde que es inalcanzable.</p>', rubrica: ['R1 usa S*', 'R3 no tiene ruta', 'Responde quien no puede seguir'] }
+        ] }
+    ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

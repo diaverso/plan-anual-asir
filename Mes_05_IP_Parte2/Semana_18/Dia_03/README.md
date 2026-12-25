@@ -3,7 +3,7 @@
 ```text
 📅 Día: Semana 18 — Día 3
 ⏱️ Duración prevista: 4 h 35 min
-📚 Objetivo: Repartir el bloque de un proveedor
+📚 Objetivo: Superredes
 🛠️ Práctica: 6 ejercicios y laboratorio en Packet Tracer
 ```
 
@@ -11,9 +11,9 @@
 
 ## De qué va hoy
 
-Del proveedor al cliente, con un solo anuncio hacia fuera.
+Juntar redes consecutivas bajo un prefijo más corto.
 
-> 🟡 **Fuentes.** Cisco ITN capítulo 8 y libro 10.3; el ejemplo es propio.
+> 🟡 **Fuentes.** Libro 10.3.2 y Cisco ITN capítulo 8. El ejemplo del libro (/15) no es el ajustado: se señala en la teoría.
 >
 > ⚠️ Las salidas de Packet Tracer se han medido en la versión 9.2 con el MCP.
 
@@ -21,8 +21,8 @@ Del proveedor al cliente, con un solo anuncio hacia fuera.
 
 ## Objetivos concretos
 
-- Repartir un bloque entre clientes.
-- Anunciar uno solo.
+- Elegir el prefijo de una superred.
+- Saber quién necesita una entrada y quién dos.
 
 ---
 
@@ -35,7 +35,7 @@ Del proveedor al cliente, con un solo anuncio hacia fuera.
 | 🃏 Flashcards | 12 min | En la misma página |
 | ❓ Quiz | 20 min | Al final de la teoría |
 | 🛠️ Ejercicios | 75 min | [ejercicios.html](ejercicios.html) |
-| 💻 Laboratorio | 70 min | [laboratorio.html](laboratorio.html) · [s18_cidr.pkt](../../../packet_tracer/s18_cidr.pkt) |
+| 💻 Laboratorio | 70 min | [laboratorio.html](laboratorio.html) · [s18_cidr_libro.pkt](../../../packet_tracer/s18_cidr_libro.pkt) |
 | 🔁 Repaso acumulativo: tablas VLSM y FLSM en papel | 8 min | Sin mirar |
 | 🧾 Cierre | 15 min | — |
 | | **275 min** | **4 h 35 min** |

@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 2 — Estados, tablas y coste</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Estados, tablas y coste</h1><p>Semana 31 · Día 2 · de Down a Full</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 44 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 60 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 20 min</div>
+        <div class="info-item"><strong>Capa:</strong> Capa de red</div>
+    </div>
+    <div class="content">
+        <div id="repaso-fallos"></div>
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#estados">De Down a Full</a></li>
+                <li><a href="#bases">Tres bases de datos</a></li>
+                <li><a href="#coste">El coste</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
+                <li><a href="#repaso">Flashcards</a></li>
+            </ol>
+        </div>
+        <div class="teoria">
+            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>LIBRO, §10.7.1; Cisco, Routing &amp; Switching, capítulo 8, apartado 8.2. La lista completa de estados sale del RFC 2328.</p></div>
+
+            <h2 id="estados">1. De Down a Full</h2>
+<pre><code>Down → Init → 2-Way → ExStart → Exchange → Loading → Full</code></pre>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Estado</th><th>Qué pasa</th></tr></thead>
+                <tbody>
+                    <tr><td>Down</td><td>No se ha recibido saludo</td></tr>
+                    <tr><td>Init</td><td>Llega un saludo que aún no me menciona</td></tr>
+                    <tr><td>2-Way</td><td>Me veo en el saludo del otro: se elige DR/BDR</td></tr>
+                    <tr><td>ExStart / Exchange</td><td>Se intercambian DBD</td></tr>
+                    <tr><td>Loading</td><td>Se piden los LSA que faltan</td></tr>
+                    <tr><td>Full</td><td>Bases sincronizadas</td></tr>
+                </tbody>
+            </table>
+            </div>
+            <div data-checkpoint="0"></div>
+
+            <h2 id="bases">2. Tres bases de datos</h2>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Base</th><th>Tabla</th><th>Comando</th></tr></thead>
+                <tbody>
+                    <tr><td>Adyacencias</td><td>Vecinos</td><td><code>show ip ospf neighbor</code></td></tr>
+                    <tr><td>LSDB (estado de enlace)</td><td>Topología</td><td><code>show ip ospf database</code></td></tr>
+                    <tr><td>Reenvío</td><td>Enrutamiento</td><td><code>show ip route ospf</code></td></tr>
+                </tbody>
+            </table>
+            </div>
+            <p>Todos los routers de un área tienen la misma LSDB; cada uno ejecuta SPF y obtiene su propia tabla.</p>
+            <div data-checkpoint="1"></div>
+
+            <h2 id="coste">3. El coste</h2>
+            <p>Cada interfaz de salida tiene un coste: <code>ancho de banda de referencia / ancho de banda de la interfaz</code>. La referencia por defecto es 100 Mb/s. El resultado mínimo es 1. La métrica de una ruta es la <strong>suma de los costes de salida</strong>.</p>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Interfaz</th><th>Coste por defecto</th></tr></thead>
+                <tbody>
+                    <tr><td>Gigabit Ethernet</td><td>1</td></tr>
+                    <tr><td>Fast Ethernet</td><td>1</td></tr>
+                    <tr><td>Ethernet 10 Mb/s</td><td>10</td></tr>
+                    <tr><td>Serie 1,544 Mb/s</td><td>64</td></tr>
+                    <tr><td>Serie 64 kb/s</td><td>1562</td></tr>
+                </tbody>
+            </table>
+            </div>
+<pre><code>10^8 / 1 544 000 = 64,7 → 64
+Ruta: G0/0 (1) + LAN de R2 (1) = [110/2]</code></pre>
+            <div class="aviso"><strong>⚠️ Dos erratas de la bibliografía</strong><p>El libro mezcla <code>bandwidth</code> con el coste. Las salidas de la presentación muestran 647 y 648 en un enlace serie de 1544 kb/s: con la fórmula es 64 (y la ruta, 65).</p></div>
+            <div data-checkpoint="2"></div>
+            <div data-checkpoint="3"></div>
+
+            <h2 id="resumen">4. Resumen y errores frecuentes</h2>
+            <div class="destacado">
+                <strong>Lo que hay que llevarse</strong>
+                <ul>
+                    <li>Full es el objetivo.</li>
+                    <li>Vecinos, LSDB y tabla.</li>
+                    <li>Coste = referencia / ancho de banda, sin decimales, mínimo 1.</li>
+                </ul>
+            </div>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
+                <tbody>
+                    <tr><td>Gigabit cuesta menos que Fast Ethernet</td><td>Con referencia 100 los dos cuestan 1.</td></tr>
+                    <tr><td>Se suman los costes de entrada</td><td>Los de salida.</td></tr>
+                    <tr><td>Cada router tiene una LSDB distinta</td><td>Igual en toda el área.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">5. Repaso con flashcards</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio"><h2>Quiz del día</h2><p>12 preguntas · 20 minutos</p></div>
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+        <div id="quiz"></div>
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a></span>
+        <span><a href="../Dia_01/teoria.html">← Día 1</a> · <a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+</div>
+<script>
+    const interactivoData = {
+        checkpoints: [
+            { pregunta: 'Di los siete estados en orden.', modelo: 'Down, Init, 2-Way, ExStart, Exchange, Loading, Full.' },
+            { pregunta: 'Nombra las tres bases y un comando de cada una.', modelo: 'Vecinos (neighbor), LSDB (database), tabla (route ospf).' },
+            { pregunta: 'Coste de una interfaz de 4 Mb/s con referencia 100.', modelo: '25.' },
+            { pregunta: '¿Por qué Gigabit y Fast Ethernet cuestan lo mismo?', modelo: 'El resultado mínimo es 1 y la referencia es 100 Mb/s.' }
+        ],
+        flashcards: [
+            { frente: 'Init', dorso: 'Saludo sin mencionarme.' },
+            { frente: '2-Way', dorso: 'Me veo; elección DR/BDR.' },
+            { frente: 'Full', dorso: 'Sincronizados.' },
+            { frente: 'LSDB', dorso: 'El mapa.' },
+            { frente: 'SPF', dorso: 'Calcula rutas.' },
+            { frente: 'Referencia', dorso: '100 Mb/s.' },
+            { frente: 'Coste Gigabit', dorso: '1.' },
+            { frente: 'Coste 1,544 Mb/s', dorso: '64.' }
+        ]
+    };
+    const quizData = {
+        titulo: 'Quiz del Día 2 — Estados y coste',
+        tiempo: '20 minutos',
+        minutos: 20,
+        questions: [
+            { topic: 'Estados', repaso: '#estados', text: 'Estado final de una adyacencia:', options: { a: 'Full', b: '2-Way', c: 'Loading', d: 'Init' }, answer: 'a', feedback: 'Sincronizados.' },
+            { topic: 'Estados', repaso: '#estados', text: 'Llega un saludo que no me menciona:', options: { a: 'Down', b: 'Full', c: 'Init', d: 'Exchange' }, answer: 'c', feedback: 'Init.' },
+            { topic: 'Estados', repaso: '#estados', text: 'La elección de DR se hace en:', options: { a: 'Full', b: '2-Way', c: 'Loading', d: 'Down' }, answer: 'b', feedback: 'Con comunicación en los dos sentidos.' },
+            { topic: 'Estados', repaso: '#estados', text: 'En Loading se:', options: { a: 'Saluda por primera vez', b: 'Elige el área', c: 'Borra la tabla', d: 'Piden los LSA que faltan' }, answer: 'd', feedback: 'LSR/LSU.' },
+            { topic: 'Bases', repaso: '#bases', text: 'La topología se ve con:', options: { a: 'show ip ospf neighbor', b: 'show ip route', c: 'show ip ospf database', d: 'show arp' }, answer: 'c', feedback: 'LSDB.' },
+            { topic: 'Bases', repaso: '#bases', text: 'En un área, la LSDB es:', options: { a: 'La misma en todos', b: 'Distinta en cada router', c: 'Solo del DR', d: 'La tabla de rutas' }, answer: 'a', feedback: 'Sincronizada.' },
+            { topic: 'Bases', repaso: '#bases', text: 'La tabla de rutas sale de:', options: { a: 'Copiar al vecino', b: 'Ejecutar SPF sobre la LSDB', c: 'Los saludos', d: 'El DNS' }, answer: 'b', feedback: 'Cada uno calcula.' },
+            { topic: 'Bases', repaso: '#bases', text: 'Los vecinos se ven con:', options: { a: 'show ip ospf database', b: 'show ip route ospf', c: 'show version', d: 'show ip ospf neighbor' }, answer: 'd', feedback: 'Adyacencias.' },
+            { topic: 'Coste', repaso: '#coste', text: 'Coste de Fast Ethernet por defecto:', options: { a: '10', b: '1', c: '64', d: '100' }, answer: 'b', feedback: '100/100.' },
+            { topic: 'Coste', repaso: '#coste', text: 'Coste de una Ethernet de 10 Mb/s:', options: { a: '1', b: '64', c: '10', d: '1562' }, answer: 'c', feedback: '100/10.' },
+            { topic: 'Coste', repaso: '#coste', text: 'La métrica de una ruta es:', options: { a: 'La suma de los costes de salida', b: 'El mayor coste', c: 'El número de routers', d: 'El coste de la primera interfaz' }, answer: 'a', feedback: 'Acumulada.' },
+            { topic: 'Coste', repaso: '#coste', text: 'Serie de 1544 kb/s:', options: { a: '647', b: '65', c: '1562', d: '64' }, answer: 'd', feedback: '64,7 sin decimales.' }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 2 — Ejercicios: coste OSPF</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Ejercicios — Coste OSPF</h1><p>Semana 32 · Día 2</p></div>
+    <div class="info-bar"><div class="info-item"><strong>Tiempo:</strong> 70 min</div><div class="info-item"><strong>Ejercicios:</strong> 5</div></div>
+    <div class="content">
+        <div class="progress-bar"><div class="progress-fill" id="progressBar" style="width: 0%"></div><span class="progress-texto" id="progressTexto"></span></div>
+        <div id="ejercicios"></div>
+        <div class="buttons"><button onclick="corregirTodo()">Corregir todo</button><button onclick="reiniciar()">Reiniciar</button></div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a></span>
+        <span><a href="laboratorio.html">Laboratorio →</a></span>
+    </div>
+</div>
+<script>
+const ejerciciosData = {
+    ejercicios: [
+        { titulo: 'EJERCICIO 1: Calcula costes', tiempo: '15 min', enunciado: '<div class="destacado"><strong>Método</strong><ol><li>Pon referencia e interfaz en la misma unidad: 1 Mb/s = 1 000 kb/s; 1 Gb/s = 1 000 Mb/s.</li><li>Divide referencia entre interfaz.</li><li>Quita los decimales; si sale menos de 1, es 1.</li></ol><p>A más ancho de banda, menos coste.</p></div><pre><code>ref 1000, enlace 2 Mb/s → 1000 / 2 = 500</code></pre>', items: [
+            { tipo: 'numero', pregunta: '<strong>a)</strong> Ref 100, enlace 10 Mb/s', respuesta: 10, explicacion: '100/10.' },
+            { tipo: 'numero', pregunta: '<strong>b)</strong> Ref 100, enlace 64 kb/s', respuesta: 1562, explicacion: '100 000/64 = 1562,5.' },
+            { tipo: 'numero', pregunta: '<strong>c)</strong> Ref 1000, Fast Ethernet', respuesta: 10, explicacion: '1000/100.' },
+            { tipo: 'numero', pregunta: '<strong>d)</strong> Ref 1000, enlace 512 kb/s', respuesta: 1953, explicacion: '1 000 000/512 = 1953,1.' },
+            { tipo: 'numero', pregunta: '<strong>e)</strong> Ref 10000, enlace 10 Gb/s', respuesta: 1, explicacion: '10000/10000.' }
+        ] },
+        { titulo: 'EJERCICIO 2: Métrica de una ruta', tiempo: '15 min', enunciado: '<p>Triángulo del laboratorio, referencia 100. LAN = 1, Gigabit = 1, serie = 64.</p><div class="destacado"><strong>Método</strong><ol><li>Escribe las interfaces de <em>salida</em> hasta el destino.</li><li>Suma sus costes, incluida la de la LAN destino.</li></ol></div><pre><code>R2 → LAN de R1: G0/1 (1) + LAN de R1 (1) = 2</code></pre>', items: [
+            { tipo: 'numero', pregunta: '<strong>a)</strong> Métrica de R3 a la LAN de R1 (mejor camino)', respuesta: 3, explicacion: 'R3→R2 (1) + R2→R1 (1) + LAN (1).' },
+            { tipo: 'numero', pregunta: '<strong>b)</strong> Métrica de R3 a la LAN de R1 por el serie', respuesta: 65, explicacion: '64 + 1.' },
+            { tipo: 'numero', pregunta: '<strong>c)</strong> Con ip ospf cost 100 en R1 G0/1, métrica de R1 a la LAN de R2 por R3', respuesta: 66, explicacion: '64 + 1 + 1. Por el directo serían 101.' }
+        ] },
+        { titulo: 'EJERCICIO 3: Las tres órdenes', tiempo: '10 min', enunciado: '<p>Relaciona.</p>', items: [
+            { tipo: 'relacionar', pregunta: 'Qué hace cada orden.', izquierda: ['ip ospf cost', 'bandwidth', 'clock rate', 'auto-cost reference-bandwidth', 'ip ospf priority'], pares: { 'ip ospf cost': 'Fija el coste de una interfaz', 'bandwidth': 'Cambia el dato de la fórmula', 'clock rate': 'Fija la velocidad real de la serie', 'auto-cost reference-bandwidth': 'Cambia el numerador de la fórmula', 'ip ospf priority': 'Influye en quién es DR' } }
+        ] },
+        { titulo: 'EJERCICIO 4: Caso', tiempo: '15 min', enunciado: '<p>Dos sedes unidas por fibra Gigabit y por una línea serie de respaldo de 2 Mb/s. Un compañero escribe <code>bandwidth 2000000</code> en la serie «para que OSPF la reparta con la fibra».</p>', items: [
+            { tipo: 'desarrollo', pregunta: 'Explica qué pasará y qué configurarías tú.', modelo: '<p>OSPF creerá que la serie vale 2 Gb/s y le dará coste 1: podrá mandar por ella el tráfico, que seguirá yendo a 2 Mb/s. Hay que poner el dato real (bandwidth 2000) y subir la referencia en todos los routers para distinguir los enlaces rápidos.</p>', rubrica: ['bandwidth no acelera', 'Coste engañoso', 'Dato real', 'Referencia en todos'] }
+        ] },
+        { titulo: 'EJERCICIO 5: Repaso, cinco subredes', tiempo: '15 min', enunciado: '<div class="destacado"><strong>Método</strong><ol><li>Salto = 256 − máscara del octeto interesante.</li><li>Red: múltiplo del salto que no pasa del octeto.</li><li>Primera útil: red + 1. Última: difusión − 1.</li></ol></div><pre><code>10.0.0.77/27 → red .64 → útiles .65 a .94</code></pre>', items: [
+            { tipo: 'tabla', pregunta: 'Completa.', esquina: 'Dirección', cabecera: ['Primera útil', 'Última útil'], filas: [
+                { etiqueta: '192.168.8.200/27', celdas: [{ respuestas: ['192.168.8.193'] }, { respuestas: ['192.168.8.222'] }] },
+                { etiqueta: '10.3.3.130/25', celdas: [{ respuestas: ['10.3.3.129'] }, { respuestas: ['10.3.3.254'] }] },
+                { etiqueta: '172.20.1.50/28', celdas: [{ respuestas: ['172.20.1.49'] }, { respuestas: ['172.20.1.62'] }] },
+                { etiqueta: '192.168.77.9/30', celdas: [{ respuestas: ['192.168.77.9'] }, { respuestas: ['192.168.77.10'] }] },
+                { etiqueta: '10.10.10.100/26', celdas: [{ respuestas: ['10.10.10.65'] }, { respuestas: ['10.10.10.126'] }] }
+            ], explicacion: 'Saltos: 32, 128, 16, 4 y 64.' }
+        ] }
+    ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

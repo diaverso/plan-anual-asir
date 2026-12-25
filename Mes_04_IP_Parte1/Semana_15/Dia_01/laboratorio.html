@@ -18,7 +18,7 @@
     <div class="info-bar">
         <div class="info-item"><strong>Tiempo:</strong> 62 min</div>
         <div class="info-item"><strong>Partes:</strong> 5</div>
-        <div class="info-item"><strong>Herramienta:</strong> Packet Tracer y Python 3</div>
+        <div class="info-item"><strong>Herramienta:</strong> Packet Tracer</div>
     </div>
 
     <div class="content">
@@ -27,7 +27,6 @@
             <strong>Antes de empezar</strong>
             <ul>
                 <li>El laboratorio usa <strong>Cisco Packet Tracer 9</strong>. Las salidas de esta página se han ejecutado en Packet Tracer 9.2 sobre esta misma red.</li>
-                <li>Los comandos de <strong>Windows</strong> y el programa de <strong>Python</strong> se han ejecutado y su salida coincide. Los de <strong>Linux</strong> no.</li>
                 <li>Packet Tracer <strong>simula</strong>: donde se desvía de un equipo real, se avisa.</li>
             </ul>
         </div>
@@ -35,7 +34,7 @@
         <div class="teoria">
             <h2>Parte 1 — Monta la red tú mismo (25 min)</h2>
             <p>Abre un proyecto vacío de Packet Tracer. Si te atascas, abre <code>packet_tracer/s15_mascaras.pkt</code> (raíz del proyecto) y compara.</p>
-            <p>Una sola red de clase C, <code>192.168.10.0</code>, partida en <strong>dos mitades con máscara /26</strong> y un enlace /30 entre los routers. Hoy no se explica cómo se parte (eso es la Semana 16): se usa para ver la máscara trabajando.</p>
+            <p>A la dirección de clase C <code>192.168.10.0</code> se le <strong>prestan 2 bits</strong>: salen subredes <strong>/26</strong>, de las que aquí se usan dos, más un enlace /30 entre los routers.</p>
             <div class="comando"><pre><code>PC1 192.168.10.10/26 ─┐                                              ┌─ PC3 192.168.10.70/26
 PC2 192.168.10.20/26 ─┴ SW1 ─ R1 Gi0/1 192.168.10.1/26        R2 Gi0/1 192.168.10.65/26 ─ SW2 ┴─ PC4 192.168.10.80/26
                           R1 Gi0/0 10.0.0.1/30 ═══════ 10.0.0.2/30 R2 Gi0/0</code></pre></div>
@@ -128,9 +127,9 @@ end</code></pre></div>
             <strong>Criterios de finalización</strong>
             <ul>
                 <li>Has montado la red y PC1 hace ping a PC3.</li>
-                <li>Has leído la máscara de una interfaz y de un PC en tres formatos (prefijo, decimal y bits de host).</li>
+                <li>Has leído la máscara de una interfaz y de un PC como prefijo, en decimal y en bits de host.</li>
                 <li>Has comprobado que un router rechaza una máscara no válida.</li>
-                <li>Has ejecutado el programa que convierte prefijo en máscara.</li>
+                <li>Has reproducido el ejemplo 5.6 del libro y has dejado PC2 como estaba.</li>
             </ul>
         </div>
 
@@ -151,185 +150,74 @@ const ejerciciosData = {
       "tiempo": "10 min",
       "enunciado": "<p>En R1: <code>show ip interface brief</code>. Después, en PC1, <code>ping 192.168.10.70</code>.</p>",
       "items": [
-        {
-          "tipo": "validado",
-          "validador": "salida",
-          "multilinea": true,
-          "filas": 6,
-          "minimo": 30,
-          "debe": [
-            [
-              "192.168.10.1"
-            ],
-            [
-              "10.0.0.1"
-            ],
-            [
-              "up"
-            ]
-          ],
+        { "tipo": "validado", "validador": "salida", "multilinea": true, "filas": 6, "minimo": 30,
+          "debe": [["192.168.10.1"], ["10.0.0.1"], ["up"]],
           "placeholder": "Pega aquí la salida",
           "pregunta": "<strong>a)</strong> Pega la salida de <code>show ip interface brief</code> en R1.",
-          "explicacion": "Gi0/0 con 10.0.0.1 y Gi0/1 con 192.168.10.1, ambas up/up. Si pone administratively down, falta no shutdown."
-        },
-        {
-          "tipo": "opcion",
-          "pregunta": "<strong>b)</strong> Una interfaz sale <code>administratively down</code>. ¿Qué falta?",
-          "opciones": {
-            "a": "<code>no shutdown</code> en esa interfaz",
-            "b": "Cambiar el cable a cross-over",
-            "c": "Cambiar la máscara",
-            "d": "Reiniciar el PC"
-          },
-          "respuesta": "a",
-          "explicacion": "Los routers arrancan con las interfaces apagadas."
-        }
+          "explicacion": "Gi0/0 con 10.0.0.1 y Gi0/1 con 192.168.10.1, ambas up/up. Si pone administratively down, falta no shutdown." },
+        { "tipo": "opcion", "pregunta": "<strong>b)</strong> Una interfaz sale <code>administratively down</code>. ¿Qué falta?",
+          "opciones": { "a": "<code>no shutdown</code> en esa interfaz", "b": "Cambiar el cable a cross-over", "c": "Cambiar la máscara", "d": "Reiniciar el PC" },
+          "respuesta": "a", "explicacion": "Los routers arrancan con las interfaces apagadas." }
       ]
     },
     {
       "titulo": "PARTE 3: Las tres formas de la misma máscara",
       "tiempo": "12 min",
-      "enunciado": "<p>En R1 ejecuta <code>show ip interface GigabitEthernet0/1</code>. La primera línea con la dirección dice: <code>Internet address is 192.168.10.1/26</code>. Y en PC1, <code>ipconfig</code> muestra <code>Subnet Mask: 255.255.255.192</code>.</p>",
+      "enunciado": "<p>En R1 ejecuta <code>show ip interface GigabitEthernet0/1</code>. La línea de la dirección dice: <code>Internet address is 192.168.10.1/26</code>. Y en PC1, <code>ipconfig</code> muestra <code>Subnet Mask: 255.255.255.192</code>.</p>",
       "items": [
-        {
-          "tipo": "texto",
-          "ancho": "260px",
-          "pregunta": "<strong>a)</strong> ¿Qué prefijo muestra R1 para esa interfaz? (con la barra)",
-          "respuestas": [
-            "/26"
-          ],
-          "explicacion": "Packet Tracer escribe la dirección con el prefijo: 192.168.10.1/26."
-        },
-        {
-          "tipo": "texto",
-          "ancho": "260px",
-          "pregunta": "<strong>b)</strong> ¿Cuántos bits de host tiene esa red?",
-          "respuestas": [
-            "6"
-          ],
-          "explicacion": "32 − 26 = 6."
-        },
-        {
-          "tipo": "texto",
-          "ancho": "260px",
-          "pregunta": "<strong>c)</strong> ¿Cuántos hosts utilizables caben en la LAN de PC1 y PC2?",
-          "respuestas": [
-            "62"
-          ],
-          "explicacion": "2⁶ − 2 = 62."
-        },
-        {
-          "tipo": "validado",
-          "validador": "mascara",
+        { "tipo": "texto", "ancho": "260px", "pregunta": "<strong>a)</strong> ¿Qué prefijo muestra R1 para esa interfaz? (con la barra)",
+          "respuestas": ["/26"], "explicacion": "Packet Tracer escribe la dirección con el prefijo: 192.168.10.1/26." },
+        { "tipo": "texto", "ancho": "260px", "pregunta": "<strong>b)</strong> ¿Cuántos bits de host tiene esa red?",
+          "respuestas": ["6"], "explicacion": "32 − 26 = 6." },
+        { "tipo": "texto", "ancho": "260px", "pregunta": "<strong>c)</strong> ¿Cuántos hosts válidos caben en la LAN de PC1 y PC2?",
+          "respuestas": ["62"], "explicacion": "2⁶ − 2 = 62." },
+        { "tipo": "validado", "validador": "mascara", "ancho": "260px",
           "pregunta": "<strong>d)</strong> Escribe la máscara que te muestra <code>ipconfig</code> en PC1.",
-          "explicacion": "Debe ser 255.255.255.192.",
-          "ancho": "260px"
-        },
-        {
-          "tipo": "opcion",
-          "pregunta": "<strong>e)</strong> El enlace entre los dos routers usa 10.0.0.1 y 10.0.0.2. ¿Qué máscara le va mejor?",
-          "opciones": {
-            "a": "255.255.255.0 (/24)",
-            "b": "255.255.255.252 (/30)",
-            "c": "255.255.255.192 (/26)",
-            "d": "255.0.0.0 (/8)"
-          },
-          "respuesta": "b",
-          "explicacion": "Solo hacen falta 2 direcciones: /30 deja 2 hosts utilizables y no desperdicia el resto."
-        }
+          "explicacion": "Debe ser 255.255.255.192." },
+        { "tipo": "opcion", "pregunta": "<strong>e)</strong> El enlace entre los routers usa 10.0.0.1 y 10.0.0.2. ¿Qué máscara le va mejor?",
+          "opciones": { "a": "255.255.255.0 (/24)", "b": "255.255.255.252 (/30)", "c": "255.255.255.192 (/26)", "d": "255.0.0.0 (/8)" },
+          "respuesta": "b", "explicacion": "Solo hacen falta 2 direcciones: /30 deja 2 bits de host, 2 hosts válidos." }
       ]
     },
     {
       "titulo": "PARTE 4: Un router rechaza una máscara",
       "tiempo": "10 min",
-      "enunciado": "<p>En R1 prueba, en la interfaz <code>GigabitEthernet0/2</code>:</p><div class=\"comando\"><pre><code>configure terminal\ninterface GigabitEthernet0/2\n ip address 192.168.99.1 255.255.255.100\n ip address 192.168.99.1 255.255.255.192\n no ip address\nend</code></pre></div><p>Salida real de la primera línea: <code>Bad mask 0xFFFFFF64 for address 192.168.99.1</code>. La segunda se acepta.</p><p><strong>Aviso del simulador:</strong> Packet Tracer también rechaza <code>/31</code> y <code>/32</code> en una interfaz de router (<code>Bad mask /31</code>). Un equipo real los acepta en ciertos usos. No es un error tuyo.</p>",
+      "enunciado": "<p>En R1 prueba, en la interfaz <code>GigabitEthernet0/2</code>:</p><div class=\"comando\"><pre><code>configure terminal\ninterface GigabitEthernet0/2\n ip address 192.168.99.1 255.255.255.100\n ip address 192.168.99.1 255.255.255.192\n no ip address\nend</code></pre></div><p>Salida real de la primera orden: <code>Bad mask 0xFFFFFF64 for address 192.168.99.1</code>. La segunda se acepta.</p>",
       "items": [
-        {
-          "tipo": "opcion",
-          "pregunta": "<strong>a)</strong> ¿Por qué rechaza <code>255.255.255.100</code>?",
-          "opciones": {
-            "a": "Porque la dirección es privada",
-            "b": "Porque la interfaz está apagada",
-            "c": "Porque 100 no es un octeto de máscara: tiene un cero antes de unos",
-            "d": "Porque falta la puerta de enlace"
-          },
-          "respuesta": "c",
-          "explicacion": "100 = 01100100: los unos no son seguidos."
-        },
-        {
-          "tipo": "texto",
-          "ancho": "260px",
-          "pregunta": "<strong>b)</strong> El mensaje muestra la máscara en hexadecimal: <code>0xFFFFFF64</code>. ¿Qué octeto en decimal es <code>64</code> hexadecimal?",
-          "respuestas": [
-            "100"
-          ],
-          "explicacion": "0x64 = 6×16 + 4 = 100."
-        },
-        {
-          "tipo": "opcion",
-          "pregunta": "<strong>c)</strong> ¿Qué has hecho con <code>no ip address</code> al final?",
-          "opciones": {
-            "a": "Apagar el router",
-            "b": "Borrar la ruta estática",
-            "c": "Cambiar la clase",
-            "d": "Dejar la interfaz sin dirección, como estaba"
-          },
-          "respuesta": "d",
-          "explicacion": "Deshace la prueba para no dejar una IP de más en R1."
-        }
+        { "tipo": "opcion", "pregunta": "<strong>a)</strong> ¿Por qué rechaza <code>255.255.255.100</code>?",
+          "opciones": { "a": "Porque la dirección es privada", "b": "Porque la interfaz está apagada", "c": "Porque 100 no es un octeto de máscara: tiene un cero antes de unos", "d": "Porque falta la puerta de enlace" },
+          "respuesta": "c", "explicacion": "100 = 01100100: los unos no son seguidos." },
+        { "tipo": "texto", "ancho": "260px", "pregunta": "<strong>b)</strong> El mensaje muestra la máscara en hexadecimal: <code>0xFFFFFF64</code>. ¿Qué número decimal es <code>64</code> hexadecimal?",
+          "respuestas": ["100"], "explicacion": "Sistemas de numeración (Semana 13): 6 × 16 + 4 = 100." },
+        { "tipo": "opcion", "pregunta": "<strong>c)</strong> ¿Qué has hecho con <code>no ip address</code> al final?",
+          "opciones": { "a": "Apagar el router", "b": "Borrar la ruta estática", "c": "Cambiar la clase", "d": "Dejar la interfaz sin dirección, como estaba" },
+          "respuesta": "d", "explicacion": "Deshace la prueba para no dejar una IP de más en R1." }
       ]
     },
     {
-      "titulo": "PARTE 5: Un programa que convierte",
+      "titulo": "PARTE 5: El ejemplo 5.6 del libro",
       "tiempo": "20 min",
-      "enunciado": "<p>Guarda como <code>mascara.py</code>:</p><div class=\"comando\"><pre><code>import sys\n\nn = int(sys.argv[1])\nbits = \"1\" * n + \"0\" * (32 - n)\noctetos = [str(int(bits[i:i + 8], 2)) for i in range(0, 32, 8)]\nh = 32 - n\n\nprint(\"Prefijo      /\" + str(n))\nprint(\"Máscara      \" + \".\".join(octetos))\nprint(\"Bits de host\", h)\nprint(\"Hosts        \", 2 ** h - 2)</code></pre></div><div class=\"comando\"><pre><code>python mascara.py 26</code></pre></div><p>Salida esperada:</p><div class=\"comando\"><pre><code>Prefijo      /26\nMáscara      255.255.255.192\nBits de host 6\nHosts         62</code></pre></div><p>El programa construye una cadena de 32 bits con <code>n</code> unos y el resto ceros, y la corta en cuatro octetos.</p>",
+      "enunciado": "<p>El libro pone en una misma instalación estaciones con <strong>distinto número de red</strong>. Reprodúcelo: en PC2 cambia solo la IP a <code>10.0.0.20</code> y la máscara a <code>255.0.0.0</code> (sigue enchufado a SW1).</p><p>Haz <code>ping 10.0.0.20</code> desde PC1 y <code>ping 192.168.10.10</code> desde PC2.</p>",
       "items": [
-        {
-          "tipo": "validado",
-          "validador": "salida",
-          "multilinea": true,
-          "filas": 5,
-          "minimo": 30,
-          "debe": [
-            [
-              "255.255.240.0"
-            ],
-            [
-              "4094"
-            ]
-          ],
+        { "tipo": "validado", "validador": "salida", "multilinea": true, "filas": 6, "minimo": 30,
+          "debe": [["Destination host unreachable"], ["192.168.10.1"]],
           "placeholder": "Pega aquí la salida",
-          "pregunta": "<strong>a)</strong> Pega la salida de <code>python mascara.py 20</code>.",
-          "explicacion": "Con /20: máscara 255.255.240.0, 12 bits de host y 4094 hosts."
-        },
-        {
-          "tipo": "texto",
-          "ancho": "260px",
-          "pregunta": "<strong>b)</strong> ¿Qué máscara da <code>python mascara.py 30</code>?",
-          "respuestas": [
-            "255.255.255.252"
-          ],
-          "explicacion": "30 unos: tres octetos de 255 y 11111100 = 252."
-        },
-        {
-          "tipo": "texto",
-          "ancho": "260px",
-          "pregunta": "<strong>c)</strong> ¿Cuántos hosts da <code>python mascara.py 30</code>?",
-          "respuestas": [
-            "2"
-          ],
-          "explicacion": "2² − 2 = 2."
-        },
-        {
-          "tipo": "desarrollo",
-          "pregunta": "<strong>d)</strong> Explica en tus palabras qué hace la línea <code>bits = \"1\" * n + \"0\" * (32 - n)</code>.",
-          "modelo": "<p>Crea una cadena de 32 caracteres con <code>n</code> unos seguidos de <code>32 − n</code> ceros: es la máscara escrita en binario. Los unos son la parte de red y los ceros la de host.</p>",
-          "rubrica": [
-            "Digo que crea la máscara en binario",
-            "Digo que los unos son la red y los ceros el host",
-            "Relaciono n con el prefijo"
-          ]
-        }
+          "pregunta": "<strong>a)</strong> Pega la salida del ping desde PC1.",
+          "explicacion": "PC1 ve otra red y lo manda a su puerta de enlace; R1 no tiene ruta hacia esa dirección y responde que el destino es inaccesible." },
+        { "tipo": "validado", "validador": "salida", "multilinea": true, "filas": 6, "minimo": 30,
+          "debe": [["Request timed out"]],
+          "placeholder": "Pega aquí la salida",
+          "pregunta": "<strong>b)</strong> Pega la salida del ping desde PC2.",
+          "explicacion": "PC2 se ha quedado con una puerta de enlace que no pertenece a su red: no le llega ninguna respuesta." },
+        { "tipo": "desarrollo",
+          "pregunta": "<strong>c)</strong> PC1 y PC2 están en el mismo switch. ¿Por qué no se comunican?",
+          "modelo": "<p>Tienen distinto número de red. El algoritmo de encaminamiento no comunica dos estaciones de redes distintas si no hay un router intermedio que conozca ambas, estén o no en el mismo cable.</p>",
+          "rubrica": ["Digo que el número de red es distinto", "Digo que lo determina la máscara", "Digo que haría falta un router intermedio"] },
+        { "tipo": "validado", "validador": "salida", "multilinea": true, "filas": 6, "minimo": 30,
+          "debe": [["Reply from 192.168.10.20"]],
+          "placeholder": "Pega aquí la salida",
+          "pregunta": "<strong>d)</strong> Devuelve PC2 a <code>192.168.10.20</code> / <code>255.255.255.192</code> y pega <code>ping 192.168.10.20</code> desde PC1.",
+          "explicacion": "Mismo número de red otra vez: entrega directa, con TTL 128." }
       ]
     }
   ]
