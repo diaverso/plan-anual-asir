@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 3 — Ejercicios: resolver STP</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Ejercicios — Resolver STP</h1><p>Semana 33 · Día 3</p></div>
+    <div class="info-bar"><div class="info-item"><strong>Tiempo:</strong> 85 min</div><div class="info-item"><strong>Ejercicios:</strong> 5</div></div>
+    <div class="content">
+        <div class="aviso"><strong>Método (el de la teoría)</strong><p>1) Raíz. 2) Coste = enlaces hasta la raíz. 3) Raíz: todo designado. 4) Puerto raíz: camino más barato; empate, vecino de identificador menor. 5) Designado en cada cable: menor coste; empate, identificador menor. 6) El otro extremo, si no es raíz, bloqueado.</p><p>Aquí el identificador se escribe <code>prioridad.MAC</code> abreviada, como en los ejercicios de Maestre.</p></div>
+        <div class="progress-bar"><div class="progress-fill" id="progressBar" style="width: 0%"></div><span class="progress-texto" id="progressTexto"></span></div>
+        <div id="ejercicios"></div>
+        <div class="buttons"><button onclick="corregirTodo()">Corregir todo</button><button onclick="reiniciar()">Reiniciar</button></div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a></span>
+        <span><a href="laboratorio.html">Laboratorio →</a></span>
+    </div>
+</div>
+<script>
+const ejerciciosData = {
+    ejercicios: [
+        { titulo: 'EJERCICIO 1: Triángulo', tiempo: '15 min', enunciado: '<p>A = 5.10, B = 3.20, C = 5.05. Cables: A–B, B–C, C–A.</p>', items: [
+            { tipo: 'opcion', pregunta: '<strong>a)</strong> Raíz', opciones: { a: 'A', b: 'B', c: 'C' }, respuesta: 'b', explicacion: 'Prioridad 3.' },
+            { tipo: 'opcion', pregunta: '<strong>b)</strong> En el cable C–A, ¿qué extremo se bloquea?', opciones: { a: 'El de C', b: 'Los dos', c: 'El de A' }, respuesta: 'c', explicacion: 'Empatan a coste 1; C (5.05) es menor que A (5.10).' },
+            { tipo: 'numero', pregunta: '<strong>c)</strong> Puertos raíz en toda la red', respuesta: 2, explicacion: 'N − 1.' }
+        ] },
+        { titulo: 'EJERCICIO 2: Cuadrado', tiempo: '20 min', enunciado: '<p>P = 8.40, Q = 8.12, R = 7.99, S = 8.01. Cables: P–Q, Q–R, R–S, S–P.</p>', items: [
+            { tipo: 'texto', pregunta: '<strong>a)</strong> Raíz (letra)', respuestas: ['R'], ancho: 4 },
+            { tipo: 'tabla', pregunta: '<strong>b)</strong> Coste de cada conmutador.', esquina: 'Conmutador', cabecera: ['Coste'], filas: [
+                { etiqueta: 'P', celdas: [{ respuestas: ['2'] }] },
+                { etiqueta: 'Q', celdas: [{ respuestas: ['1'] }] },
+                { etiqueta: 'S', celdas: [{ respuestas: ['1'] }] }
+            ], explicacion: 'Q y S tocan la raíz; P está a dos.' },
+            { tipo: 'opcion', pregunta: '<strong>c)</strong> Puerto raíz de P', opciones: { a: 'Hacia S', b: 'Hacia Q' }, respuesta: 'a', explicacion: 'Empate a 2; S (8.01) es menor que Q (8.12).' },
+            { tipo: 'opcion', pregunta: '<strong>d)</strong> Puerto bloqueado', opciones: { a: 'El de Q hacia P', b: 'El de P hacia Q', c: 'El de P hacia S' }, respuesta: 'b', explicacion: 'En P–Q, Q tiene coste 1 y es designado.' }
+        ] },
+        { titulo: 'EJERCICIO 3: Con diagonal', tiempo: '22 min', enunciado: '<p>W = 2.50, X = 4.30, Y = 4.10, Z = 6.00. Cables: W–X, W–Y, X–Y, X–Z, Y–Z.</p>', items: [
+            { tipo: 'numero', pregunta: '<strong>a)</strong> Puertos bloqueados en total', respuesta: 2, explicacion: '5 − 3.' },
+            { tipo: 'opcion', pregunta: '<strong>b)</strong> En X–Y se bloquea el extremo de', opciones: { a: 'Y', b: 'W', c: 'X' }, respuesta: 'c', explicacion: 'Empate a 1; Y (4.10) es menor que X (4.30).' },
+            { tipo: 'opcion', pregunta: '<strong>c)</strong> Puerto raíz de Z', opciones: { a: 'Hacia Y', b: 'Hacia X', c: 'No tiene' }, respuesta: 'a', explicacion: 'Empate a 2; Y tiene menor identificador.' },
+            { tipo: 'opcion', pregunta: '<strong>d)</strong> El otro bloqueado es', opciones: { a: 'El de X hacia Z', b: 'El de Z hacia X', c: 'El de Z hacia Y' }, respuesta: 'b', explicacion: 'En X–Z, X tiene coste 1 y Z coste 2.' }
+        ] },
+        { titulo: 'EJERCICIO 4: Cambia la raíz', tiempo: '15 min', enunciado: '<p>En la red del ejercicio 3, Z baja su prioridad y queda en 1.00.</p>', items: [
+            { tipo: 'desarrollo', pregunta: 'Da costes, puertos raíz y puertos bloqueados.', filas: 8, modelo: '<p>Raíz Z. Costes: X = 1, Y = 1, W = 2. Puertos raíz: X y Y hacia Z; W hacia Y (empate a 2, Y 4.10 es menor que X 4.30). Cable X–Y: empate a 1, se bloquea X. Cable W–X: X designado, se bloquea W.</p>', rubrica: ['Raíz Z', 'W a coste 2', 'W usa Y', 'Bloqueado X hacia Y', 'Bloqueado W hacia X'] }
+        ] },
+        { titulo: 'EJERCICIO 5: Repaso', tiempo: '13 min', enunciado: '<p>Del Día 2.</p>', items: [
+            { tipo: 'huecos', pregunta: 'Completa.', frase: 'El identificador se forma con la {{0}} y la {{1}}. Gana el más {{2}}. La prioridad de fábrica es {{3}} y cambia de {{4}} en {{4}}.', respuestas: [['prioridad'], ['MAC', 'MAC base', 'dirección MAC'], ['bajo', 'pequeño'], ['32768'], ['4096']], explicacion: 'Primero prioridad, después MAC.' }
+        ] }
+    ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

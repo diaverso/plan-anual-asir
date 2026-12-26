@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 4 — Verificar, borrar y diagnosticar VLAN</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Verificar, borrar y diagnosticar</h1><p>Semana 34 · Día 4 · VLAN (IEEE 802.1Q)</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 09 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 60 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 20 min</div>
+        <div class="info-item"><strong>Capa:</strong> Enlace de datos</div>
+    </div>
+    <div class="content">
+        <div id="repaso-fallos"></div>
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#verificar">Órdenes de verificación</a></li>
+                <li><a href="#borrar">Borrar una VLAN</a></li>
+                <li><a href="#diag">Diagnosticar</a></li>
+                <li><a href="#diseno">Recomendaciones de diseño</a></li>
+                <li><a href="#dot1q">Hacia la semana que viene: 802.1Q</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
+                <li><a href="#repaso">Flashcards</a></li>
+            </ol>
+        </div>
+        <div class="teoria">
+            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>LIBRO, §8.3, y presentaciones CCNA de Cisco (Routing &amp; Switching, capítulo 3). Las salidas y las diferencias con un equipo real se han medido en Packet Tracer.</p></div>
+
+            <h2 id="verificar">1. Órdenes de verificación</h2>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Orden</th><th>Responde a</th></tr></thead>
+                <tbody>
+                    <tr><td><code>show vlan brief</code></td><td>¿Qué VLAN hay y qué puertos tiene cada una?</td></tr>
+                    <tr><td><code>show vlan</code></td><td>Lo mismo, con tipo, SAID y MTU.</td></tr>
+                    <tr><td><code>show vlan name VENTAS</code></td><td>Los datos de una sola VLAN.</td></tr>
+                    <tr><td><code>show interfaces fa0/1 switchport</code></td><td>¿En qué modo y VLAN está este puerto?</td></tr>
+                    <tr><td><code>show mac address-table</code></td><td>¿Qué MAC se ha aprendido en qué VLAN y puerto?</td></tr>
+                </tbody>
+            </table>
+            </div>
+<pre><code>SW1# show interfaces fastethernet 0/1 switchport
+Name: Fa0/1
+Switchport: Enabled
+Administrative Mode: static access
+Operational Mode: static access
+...
+Access Mode VLAN: 10 (VENTAS)</code></pre>
+            <div class="aviso"><strong>⚠️ Diferencias en Packet Tracer</strong><p>Las presentaciones de Cisco citan además <code>show vlan summary</code> y <code>show interfaces vlan 20</code>. En el 2960 de Packet Tracer la primera se rechaza y la segunda responde que la interfaz <code>Vlan20</code> no existe.</p></div>
+            <div data-checkpoint="0"></div>
+
+            <h2 id="borrar">2. Borrar una VLAN</h2>
+<pre><code>SW1(config)# no vlan 20</code></pre>
+
+            <figure class="figura">
+                <img src="../../../imagenes/m09_s34_d04_borrada.png" alt="Antes, PC3 y PC4 se comunican en la VLAN 20; después de no vlan 20 sus dos puertos quedan inactivos." width="1344" height="756" loading="lazy">
+                <figcaption>Borrar la VLAN deja los puertos sin servicio.</figcaption>
+            </figure>
+            <p>La VLAN desaparece, pero sus puertos <strong>no vuelven a la VLAN 1</strong>. Quedan asignados a una VLAN que ya no existe: <strong>inactivos</strong> hasta que se les asigne otra.</p>
+<pre><code>SW1# show vlan brief
+1    default      active    Fa0/3, Fa0/4, ...
+10   VENTAS       active    Fa0/1, Fa0/2
+                                        ← ni rastro de Fa0/11 y Fa0/12
+
+SW1# show interfaces fastethernet 0/11 switchport
+...
+Access Mode VLAN: 20 (Inactive)</code></pre>
+            <p>Los equipos de esos puertos se quedan sin comunicación. Si se vuelve a crear la VLAN 20, los puertos aparecen otra vez en ella.</p>
+            <p>Lo seguro es el orden inverso: <strong>primero mover los puertos, después borrar</strong>.</p>
+            <p>Para eliminar de golpe todas las VLAN del rango normal se borra su fichero:</p>
+<pre><code>SW1# delete vlan.dat</code></pre>
+            <p>El cambio se aplica tras reiniciar el conmutador.</p>
+            <div class="aviso"><strong>⚠️ Otros modelos</strong><p>El libro cita <code>clear vlan</code>, propia de otros equipos. En los Catalyst con IOS del curso se usa <code>no vlan</code>.</p></div>
+            <div data-checkpoint="1"></div>
+
+            <h2 id="diag">3. Diagnosticar</h2>
+            <p>«Dos equipos que deberían verse no se ven». Se revisa en este orden:</p>
+<pre><code>1. ¿Tienen IP de la misma red?            → ipconfig en cada PC
+2. ¿Existe la VLAN en el conmutador?      → show vlan brief
+3. ¿Está cada puerto en esa VLAN?         → show vlan brief
+4. ¿El puerto está activo?                → no shutdown si está apagado
+5. ¿Aprende el conmutador sus MAC?        → show mac address-table</code></pre>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Lo que ves</th><th>Causa probable</th><th>Arreglo</th></tr></thead>
+                <tbody>
+                    <tr><td>El puerto sale en otra VLAN</td><td>Mal asignado</td><td><code>switchport access vlan</code></td></tr>
+                    <tr><td>El puerto no sale en ninguna</td><td>Su VLAN se borró</td><td>Crearla o reasignar</td></tr>
+                    <tr><td>VLAN y puertos correctos</td><td>IP de otra red</td><td>Corregir el PC</td></tr>
+                </tbody>
+            </table>
+            </div>
+            <div data-checkpoint="2"></div>
+
+            <h2 id="diseno">4. Recomendaciones de diseño</h2>
+            <p>Cisco da estas pautas de seguridad:</p>
+            <ul>
+                <li>Sacar los puertos de la <strong>VLAN 1</strong> y llevar los que no se usan a una VLAN sin uso.</li>
+                <li><strong>Desactivar</strong> los puertos sin usar (<code>shutdown</code>).</li>
+                <li>Separar el tráfico de <strong>administración</strong> del de los usuarios.</li>
+            </ul>
+<pre><code>SW1(config)# vlan 999
+SW1(config-vlan)# name SIN_USO
+SW1(config-vlan)# exit
+SW1(config)# interface range fastethernet 0/13-24
+SW1(config-if-range)# switchport mode access
+SW1(config-if-range)# switchport access vlan 999
+SW1(config-if-range)# shutdown</code></pre>
+
+            <h2 id="dot1q">5. Hacia la semana que viene: 802.1Q</h2>
+            <p>Si la VLAN 10 está repartida en dos conmutadores, el cable entre ellos tiene que llevar tramas de varias VLAN, y el de destino debe saber de cuál es cada una.</p>
+            <p>Lo resuelve el <strong>etiquetado</strong> de la norma IEEE 802.1Q: se añade a la trama una etiqueta con la VLAN antes de enviarla por el enlace troncal, y se quita antes de entregarla por un puerto de acceso. Las tramas de la VLAN nativa viajan sin etiqueta.</p>
+<pre><code>PC ── trama ──▶ SW1 ── trama + etiqueta VLAN 10 ──▶ SW2 ── trama ──▶ PC
+      sin etiqueta          (enlace troncal)              sin etiqueta</code></pre>
+            <div data-checkpoint="3"></div>
+
+            <h2 id="resumen">6. Resumen y errores frecuentes</h2>
+            <div class="destacado">
+                <strong>Lo que hay que llevarse</strong>
+                <ul>
+                    <li><code>show vlan brief</code> es la primera orden.</li>
+                    <li>Borrar una VLAN deja sus puertos inactivos.</li>
+                    <li>Mover antes de borrar.</li>
+                    <li>Diagnóstico: IP, VLAN, puerto, MAC.</li>
+                    <li>Puertos sin uso: VLAN aparte y apagados.</li>
+                </ul>
+            </div>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
+                <tbody>
+                    <tr><td>«Al borrar la VLAN, los puertos vuelven a la 1»</td><td>Quedan inactivos.</td></tr>
+                    <tr><td>«Borrando startup-config se van las VLAN»</td><td>Están en <code>vlan.dat</code>.</td></tr>
+                    <tr><td>«Si el ping falla, es la VLAN»</td><td>Comprueba antes las IP.</td></tr>
+                    <tr><td>«El PC pone la etiqueta 802.1Q»</td><td>La pone el conmutador en el troncal.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">7. Repaso con flashcards</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio"><h2>Quiz del día</h2><p>12 preguntas · 20 minutos</p></div>
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+        <div id="quiz"></div>
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="../Dia_03/teoria.html">← Día 3</a></span>
+        <span><a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+</div>
+<script>
+    const interactivoData = {
+        checkpoints: [
+            { pregunta: '¿Qué orden usarías para saber solo en qué VLAN está Fa0/7 y en qué modo?', modelo: 'show interfaces fastethernet 0/7 switchport' },
+            { pregunta: 'Borras la VLAN 30, que tenía cinco puertos. ¿Qué les pasa y cómo lo arreglas?', modelo: 'Quedan inactivos. Se vuelve a crear la VLAN 30 o se les asigna otra con switchport access vlan.' },
+            { pregunta: 'Escribe los pasos de diagnóstico cuando dos equipos de una VLAN no se ven.', modelo: 'IP de la misma red, VLAN creada, puertos en esa VLAN, puertos activos y MAC aprendidas.' },
+            { pregunta: '¿Para qué sirve la etiqueta 802.1Q y dónde se quita?', modelo: 'Indica la VLAN de la trama en el enlace troncal. Se quita antes de entregarla por un puerto que no es troncal.' }
+        ],
+        flashcards: [
+            { frente: 'Ver VLAN y puertos', dorso: 'show vlan brief.' },
+            { frente: 'Ver un puerto', dorso: 'show interfaces fa0/1 switchport.' },
+            { frente: 'Borrar una VLAN', dorso: 'no vlan N.' },
+            { frente: 'Puertos de una VLAN borrada', dorso: 'Inactivos.' },
+            { frente: 'Borrar todas las VLAN', dorso: 'delete vlan.dat y reiniciar.' },
+            { frente: 'Puertos sin usar', dorso: 'VLAN sin uso y shutdown.' },
+            { frente: 'Etiqueta de VLAN', dorso: 'IEEE 802.1Q, en el troncal.' },
+            { frente: 'VLAN sin etiqueta', dorso: 'La nativa.' }
+        ]
+    };
+    const quizData = {
+        titulo: 'Quiz del Día 4 — Verificar y diagnosticar',
+        tiempo: '20 minutos',
+        minutos: 20,
+        questions: [
+            { topic: 'Verificar', repaso: '#verificar', text: 'Quieres ver de un vistazo qué puertos tiene cada VLAN:', options: { a: 'show ip route', b: 'show spanning-tree', c: 'show flash:', d: 'show vlan brief' }, answer: 'd', feedback: 'La primera que se usa.' },
+            { topic: 'Verificar', repaso: '#verificar', text: '«Access Mode VLAN: 10 (VENTAS)» aparece en:', options: { a: 'show interfaces … switchport', b: 'show mac address-table', c: 'ipconfig', d: 'show version' }, answer: 'a', feedback: 'Detalle del puerto.' },
+            { topic: 'Verificar', repaso: '#verificar', text: 'Para saber en qué VLAN se ha aprendido una MAC:', options: { a: 'arp -a en el PC', b: 'show running-config', c: 'show mac address-table', d: 'show vlan name' }, answer: 'c', feedback: 'Columna Vlan.' },
+            { topic: 'Borrar', repaso: '#borrar', text: 'Tras «no vlan 20», los puertos que tenía:', options: { a: 'pasan a la VLAN 1', b: 'quedan inactivos', c: 'pasan a la 10', d: 'se borran del conmutador' }, answer: 'b', feedback: 'Hasta que se reasignen.' },
+            { topic: 'Borrar', repaso: '#borrar', text: 'El orden seguro para eliminar una VLAN en uso es:', options: { a: 'mover los puertos y después borrar', b: 'borrar y después mover', c: 'apagar el conmutador', d: 'borrar la VLAN 1 antes' }, answer: 'a', feedback: 'Nadie se queda sin red.' },
+            { topic: 'Borrar', repaso: '#borrar', text: 'Reinicias un conmutador tras borrar startup-config. Las VLAN 10 y 20:', options: { a: 'desaparecen', b: 'pasan al rango extendido', c: 'siguen, porque están en vlan.dat', d: 'se renombran' }, answer: 'c', feedback: 'Hay que borrar vlan.dat.' },
+            { topic: 'Diagnóstico', repaso: '#diag', text: 'PC-A y PC-B están en puertos de la VLAN 10, activos. PC-A es 10.0.1.5/24 y PC-B 10.0.2.6/24. Falla:', options: { a: 'la VLAN', b: 'el puerto', c: 'la tabla MAC', d: 'el direccionamiento IP' }, answer: 'd', feedback: 'Redes distintas.' },
+            { topic: 'Diagnóstico', repaso: '#diag', text: 'Un puerto no aparece en ninguna línea de show vlan brief. Lo más probable:', options: { a: 'es de la VLAN 1', b: 'su VLAN se ha borrado', c: 'tiene la IP mal', d: 'es la raíz STP' }, answer: 'b', feedback: 'Puerto huérfano.' },
+            { topic: 'Diseño', repaso: '#diseno', text: 'Con los puertos libres, Cisco recomienda:', options: { a: 'dejarlos en la VLAN 1', b: 'darles PortFast y nada más', c: 'ponerlos en una VLAN sin uso y apagarlos', d: 'conectarlos entre sí' }, answer: 'c', feedback: 'Seguridad.' },
+            { topic: 'Diseño', repaso: '#diseno', text: 'El tráfico de gestión de los conmutadores debe:', options: { a: 'ir separado del de los usuarios', b: 'compartir la VLAN de invitados', c: 'ir siempre por la VLAN 1', d: 'no usar IP' }, answer: 'a', feedback: 'VLAN de administración propia.' },
+            { topic: '802.1Q', repaso: '#dot1q', text: 'La etiqueta 802.1Q la añade:', options: { a: 'el PC de origen', b: 'el router', c: 'el PC de destino', d: 'el conmutador, al enviar por el troncal' }, answer: 'd', feedback: 'Los PC no la ven.' },
+            { topic: '802.1Q', repaso: '#dot1q', text: 'Las tramas de la VLAN nativa en un troncal:', options: { a: 'se descartan siempre', b: 'viajan sin etiqueta', c: 'llevan dos etiquetas', d: 'van cifradas' }, answer: 'b', feedback: 'Sin etiquetar.' }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

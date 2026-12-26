@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 2 — Laboratorio: elegir la raíz</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Laboratorio — Elegir la raíz</h1><p>Semana 33 · Día 2</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Tiempo:</strong> 80 min</div>
+        <div class="info-item"><strong>Partes:</strong> 3</div>
+        <div class="info-item"><strong>Herramienta:</strong> Packet Tracer</div>
+    </div>
+    <div class="content">
+        <div class="aviso"><strong>Antes de empezar</strong><p>Abre el triángulo del Día 1 (<code>packet_tracer/s33_stp.pkt</code> es la solución). Las MAC de tu simulación serán distintas de las de la teoría, así que la raíz de partida puede ser otra.</p></div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+        <div id="ejercicios"></div>
+        <div class="buttons">
+            <button onclick="corregirTodo()">Corregir todo</button>
+            <button onclick="reiniciar()">Reiniciar</button>
+        </div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+        <div class="dato"><strong>Criterios de finalización</strong><ul><li>Has predicho la raíz antes de mirarla.</li><li>Has movido la raíz a otro conmutador y la has devuelto a 32768.</li></ul></div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a> · <a href="ejercicios.html">Ejercicios</a></span>
+        <span><a href="../Dia_03/teoria.html">Día 3 →</a></span>
+    </div>
+</div>
+<script>
+const ejerciciosData = {
+    ejercicios: [
+        { titulo: 'PARTE 1: Predice', tiempo: '30 min', enunciado: '<p>En cada conmutador, ejecuta <code>show spanning-tree</code> y apunta <strong>solo</strong> la línea Address del bloque Bridge ID. Compara las tres MAC en papel y escribe cuál debe ser la raíz. Después mira el Root ID.</p>', items: [
+            { tipo: 'desarrollo', pregunta: '<strong>a)</strong> Tus tres MAC, ordenadas, y la raíz que has predicho.', modelo: '<p>La raíz es la de la MAC menor, porque las tres prioridades son 32769. En la red del curso: SW1 0001.C921.A637 &lt; SW2 000C.857B.6D71 &lt; SW3 00D0.D3ED.E2CA.</p>', rubrica: ['Tres MAC ordenadas', 'Raíz = la menor', 'Coincide con Root ID'] },
+            { tipo: 'validado', validador: 'salida', multilinea: true, filas: 14, minimo: 120, debe: [['This bridge is the root'], ['32769']], placeholder: 'Pega show spanning-tree de la raíz', pregunta: '<strong>b)</strong> La salida de la raíz.', explicacion: 'Todos sus puertos están en FWD.' }
+        ] },
+        { titulo: 'PARTE 2: Mueve la raíz', tiempo: '35 min', enunciado: '<p>Elige el conmutador con la MAC <strong>mayor</strong> y conviértelo en raíz.</p><div class="comando"><pre><code>SW3(config)# spanning-tree vlan 1 priority 5000\nSW3(config)# spanning-tree vlan 1 priority 4096</code></pre></div><p>La primera orden falla a propósito: lee el mensaje. Después de la segunda, espera o avanza el tiempo.</p>', items: [
+            { tipo: 'validado', validador: 'salida', multilinea: true, filas: 14, minimo: 120, debe: [['4097'], ['This bridge is the root']], placeholder: 'Pega show spanning-tree del conmutador que has convertido en raíz', pregunta: '<strong>a)</strong> La nueva raíz.', explicacion: 'Si ves LIS o LRN en la columna Sts, el puerto aún no reenvía: espera y repite.' },
+            { tipo: 'desarrollo', pregunta: '<strong>b)</strong> ¿Se ha movido el puerto bloqueado? Di dónde estaba y dónde está.', modelo: '<p>En la red del curso estaba en SW3 Fa0/24 y pasa a SW2 Fa0/23: el enlace entre los dos conmutadores que no son raíz.</p>', rubrica: ['Cambia de sitio', 'Queda entre los dos no raíz'] }
+        ] },
+        { titulo: 'PARTE 3: Vuelve atrás', tiempo: '15 min', enunciado: '<div class="comando"><pre><code>SW3(config)# spanning-tree vlan 1 priority 32768\nSW3(config)# end\nSW3# write memory</code></pre></div>', items: [
+            { tipo: 'numero', pregunta: '<strong>a)</strong> Prioridad que muestra ahora SW3 en la VLAN 1', respuesta: 32769, explicacion: '32768 + 1.' },
+            { tipo: 'opcion', pregunta: '<strong>b)</strong> ¿Quién vuelve a ser la raíz?', opciones: { a: 'SW3, porque lo fue antes', b: 'El de la MAC menor', c: 'Ninguno' }, respuesta: 'b', explicacion: 'Con prioridades iguales, decide la MAC.' }
+        ] }
+    ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

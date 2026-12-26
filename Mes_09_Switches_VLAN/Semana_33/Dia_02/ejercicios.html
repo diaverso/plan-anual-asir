@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 2 — Ejercicios: elegir la raíz</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Ejercicios — Elegir la raíz</h1><p>Semana 33 · Día 2</p></div>
+    <div class="info-bar"><div class="info-item"><strong>Tiempo:</strong> 75 min</div><div class="info-item"><strong>Ejercicios:</strong> 6</div></div>
+    <div class="content">
+        <div class="progress-bar"><div class="progress-fill" id="progressBar" style="width: 0%"></div><span class="progress-texto" id="progressTexto"></span></div>
+        <div id="ejercicios"></div>
+        <div class="buttons"><button onclick="corregirTodo()">Corregir todo</button><button onclick="reiniciar()">Reiniciar</button></div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a></span>
+        <span><a href="laboratorio.html">Laboratorio →</a></span>
+    </div>
+</div>
+<script>
+const ejerciciosData = {
+    ejercicios: [
+        { titulo: 'EJERCICIO 1: Comparar MAC', tiempo: '10 min', enunciado: '<div class="destacado"><strong>Método</strong><ol><li>Compara carácter a carácter desde la izquierda.</li><li>Orden hexadecimal: 0 1 2 … 9 A B C D E F.</li><li>El primer carácter distinto decide.</li></ol></div><pre><code>00A9.0000.0000  frente a  00B1.0000.0000\n  ↑ A va antes que B → menor la primera</code></pre>', items: [
+            { tipo: 'texto', pregunta: '<strong>a)</strong> La menor: 0030.F2A3.0217 o 000D.BDB8.3B8C', respuestas: ['000D.BDB8.3B8C'], ancho: 18 },
+            { tipo: 'texto', pregunta: '<strong>b)</strong> La menor: 0090.2B8A.AB17 o 0060.5CE2.333E', respuestas: ['0060.5CE2.333E'], ancho: 18 },
+            { tipo: 'texto', pregunta: '<strong>c)</strong> La menor: 00E0.F701.0002 o 00E0.F701.000A', respuestas: ['00E0.F701.0002'], ancho: 18 }
+        ] },
+        { titulo: 'EJERCICIO 2: Elige la raíz', tiempo: '15 min', enunciado: '<div class="destacado"><strong>Método</strong><ol><li>Busca la prioridad más baja.</li><li>Si solo la tiene uno, es la raíz.</li><li>Si la comparten varios, entre ellos gana la MAC menor.</li></ol></div><pre><code>A(8192, 00F0…)  B(4096, 00FF…)  C(4096, 00AA…)\nMenor prioridad: B y C → menor MAC: C</code></pre>', items: [
+            { tipo: 'opcion', pregunta: '<strong>a)</strong> A(32769, 000A.0000.0005) · B(32769, 000A.0000.0003) · C(32769, 00A0.0000.0001)', opciones: { a: 'A', b: 'B', c: 'C' }, respuesta: 'b', explicacion: '000A es menor que 00A0; entre A y B, …0003.' },
+            { tipo: 'opcion', pregunta: '<strong>b)</strong> A(32769, 0001.0000.0000) · B(28673, 00FF.0000.0000) · C(36865, 0000.1111.0000)', opciones: { a: 'B', b: 'A', c: 'C' }, respuesta: 'a', explicacion: 'Prioridad menor: 28673.' },
+            { tipo: 'opcion', pregunta: '<strong>c)</strong> A(8193, 00B0.0000.0000) · B(8193, 009F.0000.0000) · C(4097, 00FF.0000.0000)', opciones: { a: 'A', b: 'B', c: 'C' }, respuesta: 'c', explicacion: 'C tiene la menor prioridad.' },
+            { tipo: 'opcion', pregunta: '<strong>d)</strong> A(4097, 00D0.0000.0002) · B(32769, 0001.0000.0000) · C(4097, 00C9.0000.0000)', opciones: { a: 'B', b: 'C', c: 'A' }, respuesta: 'b', explicacion: 'Entre A y C, 00C9 es menor.' }
+        ] },
+        { titulo: 'EJERCICIO 3: Prioridades válidas', tiempo: '10 min', enunciado: '<div class="destacado"><strong>Método</strong><p>Divide entre 4096: el resultado debe ser entero, de 0 a 15.</p></div><pre><code>24576 / 4096 = 6 → válida</code></pre>', items: [
+            { tipo: 'opcion', pregunta: '<strong>a)</strong> 20480', opciones: { a: 'Válida', b: 'No válida' }, respuesta: 'a', explicacion: '5 × 4096.' },
+            { tipo: 'opcion', pregunta: '<strong>b)</strong> 30000', opciones: { a: 'Válida', b: 'No válida' }, respuesta: 'b', explicacion: 'No es múltiplo.' },
+            { tipo: 'numero', pregunta: '<strong>c)</strong> La raíz tiene prioridad 32768. ¿Mayor valor válido que gana a todos?', respuesta: 28672, explicacion: '32768 − 4096.' },
+            { tipo: 'numero', pregunta: '<strong>d)</strong> Con priority 8192 en la VLAN 1, ¿qué prioridad muestra la salida?', respuesta: 8193, explicacion: '8192 + 1.' }
+        ] },
+        { titulo: 'EJERCICIO 4: Lee la salida', tiempo: '12 min', enunciado: '<pre><code>Root ID    Priority    4097\n           Address     00D0.D3ED.E2CA\n           Cost        19\n           Port        24(FastEthernet0/24)\nBridge ID  Priority    32769\n           Address     0001.C921.A637</code></pre>', items: [
+            { tipo: 'texto', pregunta: '<strong>a)</strong> MAC de la raíz:', respuestas: ['00D0.D3ED.E2CA'], ancho: 18 },
+            { tipo: 'texto', pregunta: '<strong>b)</strong> Puerto por el que llega a la raíz:', respuestas: ['Fa0/24', 'FastEthernet0/24', 'fa 0/24'], ancho: 18 },
+            { tipo: 'desarrollo', pregunta: '<strong>c)</strong> Este conmutador tiene la MAC más baja. ¿Por qué no es la raíz?', modelo: '<p>Porque la raíz tiene prioridad menor (4097 frente a 32769) y la prioridad se compara antes que la MAC.</p>', rubrica: ['Prioridad menor', 'La MAC solo desempata'] }
+        ] },
+        { titulo: 'EJERCICIO 5: Planifica', tiempo: '13 min', enunciado: '<p>Una red tiene un conmutador central, SW-C, y tres de planta. SW-C tiene la MAC más alta.</p>', items: [
+            { tipo: 'desarrollo', pregunta: '¿Quién será la raíz sin tocar nada y qué harías?', modelo: '<p>Sin tocar nada, el de la MAC menor, que no es SW-C. Bajaría la prioridad de SW-C, por ejemplo <code>spanning-tree vlan 1 priority 4096</code>, y lo comprobaría con <code>show spanning-tree</code>.</p>', rubrica: ['Gana la MAC menor', 'Bajar la prioridad del central', 'La orden', 'Verificar'] }
+        ] },
+        { titulo: 'EJERCICIO 6: Repaso, direccionamiento', tiempo: '15 min', enunciado: '<div class="destacado"><strong>Método</strong><ol><li>Salto = 256 − máscara del octeto interesante.</li><li>Red: múltiplo del salto que no pasa del octeto.</li><li>Difusión: siguiente red − 1.</li></ol></div><pre><code>192.168.10.77/27 → salto 32 → red .64, difusión .95</code></pre>', items: [
+            { tipo: 'tabla', pregunta: 'Completa.', esquina: 'Dirección', cabecera: ['Red', 'Difusión'], filas: [
+                { etiqueta: '192.168.10.130/25', celdas: [{ respuestas: ['192.168.10.128'] }, { respuestas: ['192.168.10.255'] }] },
+                { etiqueta: '10.0.0.25/29', celdas: [{ respuestas: ['10.0.0.24'] }, { respuestas: ['10.0.0.31'] }] },
+                { etiqueta: '172.16.5.100/26', celdas: [{ respuestas: ['172.16.5.64'] }, { respuestas: ['172.16.5.127'] }] },
+                { etiqueta: '192.168.1.45/28', celdas: [{ respuestas: ['192.168.1.32'] }, { respuestas: ['192.168.1.47'] }] },
+                { etiqueta: '10.1.1.9/30', celdas: [{ respuestas: ['10.1.1.8'] }, { respuestas: ['10.1.1.11'] }] }
+            ], explicacion: 'Saltos: 128, 8, 64, 16 y 4.' }
+        ] }
+    ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

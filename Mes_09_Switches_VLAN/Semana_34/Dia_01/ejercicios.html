@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 1 — Ejercicios: qué es una VLAN</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Ejercicios — Qué es una VLAN</h1><p>Semana 34 · Día 1</p></div>
+    <div class="info-bar"><div class="info-item"><strong>Tiempo:</strong> 70 min</div><div class="info-item"><strong>Ejercicios:</strong> 6</div></div>
+    <div class="content">
+        <div class="progress-bar"><div class="progress-fill" id="progressBar" style="width: 0%"></div><span class="progress-texto" id="progressTexto"></span></div>
+        <div id="ejercicios"></div>
+        <div class="buttons"><button onclick="corregirTodo()">Corregir todo</button><button onclick="reiniciar()">Reiniciar</button></div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a></span>
+        <span><a href="laboratorio.html">Laboratorio →</a></span>
+    </div>
+</div>
+<script>
+const ejerciciosData = {
+    ejercicios: [
+        { titulo: 'EJERCICIO 1: Vocabulario', tiempo: '8 min', enunciado: '<p>Empareja cada término con su definición.</p>', items: [
+            { tipo: 'relacionar', pregunta: 'Relaciona.', izquierda: ['VLAN', 'VPN', 'IEEE 802.1Q', 'IEEE 802.1P', 'Dominio de difusión'], pares: ['División lógica de una LAN', 'Une redes locales a través de una WAN', 'Norma de las redes virtuales', 'Transmisión de tramas con prioridad', 'Conjunto de equipos que reciben la misma difusión'], explicacion: 'La VLAN divide; la VPN une.' }
+        ] },
+        { titulo: 'EJERCICIO 2: ¿Quién recibe la difusión?', tiempo: '14 min', enunciado: '<pre><code>SW1:  Fa0/1 PC-A (VLAN 10)   Fa0/2 PC-B (VLAN 10)\n      Fa0/3 PC-C (VLAN 20)   Fa0/4 PC-D (VLAN 20)\n      Fa0/5 PC-E (VLAN 30)   Fa0/6 PC-F (VLAN 10)</code></pre><div class="destacado"><strong>Método</strong><ol><li>Mira la VLAN del puerto emisor.</li><li>Anota los demás puertos de esa VLAN.</li><li>Quita el emisor.</li></ol></div>', items: [
+            { tipo: 'opcion', multiple: true, pregunta: '<strong>a)</strong> PC-A envía una difusión. ¿Quién la recibe?', opciones: { a: 'PC-B', b: 'PC-C', c: 'PC-D', d: 'PC-E', e: 'PC-F' }, respuesta: ['a', 'e'], explicacion: 'Los otros dos de la VLAN 10.' },
+            { tipo: 'numero', pregunta: '<strong>b)</strong> ¿Cuántos equipos reciben una difusión de PC-C?', respuesta: 1, explicacion: 'Solo PC-D.' },
+            { tipo: 'numero', pregunta: '<strong>c)</strong> ¿Y una de PC-E?', respuesta: 0, explicacion: 'No hay más equipos en la VLAN 30.' },
+            { tipo: 'numero', pregunta: '<strong>d)</strong> Sin VLAN (todos en la misma), ¿cuántos recibirían la de PC-A?', respuesta: 5, explicacion: 'Todos menos el emisor.' }
+        ] },
+        { titulo: 'EJERCICIO 3: Contar dominios', tiempo: '12 min', enunciado: '<div class="destacado"><strong>Método</strong><ol><li>Dominios de colisión: uno por puerto de conmutador ocupado.</li><li>Dominios de difusión: uno por VLAN en uso.</li></ol></div><pre><code>Conmutador con 8 PC en 2 VLAN → 8 de colisión, 2 de difusión</code></pre>', items: [
+            { tipo: 'tabla', pregunta: 'Completa.', esquina: 'Red', cabecera: ['Colisión', 'Difusión'], filas: [
+                { etiqueta: '12 PC, 1 conmutador, 1 VLAN', celdas: [{ respuestas: ['12'] }, { respuestas: ['1'] }] },
+                { etiqueta: '20 PC, 1 conmutador, 4 VLAN', celdas: [{ respuestas: ['20'] }, { respuestas: ['4'] }] },
+                { etiqueta: '16 PC, 1 conmutador, 3 VLAN', celdas: [{ respuestas: ['16'] }, { respuestas: ['3'] }] },
+                { etiqueta: '6 PC, 1 concentrador', celdas: [{ respuestas: ['1'] }, { respuestas: ['1'] }] }
+            ], explicacion: 'El concentrador no separa nada.' }
+        ] },
+        { titulo: 'EJERCICIO 4: ¿Habrá ping?', tiempo: '14 min', enunciado: '<p>Un solo conmutador, sin router. Para que haya ping hacen falta <strong>misma VLAN</strong> y <strong>misma red IP</strong>.</p>', items: [
+            { tipo: 'opcion', pregunta: '<strong>a)</strong> VLAN 10 · 192.168.10.5/24 → VLAN 10 · 192.168.10.9/24', opciones: { a: 'Sí', b: 'No, por la VLAN', c: 'No, por la IP' }, respuesta: 'a', explicacion: 'Coinciden las dos.' },
+            { tipo: 'opcion', pregunta: '<strong>b)</strong> VLAN 10 · 192.168.10.5/24 → VLAN 20 · 192.168.10.9/24', opciones: { a: 'Sí', b: 'No, por la VLAN', c: 'No, por la IP' }, respuesta: 'b', explicacion: 'Misma red IP, pero el conmutador no cruza VLAN.' },
+            { tipo: 'opcion', pregunta: '<strong>c)</strong> VLAN 20 · 192.168.20.5/24 → VLAN 20 · 192.168.2.9/24', opciones: { a: 'Sí', b: 'No, por la VLAN', c: 'No, por la IP' }, respuesta: 'c', explicacion: 'Redes distintas.' },
+            { tipo: 'opcion', pregunta: '<strong>d)</strong> VLAN 30 · 10.0.0.66/26 → VLAN 30 · 10.0.0.62/26', opciones: { a: 'Sí', b: 'No, por la VLAN', c: 'No, por la IP' }, respuesta: 'c', explicacion: '.66 está en la red .64 y .62 en la .0.' }
+        ] },
+        { titulo: 'EJERCICIO 5: Diseña la separación', tiempo: '12 min', enunciado: '<p>Una clínica tiene un conmutador de 24 puertos con: 6 puestos de recepción, 8 consultas, 2 puestos de administración y wifi de pacientes.</p>', items: [
+            { tipo: 'desarrollo', pregunta: 'Propón las VLAN (número, nombre y red IP) y justifica por qué separas.', modelo: '<p>Por ejemplo: VLAN 10 Recepción 192.168.10.0/24, VLAN 20 Consultas 192.168.20.0/24, VLAN 30 Administración 192.168.30.0/24, VLAN 40 Pacientes 192.168.40.0/24. Se separa por seguridad (los pacientes no comparten difusión con los datos clínicos) y por rendimiento.</p>', rubrica: ['Una VLAN por grupo', 'Una red IP distinta por VLAN', 'Pacientes aislados', 'Justifica con seguridad o rendimiento'] }
+        ] },
+        { titulo: 'EJERCICIO 6: Repaso de STP', tiempo: '10 min', enunciado: '<p>Recuerda la Semana 33.</p>', items: [
+            { tipo: 'numero', pregunta: '<strong>a)</strong> Prioridad que muestra un Catalyst de fábrica en la VLAN 1', respuesta: 32769, explicacion: '32768 + 1.' },
+            { tipo: 'opcion', pregunta: '<strong>b)</strong> Con prioridades iguales, la raíz es:', opciones: { a: 'la MAC mayor', b: 'la MAC menor', c: 'el primero que se encendió' }, respuesta: 'b', explicacion: 'Gana el identificador más bajo.' }
+        ] }
+    ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 5 — Recuperación: VLAN</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Recuperación — VLAN</h1><p>Semana 34 · Día 5</p></div>
+    <div class="info-bar"><div class="info-item"><strong>Tiempo:</strong> 68 min</div><div class="info-item"><strong>Ejercicios:</strong> 5</div></div>
+    <div class="content">
+        <div class="progress-bar"><div class="progress-fill" id="progressBar" style="width: 0%"></div><span class="progress-texto" id="progressTexto"></span></div>
+        <div id="ejercicios"></div>
+        <div class="buttons"><button onclick="corregirTodo()">Corregir todo</button><button onclick="reiniciar()">Reiniciar</button></div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Síntesis y test</a></span>
+        <span><a href="../README.md">Índice de la semana</a></span>
+    </div>
+</div>
+<script>
+const ejerciciosData = {
+    ejercicios: [
+        { titulo: 'EJERCICIO 1: Conceptos', tiempo: '12 min', enunciado: '<p>Si has fallado preguntas de los días 1 o 2.</p>', items: [
+            { tipo: 'huecos', pregunta: 'Completa.', frase: 'Una VLAN divide una LAN en dominios de {{0}}. Para pasar de una a otra hace falta un {{1}}. De fábrica, todos los puertos están en la VLAN {{2}}. Las VLAN normales se guardan en el fichero {{3}}.', respuestas: [['difusión', 'difusion', 'broadcast'], ['router', 'encaminador'], ['1'], ['vlan.dat']] }
+        ] },
+        { titulo: 'EJERCICIO 2: Órdenes de memoria', tiempo: '14 min', enunciado: '<p>Sin mirar la chuleta.</p>', items: [
+            { tipo: 'texto', pregunta: '<strong>a)</strong> Poner la interfaz en modo de acceso', respuestas: ['switchport mode access'], ancho: 30 },
+            { tipo: 'texto', pregunta: '<strong>b)</strong> Asignarla a la VLAN 15', respuestas: ['switchport access vlan 15'], ancho: 30 },
+            { tipo: 'texto', pregunta: '<strong>c)</strong> Devolverla a la VLAN 1', respuestas: ['no switchport access vlan'], ancho: 30 },
+            { tipo: 'texto', pregunta: '<strong>d)</strong> Borrar la VLAN 15', respuestas: ['no vlan 15'], ancho: 30 },
+            { tipo: 'texto', pregunta: '<strong>e)</strong> Comprobar VLAN y puertos', respuestas: ['show vlan brief', 'sh vlan brief', 'show vlan br'], ancho: 30 }
+        ] },
+        { titulo: 'EJERCICIO 3: Lee y decide', tiempo: '14 min', enunciado: '<pre><code>1    default    active    Fa0/9, Fa0/10, ... Fa0/24, Gig0/1, Gig0/2\n10   AULA       active    Fa0/1, Fa0/2, Fa0/3, Fa0/4\n20   PROFES     active    Fa0/5, Fa0/6</code></pre><p>Los puertos Fa0/7 y Fa0/8 no aparecen.</p>', items: [
+            { tipo: 'numero', pregunta: '<strong>a)</strong> Puertos activos de la VLAN AULA', respuesta: 4 },
+            { tipo: 'opcion', pregunta: '<strong>b)</strong> Fa0/7 y Fa0/8:', opciones: { a: 'están en la VLAN 1', b: 'apuntan a una VLAN que no existe', c: 'están en la VLAN 20' }, respuesta: 'b', explicacion: 'Si estuvieran en la 1, saldrían en su línea.' },
+            { tipo: 'desarrollo', pregunta: '<strong>c)</strong> ¿Cómo averiguarías a qué VLAN apuntan?', modelo: '<p>Con <code>show interfaces fastethernet 0/7 switchport</code>: la línea Access Mode VLAN muestra el número y la marca Inactive.</p>', rubrica: ['show interfaces … switchport', 'Línea Access Mode VLAN'] }
+        ] },
+        { titulo: 'EJERCICIO 4: Proyecto corto', tiempo: '18 min', enunciado: '<p>Una academia tiene un 2960: 10 puestos de alumnos (Fa0/1-10), 2 de profesorado (Fa0/11-12) y 1 de administración (Fa0/13). El resto está libre.</p>', items: [
+            { tipo: 'desarrollo', pregunta: 'Entrega el diseño (VLAN, nombres, redes IP) y la configuración completa.', modelo: '<pre><code>vlan 10 / name ALUMNOS   192.168.10.0/24\nvlan 20 / name PROFES    192.168.20.0/24\nvlan 30 / name ADMIN     192.168.30.0/24\nvlan 999 / name SIN_USO\n\ninterface range fa0/1-10  → mode access, vlan 10\ninterface range fa0/11-12 → mode access, vlan 20\ninterface fa0/13          → mode access, vlan 30\ninterface range fa0/14-24 → mode access, vlan 999, shutdown</code></pre>', rubrica: ['Tres VLAN de usuarios con su red', 'Rangos de puertos correctos', 'Modo de acceso', 'Puertos libres aislados y apagados'] }
+        ] },
+        { titulo: 'EJERCICIO 5: Repaso de subredes', tiempo: '10 min', enunciado: '<div class="destacado"><strong>Método</strong><ol><li>Hosts útiles = 2<sup>bits de host</sup> − 2.</li><li>Bits de host = 32 − prefijo.</li></ol></div><pre><code>/28 → 4 bits → 16 − 2 = 14</code></pre>', items: [
+            { tipo: 'numero', pregunta: '<strong>a)</strong> Hosts útiles en un /26', respuesta: 62 },
+            { tipo: 'numero', pregunta: '<strong>b)</strong> Prefijo más largo en el que caben 25 equipos', respuesta: 27, explicacion: '/27 da 30; /28 solo 14.' }
+        ] }
+    ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 2 — La elección del conmutador raíz</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>La elección del conmutador raíz</h1><p>Semana 33 · Día 2 · Spanning Tree Protocol</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 47 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 65 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 20 min</div>
+        <div class="info-item"><strong>Capa:</strong> Enlace de datos</div>
+    </div>
+    <div class="content">
+        <div id="repaso-fallos"></div>
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#pasos">Los cuatro pasos de STP</a></li>
+                <li><a href="#id">El identificador del conmutador</a></li>
+                <li><a href="#eleccion">Cómo se elige la raíz</a></li>
+                <li><a href="#prioridad">Cambiar la prioridad</a></li>
+                <li><a href="#salida">Leer show spanning-tree</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
+                <li><a href="#repaso">Flashcards</a></li>
+            </ol>
+        </div>
+        <div class="teoria">
+            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>LIBRO, §8.3, y apuntes de <a href="https://oscarmaestre.github.io/apuntes_redes/">Óscar Maestre</a>, «El protocolo Spanning-Tree». Las salidas se han obtenido en Packet Tracer.</p></div>
+
+            <h2 id="pasos">1. Los cuatro pasos de STP</h2>
+            <p>El libro resume la convergencia así:</p>
+<pre><code>1. Elegir un conmutador raíz.
+2. En cada conmutador que no es raíz, elegir su puerto raíz.
+3. En cada segmento, elegir el puerto designado.
+4. Bloquear los demás puertos.</code></pre>
+            <p>Hoy, el paso 1. Los otros tres, mañana. Todo lo demás depende de quién sea la raíz: es el punto desde el que se miden las distancias.</p>
+
+            <h2 id="id">2. El identificador del conmutador</h2>
+            <p>Cada conmutador tiene un <strong>identificador</strong> (<em>Bridge ID</em>) con dos partes, en este orden:</p>
+<pre><code>Identificador = prioridad (+ número de VLAN) , MAC base del conmutador</code></pre>
+            <p>En un Catalyst la prioridad de fábrica es <strong>32768</strong>. Cisco lleva un árbol por VLAN y suma el número de la VLAN, así que en la VLAN 1 se ve <strong>32769</strong>:</p>
+<pre><code>Bridge ID  Priority    32769  (priority 32768 sys-id-ext 1)
+           Address     0001.C921.A637</code></pre>
+            <p>Las VLAN se explican la semana que viene. De momento, todos los puertos están en la VLAN 1.</p>
+            <div data-checkpoint="0"></div>
+
+            <h2 id="eleccion">3. Cómo se elige la raíz</h2>
+            <p>Gana el identificador <strong>más bajo</strong>. Se compara en dos tiempos:</p>
+            <ol>
+                <li>Primero la <strong>prioridad</strong>: la menor gana.</li>
+                <li>Si empatan, la <strong>MAC</strong>: la menor gana.</li>
+            </ol>
+            <p>Al arrancar, cada conmutador se proclama raíz y lo comunica por todos sus puertos. Cuando ve un anuncio con un identificador mejor, deja de proclamarse y pasa a anunciar ese. El proceso termina cuando todos tienen la misma raíz.</p>
+            <p>Para comparar dos MAC se lee de izquierda a derecha, grupo a grupo, en hexadecimal (0-9 y después A-F). El primer carácter distinto decide:</p>
+<pre><code>SW1   0001.C921.A637   ← menor: 0001 antes que 000C
+SW2   000C.857B.6D71
+SW3   00D0.D3ED.E2CA   ← mayor: 00D0 después que 000C</code></pre>
+
+            <figure class="figura">
+                <img src="../../../imagenes/m09_s33_d02_raiz.png" alt="SW1, SW2 y SW3 con prioridad 32769; SW1, con la MAC 0001.C921.A637, es la raíz." width="1344" height="756" loading="lazy">
+                <figcaption>Con la misma prioridad decide la MAC más baja.</figcaption>
+            </figure>
+            <p>Con las tres prioridades a 32769, la raíz es SW1.</p>
+            <div class="aviso"><strong>⚠️ El número del conmutador no cuenta</strong><p>Llamarlo SW1 no le da ventaja. Maestre lo repite en sus ejercicios: solo importan la prioridad y la MAC.</p></div>
+            <div data-checkpoint="1"></div>
+
+            <h2 id="prioridad">4. Cambiar la prioridad</h2>
+            <p>Si nadie interviene, gana la MAC más baja, que puede ser la del conmutador más antiguo o peor situado. Para decidir tú la raíz, baja su prioridad:</p>
+<pre><code>SW3(config)# spanning-tree vlan 1 priority 4096</code></pre>
+            <p>Solo se admiten múltiplos de 4096. Con otro valor, IOS responde:</p>
+<pre><code>% Bridge Priority must be in increments of 4096.
+% Allowed values are:
+  0     4096  8192  12288 16384 20480 24576 28672
+  32768 36864 40960 45056 49152 53248 57344 61440</code></pre>
+            <p>Tras el cambio, SW3 pasa a ser raíz aunque su MAC sea la mayor:</p>
+<pre><code>SW3# show spanning-tree
+  Root ID    Priority    4097
+             Address     00D0.D3ED.E2CA
+             This bridge is the root</code></pre>
+            <p>Lo recomendable es elegir como raíz el conmutador central de la red, por donde pasa más tráfico, para que no se le bloqueen puertos.</p>
+            <div data-checkpoint="2"></div>
+
+            <h2 id="salida">5. Leer show spanning-tree</h2>
+<pre><code>SW2# show spanning-tree
+VLAN0001
+  Spanning tree enabled protocol ieee
+  Root ID    Priority    32769
+             Address     0001.C921.A637        ← quién es la raíz
+             Cost        19                    ← cuánto me cuesta llegar
+             Port        23(FastEthernet0/23)  ← por dónde llego
+             Hello Time  2 sec  Max Age 20 sec  Forward Delay 15 sec
+
+  Bridge ID  Priority    32769  (priority 32768 sys-id-ext 1)
+             Address     000C.857B.6D71        ← quién soy yo</code></pre>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Bloque</th><th>Qué dice</th></tr></thead>
+                <tbody>
+                    <tr><td><code>Root ID</code></td><td>Identificador de la raíz. Igual en todos los conmutadores ya convergidos.</td></tr>
+                    <tr><td><code>Bridge ID</code></td><td>Identificador del propio conmutador.</td></tr>
+                    <tr><td><code>This bridge is the root</code></td><td>Solo aparece en la raíz, que además no tiene líneas <code>Cost</code> ni <code>Port</code>.</td></tr>
+                </tbody>
+            </table>
+            </div>
+            <p><code>protocol ieee</code> indica que ejecuta STP de la norma IEEE.</p>
+            <div data-checkpoint="3"></div>
+
+            <h2 id="resumen">6. Resumen y errores frecuentes</h2>
+            <div class="destacado">
+                <strong>Lo que hay que llevarse</strong>
+                <ul>
+                    <li>Identificador = prioridad (+ VLAN) y MAC.</li>
+                    <li>Gana el menor: primero prioridad, después MAC.</li>
+                    <li>Prioridad por defecto 32768; se cambia de 4096 en 4096.</li>
+                    <li><code>show spanning-tree</code>: Root ID es la raíz, Bridge ID soy yo.</li>
+                </ul>
+            </div>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
+                <tbody>
+                    <tr><td>«Gana la prioridad más alta»</td><td>Gana la más baja.</td></tr>
+                    <tr><td>«Primero se compara la MAC»</td><td>La MAC solo desempata.</td></tr>
+                    <tr><td>«Puedo poner prioridad 100»</td><td>Solo múltiplos de 4096.</td></tr>
+                    <tr><td>«La raíz es SW1 por llamarse así»</td><td>El nombre no interviene.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">7. Repaso con flashcards</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio"><h2>Quiz del día</h2><p>12 preguntas · 20 minutos</p></div>
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+        <div id="quiz"></div>
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="../Dia_01/teoria.html">← Día 1</a></span>
+        <span><a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+</div>
+<script>
+    const interactivoData = {
+        checkpoints: [
+            { pregunta: '¿De qué dos partes se compone el identificador y en qué orden se comparan?', modelo: 'Prioridad y MAC. Primero la prioridad; la MAC desempata.' },
+            { pregunta: 'Ordena de menor a mayor: 00A1.0000.0001, 000F.FFFF.FFFF, 00A0.0000.0009.', modelo: '000F.FFFF.FFFF, 00A0.0000.0009, 00A1.0000.0001.' },
+            { pregunta: 'Escribe la orden para que un conmutador tenga prioridad 8192 en la VLAN 1.', modelo: 'spanning-tree vlan 1 priority 8192' },
+            { pregunta: '¿Cómo sabes, mirando una salida, que estás en la raíz?', modelo: 'Dice «This bridge is the root», Root ID y Bridge ID coinciden y no hay líneas Cost ni Port.' }
+        ],
+        flashcards: [
+            { frente: 'Bridge ID', dorso: 'Prioridad (+ VLAN) y MAC.' },
+            { frente: 'Raíz', dorso: 'Identificador más bajo.' },
+            { frente: 'Prioridad por defecto', dorso: '32768.' },
+            { frente: '32769', dorso: '32768 más la VLAN 1.' },
+            { frente: 'Saltos de prioridad', dorso: 'De 4096 en 4096.' },
+            { frente: 'Root ID', dorso: 'La raíz.' },
+            { frente: 'Bridge ID', dorso: 'Yo.' },
+            { frente: 'Orden de prioridad', dorso: 'spanning-tree vlan 1 priority N.' }
+        ]
+    };
+    const quizData = {
+        titulo: 'Quiz del Día 2 — Conmutador raíz',
+        tiempo: '20 minutos',
+        minutos: 20,
+        questions: [
+            { topic: 'Pasos', repaso: '#pasos', text: '¿Qué se decide primero en STP?', options: { a: 'El conmutador raíz', b: 'El puerto bloqueado', c: 'El puerto designado', d: 'La IP de gestión' }, answer: 'a', feedback: 'Todo se mide desde la raíz.' },
+            { topic: 'Identificador', repaso: '#id', text: 'El identificador del conmutador combina:', options: { a: 'IP y máscara', b: 'nombre y puerto', c: 'prioridad y MAC', d: 'MAC y velocidad' }, answer: 'c', feedback: 'Prioridad primero.' },
+            { topic: 'Identificador', repaso: '#id', text: 'En la VLAN 1, con la prioridad de fábrica, se ve:', options: { a: '32768', b: '4096', c: '1', d: '32769' }, answer: 'd', feedback: 'Suma la VLAN.' },
+            { topic: 'Elección', repaso: '#eleccion', text: 'SW-A: 32769, 00E0.0000.0001. SW-B: 24577, 00F0.0000.0001. Raíz:', options: { a: 'SW-A, por MAC', b: 'SW-B, por prioridad', c: 'los dos', d: 'ninguno' }, answer: 'b', feedback: 'La prioridad manda.' },
+            { topic: 'Elección', repaso: '#eleccion', text: 'Prioridades iguales. ¿Qué MAC gana?', options: { a: '00B0.1111.1111', b: '00C0.0000.0000', c: '000B.9999.9999', d: '0100.0000.0000' }, answer: 'c', feedback: '000B es la menor.' },
+            { topic: 'Elección', repaso: '#eleccion', text: 'Al arrancar, un conmutador:', options: { a: 'se proclama raíz', b: 'bloquea todo para siempre', c: 'espera al router', d: 'elige a SW1' }, answer: 'a', feedback: 'Hasta que ve uno mejor.' },
+            { topic: 'Prioridad', repaso: '#prioridad', text: '¿Qué prioridad acepta IOS?', options: { a: '1000', b: '5000', c: '100', d: '12288' }, answer: 'd', feedback: '3 × 4096.' },
+            { topic: 'Prioridad', repaso: '#prioridad', text: 'Para que un conmutador sea raíz, su prioridad debe ser:', options: { a: 'la más alta', b: 'la menor de la red', c: '61440', d: 'igual a todas' }, answer: 'b', feedback: 'El menor identificador.' },
+            { topic: 'Prioridad', repaso: '#prioridad', text: 'Conviene que la raíz sea:', options: { a: 'el conmutador más alejado', b: 'uno cualquiera', c: 'el conmutador central de la red', d: 'el que menos tráfico tiene' }, answer: 'c', feedback: 'Para no bloquear sus puertos.' },
+            { topic: 'Salida', repaso: '#salida', text: '«This bridge is the root» aparece:', options: { a: 'en todos', b: 'en el bloqueado', c: 'en los PC', d: 'solo en la raíz' }, answer: 'd', feedback: 'Y sin Cost ni Port.' },
+            { topic: 'Salida', repaso: '#salida', text: 'El Root ID de tres conmutadores ya convergidos:', options: { a: 'es distinto en cada uno', b: 'es el mismo en los tres', c: 'es la MAC de cada uno', d: 'no aparece' }, answer: 'b', feedback: 'Una sola raíz.' },
+            { topic: 'Salida', repaso: '#salida', text: 'La línea Port bajo Root ID indica:', options: { a: 'el puerto por el que este conmutador llega a la raíz', b: 'un puerto bloqueado', c: 'el puerto del PC', d: 'el puerto de la raíz' }, answer: 'a', feedback: 'Es el puerto raíz.' }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

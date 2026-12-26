@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 1 — Bucles y tormentas de difusión</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Bucles y tormentas de difusión</h1><p>Semana 33 · Día 1 · Spanning Tree Protocol</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 32 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 60 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 20 min</div>
+        <div class="info-item"><strong>Capa:</strong> Enlace de datos</div>
+    </div>
+    <div class="content">
+        <div id="repaso-fallos"></div>
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#repasosw">Cómo decide un conmutador</a></li>
+                <li><a href="#redundancia">Por qué se ponen enlaces de más</a></li>
+                <li><a href="#bucle">El bucle y la tabla que se equivoca</a></li>
+                <li><a href="#tormenta">La tormenta de difusión</a></li>
+                <li><a href="#stp">La solución: Spanning Tree</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
+                <li><a href="#repaso">Flashcards</a></li>
+            </ol>
+        </div>
+        <div class="teoria">
+            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>LIBRO, §8.3 (tablas de los conmutadores, STP y RSTP), y apuntes de <a href="https://oscarmaestre.github.io/apuntes_redes/">Óscar Maestre</a>, tema de conmutadores (tormentas de difusión).</p></div>
+
+            <h2 id="repasosw">1. Cómo decide un conmutador</h2>
+            <p>Un conmutador guarda una <strong>tabla de direcciones MAC</strong>: qué dirección se ha visto por qué puerto. Con cada trama hace dos cosas:</p>
+            <ol>
+                <li><strong>Aprende</strong>: apunta que la MAC de <em>origen</em> está en el puerto por el que ha entrado.</li>
+                <li><strong>Reenvía</strong>: busca la MAC de <em>destino</em>. Si la conoce, la saca solo por ese puerto.</li>
+            </ol>
+            <p>Hay dos casos en los que la copia por <strong>todos los puertos menos el de entrada</strong>: cuando el destino es de difusión (<code>ffff.ffff.ffff</code>, como una petición ARP) y cuando todavía no conoce la MAC de destino.</p>
+            <p>Los routers no dejan pasar las difusiones; los conmutadores sí. Todos los equipos unidos por conmutadores forman un mismo <strong>dominio de difusión</strong>.</p>
+
+            <h2 id="redundancia">2. Por qué se ponen enlaces de más</h2>
+            <p>Con un solo camino entre conmutadores, un cable roto deja media red incomunicada. La respuesta natural es añadir un segundo camino. Tres conmutadores conectados entre sí forman un triángulo: si cae un lado, quedan los otros dos.</p>
+<pre><code>              SW1
+             /    \
+            /      \
+          SW2 ───── SW3
+
+   Cada lado es un cable. Hay dos caminos entre cualquier pareja.</code></pre>
+            <p>Esa <strong>redundancia</strong> es buena para aguantar averías, pero crea un problema: el dibujo tiene un <strong>ciclo</strong> (o bucle).</p>
+            <div data-checkpoint="0"></div>
+
+            <h2 id="bucle">3. El bucle y la tabla que se equivoca</h2>
+            <p>El libro lo muestra con varios conmutadores unidos por dos caminos. Sigue una difusión de PC1 en el triángulo, sin ningún protocolo que lo impida:</p>
+<pre><code>1. PC1 envía la difusión a SW1.
+2. SW1 la copia hacia SW2 y hacia SW3.
+3. SW2 la copia hacia SW3. SW3 la copia hacia SW2.
+4. SW3 devuelve a SW1 la que le llegó de SW2; SW2 hace lo mismo con la de SW3.
+5. SW1 vuelve a copiarlas… y el ciclo se repite.</code></pre>
+
+            <figure class="figura">
+                <img src="../../../imagenes/m09_s33_d01_bucle.png" alt="Tres conmutadores en triángulo con PC1 en SW1; las flechas muestran una difusión recorriendo el triángulo en círculo." width="1344" height="756" loading="lazy">
+                <figcaption>Sin STP nada detiene las copias.</figcaption>
+            </figure>
+            <p>Hay dos efectos:</p>
+            <ul>
+                <li><strong>Copias repetidas.</strong> Un solo mensaje inicial circula duplicado un número enorme de veces.</li>
+                <li><strong>Tablas inestables.</strong> SW1 ve la MAC de PC1 entrar primero por su puerto de PC1, después por el de SW2 y después por el de SW3. Cada vez reescribe la tabla, y puede mandar las tramas para PC1 por donde no es.</li>
+            </ul>
+
+            <h2 id="tormenta">4. La tormenta de difusión</h2>
+            <p>Cuando las copias llenan los enlaces, la red deja de funcionar: es una <strong>tormenta de difusión</strong> (<em>broadcast storm</em>). Según los apuntes de Maestre ocurre cuando se juntan dos condiciones:</p>
+            <ol>
+                <li>Se ha formado un <strong>ciclo</strong> al interconectar.</li>
+                <li>Los conmutadores no ejecutan <strong>STP</strong>: son de gama baja o lo tienen desactivado.</li>
+            </ol>
+            <p>Basta un <code>ping</code> para empezarla: antes de enviarlo, el equipo lanza una petición ARP, que es una difusión.</p>
+<pre><code>  ¿Hay ciclo?   ¿Hay STP?   Resultado
+  no            —           sin tormenta, pero sin camino de reserva
+  sí            no          tormenta
+  sí            sí          sin tormenta y con camino de reserva</code></pre>
+            <div data-checkpoint="1"></div>
+
+            <h2 id="stp">5. La solución: Spanning Tree</h2>
+            <p><strong>STP</strong> (<em>Spanning Tree Protocol</em>, protocolo de árbol de extensión) trabaja en el nivel de enlace de datos y está definido en la norma <strong>IEEE 802.1d</strong>. Los conmutadores se envían mensajes, detectan los ciclos y <strong>bloquean puertos</strong> hasta dejar un solo camino entre cada pareja.</p>
+<pre><code>  Topología física            Topología lógica (con STP)
+
+        SW1                         SW1
+       /   \                       /   \
+     SW2 ─ SW3                   SW2    SW3
+                                    el lado SW2–SW3 queda bloqueado</code></pre>
+            <p>El cable sigue puesto. Lo que cambia es que uno de sus puertos no reenvía tramas. Cuando el resultado está calculado y no hay bucles, se dice que la red ha alcanzado la <strong>convergencia</strong>. Si un enlace o un conmutador falla, STP recalcula y puede activar el puerto que tenía bloqueado.</p>
+            <p>El árbol STP es eso: un dibujo sin ciclos que llega a todos los conmutadores. Mañana verás quién queda en la cima.</p>
+            <p>Como STP resultó lento para las redes actuales, se definió <strong>RSTP</strong> (<em>Rapid STP</em>, <strong>IEEE 802.1w</strong>). Funciona de forma parecida y converge antes. Lo verás el Día 4.</p>
+            <div data-checkpoint="2"></div>
+            <div data-checkpoint="3"></div>
+
+            <h2 id="resumen">6. Resumen y errores frecuentes</h2>
+            <div class="destacado">
+                <strong>Lo que hay que llevarse</strong>
+                <ul>
+                    <li>El conmutador aprende por la MAC de origen y reenvía por la de destino.</li>
+                    <li>Difusiones y destinos desconocidos salen por todos los puertos menos el de entrada.</li>
+                    <li>Enlaces redundantes forman ciclos.</li>
+                    <li>Ciclo sin STP: copias sin fin, tablas inestables y tormenta.</li>
+                    <li>STP (802.1d) bloquea puertos; no corta cables. RSTP (802.1w) lo hace más rápido.</li>
+                </ul>
+            </div>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
+                <tbody>
+                    <tr><td>«El conmutador aprende la MAC de destino»</td><td>Aprende la de origen.</td></tr>
+                    <tr><td>«STP elimina el cable sobrante»</td><td>Bloquea un puerto; el cable queda de reserva.</td></tr>
+                    <tr><td>«La tormenta solo afecta a quien hizo el ping»</td><td>Afecta a todo el dominio de difusión.</td></tr>
+                    <tr><td>«STP trabaja con direcciones IP»</td><td>Trabaja en el nivel de enlace.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">7. Repaso con flashcards</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio"><h2>Quiz del día</h2><p>12 preguntas · 20 minutos</p></div>
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+        <div id="quiz"></div>
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a></span>
+        <span><a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+</div>
+<script>
+    const interactivoData = {
+        checkpoints: [
+            { pregunta: 'Una empresa une dos conmutadores con dos cables «por si uno falla». ¿Qué gana y qué riesgo corre?', modelo: 'Gana un camino de reserva. Forma un ciclo: sin STP habría tormenta de difusión.' },
+            { pregunta: 'Explica por qué la tabla MAC de un conmutador cambia sin parar cuando hay un bucle.', modelo: 'La misma MAC de origen le llega por puertos distintos según la copia, y cada vez la vuelve a apuntar.' },
+            { pregunta: '¿Qué significa que la red ha convergido?', modelo: 'STP ha terminado de calcular una topología lógica sin bucles.' },
+            { pregunta: '¿En qué se parecen y en qué se diferencian STP y RSTP?', modelo: 'Los dos dejan una topología sin bucles. RSTP (802.1w) usa algoritmos más eficientes y converge antes; STP es 802.1d.' }
+        ],
+        flashcards: [
+            { frente: 'Aprender', dorso: 'MAC de origen y puerto de entrada.' },
+            { frente: 'Inundar', dorso: 'Por todos los puertos menos el de entrada.' },
+            { frente: 'Dominio de difusión', dorso: 'Lo cortan los routers, no los conmutadores.' },
+            { frente: 'Redundancia', dorso: 'Caminos de reserva entre equipos.' },
+            { frente: 'Tormenta', dorso: 'Ciclo + sin STP.' },
+            { frente: 'STP', dorso: 'IEEE 802.1d.' },
+            { frente: 'RSTP', dorso: 'IEEE 802.1w.' },
+            { frente: 'Convergencia', dorso: 'Topología lógica sin bucles ya calculada.' }
+        ]
+    };
+    const quizData = {
+        titulo: 'Quiz del Día 1 — Bucles y tormentas',
+        tiempo: '20 minutos',
+        minutos: 20,
+        questions: [
+            { topic: 'Conmutación', repaso: '#repasosw', text: 'Llega una trama con destino desconocido. El conmutador:', options: { a: 'la descarta', b: 'la copia por todos los puertos menos el de entrada', c: 'la devuelve al origen', d: 'pregunta al router' }, answer: 'b', feedback: 'Inunda.' },
+            { topic: 'Conmutación', repaso: '#repasosw', text: 'Para llenar su tabla, el conmutador mira:', options: { a: 'la IP de destino', b: 'la MAC de destino', c: 'la MAC de origen', d: 'el puerto TCP' }, answer: 'c', feedback: 'Origen y puerto de entrada.' },
+            { topic: 'Conmutación', repaso: '#repasosw', text: '¿Qué dispositivo detiene una difusión?', options: { a: 'El router', b: 'El conmutador', c: 'El concentrador', d: 'El repetidor' }, answer: 'a', feedback: 'Separa dominios de difusión.' },
+            { topic: 'Redundancia', repaso: '#redundancia', text: 'Se añaden enlaces redundantes para:', options: { a: 'crear tormentas', b: 'ahorrar puertos', c: 'cambiar las IP', d: 'seguir comunicados si cae un enlace' }, answer: 'd', feedback: 'Tolerancia a fallos.' },
+            { topic: 'Bucle', repaso: '#bucle', text: 'En un bucle sin STP, la tabla MAC:', options: { a: 'se queda fija', b: 'reescribe la misma MAC en puertos distintos', c: 'se borra al reiniciar el PC', d: 'guarda IP' }, answer: 'b', feedback: 'Es inestable.' },
+            { topic: 'Bucle', repaso: '#bucle', text: 'Un solo mensaje de difusión en un bucle:', options: { a: 'muere tras un salto', b: 'llega una vez a cada equipo', c: 'se envía solo al router', d: 'circula duplicado muchísimas veces' }, answer: 'd', feedback: 'Puede saturar la red.' },
+            { topic: 'Tormenta', repaso: '#tormenta', text: '¿Qué dos condiciones provocan la tormenta?', options: { a: 'Ciclo y ausencia de STP', b: 'Dos PC con la misma IP y sin DNS', c: 'Mucha distancia y fibra', d: 'Un router y un servidor' }, answer: 'a', feedback: 'Las dos a la vez.' },
+            { topic: 'Tormenta', repaso: '#tormenta', text: '¿Por qué un simple ping puede iniciarla?', options: { a: 'El ping es una difusión ICMP siempre', b: 'El ping apaga STP', c: 'Antes se lanza una petición ARP, que es difusión', d: 'El ping cambia la MAC' }, answer: 'c', feedback: 'ARP se difunde.' },
+            { topic: 'STP', repaso: '#stp', text: 'STP evita los bucles:', options: { a: 'cambiando direcciones IP', b: 'filtrando en el router', c: 'bloqueando puertos', d: 'apagando conmutadores' }, answer: 'c', feedback: 'El cable queda de reserva.' },
+            { topic: 'STP', repaso: '#stp', text: 'La norma de RSTP es:', options: { a: 'IEEE 802.1w', b: 'IEEE 802.1d', c: 'IEEE 802.3', d: 'IEEE 802.11' }, answer: 'a', feedback: '802.1d es STP.' },
+            { topic: 'STP', repaso: '#stp', text: 'STP funciona en el nivel:', options: { a: 'físico', b: 'de enlace de datos', c: 'de red', d: 'de transporte' }, answer: 'b', feedback: 'Nivel 2.' },
+            { topic: 'STP', repaso: '#stp', text: 'Falla el enlace activo entre dos conmutadores. STP:', options: { a: 'exige reiniciar a mano', b: 'deja la red partida', c: 'cambia las máscaras', d: 'recalcula y puede activar un puerto bloqueado' }, answer: 'd', feedback: 'Vuelve a converger.' }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

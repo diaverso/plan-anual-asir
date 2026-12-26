@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 1 — Qué es una VLAN</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Qué es una VLAN</h1><p>Semana 34 · Día 1 · VLAN (IEEE 802.1Q)</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 21 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 60 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 20 min</div>
+        <div class="info-item"><strong>Capa:</strong> Enlace de datos</div>
+    </div>
+    <div class="content">
+        <div id="repaso-fallos"></div>
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#problema">El problema que queda sin resolver</a></li>
+                <li><a href="#concepto">La red local virtual</a></li>
+                <li><a href="#difusion">Una VLAN, un dominio de difusión</a></li>
+                <li><a href="#ventajas">Para qué sirven</a></li>
+                <li><a href="#ip">VLAN y direccionamiento IP</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
+                <li><a href="#repaso">Flashcards</a></li>
+            </ol>
+        </div>
+        <div class="teoria">
+            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>LIBRO, §8.3; presentaciones CCNA de Cisco (Routing &amp; Switching, capítulo 3), y apuntes de <a href="https://oscarmaestre.github.io/apuntes_redes/">Óscar Maestre</a> sobre VLAN.</p></div>
+
+            <h2 id="problema">1. El problema que queda sin resolver</h2>
+            <p>Un conmutador separa los <strong>dominios de colisión</strong>: cada puerto es uno. Con las difusiones no hace lo mismo. Una trama dirigida a <code>FFFF.FFFF.FFFF</code> sale por todos los puertos menos por el que entró.</p>
+            <p>En una red local, muchos protocolos se apoyan en difusiones: ARP es el ejemplo que ya conoces. Cuanto más grande es la red, más equipos reciben y tienen que procesar tramas que no van con ellos.</p>
+<pre><code>              [ SW1 ]
+      ┌────────┬──┴───┬────────┐
+     PC1      PC2    PC3      PC4
+   (ventas) (ventas) (técnicos) (técnicos)
+
+   PC1 lanza una difusión → la reciben PC2, PC3 y PC4</code></pre>
+            <p>Hasta ahora, para partir un dominio de difusión hacía falta un <strong>router</strong>. Una VLAN lo consigue dentro del propio conmutador.</p>
+            <div data-checkpoint="0"></div>
+
+            <h2 id="concepto">2. La red local virtual</h2>
+            <p>El libro define la <strong>VLAN</strong> (<em>Virtual Local Area Network</em>) como un mecanismo que permite a puentes y conmutadores segmentar <strong>de forma lógica, por software</strong>, una LAN en distintos dominios de difusión.</p>
+            <p>Dicho en la práctica: un conmutador físico se comporta como varios conmutadores independientes.</p>
+<pre><code>   Un conmutador físico           Lo que ven los equipos
+
+        [ SW1 ]                    [ VLAN 10 ]   [ VLAN 20 ]
+    ┌───┬──┴──┬───┐                  ┌──┴──┐       ┌──┴──┐
+   PC1 PC2   PC3 PC4      ═         PC1   PC2     PC3   PC4</code></pre>
+            <p>La agrupación no depende de dónde esté enchufado cada equipo en el edificio. Dos puestos de plantas distintas pueden estar en la misma VLAN, y dos puestos contiguos, en VLAN distintas.</p>
+            <div class="aviso"><strong>⚠️ VLAN no es VPN</strong><p>El libro avisa de la confusión. Una <strong>VPN</strong> (red privada virtual) une varias redes locales a través de redes de área extensa. Una <strong>VLAN</strong> divide una red local.</p></div>
+            <p>Las VLAN siguen la norma <strong>IEEE 802.1Q</strong>. Cumplirla es lo que permite que equipos de distintos fabricantes se entiendan. El libro cita además <strong>802.1P</strong>, que define la transmisión de tramas con prioridades.</p>
+            <div data-checkpoint="1"></div>
+
+            <h2 id="difusion">3. Una VLAN, un dominio de difusión</h2>
+            <p>Cada VLAN es un dominio de difusión separado. Las consecuencias son directas:</p>
+            <ul>
+                <li>Una difusión enviada en la VLAN 10 solo sale por puertos de la VLAN 10.</li>
+                <li>El conmutador no entrega tramas de una VLAN a un puerto de otra.</li>
+                <li>Para que dos VLAN se comuniquen hace falta un <strong>router</strong>. Es el tema de la Semana 36.</li>
+            </ul>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Red de 24 puestos</th><th>Dominios de colisión</th><th>Dominios de difusión</th></tr></thead>
+                <tbody>
+                    <tr><td>Un concentrador</td><td>1</td><td>1</td></tr>
+                    <tr><td>Un conmutador sin VLAN propias</td><td>24</td><td>1</td></tr>
+                    <tr><td>Un conmutador con 3 VLAN</td><td>24</td><td>3</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <figure class="figura">
+                <img src="../../../imagenes/m09_s34_d01_dominios.png" alt="Sin VLAN, una difusión de PC1 llega a PC2, PC3 y PC4; con las VLAN 10 y 20 solo llega a PC2." width="1344" height="756" loading="lazy">
+                <figcaption>La VLAN recorta hasta dónde llega la difusión.</figcaption>
+            </figure>
+
+            <h2 id="ventajas">4. Para qué sirven</h2>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Ventaja</th><th>Qué significa</th></tr></thead>
+                <tbody>
+                    <tr><td><strong>Seguridad</strong></td><td>Las difusiones solo llegan a los miembros de la VLAN. Los datos delicados quedan separados del resto.</td></tr>
+                    <tr><td><strong>Rendimiento</strong></td><td>No se envían difusiones a quien no las necesita: menos tráfico.</td></tr>
+                    <tr><td><strong>Grupos virtuales</strong></td><td>Se agrupa por función (ventas, dirección), no por ubicación.</td></tr>
+                    <tr><td><strong>Administración</strong></td><td>Si un puesto cambia de sitio, sigue en su grupo configurando el puerto, sin tocar cables.</td></tr>
+                    <tr><td><strong>Coste</strong></td><td>Se aprovecha el ancho de banda y los enlaces existentes en lugar de comprar equipos por cada grupo.</td></tr>
+                </tbody>
+            </table>
+            </div>
+            <p>Un ejemplo: en un instituto, alumnos y profesorado comparten los mismos conmutadores. Con una VLAN para cada grupo, el equipo de un aula no recibe las difusiones de la sala de profesores.</p>
+            <div data-checkpoint="2"></div>
+
+            <h2 id="ip">5. VLAN y direccionamiento IP</h2>
+            <p>La práctica habitual es asociar <strong>una VLAN a una red IP</strong>:</p>
+<pre><code>VLAN 10  Ventas     192.168.10.0/24
+VLAN 20  Técnicos   192.168.20.0/24</code></pre>
+            <p>Para comunicarse directamente, dos equipos necesitan las dos cosas:</p>
+            <ol>
+                <li>Estar en la <strong>misma VLAN</strong>.</li>
+                <li>Tener direcciones de la <strong>misma red IP</strong>.</li>
+            </ol>
+            <p>Si fallan, el síntoma es el mismo (no hay ping), pero la causa está en sitios distintos: el puerto del conmutador o la configuración del PC.</p>
+            <div data-checkpoint="3"></div>
+
+            <h2 id="resumen">6. Resumen y errores frecuentes</h2>
+            <div class="destacado">
+                <strong>Lo que hay que llevarse</strong>
+                <ul>
+                    <li>Un conmutador separa colisiones, pero inunda las difusiones.</li>
+                    <li>Una VLAN divide por software una LAN en dominios de difusión.</li>
+                    <li>Entre VLAN distintas solo se pasa con un router.</li>
+                    <li>Norma: IEEE 802.1Q.</li>
+                    <li>Lo habitual: una VLAN, una red IP.</li>
+                </ul>
+            </div>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
+                <tbody>
+                    <tr><td>«VLAN y VPN son lo mismo»</td><td>La VPN une redes a través de una WAN; la VLAN divide una LAN.</td></tr>
+                    <tr><td>«La VLAN depende de dónde esté el PC»</td><td>Es una división lógica, no física.</td></tr>
+                    <tr><td>«Con la misma red IP, dos VLAN se ven»</td><td>No: el conmutador no cruza tramas entre VLAN.</td></tr>
+                    <tr><td>«Las VLAN reducen los dominios de colisión»</td><td>De eso ya se encarga cada puerto. Las VLAN separan la difusión.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">7. Repaso con flashcards</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio"><h2>Quiz del día</h2><p>12 preguntas · 20 minutos</p></div>
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+        <div id="quiz"></div>
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="../../Semana_33/Dia_05/teoria.html">← Semana 33</a></span>
+        <span><a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+</div>
+<script>
+    const interactivoData = {
+        checkpoints: [
+            { pregunta: '¿Qué hace un conmutador con una difusión y qué problema causa en una red grande?', modelo: 'La envía por todos los puertos menos el de entrada. Todos los equipos la reciben y procesan, aunque no vaya con ellos.' },
+            { pregunta: 'Explica con tus palabras qué es una VLAN y en qué se diferencia de una VPN.', modelo: 'VLAN: división lógica de una LAN en dominios de difusión. VPN: unión de redes locales a través de redes de área extensa.' },
+            { pregunta: 'Da dos ventajas de las VLAN aplicadas a una oficina concreta que te imagines.', modelo: 'Por ejemplo: seguridad (contabilidad separada del resto) y administración (mover un puesto solo exige cambiar la VLAN del puerto).' },
+            { pregunta: 'Dos PC en la VLAN 10 no se hacen ping. Uno es 192.168.10.5/24 y otro 192.168.1.6/24. ¿Por qué?', modelo: 'Están en la misma VLAN pero en redes IP distintas.' }
+        ],
+        flashcards: [
+            { frente: 'VLAN', dorso: 'División lógica de una LAN en dominios de difusión.' },
+            { frente: 'Norma de VLAN', dorso: 'IEEE 802.1Q.' },
+            { frente: '802.1P', dorso: 'Transmisión de tramas con prioridades.' },
+            { frente: 'VPN', dorso: 'Une redes locales a través de una WAN.' },
+            { frente: 'Entre dos VLAN', dorso: 'Hace falta un router.' },
+            { frente: 'Dominio de colisión', dorso: 'Uno por puerto del conmutador.' },
+            { frente: 'Dominio de difusión', dorso: 'Uno por VLAN.' },
+            { frente: 'Regla habitual', dorso: 'Una VLAN, una red IP.' }
+        ]
+    };
+    const quizData = {
+        titulo: 'Quiz del Día 1 — Qué es una VLAN',
+        tiempo: '20 minutos',
+        minutos: 20,
+        questions: [
+            { topic: 'Difusión', repaso: '#problema', text: 'Un conmutador sin VLAN recibe una trama de difusión por el puerto 3. ¿Qué hace?', options: { a: 'La descarta', b: 'La envía solo al router', c: 'La envía por todos los puertos menos el 3', d: 'La devuelve por el 3' }, answer: 'c', feedback: 'Inunda la difusión.' },
+            { topic: 'Difusión', repaso: '#problema', text: 'Antes de las VLAN, ¿qué dispositivo partía un dominio de difusión?', options: { a: 'El router', b: 'El concentrador', c: 'El repetidor', d: 'El latiguillo' }, answer: 'a', feedback: 'El router no reenvía difusiones.' },
+            { topic: 'Concepto', repaso: '#concepto', text: 'Una VLAN segmenta la red:', options: { a: 'cortando cables', b: 'de forma lógica, por software', c: 'cambiando las MAC', d: 'con un concentrador por grupo' }, answer: 'b', feedback: 'Es configuración del conmutador.' },
+            { topic: 'Concepto', repaso: '#concepto', text: '¿Qué norma describe las VLAN?', options: { a: 'IEEE 802.3', b: 'IEEE 802.11', c: 'IEEE 802.1D', d: 'IEEE 802.1Q' }, answer: 'd', feedback: '802.1D es la de STP.' },
+            { topic: 'Concepto', repaso: '#concepto', text: 'Unir dos sedes a través de Internet como si fueran una red es propio de:', options: { a: 'una VPN', b: 'una VLAN', c: 'un dominio de colisión', d: 'STP' }, answer: 'a', feedback: 'Red privada virtual.' },
+            { topic: 'Dominios', repaso: '#difusion', text: 'Conmutador de 24 puertos ocupados repartidos en 4 VLAN. Dominios de difusión:', options: { a: '1', b: '24', c: '28', d: '4' }, answer: 'd', feedback: 'Uno por VLAN.' },
+            { topic: 'Dominios', repaso: '#difusion', text: 'En ese mismo conmutador, los dominios de colisión son:', options: { a: '1', b: '24', c: '4', d: '96' }, answer: 'b', feedback: 'Uno por puerto.' },
+            { topic: 'Dominios', repaso: '#difusion', text: 'Un PC de la VLAN 10 quiere hablar con un servidor de la VLAN 20. Hace falta:', options: { a: 'un cable cruzado', b: 'bajar la prioridad STP', c: 'un router', d: 'la misma MAC' }, answer: 'c', feedback: 'Entre VLAN se encamina.' },
+            { topic: 'Ventajas', repaso: '#ventajas', text: 'Contabilidad no debe recibir ni emitir difusiones hacia los invitados. La ventaja que se usa es:', options: { a: 'seguridad', b: 'más velocidad de reloj', c: 'menos dominios de difusión', d: 'cableado más corto' }, answer: 'a', feedback: 'Separación de grupos.' },
+            { topic: 'Ventajas', repaso: '#ventajas', text: 'Un empleado cambia de planta y debe seguir en su grupo. Con VLAN por puerto basta con:', options: { a: 'cambiar su tarjeta de red', b: 'tirar un cable hasta el antiguo conmutador', c: 'cambiarle la MAC', d: 'configurar el puerto nuevo en su VLAN' }, answer: 'd', feedback: 'Administración lógica.' },
+            { topic: 'IP', repaso: '#ip', text: 'PC-A (VLAN 10, 192.168.1.10/24) y PC-B (VLAN 20, 192.168.1.20/24), mismo conmutador, sin router. El ping:', options: { a: 'funciona: misma red IP', b: 'no funciona: VLAN distintas', c: 'funciona a la mitad de velocidad', d: 'depende del cable' }, answer: 'b', feedback: 'La VLAN manda antes que la IP.' },
+            { topic: 'IP', repaso: '#ip', text: 'La práctica habitual de diseño es:', options: { a: 'una red IP por edificio, con todas las VLAN', b: 'una VLAN por PC', c: 'una red IP por VLAN', d: 'no usar IP dentro de las VLAN' }, answer: 'c', feedback: 'Facilita el encaminamiento posterior.' }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 3 — Laboratorio: repartir los puertos</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Laboratorio — Repartir los puertos</h1><p>Semana 34 · Día 3</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Tiempo:</strong> 72 min</div>
+        <div class="info-item"><strong>Partes:</strong> 3</div>
+        <div class="info-item"><strong>Herramienta:</strong> Packet Tracer</div>
+    </div>
+    <div class="content">
+        <div class="aviso"><strong>Antes de empezar</strong><p>Abre la red de ayer, con las VLAN 10 y 20 creadas y vacías. La primera respuesta de un ping puede tardar: el puerto necesita unos segundos tras cambiar (o usa el avance de tiempo de Packet Tracer).</p></div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+        <div id="ejercicios"></div>
+        <div class="buttons">
+            <button onclick="corregirTodo()">Corregir todo</button>
+            <button onclick="reiniciar()">Reiniciar</button>
+        </div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+        <div class="dato"><strong>Criterios de finalización</strong><ul><li>PC1–PC2 y PC3–PC4 responden; los cruzados, no.</li><li>Has movido un puerto y lo has devuelto a su sitio.</li></ul></div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a> · <a href="ejercicios.html">Ejercicios</a></span>
+        <span><a href="../Dia_04/teoria.html">Día 4 →</a></span>
+    </div>
+</div>
+<script>
+const ejerciciosData = {
+    ejercicios: [
+        { titulo: 'PARTE 1: Asignar', tiempo: '25 min', enunciado: '<div class="comando"><pre><code>configure terminal\ninterface range fastethernet 0/1-2\nswitchport mode access\nswitchport access vlan 10\nexit\ninterface range fastethernet 0/11-12\nswitchport mode access\nswitchport access vlan 20\nend\nshow vlan brief</code></pre></div>', items: [
+            { tipo: 'validado', validador: 'salida', multilinea: true, filas: 14, minimo: 150, debe: [['Fa0/1, Fa0/2'], ['Fa0/11, Fa0/12']], placeholder: 'Pega show vlan brief', pregunta: '<strong>a)</strong> Las VLAN con sus puertos.', explicacion: 'Los cuatro puertos ya no salen en la VLAN 1.' },
+            { tipo: 'validado', validador: 'salida', multilinea: true, filas: 14, minimo: 200, debe: [['static access'], ['10 (VENTAS)']], placeholder: 'Pega show interfaces fastethernet 0/1 switchport', pregunta: '<strong>b)</strong> El detalle de Fa0/1: <code>show interfaces fastethernet 0/1 switchport</code>.', explicacion: 'Fíjate en Operational Mode y Access Mode VLAN.' }
+        ] },
+        { titulo: 'PARTE 2: Comprobar la separación', tiempo: '25 min', enunciado: '<p>Desde PC1 haz ping a PC2 (192.168.1.12) y a PC3 (192.168.1.21). Desde PC3, ping a PC4 (192.168.1.22).</p>', items: [
+            { tipo: 'tabla', pregunta: '<strong>a)</strong> Paquetes recibidos de 4 (repite una vez si el primero se pierde).', esquina: 'Ping', cabecera: ['Recibidos'], filas: [
+                { etiqueta: 'PC1 → PC2', celdas: [{ respuestas: ['4'] }] },
+                { etiqueta: 'PC1 → PC3', celdas: [{ respuestas: ['0'] }] },
+                { etiqueta: 'PC3 → PC4', celdas: [{ respuestas: ['4'] }] },
+                { etiqueta: 'PC3 → PC1', celdas: [{ respuestas: ['0'] }] }
+            ], explicacion: 'Solo hay respuesta dentro de la misma VLAN.' },
+            { tipo: 'desarrollo', pregunta: '<strong>b)</strong> Ejecuta <code>show mac address-table</code> justo después de un ping. ¿Qué columna es nueva respecto a lo que te importaba el lunes?', modelo: '<p>La columna Vlan: cada MAC se aprende dentro de una VLAN. PC1 aparece en la 10 y PC3 en la 20.</p>', rubrica: ['Columna Vlan', 'La MAC se aprende por VLAN'] }
+        ] },
+        { titulo: 'PARTE 3: Mover y devolver', tiempo: '22 min', enunciado: '<div class="comando"><pre><code>configure terminal\ninterface fastethernet 0/2\nswitchport access vlan 20\nend</code></pre></div><p>Prueba ping de PC1 a PC2. Después:</p><div class="comando"><pre><code>configure terminal\ninterface fastethernet 0/2\nno switchport access vlan\nend\nshow vlan brief</code></pre></div>', items: [
+            { tipo: 'opcion', pregunta: '<strong>a)</strong> Con Fa0/2 en la VLAN 20, el ping de PC1 a PC2:', opciones: { a: 'responde', b: 'se agota el tiempo' }, respuesta: 'b', explicacion: 'PC2 ya no está con PC1.' },
+            { tipo: 'numero', pregunta: '<strong>b)</strong> Tras <code>no switchport access vlan</code>, ¿en qué VLAN está Fa0/2?', respuesta: 1, explicacion: 'Vuelve a la predeterminada.' },
+            { tipo: 'validado', validador: 'salida', multilinea: true, filas: 14, minimo: 150, debe: [['Fa0/1, Fa0/2']], placeholder: 'Devuelve Fa0/2 a la VLAN 10 y pega show vlan brief', pregunta: '<strong>c)</strong> Deja la red como al final de la Parte 1.', explicacion: 'interface fastethernet 0/2 · switchport access vlan 10. Guarda con copy running-config startup-config.' }
+        ] }
+    ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

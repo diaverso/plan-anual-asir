@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 5 — Síntesis y test semanal 33</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Síntesis y test semanal</h1><p>Semana 33 · Día 5 · Spanning Tree Protocol</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 3 h 34 min</div>
+        <div class="info-item"><strong>Síntesis:</strong> 35 min</div>
+        <div class="info-item"><strong>Test:</strong> 45 min</div>
+        <div class="info-item"><strong>Aprobado:</strong> 5/10</div>
+    </div>
+    <div class="content">
+        <div id="repaso-fallos"></div>
+        <div class="toc">
+            <h2>Contenido</h2>
+            <ol>
+                <li><a href="#cadena">La semana en una cadena</a></li>
+                <li><a href="#tabla">Cuadro resumen</a></li>
+                <li><a href="#repaso">Flashcards de la semana</a></li>
+                <li><a href="#quiz-inicio">Test semanal</a></li>
+            </ol>
+        </div>
+        <div class="teoria">
+            <h2 id="cadena">1. La semana en una cadena</h2>
+            <p><strong>Lunes.</strong> La redundancia protege frente a un cable roto, pero crea ciclos. Como el conmutador inunda las difusiones, un ciclo sin protección produce copias sin fin, tablas MAC que cambian sin parar y, al final, una tormenta. STP (802.1d) lo evita bloqueando puertos.</p>
+            <p><strong>Martes.</strong> Todo empieza eligiendo la raíz: el identificador más bajo, comparando primero la prioridad (32768 de fábrica, de 4096 en 4096) y después la MAC. Tú decides quién es la raíz bajando su prioridad.</p>
+            <p><strong>Miércoles.</strong> Desde la raíz se miden costes. Cada conmutador elige su puerto raíz, cada cable tiene un designado y lo que sobra se bloquea: E − (N − 1) puertos.</p>
+            <p><strong>Jueves.</strong> Ante un fallo se recalcula y el puerto de reserva entra en servicio, pero no al instante. RSTP (802.1w) hace ese recálculo más rápido y PortFast aparta los puertos de equipos finales.</p>
+
+            <h2 id="tabla">2. Cuadro resumen</h2>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Pregunta</th><th>Respuesta</th><th>Se ve con</th></tr></thead>
+                <tbody>
+                    <tr><td>¿Quién es la raíz?</td><td>Menor prioridad y MAC</td><td>Root ID</td></tr>
+                    <tr><td>¿Quién soy?</td><td>Mi identificador</td><td>Bridge ID</td></tr>
+                    <tr><td>¿Por dónde llego?</td><td>Puerto raíz</td><td>Port, Role Root</td></tr>
+                    <tr><td>¿Qué está de reserva?</td><td>Puertos bloqueados</td><td>Altn BLK</td></tr>
+                    <tr><td>¿Puede pasar tráfico ya?</td><td>Solo si reenvía</td><td>FWD</td></tr>
+                    <tr><td>¿Cómo cambio la raíz?</td><td>Bajando la prioridad</td><td><code>spanning-tree vlan 1 priority</code></td></tr>
+                </tbody>
+            </table>
+            </div>
+            <div data-checkpoint="0"></div>
+            <div data-checkpoint="1"></div>
+
+            <h2 id="repaso">3. Flashcards de la semana</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio"><h2>Test semanal 33</h2><p>24 preguntas · 45 minutos</p></div>
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+        <div id="quiz"></div>
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir test</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por día</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="../Dia_04/teoria.html">← Día 4</a></span>
+        <span><a href="ejercicios.html">Recuperación →</a></span>
+    </div>
+</div>
+<script>
+    const interactivoData = {
+        checkpoints: [
+            { pregunta: 'Escribe de memoria los seis pasos para resolver una red con STP.', modelo: 'Raíz; costes; puertos de la raíz designados; puerto raíz de cada conmutador; designado de cada cable; bloquear el otro extremo si no es raíz.' },
+            { pregunta: 'Explica a un compañero, en tres frases, por qué dos cables entre conmutadores pueden tumbar una red.', modelo: 'Forman un ciclo. Las difusiones se copian sin fin y las tablas MAC cambian continuamente. STP lo evita bloqueando un puerto.' }
+        ],
+        flashcards: [
+            { frente: 'Tormenta', dorso: 'Ciclo sin STP.' },
+            { frente: 'STP / RSTP', dorso: '802.1d / 802.1w.' },
+            { frente: 'Raíz', dorso: 'Identificador menor.' },
+            { frente: 'Prioridad', dorso: '32768; saltos de 4096.' },
+            { frente: 'Puerto raíz', dorso: 'Uno por conmutador no raíz.' },
+            { frente: 'Designado', dorso: 'Uno por segmento.' },
+            { frente: 'Bloqueados', dorso: 'E − (N − 1).' },
+            { frente: 'Coste en PT', dorso: '19 por enlace Fa.' },
+            { frente: 'Altn BLK', dorso: 'Reserva.' },
+            { frente: 'PortFast', dorso: 'Solo equipos finales.' }
+        ]
+    };
+    const quizData = {
+        titulo: 'Test semanal 33',
+        tiempo: '45 minutos',
+        minutos: 45,
+        questions: [
+            { topic: 'Día 1', repaso: '../Dia_01/teoria.html#repasosw', text: 'Una difusión entra por el puerto 3 de un conmutador de 8 puertos ocupados. Sale por:', options: { a: 'los 8', b: 'los otros 7', c: 'solo el 1', d: 'ninguno' }, answer: 'b', feedback: 'Todos menos el de entrada.' },
+            { topic: 'Día 1', repaso: '../Dia_01/teoria.html#bucle', text: 'Síntoma propio de un bucle:', options: { a: 'IP duplicada', b: 'DNS lento', c: 'puerto apagado', d: 'la misma MAC aprendida por puertos distintos' }, answer: 'd', feedback: 'Tabla inestable.' },
+            { topic: 'Día 1', repaso: '../Dia_01/teoria.html#tormenta', text: 'Con ciclo pero con STP activo:', options: { a: 'no hay tormenta y queda reserva', b: 'hay tormenta', c: 'se pierde la redundancia para siempre', d: 'se apaga la red' }, answer: 'a', feedback: 'STP bloquea.' },
+            { topic: 'Día 1', repaso: '../Dia_01/teoria.html#stp', text: 'Convergencia es:', options: { a: 'juntar dos VLAN', b: 'sumar ancho de banda', c: 'tener la topología sin bucles calculada', d: 'apagar puertos a mano' }, answer: 'c', feedback: 'Estado estable.' },
+            { topic: 'Día 1', repaso: '../Dia_01/teoria.html#redundancia', text: '¿Qué aporta un segundo camino entre conmutadores?', options: { a: 'Más dominios de difusión', b: 'Tolerancia a fallos', c: 'Menos cableado', d: 'Direcciones IP' }, answer: 'b', feedback: 'Reserva.' },
+            { topic: 'Día 2', repaso: '../Dia_02/teoria.html#eleccion', text: 'A: 32769, 00A0.1111.1111. B: 32769, 000A.FFFF.FFFF. Raíz:', options: { a: 'A', b: 'ambos', c: 'B', d: 'ninguno' }, answer: 'c', feedback: '000A es menor que 00A0.' },
+            { topic: 'Día 2', repaso: '../Dia_02/teoria.html#eleccion', text: 'A: 28673, 00FF.0000.0000. B: 32769, 0001.0000.0000. Raíz:', options: { a: 'A', b: 'B', c: 'la de MAC menor', d: 'ambos' }, answer: 'a', feedback: 'Prioridad primero.' },
+            { topic: 'Día 2', repaso: '../Dia_02/teoria.html#prioridad', text: 'Prioridad rechazada por IOS:', options: { a: '0', b: '4096', c: '61440', d: '10000' }, answer: 'd', feedback: 'No es múltiplo de 4096.' },
+            { topic: 'Día 2', repaso: '../Dia_02/teoria.html#salida', text: 'Root ID y Bridge ID coinciden. Ese conmutador:', options: { a: 'está mal configurado', b: 'es la raíz', c: 'bloquea todo', d: 'no ejecuta STP' }, answer: 'b', feedback: 'This bridge is the root.' },
+            { topic: 'Día 2', repaso: '../Dia_02/teoria.html#id', text: 'El 1 de más en 32769 es:', options: { a: 'el número de puerto', b: 'el coste', c: 'la VLAN', d: 'el número de saltos' }, answer: 'c', feedback: 'VLAN 1.' },
+            { topic: 'Día 3', repaso: '../Dia_03/teoria.html#roles', text: 'Un conmutador que no es raíz tiene:', options: { a: 'exactamente un puerto raíz', b: 'ningún puerto raíz', c: 'tantos como enlaces', d: 'dos siempre' }, answer: 'a', feedback: 'El mejor camino.' },
+            { topic: 'Día 3', repaso: '../Dia_03/teoria.html#metodo', text: '4 conmutadores todos con todos (6 cables). Bloqueados:', options: { a: '6', b: '2', c: '4', d: '3' }, answer: 'd', feedback: '6 − 3.' },
+            { topic: 'Día 3', repaso: '../Dia_03/teoria.html#metodo', text: 'Cable entre dos conmutadores con el mismo coste. El designado es:', options: { a: 'el del identificador mayor', b: 'el del identificador menor', c: 'los dos', d: 'ninguno' }, answer: 'b', feedback: 'Desempate.' },
+            { topic: 'Día 3', repaso: '../Dia_03/teoria.html#coste', text: 'Coste 57 en Packet Tracer con enlaces Fast Ethernet equivale a:', options: { a: '1 enlace', b: '57 enlaces', c: '3 enlaces', d: '19 enlaces' }, answer: 'c', feedback: '57 / 19.' },
+            { topic: 'Día 3', repaso: '../Dia_03/teoria.html#ios', text: 'Desg FWD describe:', options: { a: 'un puerto designado que reenvía', b: 'un puerto bloqueado', c: 'el puerto raíz', d: 'un puerto apagado' }, answer: 'a', feedback: 'Role y Sts.' },
+            { topic: 'Día 4', repaso: '../Dia_04/teoria.html#fallo', text: 'El puerto bloqueado sirve para:', options: { a: 'nada', b: 'gestionar el conmutador', c: 'conectar PC', d: 'sustituir a un enlace que falle' }, answer: 'd', feedback: 'Reserva.' },
+            { topic: 'Día 4', repaso: '../Dia_04/teoria.html#tiempo', text: 'Un puerto en LIS:', options: { a: 'reenvía todo', b: 'aún no reenvía datos', c: 'está roto', d: 'es raíz de la red' }, answer: 'b', feedback: 'Espera.' },
+            { topic: 'Día 4', repaso: '../Dia_04/teoria.html#rstp', text: 'RSTP frente a STP:', options: { a: 'no elige raíz', b: 'no bloquea', c: 'converge más rápido', d: 'es de capa 3' }, answer: 'c', feedback: '802.1w.' },
+            { topic: 'Día 4', repaso: '../Dia_04/teoria.html#portfast', text: 'PortFast en el puerto hacia otro conmutador:', options: { a: 'es peligroso: puede formar un bucle', b: 'es obligatorio', c: 'mejora la raíz', d: 'no existe el puerto' }, answer: 'a', feedback: 'Solo equipos finales.' },
+            { topic: 'Día 4', repaso: '../Dia_04/teoria.html#diag', text: '¿Qué orden muestra por qué puerto se ve cada MAC?', options: { a: 'show spanning-tree', b: 'show version', c: 'show ip route', d: 'show mac-address-table' }, answer: 'd', feedback: 'Tabla MAC.' },
+            { topic: 'Integración', repaso: '../Dia_03/teoria.html#ejemplo', text: 'Triángulo con raíz SW1. Se baja la prioridad de SW3. El puerto bloqueado:', options: { a: 'queda donde estaba', b: 'desaparece', c: 'pasa al enlace SW1–SW2', d: 'pasa a la raíz' }, answer: 'c', feedback: 'Entre los dos que no son raíz.' },
+            { topic: 'Integración', repaso: '../Dia_03/teoria.html#ejemplo', text: 'PC en SW2 y SW3, enlace SW2–SW3 bloqueado. El tráfico entre ellos:', options: { a: 'no pasa', b: 'va por la raíz', c: 'usa el bloqueado', d: 'va por el router' }, answer: 'b', feedback: 'Sigue el árbol.' },
+            { topic: 'Integración', repaso: '../Dia_04/teoria.html#fallo', text: 'Se rompe el enlace entre SW3 y la raíz en el triángulo. SW3:', options: { a: 'activa el enlace con SW2 como camino', b: 'se proclama raíz definitiva', c: 'queda aislado', d: 'necesita otra IP' }, answer: 'a', feedback: 'Puerto de reserva.' },
+            { topic: 'Integración', repaso: '../Dia_02/teoria.html#prioridad', text: 'Quieres que el central sea raíz y que no dependa de las MAC. Lo correcto:', options: { a: 'comprarlo primero', b: 'ponerle nombre SW1', c: 'darle una IP baja', d: 'darle la menor prioridad' }, answer: 'd', feedback: 'spanning-tree vlan 1 priority.' }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

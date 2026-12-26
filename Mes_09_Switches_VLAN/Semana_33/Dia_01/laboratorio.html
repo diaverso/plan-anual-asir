@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 1 — Laboratorio: un triángulo de conmutadores</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Laboratorio — Un triángulo de conmutadores</h1><p>Semana 33 · Día 1</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Tiempo:</strong> 75 min</div>
+        <div class="info-item"><strong>Partes:</strong> 3</div>
+        <div class="info-item"><strong>Herramienta:</strong> Packet Tracer</div>
+    </div>
+    <div class="content">
+        <div class="aviso"><strong>Antes de empezar</strong><p>Esta red se usa toda la semana: guárdala. La solución está en <code>packet_tracer/s33_stp.pkt</code>.</p></div>
+
+        <div class="destacado"><strong>Equipos</strong><ul><li>3 conmutadores 2960-24TT: SW1, SW2 y SW3.</li><li>3 PC: PC1, PC2 y PC3.</li></ul></div>
+
+        <div class="tabla-wrap">
+        <table>
+            <thead><tr><th>Cable</th><th>De</th><th>A</th></tr></thead>
+            <tbody>
+                <tr><td>Cruzado</td><td>SW1 Fa0/23</td><td>SW2 Fa0/23</td></tr>
+                <tr><td>Cruzado</td><td>SW2 Fa0/24</td><td>SW3 Fa0/24</td></tr>
+                <tr><td>Cruzado</td><td>SW1 Fa0/24</td><td>SW3 Fa0/23</td></tr>
+                <tr><td>Directo</td><td>PC1, PC2, PC3</td><td>Fa0/1 de su conmutador</td></tr>
+            </tbody>
+        </table>
+        </div>
+        <p>PC1 192.168.10.1, PC2 192.168.10.2, PC3 192.168.10.3, máscara 255.255.255.0, sin puerta de enlace.</p>
+        <div class="comando"><pre><code>Switch&gt; enable
+Switch# configure terminal
+Switch(config)# hostname SW1
+SW1(config)# end</code></pre></div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+        <div id="ejercicios"></div>
+        <div class="buttons">
+            <button onclick="corregirTodo()">Corregir todo</button>
+            <button onclick="reiniciar()">Reiniciar</button>
+        </div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+        <div class="dato"><strong>Criterios de finalización</strong><ul><li>Los tres PC se hacen ping.</li><li>Has localizado el puerto bloqueado.</li><li>Los tres conmutadores están guardados con <code>write memory</code>.</li></ul></div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a> · <a href="ejercicios.html">Ejercicios</a></span>
+        <span><a href="../Dia_02/teoria.html">Día 2 →</a></span>
+    </div>
+</div>
+<script>
+const ejerciciosData = {
+    ejercicios: [
+        { titulo: 'PARTE 1: Monta y observa', tiempo: '30 min', enunciado: '<p>Cablea según la tabla y configura los PC. Espera a que las luces se estabilicen (unos 30 segundos, o usa el botón de avance rápido del tiempo).</p>', items: [
+            { tipo: 'numero', pregunta: '<strong>a)</strong> ¿Cuántos puertos entre conmutadores se quedan con la luz en naranja?', respuesta: 1, explicacion: 'Tres enlaces y tres conmutadores: sobra uno, y se bloquea un solo extremo.' },
+            { tipo: 'desarrollo', pregunta: '<strong>b)</strong> El cable del puerto naranja está conectado. ¿Para qué sirve si no reenvía?', modelo: '<p>Es el camino de reserva: si cae otro enlace, STP puede activarlo.</p>', rubrica: ['Reserva', 'STP lo activa ante un fallo'] }
+        ] },
+        { titulo: 'PARTE 2: La tabla MAC', tiempo: '25 min', enunciado: '<p>Haz ping desde PC1 a PC2 y a PC3, y desde PC2 a PC3. Después, en SW1:</p><div class="comando"><pre><code>SW1# show mac-address-table</code></pre></div>', items: [
+            { tipo: 'validado', validador: 'salida', multilinea: true, filas: 8, minimo: 80, debe: [['DYNAMIC'], ['Fa0/23'], ['Fa0/24']], placeholder: 'Pega aquí la tabla de SW1', pregunta: '<strong>a)</strong> La tabla de SW1.', explicacion: 'Hay direcciones aprendidas por los dos enlaces. Las MAC serán distintas en tu simulación.' },
+            { tipo: 'desarrollo', pregunta: '<strong>b)</strong> En la tabla ves más direcciones que PC. ¿De quién pueden ser las otras?', modelo: '<p>De los puertos de los conmutadores vecinos, que envían sus propios mensajes (entre ellos, los de STP).</p>', rubrica: ['Puertos de los vecinos'] }
+        ] },
+        { titulo: 'PARTE 3: Lo que ve STP', tiempo: '20 min', enunciado: '<div class="comando"><pre><code>SW3# show spanning-tree</code></pre></div><p>Ejecútalo en los tres conmutadores y busca las columnas <code>Role</code> y <code>Sts</code>. <code>FWD</code> es un puerto que reenvía; <code>BLK</code>, uno bloqueado.</p>', items: [
+            { tipo: 'validado', validador: 'salida', multilinea: true, filas: 14, minimo: 120, debe: [['BLK'], ['FWD'], ['Root ID']], placeholder: 'Pega show spanning-tree del conmutador que tiene un puerto BLK', pregunta: '<strong>a)</strong> La salida del conmutador que bloquea.', explicacion: 'Solo uno de los tres tiene un puerto en BLK.' }
+        ] }
+    ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 4 — Laboratorio: romper y recuperar</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Laboratorio — Romper y recuperar</h1><p>Semana 33 · Día 4</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Tiempo:</strong> 73 min</div>
+        <div class="info-item"><strong>Partes:</strong> 3</div>
+        <div class="info-item"><strong>Herramienta:</strong> Packet Tracer</div>
+    </div>
+    <div class="content">
+        <div class="aviso"><strong>Antes de empezar</strong><p>Usa el triángulo (<code>packet_tracer/s33_stp.pkt</code>). Las instrucciones hablan de SW3 porque en esa red es el que bloquea: usa el tuyo. <strong>No uses el avance rápido del tiempo</strong> hasta que se te indique.</p></div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+        <div id="ejercicios"></div>
+        <div class="buttons">
+            <button onclick="corregirTodo()">Corregir todo</button>
+            <button onclick="reiniciar()">Reiniciar</button>
+        </div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+        <div class="dato"><strong>Criterios de finalización</strong><ul><li>Has visto el puerto de reserva pasar a reenviar.</li><li>El enlace queda restaurado y la configuración guardada.</li></ul></div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a> · <a href="ejercicios.html">Ejercicios</a></span>
+        <span><a href="../Dia_05/teoria.html">Día 5 →</a></span>
+    </div>
+</div>
+<script>
+const ejerciciosData = {
+    ejercicios: [
+        { titulo: 'PARTE 1: El estado de partida', tiempo: '20 min', enunciado: '<p>En el conmutador con un puerto bloqueado:</p><div class="comando"><pre><code>SW3# show spanning-tree</code></pre></div>', items: [
+            { tipo: 'numero', pregunta: '<strong>a)</strong> Coste a la raíz', respuesta: 19, explicacion: 'Un enlace directo.' },
+            { tipo: 'validado', validador: 'salida', multilinea: true, filas: 12, minimo: 120, debe: [['Root'], ['BLK']], placeholder: 'Pega la salida antes del fallo', pregunta: '<strong>b)</strong> Salida inicial.', explicacion: 'Un puerto Root y otro en BLK.' }
+        ] },
+        { titulo: 'PARTE 2: Provoca el fallo', tiempo: '35 min', enunciado: '<p>Apaga el puerto raíz y mira la salida varias veces seguidas. Lanza a la vez un ping desde el PC de ese conmutador hacia PC1.</p><div class="comando"><pre><code>SW3(config)# interface FastEthernet0/23\nSW3(config-if)# shutdown\nSW3(config-if)# end\nSW3# show spanning-tree</code></pre></div>', items: [
+            { tipo: 'numero', pregunta: '<strong>a)</strong> Coste a la raíz después del fallo', respuesta: 38, explicacion: 'Dos enlaces.' },
+            { tipo: 'desarrollo', pregunta: '<strong>b)</strong> ¿Qué valores has visto en Sts para el puerto de reserva y qué hizo el ping mientras tanto?', modelo: '<p>LIS, después LRN y por último FWD. Antes de FWD el ping da «Request timed out»; después responde.</p>', rubrica: ['Valores intermedios antes de FWD', 'Ping sin respuesta durante la convergencia', 'Respuesta al terminar'] },
+            { tipo: 'validado', validador: 'salida', multilinea: true, filas: 8, minimo: 80, debe: [['Reply']], placeholder: 'Pega un ping posterior a la convergencia', pregunta: '<strong>c)</strong> La red se ha recuperado.', explicacion: 'Sin tocar nada más.' }
+        ] },
+        { titulo: 'PARTE 3: Restaura', tiempo: '18 min', enunciado: '<div class="comando"><pre><code>SW3(config)# interface FastEthernet0/23\nSW3(config-if)# no shutdown\nSW3(config-if)# end\nSW3# show spanning-tree\nSW3# write memory</code></pre></div><p>Ahora sí puedes avanzar el tiempo y repetir el <code>show</code>.</p>', items: [
+            { tipo: 'opcion', pregunta: '<strong>a)</strong> Al terminar, el puerto que era de reserva:', opciones: { a: 'Sigue siendo el puerto raíz', b: 'Vuelve a quedar bloqueado', c: 'Se apaga' }, respuesta: 'b', explicacion: 'El camino directo vuelve a ser el mejor.' },
+            { tipo: 'numero', pregunta: '<strong>b)</strong> Coste final a la raíz', respuesta: 19, explicacion: 'Como al principio.' }
+        ] }
+    ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

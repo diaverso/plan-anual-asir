@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 3 — Ejercicios: asignar puertos</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Ejercicios — Asignar puertos</h1><p>Semana 34 · Día 3</p></div>
+    <div class="info-bar"><div class="info-item"><strong>Tiempo:</strong> 75 min</div><div class="info-item"><strong>Ejercicios:</strong> 6</div></div>
+    <div class="content">
+        <div class="progress-bar"><div class="progress-fill" id="progressBar" style="width: 0%"></div><span class="progress-texto" id="progressTexto"></span></div>
+        <div id="ejercicios"></div>
+        <div class="buttons"><button onclick="corregirTodo()">Corregir todo</button><button onclick="reiniciar()">Reiniciar</button></div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a></span>
+        <span><a href="laboratorio.html">Laboratorio →</a></span>
+    </div>
+</div>
+<script>
+const ejerciciosData = {
+    ejercicios: [
+        { titulo: 'EJERCICIO 1: El orden correcto', tiempo: '8 min', enunciado: '<p>Pon las órdenes en orden para asignar Fa0/5 a la VLAN 30, partiendo de <code>SW1#</code>.</p>', items: [
+            { tipo: 'ordenar', pregunta: 'Ordena.', elementos: ['switchport access vlan 30', 'configure terminal', 'end', 'interface fastethernet 0/5', 'switchport mode access'], orden: ['configure terminal', 'interface fastethernet 0/5', 'switchport mode access', 'switchport access vlan 30', 'end'], explicacion: 'Global, interfaz, modo, VLAN y salir.' }
+        ] },
+        { titulo: 'EJERCICIO 2: Completa la configuración', tiempo: '12 min', enunciado: '<p>Ocho puertos, Fa0/9 a Fa0/16, para la VLAN 40.</p>', items: [
+            { tipo: 'huecos', pregunta: 'Rellena.', frase: 'SW1(config)# interface {{0}} fastethernet 0/9-{{1}}<br>SW1(config-if-range)# switchport {{2}} access<br>SW1(config-if-range)# switchport access {{3}} 40', respuestas: [['range'], ['16'], ['mode'], ['vlan']], explicacion: 'interface range evita repetir ocho veces.' }
+        ] },
+        { titulo: 'EJERCICIO 3: Sigue los cambios', tiempo: '18 min', enunciado: '<p>Se parte de un 2960 de fábrica con las VLAN 10 y 20 creadas. Se ejecuta, en orden:</p><pre><code>1) Fa0/1-4     → switchport access vlan 10\n2) Fa0/5-8     → switchport access vlan 20\n3) Fa0/3       → switchport access vlan 20\n4) Fa0/6       → no switchport access vlan</code></pre><div class="destacado"><strong>Método</strong><p>Apunta los puertos de cada VLAN y actualiza la lista orden por orden.</p></div>', items: [
+            { tipo: 'numero', pregunta: '<strong>a)</strong> ¿Cuántos puertos quedan en la VLAN 10?', respuesta: 3, explicacion: 'Fa0/1, 2 y 4.' },
+            { tipo: 'numero', pregunta: '<strong>b)</strong> ¿Y en la VLAN 20?', respuesta: 4, explicacion: 'Fa0/3, 5, 7 y 8.' },
+            { tipo: 'numero', pregunta: '<strong>c)</strong> ¿En qué VLAN está Fa0/6?', respuesta: 1, explicacion: 'Se le quitó la asignación.' },
+            { tipo: 'numero', pregunta: '<strong>d)</strong> De los 24 puertos FastEthernet, ¿cuántos hay en la VLAN 1?', respuesta: 17, explicacion: '24 − 3 − 4.' }
+        ] },
+        { titulo: 'EJERCICIO 4: ¿Se ven?', tiempo: '12 min', enunciado: '<pre><code>10   VENTAS      active    Fa0/1, Fa0/2, Fa0/4\n20   TECNICOS    active    Fa0/3, Fa0/5, Fa0/7, Fa0/8</code></pre><p>Todos los PC están en 192.168.1.0/24 y no hay router.</p>', items: [
+            { tipo: 'opcion', pregunta: '<strong>a)</strong> PC en Fa0/1 → PC en Fa0/4', opciones: { a: 'Ping correcto', b: 'Sin respuesta' }, respuesta: 'a', explicacion: 'Los dos en la 10.' },
+            { tipo: 'opcion', pregunta: '<strong>b)</strong> PC en Fa0/2 → PC en Fa0/3', opciones: { a: 'Ping correcto', b: 'Sin respuesta' }, respuesta: 'b', explicacion: '10 y 20.' },
+            { tipo: 'opcion', pregunta: '<strong>c)</strong> PC en Fa0/3 → PC en Fa0/8', opciones: { a: 'Ping correcto', b: 'Sin respuesta' }, respuesta: 'a', explicacion: 'Los dos en la 20, aunque no sean puertos seguidos.' },
+            { tipo: 'opcion', pregunta: '<strong>d)</strong> PC en Fa0/12 (no listado) → PC en Fa0/1', opciones: { a: 'Ping correcto', b: 'Sin respuesta' }, respuesta: 'b', explicacion: 'Fa0/12 está en la VLAN 1.' }
+        ] },
+        { titulo: 'EJERCICIO 5: Caso de la oficina', tiempo: '15 min', enunciado: '<p>Fa0/1-12 deben ser de ADMINISTRACION (VLAN 10), Fa0/13-22 de COMERCIAL (VLAN 20) y los demás FastEthernet quedan como están. Ninguna VLAN existe todavía.</p>', items: [
+            { tipo: 'desarrollo', pregunta: 'Escribe la configuración completa y cómo la comprobarías.', modelo: '<pre><code>configure terminal\nvlan 10\nname ADMINISTRACION\nvlan 20\nname COMERCIAL\nexit\ninterface range fastethernet 0/1-12\nswitchport mode access\nswitchport access vlan 10\nexit\ninterface range fastethernet 0/13-22\nswitchport mode access\nswitchport access vlan 20\nend\nshow vlan brief</code></pre>', rubrica: ['Crea y nombra las dos', 'Usa interface range', 'Modo de acceso y VLAN', 'show vlan brief'] }
+        ] },
+        { titulo: 'EJERCICIO 6: Repaso de subredes', tiempo: '10 min', enunciado: '<p>Cada VLAN necesita su red. Divide 192.168.50.0/24 en cuatro redes iguales.</p><div class="destacado"><strong>Método</strong><ol><li>4 redes = 2 bits prestados: /26.</li><li>Salto: 256 − 192 = 64.</li><li>Las redes empiezan en múltiplos de 64.</li></ol></div><pre><code>Ejemplo /25: salto 128 → .0 y .128</code></pre>', items: [
+            { tipo: 'tabla', pregunta: 'Completa.', esquina: 'VLAN', cabecera: ['Red', 'Difusión'], filas: [
+                { etiqueta: '10', celdas: [{ respuestas: ['192.168.50.0'] }, { respuestas: ['192.168.50.63'] }] },
+                { etiqueta: '20', celdas: [{ respuestas: ['192.168.50.64'] }, { respuestas: ['192.168.50.127'] }] },
+                { etiqueta: '30', celdas: [{ respuestas: ['192.168.50.128'] }, { respuestas: ['192.168.50.191'] }] },
+                { etiqueta: '40', celdas: [{ respuestas: ['192.168.50.192'] }, { respuestas: ['192.168.50.255'] }] }
+            ], explicacion: 'Bloques de 64.' }
+        ] }
+    ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

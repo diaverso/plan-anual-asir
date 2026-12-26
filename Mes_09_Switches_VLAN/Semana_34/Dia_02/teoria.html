@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 2 — Tipos de VLAN y cómo crearlas</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Tipos de VLAN y cómo crearlas</h1><p>Semana 34 · Día 2 · VLAN (IEEE 802.1Q)</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 53 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 70 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 22 min</div>
+        <div class="info-item"><strong>Capa:</strong> Enlace de datos</div>
+    </div>
+    <div class="content">
+        <div id="repaso-fallos"></div>
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#pertenencia">Cómo se decide quién es de cada VLAN</a></li>
+                <li><a href="#funcion">Tipos según su función</a></li>
+                <li><a href="#vlan1">La VLAN 1</a></li>
+                <li><a href="#rangos">Rangos y dónde se guardan</a></li>
+                <li><a href="#crear">Crear y nombrar</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
+                <li><a href="#repaso">Flashcards</a></li>
+            </ol>
+        </div>
+        <div class="teoria">
+            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>LIBRO, §8.3, y presentaciones CCNA de Cisco (Routing &amp; Switching, capítulo 3). Las salidas se han obtenido en Packet Tracer.</p></div>
+
+            <h2 id="pertenencia">1. Cómo se decide quién es de cada VLAN</h2>
+            <p>El libro clasifica las VLAN según el criterio de pertenencia. Los tipos no se excluyen entre sí.</p>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Tipo</th><th>El miembro se identifica por</th><th>Si el equipo se cambia de puerto</th></tr></thead>
+                <tbody>
+                    <tr><td><strong>Nivel 1, por puerto</strong> (estática)</td><td>El puerto del conmutador</td><td>Pasa a la VLAN del puerto nuevo</td></tr>
+                    <tr><td><strong>Nivel 2, por MAC</strong> (dinámica)</td><td>La dirección MAC</td><td>Sigue en su VLAN</td></tr>
+                    <tr><td><strong>Nivel 3, por dirección de red</strong></td><td>La dirección o subred de origen</td><td>Sigue en su VLAN</td></tr>
+                    <tr><td><strong>De alto nivel</strong></td><td>El protocolo de transporte o aplicación</td><td>Sigue en su VLAN</td></tr>
+                </tbody>
+            </table>
+            </div>
+            <p>La <strong>VLAN por puerto</strong> es la más usada y la que se configura en este curso. Maestre lo subraya: la VLAN se asocia al <strong>puerto</strong>, no al PC.</p>
+            <p>La de MAC ahorra reconfigurar al mover equipos, pero hay que dar de alta las direcciones una por una. La de nivel 3 obliga al conmutador a mirar direcciones de red, y por eso es más lenta.</p>
+            <div data-checkpoint="0"></div>
+
+            <figure class="figura">
+                <img src="../../../imagenes/m09_s34_d02_tipos.png" alt="En la VLAN por puerto el portátil cambia de VLAN al cambiar de toma; en la VLAN por MAC sigue en la misma." width="1344" height="756" loading="lazy">
+                <figcaption>Qué decide la pertenencia en cada caso.</figcaption>
+            </figure>
+
+            <h2 id="funcion">2. Tipos según su función</h2>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>VLAN</th><th>Para qué es</th></tr></thead>
+                <tbody>
+                    <tr><td><strong>De datos</strong></td><td>El tráfico que generan los usuarios.</td></tr>
+                    <tr><td><strong>Predeterminada</strong></td><td>La que tienen todos los puertos de fábrica.</td></tr>
+                    <tr><td><strong>Nativa</strong></td><td>La del tráfico sin etiquetar en un enlace troncal (Semana 35).</td></tr>
+                    <tr><td><strong>De administración</strong></td><td>La que se usa para gestionar el conmutador.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="vlan1">3. La VLAN 1</h2>
+            <p>En un conmutador Cisco, la <strong>VLAN 1</strong> es a la vez la predeterminada, la nativa y la de administración:</p>
+            <ul>
+                <li>Todos los puertos pertenecen a ella hasta que se cambien.</li>
+                <li><strong>No se puede borrar ni renombrar</strong>.</li>
+            </ul>
+            <p>Al intentarlo en Packet Tracer:</p>
+<pre><code>SW1(config)# no vlan 1
+Default VLAN 1 may not be deleted.
+
+SW1(config-vlan)# name X
+Default VLAN 1 may not have its name changed.</code></pre>
+            <p>Junto a ella aparecen, también de fábrica y sin puertos, las VLAN 1002 a 1005.</p>
+            <div data-checkpoint="1"></div>
+
+            <h2 id="rangos">4. Rangos y dónde se guardan</h2>
+            <p>Los Catalyst 2960 y 3560 admiten más de 4000 VLAN, en dos rangos:</p>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Rango</th><th>Números</th><th>Se guarda en</th></tr></thead>
+                <tbody>
+                    <tr><td><strong>Normal</strong></td><td>1 a 1005</td><td>El fichero <code>vlan.dat</code>, en la memoria flash</td></tr>
+                    <tr><td><strong>Extendido</strong></td><td>1006 a 4096</td><td>La configuración en ejecución</td></tr>
+                </tbody>
+            </table>
+            </div>
+            <p>En el curso se usa siempre el rango normal. El 2960 de Packet Tracer, tal como viene, rechaza crear una VLAN extendida.</p>
+            <div class="aviso"><strong>⚠️ Borrar la configuración no borra las VLAN</strong><p>Las VLAN del rango normal no están en la configuración de arranque, sino en <code>vlan.dat</code>. Mañana y el jueves volverás sobre ello.</p></div>
+            <div data-checkpoint="2"></div>
+
+            <h2 id="crear">5. Crear y nombrar</h2>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Paso</th><th>Orden</th></tr></thead>
+                <tbody>
+                    <tr><td>Entrar en configuración global</td><td><code>configure terminal</code></td></tr>
+                    <tr><td>Crear la VLAN</td><td><code>vlan 10</code></td></tr>
+                    <tr><td>Darle nombre</td><td><code>name VENTAS</code></td></tr>
+                    <tr><td>Volver al modo privilegiado</td><td><code>end</code></td></tr>
+                </tbody>
+            </table>
+            </div>
+<pre><code>SW1(config)# vlan 10
+SW1(config-vlan)# name VENTAS
+SW1(config-vlan)# vlan 20
+SW1(config-vlan)# name TECNICOS
+SW1(config-vlan)# end
+SW1# show vlan brief
+
+VLAN Name                             Status    Ports
+---- -------------------------------- --------- -------------------------------
+1    default                          active    Fa0/1, Fa0/2, Fa0/3, Fa0/4
+                                                ...
+                                                Gig0/1, Gig0/2
+10   VENTAS                           active
+20   TECNICOS                         active
+1002 fddi-default                     active
+...</code></pre>
+            <p>Las dos VLAN existen y están activas, pero <strong>vacías</strong>: crear una VLAN no le asigna ningún puerto. Los PC siguen en la VLAN 1 y se siguen viendo.</p>
+            <p>El nombre no cambia el funcionamiento; sirve para que quien venga después sepa para qué es cada número. Si la red tiene varios conmutadores, Maestre recuerda que las VLAN hay que crearlas en <strong>todos</strong>.</p>
+            <div data-checkpoint="3"></div>
+
+            <h2 id="resumen">6. Resumen y errores frecuentes</h2>
+            <div class="destacado">
+                <strong>Lo que hay que llevarse</strong>
+                <ul>
+                    <li>Por puerto es lo habitual (estática); por MAC, dinámica.</li>
+                    <li>VLAN 1: predeterminada, nativa y de administración; no se borra ni se renombra.</li>
+                    <li>Rango normal 1-1005 (<code>vlan.dat</code>); extendido 1006-4096.</li>
+                    <li><code>vlan N</code> y <code>name X</code> crean; no asignan puertos.</li>
+                </ul>
+            </div>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
+                <tbody>
+                    <tr><td>«Al crear la VLAN, los PC ya están dentro»</td><td>Hay que asignar los puertos.</td></tr>
+                    <tr><td>«La VLAN se configura en el PC»</td><td>Se configura en el puerto del conmutador.</td></tr>
+                    <tr><td>«Puedo renombrar la VLAN 1»</td><td>No.</td></tr>
+                    <tr><td>«Las VLAN se guardan en startup-config»</td><td>Las del rango normal, en <code>vlan.dat</code>.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">7. Repaso con flashcards</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio"><h2>Quiz del día</h2><p>12 preguntas · 22 minutos</p></div>
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+        <div id="quiz"></div>
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="../Dia_01/teoria.html">← Día 1</a></span>
+        <span><a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+</div>
+<script>
+    const interactivoData = {
+        checkpoints: [
+            { pregunta: '¿Qué diferencia práctica hay entre una VLAN por puerto y una por MAC al mover un portátil?', modelo: 'Por puerto, el portátil toma la VLAN del puerto nuevo. Por MAC, conserva la suya.' },
+            { pregunta: '¿Qué tres papeles tiene la VLAN 1 en un Cisco y qué no se puede hacer con ella?', modelo: 'Predeterminada, nativa y de administración. No se puede borrar ni renombrar.' },
+            { pregunta: '¿Dónde se guarda la VLAN 30? ¿Y la 2000?', modelo: 'La 30 (rango normal) en vlan.dat, en la flash. La 2000 (extendido) en la configuración en ejecución.' },
+            { pregunta: 'Escribe las órdenes para crear la VLAN 40 llamada INVITADOS.', modelo: 'configure terminal · vlan 40 · name INVITADOS · end' }
+        ],
+        flashcards: [
+            { frente: 'VLAN estática', dorso: 'Asignada por puerto.' },
+            { frente: 'VLAN dinámica', dorso: 'Asignada por dirección MAC.' },
+            { frente: 'VLAN de datos', dorso: 'Tráfico de usuarios.' },
+            { frente: 'VLAN de administración', dorso: 'Gestión del conmutador.' },
+            { frente: 'VLAN predeterminada', dorso: 'La 1.' },
+            { frente: 'Rango normal', dorso: '1 a 1005, en vlan.dat.' },
+            { frente: 'Rango extendido', dorso: '1006 a 4096.' },
+            { frente: 'Crear una VLAN', dorso: 'vlan N, name NOMBRE.' }
+        ]
+    };
+    const quizData = {
+        titulo: 'Quiz del Día 2 — Tipos y creación',
+        tiempo: '22 minutos',
+        minutos: 22,
+        questions: [
+            { topic: 'Pertenencia', repaso: '#pertenencia', text: 'El tipo de VLAN más usado actualmente es:', options: { a: 'por puerto', b: 'por protocolo de aplicación', c: 'por dirección de red', d: 'por nombre del equipo' }, answer: 'a', feedback: 'También llamada estática.' },
+            { topic: 'Pertenencia', repaso: '#pertenencia', text: 'Quieres que los portátiles conserven su VLAN aunque cambien de toma. Criterio:', options: { a: 'por puerto', b: 'por MAC', c: 'por velocidad', d: 'por cable' }, answer: 'b', feedback: 'La MAC viaja con el equipo.' },
+            { topic: 'Pertenencia', repaso: '#pertenencia', text: 'Inconveniente de la VLAN por MAC:', options: { a: 'no separa difusiones', b: 'necesita concentradores', c: 'hay que registrar las direcciones una por una', d: 'solo admite dos VLAN' }, answer: 'c', feedback: 'Es engorroso.' },
+            { topic: 'Función', repaso: '#funcion', text: 'La VLAN que se usa para gestionar el conmutador es la de:', options: { a: 'datos', b: 'invitados', c: 'voz', d: 'administración' }, answer: 'd', feedback: 'De fábrica es la 1.' },
+            { topic: 'Función', repaso: '#funcion', text: 'La VLAN nativa es la del tráfico:', options: { a: 'más rápido', b: 'sin etiquetar en un troncal', c: 'de los invitados', d: 'cifrado' }, answer: 'b', feedback: 'Se verá en la Semana 35.' },
+            { topic: 'VLAN 1', repaso: '#vlan1', text: 'En un conmutador recién sacado de la caja, el puerto Fa0/7 está en:', options: { a: 'ninguna VLAN', b: 'la VLAN 7', c: 'la VLAN 1005', d: 'la VLAN 1' }, answer: 'd', feedback: 'Todos los puertos.' },
+            { topic: 'VLAN 1', repaso: '#vlan1', text: '¿Qué hace «no vlan 1»?', options: { a: 'Nada útil: la VLAN 1 no se puede borrar', b: 'Deja todos los puertos sin VLAN', c: 'Borra vlan.dat', d: 'Reinicia el conmutador' }, answer: 'a', feedback: 'IOS responde que no se puede.' },
+            { topic: 'Rangos', repaso: '#rangos', text: 'La VLAN 150 pertenece al rango:', options: { a: 'extendido', b: 'reservado', c: 'normal', d: 'de gestión' }, answer: 'c', feedback: '1 a 1005.' },
+            { topic: 'Rangos', repaso: '#rangos', text: 'Las VLAN del rango normal se guardan en:', options: { a: 'la RAM y nada más', b: 'vlan.dat, en la flash', c: 'el PC del administrador', d: 'la tabla ARP' }, answer: 'b', feedback: 'Sobreviven a un reinicio.' },
+            { topic: 'Crear', repaso: '#crear', text: '¿Qué orden da nombre a una VLAN?', options: { a: 'hostname', b: 'description vlan', c: 'name', d: 'label' }, answer: 'c', feedback: 'Dentro de config-vlan.' },
+            { topic: 'Crear', repaso: '#crear', text: 'Acabas de crear la VLAN 10. En show vlan brief, su columna Ports:', options: { a: 'muestra todos los puertos', b: 'muestra Fa0/10', c: 'muestra Gig0/1', d: 'está vacía' }, answer: 'd', feedback: 'Crear no asigna.' },
+            { topic: 'Crear', repaso: '#crear', text: 'Tienes tres conmutadores y la VLAN 20 debe existir en la red. Hay que crearla:', options: { a: 'en los tres', b: 'solo en el raíz', c: 'en los PC', d: 'en ninguno: se crea sola' }, answer: 'a', feedback: 'Cada conmutador tiene sus VLAN.' }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

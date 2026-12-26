@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 3 — Asignar puertos a una VLAN</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Asignar puertos a una VLAN</h1><p>Semana 34 · Día 3 · VLAN (IEEE 802.1Q)</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 34 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 60 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 20 min</div>
+        <div class="info-item"><strong>Capa:</strong> Enlace de datos</div>
+    </div>
+    <div class="content">
+        <div id="repaso-fallos"></div>
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#acceso">El puerto de acceso</a></li>
+                <li><a href="#asignar">Asignar un puerto</a></li>
+                <li><a href="#rango">Varios puertos a la vez</a></li>
+                <li><a href="#mover">Mover y quitar</a></li>
+                <li><a href="#efecto">Qué cambia en la red</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
+                <li><a href="#repaso">Flashcards</a></li>
+            </ol>
+        </div>
+        <div class="teoria">
+            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>LIBRO, §8.3; presentaciones CCNA de Cisco (Routing &amp; Switching, capítulo 3), y apuntes de <a href="https://oscarmaestre.github.io/apuntes_redes/">Óscar Maestre</a> sobre VLAN. Las salidas se han obtenido en Packet Tracer.</p></div>
+
+            <h2 id="acceso">1. El puerto de acceso</h2>
+            <p>Un <strong>puerto de acceso</strong> es el que conecta un equipo final y pertenece a una sola VLAN. El PC no sabe nada: envía tramas normales y el conmutador las trata como de la VLAN de ese puerto.</p>
+<pre><code>PC1 ──── Fa0/1 [acceso, VLAN 10]
+                SW1
+PC3 ──── Fa0/11 [acceso, VLAN 20]</code></pre>
+
+            <figure class="figura">
+                <img src="../../../imagenes/m09_s34_d03_acceso.png" alt="SW1 con PC1 en el puerto 1 y PC2 en el 2, de la VLAN 10, y PC3 en el 11 y PC4 en el 12, de la VLAN 20; el resto de puertos en la VLAN 1." width="1344" height="756" loading="lazy">
+                <figcaption>El reparto de puertos del laboratorio.</figcaption>
+            </figure>
+            <p>Si el enlace va a otro conmutador y debe llevar varias VLAN, se usa un <strong>enlace troncal</strong>. Es el tema de la semana que viene.</p>
+            <div data-checkpoint="0"></div>
+
+            <h2 id="asignar">2. Asignar un puerto</h2>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Paso</th><th>Orden</th></tr></thead>
+                <tbody>
+                    <tr><td>Entrar en configuración global</td><td><code>configure terminal</code></td></tr>
+                    <tr><td>Elegir la interfaz</td><td><code>interface fastethernet 0/1</code></td></tr>
+                    <tr><td>Ponerla en modo de acceso</td><td><code>switchport mode access</code></td></tr>
+                    <tr><td>Asignarle la VLAN</td><td><code>switchport access vlan 10</code></td></tr>
+                    <tr><td>Volver al modo privilegiado</td><td><code>end</code></td></tr>
+                </tbody>
+            </table>
+            </div>
+            <p><code>switchport mode access</code> fija el puerto como de acceso. <code>switchport access vlan</code> dice de cuál. Conviene escribir las dos.</p>
+            <p>Si el puerto estaba apagado, se activa con <code>no shutdown</code>.</p>
+            <div data-checkpoint="1"></div>
+
+            <h2 id="rango">3. Varios puertos a la vez</h2>
+            <p>Con <code>interface range</code> se configuran de golpe puertos seguidos:</p>
+<pre><code>SW1(config)# interface range fastethernet 0/1-2
+SW1(config-if-range)# switchport mode access
+SW1(config-if-range)# switchport access vlan 10
+SW1(config-if-range)# end</code></pre>
+            <p>Y para los de técnicos, <code>interface range fastethernet 0/11-12</code> con la VLAN 20. El resultado:</p>
+<pre><code>SW1# show vlan brief
+
+VLAN Name                             Status    Ports
+---- -------------------------------- --------- -------------------------------
+1    default                          active    Fa0/3, Fa0/4, Fa0/5, Fa0/6
+                                                ...
+10   VENTAS                           active    Fa0/1, Fa0/2
+20   TECNICOS                         active    Fa0/11, Fa0/12</code></pre>
+            <p>Los puertos asignados <strong>desaparecen de la VLAN 1</strong>: un puerto de acceso está en una sola VLAN.</p>
+            <div data-checkpoint="2"></div>
+
+            <h2 id="mover">4. Mover y quitar</h2>
+            <p><strong>Mover</strong> un puerto es asignarle otra VLAN; la nueva sustituye a la anterior:</p>
+<pre><code>SW1(config)# interface fastethernet 0/2
+SW1(config-if)# switchport access vlan 20</code></pre>
+            <p><strong>Quitar</strong> la asignación devuelve el puerto a la VLAN 1:</p>
+<pre><code>SW1(config-if)# no switchport access vlan</code></pre>
+            <div class="aviso"><strong>⚠️ No confundas estas dos</strong><p><code>no switchport access vlan</code> saca <em>un puerto</em> de su VLAN. <code>no vlan 20</code> borra <em>la VLAN entera</em>, y sus puertos no vuelven a la 1. Lo verás mañana.</p></div>
+
+            <h2 id="efecto">5. Qué cambia en la red</h2>
+            <p>Con los puertos repartidos y los cuatro PC todavía en <code>192.168.1.0/24</code>:</p>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Ping</th><th>VLAN</th><th>Resultado</th></tr></thead>
+                <tbody>
+                    <tr><td>PC1 → PC2</td><td>10 → 10</td><td>Responde</td></tr>
+                    <tr><td>PC3 → PC4</td><td>20 → 20</td><td>Responde</td></tr>
+                    <tr><td>PC1 → PC3</td><td>10 → 20</td><td><code>Request timed out</code></td></tr>
+                </tbody>
+            </table>
+            </div>
+            <p>La tabla MAC lo refleja: ahora cada dirección va anotada con su VLAN.</p>
+<pre><code>SW1# show mac address-table
+
+Vlan    Mac Address       Type        Ports
+----    -----------       --------    -----
+  10    00d0.9726.8847    DYNAMIC     Fa0/1</code></pre>
+            <p>El diseño correcto es dar después a cada VLAN su propia red IP. Aquí se ha dejado una sola para demostrar que la separación la impone el conmutador.</p>
+            <div data-checkpoint="3"></div>
+
+            <h2 id="resumen">6. Resumen y errores frecuentes</h2>
+            <div class="destacado">
+                <strong>Lo que hay que llevarse</strong>
+                <ul>
+                    <li>Puerto de acceso: un equipo final, una VLAN.</li>
+                    <li><code>switchport mode access</code> y <code>switchport access vlan N</code>.</li>
+                    <li><code>interface range</code> para puertos seguidos.</li>
+                    <li><code>no switchport access vlan</code> devuelve el puerto a la 1.</li>
+                </ul>
+            </div>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
+                <tbody>
+                    <tr><td>«Escribo la orden en <code>SW1(config)#</code>»</td><td>Antes hay que entrar en la interfaz.</td></tr>
+                    <tr><td>«Un puerto de acceso puede estar en la 10 y la 20»</td><td>Solo en una.</td></tr>
+                    <tr><td>«Para quitar un puerto borro la VLAN»</td><td>Se usa <code>no switchport access vlan</code>.</td></tr>
+                    <tr><td>«Si cambio el PC de toma, se lleva su VLAN»</td><td>Con VLAN por puerto, no.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">7. Repaso con flashcards</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio"><h2>Quiz del día</h2><p>12 preguntas · 20 minutos</p></div>
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+        <div id="quiz"></div>
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="../Dia_02/teoria.html">← Día 2</a></span>
+        <span><a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+</div>
+<script>
+    const interactivoData = {
+        checkpoints: [
+            { pregunta: '¿Sabe un PC en qué VLAN está? Explícalo.', modelo: 'No. Envía tramas normales; la VLAN la define el puerto del conmutador al que está conectado.' },
+            { pregunta: 'Escribe las órdenes para poner Fa0/5 en la VLAN 30.', modelo: 'configure terminal · interface fastethernet 0/5 · switchport mode access · switchport access vlan 30 · end' },
+            { pregunta: '¿Cómo configurarías Fa0/13 a Fa0/20 en la VLAN 20 sin repetir ocho veces?', modelo: 'interface range fastethernet 0/13-20 · switchport mode access · switchport access vlan 20' },
+            { pregunta: '¿Por qué PC1 ya no llega a PC3 si sus IP siguen en la misma red?', modelo: 'Sus puertos están en VLAN distintas y el conmutador no pasa tramas entre ellas, ni siquiera la petición ARP.' }
+        ],
+        flashcards: [
+            { frente: 'Puerto de acceso', dorso: 'Conecta un equipo final; una sola VLAN.' },
+            { frente: 'Fijar modo de acceso', dorso: 'switchport mode access.' },
+            { frente: 'Asignar VLAN', dorso: 'switchport access vlan N.' },
+            { frente: 'Varios puertos', dorso: 'interface range fastethernet 0/1-12.' },
+            { frente: 'Devolver a la VLAN 1', dorso: 'no switchport access vlan.' },
+            { frente: 'Activar un puerto apagado', dorso: 'no shutdown.' },
+            { frente: 'Ver asignaciones', dorso: 'show vlan brief.' },
+            { frente: 'Enlace con varias VLAN', dorso: 'Troncal (Semana 35).' }
+        ]
+    };
+    const quizData = {
+        titulo: 'Quiz del Día 3 — Asignar puertos',
+        tiempo: '20 minutos',
+        minutos: 20,
+        questions: [
+            { topic: 'Acceso', repaso: '#acceso', text: 'Un puerto de acceso pertenece a:', options: { a: 'todas las VLAN', b: 'una sola VLAN de datos', c: 'ninguna', d: 'las VLAN pares' }, answer: 'b', feedback: 'Una.' },
+            { topic: 'Acceso', repaso: '#acceso', text: 'Para que un PC quede en la VLAN 20 se configura:', options: { a: 'su tarjeta de red', b: 'su máscara', c: 'el puerto del conmutador', d: 'su puerta de enlace' }, answer: 'c', feedback: 'El PC no interviene.' },
+            { topic: 'Asignar', repaso: '#asignar', text: '¿En qué modo se escribe «switchport access vlan 10»?', options: { a: 'SW1#', b: 'SW1(config)#', c: 'SW1(config-vlan)#', d: 'SW1(config-if)#' }, answer: 'd', feedback: 'Dentro de la interfaz.' },
+            { topic: 'Asignar', repaso: '#asignar', text: '¿Qué hace «switchport mode access»?', options: { a: 'Fija el puerto como de acceso', b: 'Crea la VLAN', c: 'Borra la VLAN', d: 'Enciende el conmutador' }, answer: 'a', feedback: 'El modo, no la VLAN.' },
+            { topic: 'Asignar', repaso: '#asignar', text: 'El puerto está apagado. Se activa con:', options: { a: 'enable', b: 'no shutdown', c: 'name', d: 'end' }, answer: 'b', feedback: 'En la interfaz.' },
+            { topic: 'Rango', repaso: '#rango', text: '«interface range fastethernet 0/5-8» selecciona:', options: { a: 'dos puertos', b: 'los puertos 5 y 8 y ninguno más', c: 'cuatro puertos', d: 'trece puertos' }, answer: 'c', feedback: '5, 6, 7 y 8.' },
+            { topic: 'Rango', repaso: '#rango', text: 'Tras asignar Fa0/1 a la VLAN 10, en la línea de la VLAN 1:', options: { a: 'Fa0/1 sigue apareciendo', b: 'aparecen todos', c: 'no queda ningún puerto', d: 'Fa0/1 ya no aparece' }, answer: 'd', feedback: 'Cambia de sitio.' },
+            { topic: 'Mover', repaso: '#mover', text: 'Fa0/2 está en la 10 y escribes «switchport access vlan 20». Queda en:', options: { a: 'la 20', b: 'la 10 y la 20', c: 'la 1', d: 'la 10' }, answer: 'a', feedback: 'La nueva sustituye.' },
+            { topic: 'Mover', repaso: '#mover', text: 'Para devolver un puerto a la VLAN 1:', options: { a: 'no vlan 1', b: 'no switchport access vlan', c: 'delete vlan.dat', d: 'no name' }, answer: 'b', feedback: 'Quita la asignación.' },
+            { topic: 'Efecto', repaso: '#efecto', text: 'PC1 (VLAN 10) hace ping a PC3 (VLAN 20), misma red IP, sin router:', options: { a: 'responde', b: 'responde solo el primero', c: 'se agota el tiempo', d: 'el conmutador se reinicia' }, answer: 'c', feedback: 'Request timed out.' },
+            { topic: 'Efecto', repaso: '#efecto', text: 'PC3 y PC4, ambos en la VLAN 20 y misma red:', options: { a: 'se comunican', b: 'necesitan router', c: 'necesitan un troncal', d: 'no pueden' }, answer: 'a', feedback: 'Misma VLAN, misma red.' },
+            { topic: 'Efecto', repaso: '#efecto', text: 'Mueves PC1 de Fa0/1 (VLAN 10) a Fa0/15 (VLAN 1) sin configurar nada. PC1:', options: { a: 'sigue en la 10', b: 'queda sin red', c: 'crea una VLAN', d: 'pasa a la VLAN 1' }, answer: 'd', feedback: 'La VLAN es del puerto.' }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

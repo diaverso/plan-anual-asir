@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 5 — Síntesis y test semanal 34</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Síntesis y test semanal</h1><p>Semana 34 · Día 5 · VLAN (IEEE 802.1Q)</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 3 h 42 min</div>
+        <div class="info-item"><strong>Síntesis:</strong> 40 min</div>
+        <div class="info-item"><strong>Test:</strong> 50 min</div>
+        <div class="info-item"><strong>Aprobado:</strong> 5/10</div>
+    </div>
+    <div class="content">
+        <div id="repaso-fallos"></div>
+        <div class="toc">
+            <h2>Contenido</h2>
+            <ol>
+                <li><a href="#cadena">La semana en una cadena</a></li>
+                <li><a href="#tabla">Chuleta de órdenes</a></li>
+                <li><a href="#repaso">Flashcards de la semana</a></li>
+                <li><a href="#quiz-inicio">Test semanal</a></li>
+            </ol>
+        </div>
+        <div class="teoria">
+            <h2 id="cadena">1. La semana en una cadena</h2>
+            <p><strong>Lunes.</strong> Un conmutador separa colisiones pero inunda las difusiones. Una VLAN parte la LAN por software en dominios de difusión; entre ellas solo se pasa con un router. Lo habitual es una VLAN por red IP.</p>
+            <p><strong>Martes.</strong> Las VLAN se asignan sobre todo por puerto. La VLAN 1 trae todos los puertos y no se borra ni se renombra. El rango normal (1-1005) vive en <code>vlan.dat</code>. Se crean con <code>vlan</code> y <code>name</code>.</p>
+            <p><strong>Miércoles.</strong> Un puerto de acceso lleva un equipo y una VLAN: <code>switchport mode access</code> y <code>switchport access vlan</code>. <code>no switchport access vlan</code> lo devuelve a la 1.</p>
+            <p><strong>Jueves.</strong> Se verifica con <code>show vlan brief</code>. Borrar una VLAN deja sus puertos inactivos. Se diagnostica por orden: IP, VLAN, puerto, MAC. Entre conmutadores, la VLAN viaja en una etiqueta 802.1Q.</p>
+
+            <h2 id="tabla">2. Chuleta de órdenes</h2>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Quiero</th><th>Orden</th><th>Modo</th></tr></thead>
+                <tbody>
+                    <tr><td>Crear una VLAN</td><td><code>vlan 10</code></td><td>global</td></tr>
+                    <tr><td>Nombrarla</td><td><code>name VENTAS</code></td><td>VLAN</td></tr>
+                    <tr><td>Elegir puertos</td><td><code>interface range fa0/1-4</code></td><td>global</td></tr>
+                    <tr><td>Ponerlos de acceso</td><td><code>switchport mode access</code></td><td>interfaz</td></tr>
+                    <tr><td>Asignar VLAN</td><td><code>switchport access vlan 10</code></td><td>interfaz</td></tr>
+                    <tr><td>Quitar la asignación</td><td><code>no switchport access vlan</code></td><td>interfaz</td></tr>
+                    <tr><td>Borrar la VLAN</td><td><code>no vlan 10</code></td><td>global</td></tr>
+                    <tr><td>Comprobar</td><td><code>show vlan brief</code></td><td>privilegiado</td></tr>
+                </tbody>
+            </table>
+            </div>
+            <div data-checkpoint="0"></div>
+            <div data-checkpoint="1"></div>
+
+            <h2 id="repaso">3. Flashcards de la semana</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio"><h2>Test semanal 34</h2><p>24 preguntas · 50 minutos</p></div>
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+        <div id="quiz"></div>
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir test</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por día</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="../Dia_04/teoria.html">← Día 4</a></span>
+        <span><a href="ejercicios.html">Recuperación →</a></span>
+    </div>
+</div>
+<script>
+    const interactivoData = {
+        checkpoints: [
+            { pregunta: 'Sin mirar la chuleta: configura Fa0/1-6 en una VLAN 50 llamada LAB, desde SW1#.', modelo: 'configure terminal · vlan 50 · name LAB · exit · interface range fa0/1-6 · switchport mode access · switchport access vlan 50 · end' },
+            { pregunta: 'Explica a alguien que no sabe de redes por qué dos PC del mismo conmutador pueden no verse.', modelo: 'Porque el conmutador está dividido en grupos (VLAN) y no pasa tramas de un grupo a otro; hace falta un router.' }
+        ],
+        flashcards: [
+            { frente: 'VLAN', dorso: 'Dominio de difusión lógico.' },
+            { frente: 'Norma', dorso: 'IEEE 802.1Q.' },
+            { frente: 'VLAN estática', dorso: 'Por puerto.' },
+            { frente: 'VLAN dinámica', dorso: 'Por MAC.' },
+            { frente: 'VLAN 1', dorso: 'Predeterminada; no se borra.' },
+            { frente: 'Rango normal', dorso: '1-1005, en vlan.dat.' },
+            { frente: 'Rango extendido', dorso: '1006-4096.' },
+            { frente: 'Puerto de acceso', dorso: 'Una sola VLAN.' },
+            { frente: 'Asignar', dorso: 'switchport access vlan N.' },
+            { frente: 'Quitar del puerto', dorso: 'no switchport access vlan.' },
+            { frente: 'VLAN borrada', dorso: 'Puertos inactivos.' },
+            { frente: 'Primera comprobación', dorso: 'show vlan brief.' }
+        ]
+    };
+    const quizData = {
+        titulo: 'Test semanal 34 — VLAN',
+        tiempo: '50 minutos',
+        minutos: 50,
+        questions: [
+            { topic: 'Día 1', repaso: '../Dia_01/teoria.html#problema', text: 'Una red de 200 equipos en un solo dominio de difusión va lenta por el tráfico ARP. Sin comprar routers, ¿qué la divide?', options: { a: 'más concentradores', b: 'VLAN en los conmutadores', c: 'cables cruzados', d: 'subir la prioridad STP' }, answer: 'b', feedback: 'Cada VLAN es un dominio.' },
+            { topic: 'Día 1', repaso: '../Dia_01/teoria.html#difusion', text: 'Conmutador con 16 PC en 2 VLAN:', options: { a: '16 de colisión y 2 de difusión', b: '2 de colisión y 16 de difusión', c: '16 y 16', d: '1 y 2' }, answer: 'a', feedback: 'Puerto y VLAN.' },
+            { topic: 'Día 1', repaso: '../Dia_01/teoria.html#concepto', text: '¿Cuál es cierta?', options: { a: 'Una VLAN une sedes por Internet', b: 'La VLAN depende del edificio', c: 'Dos PC contiguos pueden estar en VLAN distintas', d: 'Una VLAN exige un conmutador propio' }, answer: 'c', feedback: 'Es lógica.' },
+            { topic: 'Día 1', repaso: '../Dia_01/teoria.html#ventajas', text: 'Para separar la red de invitados de la interna, el motivo principal es:', options: { a: 'ahorrar direcciones MAC', b: 'evitar el cableado', c: 'acelerar el reloj', d: 'la seguridad' }, answer: 'd', feedback: 'Aislamiento.' },
+            { topic: 'Día 1', repaso: '../Dia_01/teoria.html#ip', text: 'Dos PC en la misma VLAN con redes IP distintas y sin router:', options: { a: 'se ven', b: 'no se ven', c: 'se ven solo por nombre', d: 'se ven tras reiniciar' }, answer: 'b', feedback: 'Hacen falta las dos condiciones.' },
+            { topic: 'Día 2', repaso: '../Dia_02/teoria.html#pertenencia', text: 'En una VLAN por puerto, un PC cambiado a otra toma:', options: { a: 'conserva siempre su VLAN', b: 'se queda sin MAC', c: 'crea una VLAN', d: 'toma la VLAN de esa toma' }, answer: 'd', feedback: 'Manda el puerto.' },
+            { topic: 'Día 2', repaso: '../Dia_02/teoria.html#vlan1', text: '¿Qué no permite la VLAN 1?', options: { a: 'renombrarla', b: 'tener puertos', c: 'llevar tráfico', d: 'aparecer en show vlan' }, answer: 'a', feedback: 'Ni renombrar ni borrar.' },
+            { topic: 'Día 2', repaso: '../Dia_02/teoria.html#rangos', text: 'La VLAN 2500 es de rango:', options: { a: 'normal', b: 'predeterminado', c: 'extendido', d: 'nativo' }, answer: 'c', feedback: 'A partir de 1006.' },
+            { topic: 'Día 2', repaso: '../Dia_02/teoria.html#crear', text: 'Secuencia correcta para crear y nombrar:', options: { a: 'name 10, vlan VENTAS', b: 'vlan 10, name VENTAS', c: 'interface vlan 10, hostname VENTAS', d: 'switchport vlan 10' }, answer: 'b', feedback: 'vlan y name.' },
+            { topic: 'Día 2', repaso: '../Dia_02/teoria.html#crear', text: 'Creas las VLAN y el ping entre PC1 y PC3 sigue funcionando. ¿Por qué?', options: { a: 'los puertos siguen en la VLAN 1', b: 'las VLAN no funcionan sin router', c: 'falta reiniciar los PC', d: 'STP las bloquea' }, answer: 'a', feedback: 'No se asignó ningún puerto.' },
+            { topic: 'Día 3', repaso: '../Dia_03/teoria.html#asignar', text: 'Para asignar Fa0/3 a la VLAN 20 hay que estar en:', options: { a: 'SW1>', b: 'SW1(config-vlan)#', c: 'SW1#', d: 'SW1(config-if)#' }, answer: 'd', feedback: 'En la interfaz.' },
+            { topic: 'Día 3', repaso: '../Dia_03/teoria.html#rango', text: '«interface range fa0/11-20» abarca:', options: { a: '9 puertos', b: '2 puertos', c: '20 puertos', d: '10 puertos' }, answer: 'd', feedback: 'Del 11 al 20 incluidos.' },
+            { topic: 'Día 3', repaso: '../Dia_03/teoria.html#mover', text: '«no switchport access vlan» deja el puerto:', options: { a: 'en la VLAN 1', b: 'apagado', c: 'sin VLAN', d: 'en modo troncal' }, answer: 'a', feedback: 'Vuelve a la predeterminada.' },
+            { topic: 'Día 3', repaso: '../Dia_03/teoria.html#efecto', text: 'Fa0/1 y Fa0/2 en la 10; Fa0/11 en la 20. Una difusión que entra por Fa0/1 sale por:', options: { a: 'Fa0/2 y Fa0/11', b: 'Fa0/2 y no por Fa0/11', c: 'solo Fa0/11', d: 'todos los puertos' }, answer: 'b', feedback: 'Se queda en su VLAN.' },
+            { topic: 'Día 3', repaso: '../Dia_03/teoria.html#acceso', text: 'El puerto donde se enchufa una impresora debe ser:', options: { a: 'troncal', b: 'nativo', c: 'de acceso', d: 'raíz' }, answer: 'c', feedback: 'Equipo final.' },
+            { topic: 'Día 4', repaso: '../Dia_04/teoria.html#borrar', text: 'Borras la VLAN 10 con usuarios conectados. Ellos:', options: { a: 'siguen en la VLAN 1', b: 'cambian de IP', c: 'pasan a la 1002', d: 'se quedan sin red' }, answer: 'd', feedback: 'Puertos inactivos.' },
+            { topic: 'Día 4', repaso: '../Dia_04/teoria.html#verificar', text: '«Access Mode VLAN: 20 (Inactive)» significa:', options: { a: 'que la VLAN 20 no existe en el conmutador', b: 'que el PC está apagado', c: 'que STP bloquea', d: 'que falta la IP' }, answer: 'a', feedback: 'Se borró o no se creó.' },
+            { topic: 'Día 4', repaso: '../Dia_04/teoria.html#diag', text: 'IP correctas y misma red, pero no hay ping. Lo siguiente que miras:', options: { a: 'la BIOS', b: 'el DNS', c: 'show vlan brief', d: 'la tabla de rutas del PC' }, answer: 'c', feedback: 'VLAN y puertos.' },
+            { topic: 'Día 4', repaso: '../Dia_04/teoria.html#diseno', text: 'Un puerto libre en una toma de pasillo conviene:', options: { a: 'dejarlo en la VLAN 1', b: 'apagarlo y llevarlo a una VLAN sin uso', c: 'hacerlo troncal', d: 'ponerlo en administración' }, answer: 'b', feedback: 'Evita conexiones no deseadas.' },
+            { topic: 'Día 4', repaso: '../Dia_04/teoria.html#dot1q', text: 'La etiqueta 802.1Q sirve para:', options: { a: 'cifrar la trama', b: 'sustituir a la MAC', c: 'evitar bucles', d: 'saber a qué VLAN pertenece la trama en un troncal' }, answer: 'd', feedback: 'Identifica la VLAN.' },
+            { topic: 'Integración', repaso: '../Dia_01/teoria.html#ip', text: 'VLAN 10 = 192.168.10.0/26 y VLAN 20 = 192.168.10.64/26. PC con .70 en un puerto de la VLAN 10. El fallo es:', options: { a: 'su IP es de la red de la VLAN 20', b: 'ninguno', c: 'la máscara es /24', d: 'el puerto está apagado' }, answer: 'a', feedback: '.70 cae en .64-.127.' },
+            { topic: 'Integración', repaso: '../../Semana_33/Dia_02/teoria.html#id', text: 'En la VLAN 20, un conmutador con prioridad 32768 muestra:', options: { a: '32769', b: '20', c: '32788', d: '32768' }, answer: 'c', feedback: '32768 + 20: hay un árbol por VLAN.' },
+            { topic: 'Integración', repaso: '../Dia_03/teoria.html#efecto', text: 'PC1 (VLAN 10) envía su petición ARP buscando a un PC de la VLAN 20. El ARP:', options: { a: 'llega y le contestan', b: 'no sale de la VLAN 10', c: 'lo responde el conmutador', d: 'va a todos los puertos' }, answer: 'b', feedback: 'Es una difusión y no cruza.' },
+            { topic: 'Integración', repaso: '../Dia_02/teoria.html#rangos', text: 'Quieres dejar un conmutador usado sin ninguna VLAN antigua. Además de borrar la configuración:', options: { a: 'no vlan 1', b: 'cambiar el hostname', c: 'delete vlan.dat y reiniciar', d: 'apagar los PC' }, answer: 'c', feedback: 'Las VLAN están en la flash.' }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

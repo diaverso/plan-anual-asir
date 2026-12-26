@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 4 — Fallos, convergencia y RSTP</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Fallos, convergencia y RSTP</h1><p>Semana 33 · Día 4 · Spanning Tree Protocol</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 21 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 55 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 20 min</div>
+        <div class="info-item"><strong>Capa:</strong> Enlace de datos</div>
+    </div>
+    <div class="content">
+        <div id="repaso-fallos"></div>
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#fallo">Cuando cae un enlace</a></li>
+                <li><a href="#tiempo">El precio: el tiempo de convergencia</a></li>
+                <li><a href="#rstp">RSTP</a></li>
+                <li><a href="#portfast">Puertos con un solo equipo: PortFast</a></li>
+                <li><a href="#diag">Diagnóstico en orden</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
+                <li><a href="#repaso">Flashcards</a></li>
+            </ol>
+        </div>
+        <div class="teoria">
+            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>LIBRO, §8.3 (STP, RSTP y configuración de puertos). Las salidas se han obtenido en Packet Tracer.</p></div>
+
+            <h2 id="fallo">1. Cuando cae un enlace</h2>
+            <p>Si la topología física cambia, por un enlace o un equipo que falla, los conmutadores se avisan y STP o RSTP calculan una nueva topología sin bucles.</p>
+            <p>En el triángulo, SW3 tiene su puerto raíz en Fa0/23 y bloqueado Fa0/24. Al apagar Fa0/23:</p>
+<pre><code>Antes                               Después
+  Cost   19                           Cost   38
+  Port   23(FastEthernet0/23)         Port   24(FastEthernet0/24)
+
+  Fa0/23  Root FWD                    (desaparece)
+  Fa0/24  Altn BLK                    Fa0/24  Root</code></pre>
+
+            <figure class="figura">
+                <img src="../../../imagenes/m09_s33_d04_fallo.png" alt="Antes del fallo el enlace SW2-SW3 está bloqueado; al caer el enlace SW1-SW3, el enlace SW2-SW3 pasa a estar activo." width="1344" height="756" loading="lazy">
+                <figcaption>El enlace de reserva entra en servicio.</figcaption>
+            </figure>
+            <p>El puerto de reserva pasa a ser el puerto raíz, y el coste sube porque ahora se llega dando un rodeo.</p>
+            <div data-checkpoint="0"></div>
+
+            <h2 id="tiempo">2. El precio: el tiempo de convergencia</h2>
+            <p>El nuevo puerto raíz no reenvía al instante. Justo después de apagar el enlace, la columna <code>Sts</code> muestra valores intermedios antes de <code>FWD</code>:</p>
+<pre><code>Fa0/24           Root LIS 19        128.24   P2p
+Fa0/24           Root LRN 19        128.24   P2p
+Fa0/24           Root FWD 19        128.24   P2p</code></pre>
+            <p>Mientras no diga <code>FWD</code>, por ese puerto no pasan datos. En la simulación, un ping de PC3 a PC1 lanzado en ese intervalo pierde los cuatro paquetes; después responde.</p>
+            <p>La cabecera de <code>show spanning-tree</code> da una pista de por qué tarda: trabaja con temporizadores de segundos (<code>Hello Time 2 sec · Max Age 20 sec · Forward Delay 15 sec</code>).</p>
+            <p>Recuperar el enlace también obliga a recalcular: el puerto que vuelve pasa otra vez por esos valores.</p>
+            <div data-checkpoint="1"></div>
+
+            <h2 id="rstp">3. RSTP</h2>
+            <p>Las redes actuales necesitan reaccionar rápido y el algoritmo de STP resulta lento. Por eso existe <strong>RSTP</strong> (<em>Rapid Spanning Tree Protocol</em>), norma <strong>IEEE 802.1w</strong>.</p>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th></th><th>STP</th><th>RSTP</th></tr></thead>
+                <tbody>
+                    <tr><td>Norma</td><td>802.1d</td><td>802.1w</td></tr>
+                    <tr><td>Objetivo</td><td colspan="2">Topología lógica sin bucles</td></tr>
+                    <tr><td>Pasos</td><td colspan="2">Raíz, puertos raíz, designados y bloqueo del resto</td></tr>
+                    <tr><td>Algoritmos</td><td>Más sencillos</td><td>Más complejos y eficientes</td></tr>
+                    <tr><td>Convergencia</td><td>Más lenta</td><td>Más rápida</td></tr>
+                </tbody>
+            </table>
+            </div>
+            <p>Todo lo que has aprendido para resolver una red vale para los dos.</p>
+            <p>El conmutador de la simulación muestra <code>protocol ieee</code>: ejecuta STP. En esta semana RSTP se estudia, pero no se configura.</p>
+            <div data-checkpoint="2"></div>
+
+            <h2 id="portfast">4. Puertos con un solo equipo: PortFast</h2>
+            <p>Un puerto con un ordenador no puede formar un bucle: detrás no hay otro dispositivo de interconexión. El libro describe la opción <strong>PortFast</strong> para marcarlo: ese puerto no se tiene en cuenta en los algoritmos de STP o RSTP, y los cálculos y el envío de mensajes son más rápidos.</p>
+            <p>La condición es estricta: <strong>solo</strong> en puertos con un equipo final. Si ahí se conecta un conmutador, se pierde la protección contra bucles.</p>
+            <div class="aviso"><strong>⚠️ Sobre la orden</strong><p>El libro imprime <code>set spantree portfast</code>, que tiene una sintaxis distinta de la de los conmutadores que usamos en el curso. No la uses en el laboratorio.</p></div>
+
+            <h2 id="diag">5. Diagnóstico en orden</h2>
+<pre><code>1. ¿Están encendidos y conectados los puertos?
+2. show spanning-tree: ¿quién es la raíz? ¿es la que quieres?
+3. ¿Qué puertos están en BLK? ¿Coincide con tu plano?
+4. ¿Algún puerto en LIS o LRN? Espera.
+5. show mac-address-table: ¿se ven las MAC por donde deben?</code></pre>
+            <div data-checkpoint="3"></div>
+
+            <h2 id="resumen">6. Resumen y errores frecuentes</h2>
+            <div class="destacado">
+                <strong>Lo que hay que llevarse</strong>
+                <ul>
+                    <li>Ante un fallo, STP recalcula y activa el camino de reserva.</li>
+                    <li>No es instantáneo: hasta <code>FWD</code> no pasan datos.</li>
+                    <li>RSTP (802.1w) hace lo mismo, más rápido.</li>
+                    <li>PortFast, solo en puertos de equipos finales.</li>
+                </ul>
+            </div>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
+                <tbody>
+                    <tr><td>Dar por rota la red a los dos segundos de un fallo</td><td>Puede estar convergiendo.</td></tr>
+                    <tr><td>PortFast en un enlace entre conmutadores</td><td>Riesgo de bucle.</td></tr>
+                    <tr><td>Creer que RSTP elige la raíz de otra forma</td><td>Los pasos son los mismos.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">7. Repaso con flashcards</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio"><h2>Quiz del día</h2><p>12 preguntas · 20 minutos</p></div>
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+        <div id="quiz"></div>
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="../Dia_03/teoria.html">← Día 3</a></span>
+        <span><a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+</div>
+<script>
+    const interactivoData = {
+        checkpoints: [
+            { pregunta: '¿Por qué sube el coste de SW3 al perder su enlace directo con la raíz?', modelo: 'Ahora llega pasando por SW2: dos enlaces (38) en lugar de uno (19).' },
+            { pregunta: 'Un usuario dice que «la red se ha caído» justo después de que se soltara un cable entre conmutadores, y vuelve sola. Explícalo.', modelo: 'STP estaba recalculando; hasta que el puerto de reserva llega a FWD no pasan datos.' },
+            { pregunta: '¿Qué mejora RSTP y qué no cambia?', modelo: 'Converge antes. No cambia el objetivo ni los pasos: raíz, puertos raíz, designados y bloqueo.' },
+            { pregunta: '¿En qué puertos pondrías PortFast en el triángulo?', modelo: 'Solo en Fa0/1 de cada conmutador, donde están los PC.' }
+        ],
+        flashcards: [
+            { frente: 'Fallo de enlace', dorso: 'STP recalcula la topología.' },
+            { frente: 'LIS / LRN', dorso: 'Aún no reenvía.' },
+            { frente: 'FWD', dorso: 'Reenvía.' },
+            { frente: 'Forward Delay', dorso: '15 segundos en la simulación.' },
+            { frente: 'RSTP', dorso: '802.1w, converge más rápido.' },
+            { frente: 'protocol ieee', dorso: 'El conmutador ejecuta STP.' },
+            { frente: 'PortFast', dorso: 'Solo en puertos de equipos finales.' },
+            { frente: 'Primer paso del diagnóstico', dorso: 'Puertos encendidos y conectados.' }
+        ]
+    };
+    const quizData = {
+        titulo: 'Quiz del Día 4 — Convergencia y RSTP',
+        tiempo: '20 minutos',
+        minutos: 20,
+        questions: [
+            { topic: 'Fallo', repaso: '#fallo', text: 'Cae el enlace del puerto raíz y hay un puerto alternativo. STP:', options: { a: 'apaga el conmutador', b: 'espera a un administrador', c: 'convierte el alternativo en puerto raíz', d: 'borra las MAC de los PC para siempre' }, answer: 'c', feedback: 'Es la reserva.' },
+            { topic: 'Fallo', repaso: '#fallo', text: 'Tras el fallo, el coste a la raíz:', options: { a: 'puede subir porque el camino es más largo', b: 'siempre baja', c: 'vale cero', d: 'no se calcula' }, answer: 'a', feedback: 'De 19 a 38.' },
+            { topic: 'Convergencia', repaso: '#tiempo', text: 'Un puerto en LRN:', options: { a: 'ya reenvía datos', b: 'todavía no reenvía datos', c: 'está averiado', d: 'es de un PC siempre' }, answer: 'b', feedback: 'Hasta FWD, no.' },
+            { topic: 'Convergencia', repaso: '#tiempo', text: 'Un ping lanzado durante la convergencia:', options: { a: 'va más rápido', b: 'cambia la raíz', c: 'crea un bucle', d: 'puede perder todos los paquetes' }, answer: 'd', feedback: 'Medido: 4 de 4.' },
+            { topic: 'Convergencia', repaso: '#tiempo', text: 'Cuando el enlace caído vuelve:', options: { a: 'no pasa nada', b: 'hay que reiniciar los PC', c: 'se recalcula otra vez', d: 'queda bloqueado para siempre' }, answer: 'c', feedback: 'Otra convergencia.' },
+            { topic: 'RSTP', repaso: '#rstp', text: 'RSTP está definido en:', options: { a: '802.1d', b: '802.1w', c: '802.1q', d: '802.3' }, answer: 'b', feedback: '802.1d es STP.' },
+            { topic: 'RSTP', repaso: '#rstp', text: 'La principal ventaja de RSTP es:', options: { a: 'converge más rápido', b: 'no necesita raíz', c: 'no bloquea puertos', d: 'usa direcciones IP' }, answer: 'a', feedback: 'Algoritmos más eficientes.' },
+            { topic: 'RSTP', repaso: '#rstp', text: 'El primer paso en RSTP es:', options: { a: 'bloquear todo', b: 'elegir la puerta de enlace', c: 'crear VLAN', d: 'elegir el equipo raíz' }, answer: 'd', feedback: 'Igual que STP.' },
+            { topic: 'PortFast', repaso: '#portfast', text: 'PortFast es para puertos conectados a:', options: { a: 'otro conmutador', b: 'un equipo final', c: 'otro puente', d: 'cualquier cosa' }, answer: 'b', feedback: 'No pueden formar bucle.' },
+            { topic: 'PortFast', repaso: '#portfast', text: 'Si se conecta un conmutador a un puerto con PortFast:', options: { a: 'va todo mejor', b: 'se apaga solo', c: 'se pierde protección frente a bucles', d: 'cambia su MAC' }, answer: 'c', feedback: 'Es el riesgo.' },
+            { topic: 'Diagnóstico', repaso: '#diag', text: 'La raíz resulta ser un conmutador viejo de planta. Lo corriges:', options: { a: 'con otro nombre', b: 'quitando su IP', c: 'bloqueando los PC', d: 'bajando la prioridad del conmutador central' }, answer: 'd', feedback: 'Menor prioridad gana.' },
+            { topic: 'Diagnóstico', repaso: '#diag', text: 'Antes de mirar STP conviene comprobar:', options: { a: 'que los puertos están encendidos y conectados', b: 'el DNS', c: 'la puerta de enlace del servidor web', d: 'la versión del navegador' }, answer: 'a', feedback: 'De abajo arriba.' }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>
