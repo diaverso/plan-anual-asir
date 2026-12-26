@@ -31,3 +31,5 @@ Cisco Packet Tracer.
 ## Evaluación
 
 Test semanal cada viernes y [examen mensual](examen_mensual.html) el viernes de la Semana 32: 50 % test y 50 % práctica. Aprobado: 5/10.
+
+[Examen mensual](examen_mensual.html) · [Glosario](glosario.md) · [Recursos](recursos.md)

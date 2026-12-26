@@ -34,10 +34,11 @@ Además: **modo oscuro**, seguimiento de progreso guardado en el navegador y des
 | **Mes 5 · Direccionamiento IP, parte 2** (Semanas 17-20) | ✅ Terminado — **VLSM, CIDR, supernetting y classful frente a classless**, con laboratorios en Cisco Packet Tracer y **examen mensual** |
 | **Mes 6 · Capa de red** (Semanas 21-24) | ✅ Terminado — **IP, ARP e ICMP, multicast e IPv6**, con laboratorios en Cisco Packet Tracer y **examen mensual** |
 | **Mes 7 · Enrutamiento estático** (Semanas 25-28) | ✅ Terminado — **tabla de rutas, el router, configuración básica y rutas estáticas**, con laboratorios en Cisco Packet Tracer y **examen mensual** |
-| Mes 8 · Enrutamiento dinámico (Semanas 29-32) | 🔧 En revisión |
-| Meses 9 a 12 | ⏳ Planificados en el calendario, sin desarrollar |
+| **Mes 8 · Enrutamiento dinámico** (Semanas 29-32) | ✅ Terminado — **protocolos dinámicos, RIP y OSPF (IPv4 e IPv6)**, con laboratorios en Cisco Packet Tracer y **examen mensual** |
+| Mes 9 · Switches avanzados y VLAN (Semanas 33-36) | 🔧 En desarrollo — publicadas las Semanas 33 (STP) y 34 (VLAN) |
+| Meses 10 a 12 | ⏳ Planificados en el calendario, sin desarrollar |
 
-Lo publicado cubre **28 de las 48 semanas** terminadas: los **Meses 1 a 7 están completos**. Desde la Semana 3 cada semana tiene cinco días (cuatro de contenido y el viernes de evaluación); las Semanas 1 y 2 conservan siete.
+Lo publicado cubre **34 de las 48 semanas**: los **Meses 1 a 8 están completos**. Desde la Semana 3 cada semana tiene cinco días (cuatro de contenido y el viernes de evaluación); las Semanas 1 y 2 conservan siete.
 
 > Nota: los tipos de red y las topologías que el calendario original asignaba a la Semana 2 ya se cubrieron en la Semana 1, así que la Semana 2 desarrolla la otra mitad de su título: los **componentes** de una red.
 
