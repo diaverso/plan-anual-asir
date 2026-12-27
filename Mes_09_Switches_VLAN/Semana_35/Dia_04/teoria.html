@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 4 — DTP y diagnóstico de troncales</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>DTP y diagnóstico de troncales</h1><p>Semana 35 · Día 4 · Trunking</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 52 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 60 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 20 min</div>
+        <div class="info-item"><strong>Capa:</strong> Enlace de datos</div>
+    </div>
+    <div class="content">
+        <div id="repaso-fallos"></div>
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#dtp">El protocolo DTP</a></li>
+                <li><a href="#tabla">La tabla de combinaciones</a></li>
+                <li><a href="#seguridad">DTP y seguridad</a></li>
+                <li><a href="#diag">Diagnosticar un troncal</a></li>
+                <li><a href="#etherchannel">💡 Ampliación: EtherChannel</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
+                <li><a href="#repaso">Flashcards</a></li>
+            </ol>
+        </div>
+        <div class="teoria">
+            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>Presentaciones CCNA de Cisco (Routing &amp; Switching, capítulo 3) y apuntes de <a href="https://oscarmaestre.github.io/apuntes_redes/">Óscar Maestre</a> sobre DTP y EtherChannel. Las salidas de DTP se han obtenido en Packet Tracer.</p></div>
+
+            <h2 id="dtp">1. El protocolo DTP</h2>
+            <p><strong>DTP</strong> (Dynamic Trunking Protocol) deja que dos puertos negocien si forman un troncal. Es <strong>propio de Cisco</strong> y viene activado en los Catalyst 2960 y 3560.</p>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Orden</th><th>Qué hace el puerto</th></tr></thead>
+                <tbody>
+                    <tr><td><code>switchport mode dynamic auto</code></td><td>No inicia la negociación; acepta si se lo piden. Es el modo de fábrica.</td></tr>
+                    <tr><td><code>switchport mode dynamic desirable</code></td><td>Inicia la negociación.</td></tr>
+                    <tr><td><code>switchport mode trunk</code></td><td>Troncal fijo.</td></tr>
+                    <tr><td><code>switchport mode access</code></td><td>Acceso fijo.</td></tr>
+                    <tr><td><code>switchport nonegotiate</code></td><td>Deja de enviar DTP.</td></tr>
+                </tbody>
+            </table>
+            </div>
+            <p>En <code>show interfaces trunk</code>, un troncal negociado aparece con <code>Mode</code> <code>auto</code> o <code>desirable</code> y encapsulado <code>n-802.1q</code>.</p>
+            <div data-checkpoint="0"></div>
+
+            <h2 id="tabla">2. La tabla de combinaciones</h2>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th></th><th>auto</th><th>desirable</th><th>trunk</th><th>access</th></tr></thead>
+                <tbody>
+                    <tr><th scope="row">auto</th><td>Acceso</td><td>Troncal</td><td>Troncal</td><td>Acceso</td></tr>
+                    <tr><th scope="row">desirable</th><td>Troncal</td><td>Troncal</td><td>Troncal</td><td>Acceso</td></tr>
+                    <tr><th scope="row">trunk</th><td>Troncal</td><td>Troncal</td><td>Troncal</td><td>Conectividad limitada</td></tr>
+                    <tr><th scope="row">access</th><td>Acceso</td><td>Acceso</td><td>Conectividad limitada</td><td>Acceso</td></tr>
+                </tbody>
+            </table>
+            </div>
+            <p>Dos <code>auto</code> se quedan en acceso: los dos esperan y nadie pide. Por eso dos 2960 recién sacados de la caja no forman troncal.</p>
+            <div class="aviso"><strong>⚠️ Las fuentes no coinciden</strong><p>Los apuntes de Maestre dicen que un puerto <code>dynamic auto</code> acepta el troncal también si el vecino está en <code>dynamic auto</code>. La tabla de Cisco dice <em>acceso</em>, y así se comporta Packet Tracer. Se sigue la tabla de Cisco.</p></div>
+            <div data-checkpoint="1"></div>
+
+            <h2 id="seguridad">3. DTP y seguridad</h2>
+            <p>Si un puerto de usuario está en <code>dynamic auto</code>, un equipo que se haga pasar por conmutador puede negociar un troncal y acceder a todas las VLAN. Es el <strong>salto de VLAN</strong> por suplantación de conmutador.</p>
+            <p>Recomendaciones de Cisco:</p>
+            <ul>
+                <li>Puertos de usuario: <code>switchport mode access</code>.</li>
+                <li>Troncales: <code>switchport mode trunk</code> y <code>switchport nonegotiate</code>.</li>
+                <li>No usar <code>dynamic auto</code> ni <code>dynamic desirable</code>.</li>
+                <li>Desactivar los puertos sin uso.</li>
+            </ul>
+            <div data-checkpoint="2"></div>
+
+            <h2 id="diag">4. Diagnosticar un troncal</h2>
+            <p>Cisco indica tres errores típicos y el orden para revisarlos:</p>
+<pre><code>1. ¿Coincide la VLAN nativa en los dos extremos?
+2. ¿Son compatibles los modos de los dos puertos?
+3. ¿Están permitidas las VLAN que hacen falta?
+   (orden en los tres casos: show interfaces trunk)</code></pre>
+            <p>Si el troncal está bien, queda lo de la semana pasada: IP de la misma red, VLAN creada y puerto de acceso en su VLAN.</p>
+            <p>Con un extremo en <code>access</code> y otro en <code>trunk</code>, Packet Tracer bloquea el puerto de acceso:</p>
+<pre><code>%SPANTREE-2-RECV_PVID_ERR: Received 802.1Q BPDU on non trunk
+GigabitEthernet0/1 VLAN1.
+%SPANTREE-2-BLOCK_PVID_LOCAL: Blocking GigabitEthernet0/1 on
+VLAN0001. Inconsistent port type.
+
+Gi0/1  ...  BKN*4  ...  *TYPE_Inc</code></pre>
+            <div data-checkpoint="3"></div>
+
+            <h2 id="etherchannel">5. 💡 Ampliación: EtherChannel</h2>
+            <p>Varios enlaces entre dos conmutadores pueden agruparse para que funcionen como uno y sumen ancho de banda. Según los apuntes de Maestre:</p>
+<pre><code>interface fastethernet 0/2
+ channel-group 1 mode active
+(igual en cada puerto del grupo, y en los dos conmutadores)
+
+interface port-channel 1
+ switchport mode trunk
+ switchport trunk allowed vlan 100,200</code></pre>
+            <p>El troncal se configura en la interfaz <code>port-channel</code>. No entra en el laboratorio ni en el test.</p>
+
+            <h2 id="resumen">6. Resumen y errores frecuentes</h2>
+            <div class="destacado">
+                <strong>Lo que hay que llevarse</strong>
+                <ul>
+                    <li>DTP negocia el troncal; es de Cisco.</li>
+                    <li>auto + auto = acceso. auto + desirable = troncal.</li>
+                    <li>trunk + access = conectividad limitada.</li>
+                    <li>Fija el modo a mano y desactiva la negociación.</li>
+                    <li>Diagnóstico: nativa, modo, VLAN permitidas.</li>
+                </ul>
+            </div>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
+                <tbody>
+                    <tr><td>«Dos puertos auto forman troncal solos»</td><td>Se quedan en acceso.</td></tr>
+                    <tr><td>«DTP es un estándar de todos los fabricantes»</td><td>Es de Cisco.</td></tr>
+                    <tr><td>«Los puertos de usuario pueden quedarse en automático»</td><td>Es un riesgo de salto de VLAN.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">7. Repaso con flashcards</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio"><h2>Quiz del día</h2><p>12 preguntas · 20 minutos</p></div>
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+        <div id="quiz"></div>
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="../Dia_03/teoria.html">← Día 3</a></span>
+        <span><a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+</div>
+<script>
+    const interactivoData = {
+        checkpoints: [
+            { pregunta: '¿Qué diferencia hay entre dynamic auto y dynamic desirable?', modelo: 'Desirable inicia la negociación; auto solo acepta si el vecino la pide o ya es troncal.' },
+            { pregunta: 'Unes dos 2960 de fábrica. ¿Hay troncal? ¿Por qué?', modelo: 'No. Los dos están en dynamic auto: ninguno inicia y el enlace queda en acceso.' },
+            { pregunta: '¿Cómo dejarías seguro un puerto de usuario y un enlace entre conmutadores?', modelo: 'Usuario: switchport mode access. Entre conmutadores: switchport mode trunk y switchport nonegotiate.' },
+            { pregunta: 'Di el orden de revisión de un troncal que falla.', modelo: 'VLAN nativa, modo de los puertos y lista de VLAN permitidas.' }
+        ],
+        flashcards: [
+            { frente: 'DTP', dorso: 'Negocia el troncal. Propio de Cisco.' },
+            { frente: 'Modo de fábrica en 2960', dorso: 'dynamic auto.' },
+            { frente: 'auto + auto', dorso: 'Acceso.' },
+            { frente: 'auto + desirable', dorso: 'Troncal.' },
+            { frente: 'trunk + access', dorso: 'Conectividad limitada.' },
+            { frente: 'Quitar DTP', dorso: 'switchport nonegotiate.' },
+            { frente: 'Encapsulado n-802.1q', dorso: 'Troncal negociado.' },
+            { frente: 'TYPE_Inc', dorso: 'Un lado troncal y el otro no.' }
+        ]
+    };
+    const quizData = {
+        titulo: 'Quiz del Día 4 — DTP y diagnóstico',
+        tiempo: '20 minutos',
+        minutos: 20,
+        questions: [
+            { topic: 'DTP', repaso: '#dtp', text: 'DTP sirve para:', options: { a: 'repartir VLAN', b: 'negociar si un enlace es troncal', c: 'evitar bucles', d: 'dar direcciones IP' }, answer: 'b', feedback: 'Negocia el troncal.' },
+            { topic: 'DTP', repaso: '#dtp', text: '¿Qué modo inicia la negociación?', options: { a: 'dynamic desirable', b: 'dynamic auto', c: 'access', d: 'nonegotiate' }, answer: 'a', feedback: 'Desirable pide.' },
+            { topic: 'DTP', repaso: '#dtp', text: 'En «show interfaces trunk» ves encapsulado n-802.1q. El troncal:', options: { a: 'está roto', b: 'usa ISL', c: 'se ha negociado', d: 'es la VLAN nativa' }, answer: 'c', feedback: 'n de negociado.' },
+            { topic: 'Tabla', repaso: '#tabla', text: 'SW1 en dynamic auto y SW2 en dynamic auto:', options: { a: 'troncal', b: 'conectividad limitada', c: 'puerto apagado', d: 'acceso' }, answer: 'd', feedback: 'Nadie inicia.' },
+            { topic: 'Tabla', repaso: '#tabla', text: 'SW1 en desirable y SW2 en auto:', options: { a: 'acceso', b: 'limitada', c: 'troncal', d: 'nada' }, answer: 'c', feedback: 'Uno pide y el otro acepta.' },
+            { topic: 'Tabla', repaso: '#tabla', text: 'SW1 en trunk y SW2 en access:', options: { a: 'troncal', b: 'conectividad limitada', c: 'acceso normal', d: 'se apagan' }, answer: 'b', feedback: 'Modos incompatibles.' },
+            { topic: 'Seguridad', repaso: '#seguridad', text: 'Un atacante negocia un troncal desde su toma porque el puerto está:', options: { a: 'en dynamic auto', b: 'en access', c: 'apagado', d: 'en la VLAN 999' }, answer: 'a', feedback: 'Acepta la negociación.' },
+            { topic: 'Seguridad', repaso: '#seguridad', text: 'La mejor configuración para un puerto de usuario:', options: { a: 'dynamic desirable', b: 'trunk', c: 'dynamic auto', d: 'switchport mode access' }, answer: 'd', feedback: 'Acceso fijo.' },
+            { topic: 'Seguridad', repaso: '#seguridad', text: '«switchport nonegotiate»:', options: { a: 'borra las VLAN', b: 'deja de enviar DTP', c: 'activa VTP', d: 'cambia la nativa' }, answer: 'b', feedback: 'Sin negociación.' },
+            { topic: 'Diagnóstico', repaso: '#diag', text: 'Según Cisco, ¿qué se revisa primero?', options: { a: 'la VLAN nativa', b: 'el DNS', c: 'la tabla de rutas', d: 'la versión de IOS' }, answer: 'a', feedback: 'Nativa, modo, permitidas.' },
+            { topic: 'Diagnóstico', repaso: '#diag', text: 'El troncal está activo, pero solo falla la VLAN 30. Sospechas de:', options: { a: 'el modo DTP', b: 'el cable', c: 'que la 30 no esté permitida o creada', d: 'la BIOS' }, answer: 'c', feedback: 'Las demás pasan.' },
+            { topic: 'Diagnóstico', repaso: '#diag', text: 'Aparece *TYPE_Inc en Gi0/1. Significa:', options: { a: 'IP duplicada', b: 'velocidad distinta', c: 'nativa correcta', d: 'un extremo troncal y el otro no' }, answer: 'd', feedback: 'Tipos incoherentes.' }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

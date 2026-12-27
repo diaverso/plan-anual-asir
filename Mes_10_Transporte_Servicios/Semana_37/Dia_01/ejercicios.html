@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 1 — Ejercicios: puertos y sockets</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Ejercicios — Puertos y sockets</h1><p>Semana 37 · Día 1</p></div>
+    <div class="info-bar"><div class="info-item"><strong>Tiempo:</strong> 70 min</div><div class="info-item"><strong>Ejercicios:</strong> 5</div></div>
+    <div class="content">
+        <div class="progress-bar"><div class="progress-fill" id="progressBar" style="width: 0%"></div><span class="progress-texto" id="progressTexto"></span></div>
+        <div id="ejercicios"></div>
+        <div class="buttons"><button onclick="corregirTodo()">Corregir todo</button><button onclick="reiniciar()">Reiniciar</button></div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a></span>
+        <span><a href="laboratorio.html">Laboratorio →</a></span>
+    </div>
+</div>
+<script>
+const ejerciciosData = {
+    ejercicios: [
+        { titulo: 'EJERCICIO 1: Tres direcciones', tiempo: '10 min', enunciado: '<p>Cada una identifica algo distinto.</p>', items: [
+            { tipo: 'relacionar', pregunta: 'Relaciona.', izquierda: ['Dirección MAC', 'Dirección IP', 'Puerto', 'Nombre de dominio'], pares: { 'Dirección MAC': 'La tarjeta dentro de la LAN', 'Dirección IP': 'El equipo dentro de la red', 'Puerto': 'La aplicación dentro del equipo', 'Nombre de dominio': 'Un nombre cómodo para las personas' }, explicacion: 'Cada nivel tiene su dirección.' }
+        ] },
+        { titulo: 'EJERCICIO 2: Los puertos de memoria', tiempo: '15 min', enunciado: '<p>Sin mirar la tabla.</p>', items: [
+            { tipo: 'tabla', pregunta: 'Escribe el número de puerto.', esquina: 'Servicio', cabecera: ['Puerto'], filas: [
+                { etiqueta: 'HTTP', celdas: [{ respuestas: ['80'] }] },
+                { etiqueta: 'HTTPS', celdas: [{ respuestas: ['443'] }] },
+                { etiqueta: 'DNS', celdas: [{ respuestas: ['53'] }] },
+                { etiqueta: 'SSH', celdas: [{ respuestas: ['22'] }] },
+                { etiqueta: 'Telnet', celdas: [{ respuestas: ['23'] }] },
+                { etiqueta: 'SMTP', celdas: [{ respuestas: ['25'] }] },
+                { etiqueta: 'POP3', celdas: [{ respuestas: ['110'] }] },
+                { etiqueta: 'FTP control', celdas: [{ respuestas: ['21'] }] }
+            ], explicacion: 'Son puertos bien conocidos: todos por debajo de 1024.' }
+        ] },
+        { titulo: 'EJERCICIO 3: Clasifica', tiempo: '12 min', enunciado: '<div class="destacado"><strong>Método</strong><ol><li>Compara con 1023.</li><li>Si es mayor, compara con 49151.</li></ol></div><pre><code>Ejemplo: 5000 es mayor que 1023 y no pasa de 49151: registrado.</code></pre>', items: [
+            { tipo: 'opcion', pregunta: '<strong>a)</strong> Puerto 1023', opciones: { a: 'bien conocido', b: 'registrado', c: 'dinámico' }, respuesta: 'a', explicacion: 'Es el último bien conocido.' },
+            { tipo: 'opcion', pregunta: '<strong>b)</strong> Puerto 8080', opciones: { a: 'bien conocido', b: 'registrado', c: 'dinámico' }, respuesta: 'b', explicacion: 'HTTP alternativo.' },
+            { tipo: 'opcion', pregunta: '<strong>c)</strong> Puerto 49152', opciones: { a: 'bien conocido', b: 'registrado', c: 'dinámico' }, respuesta: 'c', explicacion: 'Primero de los dinámicos.' },
+            { tipo: 'numero', pregunta: '<strong>d)</strong> ¿Cuántos puertos hay en el rango dinámico, 49152 a 65535, ambos incluidos?', respuesta: 16384, explicacion: '65535 − 49152 + 1 = 16384. El «+1» es lo que se olvida.' }
+        ] },
+        { titulo: 'EJERCICIO 4: Ida y vuelta', tiempo: '15 min', enunciado: '<p>El PC 10.0.0.7 usa el puerto 50321 para consultar la web segura de 172.16.5.9.</p>', items: [
+            { tipo: 'texto', pregunta: '<strong>a)</strong> Socket del servidor', respuestas: ['172.16.5.9:443'], ancho: 25 },
+            { tipo: 'tabla', pregunta: '<strong>b)</strong> Rellena la <em>respuesta</em> del servidor.', esquina: 'Campo', cabecera: ['Valor'], filas: [
+                { etiqueta: 'IP de origen', celdas: [{ respuestas: ['172.16.5.9'] }] },
+                { etiqueta: 'Puerto de origen', celdas: [{ respuestas: ['443'] }] },
+                { etiqueta: 'IP de destino', celdas: [{ respuestas: ['10.0.0.7'] }] },
+                { etiqueta: 'Puerto de destino', celdas: [{ respuestas: ['50321'] }] }
+            ], explicacion: 'Origen y destino se intercambian.' }
+        ] },
+        { titulo: 'EJERCICIO 5: Dos pestañas', tiempo: '18 min', enunciado: '<p>Razona.</p>', items: [
+            { tipo: 'desarrollo', pregunta: 'Abres dos pestañas contra la misma web. ¿Cómo sabe tu equipo a cuál entregar cada respuesta?', modelo: '<p>Cada pestaña usa un puerto de origen distinto. La respuesta trae ese número como puerto de destino, así que el sistema operativo la entrega a la conversación correcta, aunque el socket del servidor sea el mismo.</p>', rubrica: ['Puertos de origen distintos', 'El socket del servidor se repite', 'La respuesta invierte los puertos'] }
+        ] }
+    ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

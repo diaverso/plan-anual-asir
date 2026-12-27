@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 1 — El enlace troncal y 802.1Q</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>El enlace troncal y 802.1Q</h1><p>Semana 35 · Día 1 · Trunking</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 18 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 60 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 20 min</div>
+        <div class="info-item"><strong>Capa:</strong> Enlace de datos</div>
+    </div>
+    <div class="content">
+        <div id="repaso-fallos"></div>
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#problema">Una VLAN en dos conmutadores</a></li>
+                <li><a href="#troncal">El enlace troncal</a></li>
+                <li><a href="#etiqueta">El etiquetado 802.1Q</a></li>
+                <li><a href="#configurar">La orden básica</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
+                <li><a href="#repaso">Flashcards</a></li>
+            </ol>
+        </div>
+        <div class="teoria">
+            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>LIBRO, §8.3.6; presentaciones CCNA de Cisco (Routing &amp; Switching, capítulo 3), y apuntes de <a href="https://oscarmaestre.github.io/apuntes_redes/">Óscar Maestre</a> sobre VLAN. Las salidas se han obtenido en Packet Tracer.</p></div>
+
+            <h2 id="problema">1. Una VLAN en dos conmutadores</h2>
+            <p>La semana pasada todo pasaba dentro de un conmutador. Ahora hay dos, y en cada uno hay equipos de Ventas (VLAN 10) y de Técnicos (VLAN 20).</p>
+<pre><code>PC1 (10) ─┐                      ┌─ PC3 (10)
+          SW1 ──── un cable ──── SW2
+PC2 (20) ─┘                      └─ PC4 (20)</code></pre>
+            <figure class="figura">
+                <img src="../../../imagenes/m09_s35_d01_troncal.png" width="1344" height="756" loading="lazy" alt="Dos conmutadores con equipos en las VLAN 10 y 20: sin troncal se unen con un cable por VLAN; con troncal, con un solo cable que lleva las dos.">
+                <figcaption>El troncal sustituye un cable por VLAN.</figcaption>
+            </figure>
+            <p>Si el cable entre conmutadores es un puerto de acceso de la VLAN 10, solo cruza la VLAN 10. Medido en Packet Tracer:</p>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Enlace Gi0/1</th><th>PC1 → PC3 (VLAN 10)</th><th>PC2 → PC4 (VLAN 20)</th></tr></thead>
+                <tbody>
+                    <tr><td>De fábrica (VLAN 1)</td><td>No responde</td><td>No responde</td></tr>
+                    <tr><td>Acceso en la VLAN 10</td><td>Responde</td><td>No responde</td></tr>
+                    <tr><td>Troncal</td><td>Responde</td><td>Responde</td></tr>
+                </tbody>
+            </table>
+            </div>
+            <p>Sin troncal haría falta un cable por cada VLAN. Con tres VLAN, tres cables y tres puertos gastados en cada lado.</p>
+            <div data-checkpoint="0"></div>
+
+            <h2 id="troncal">2. El enlace troncal</h2>
+            <p>Un <strong>enlace troncal</strong> transporta más de una VLAN. Suele ponerse entre conmutadores para que los equipos de una misma VLAN se comuniquen aunque estén en aparatos distintos.</p>
+            <ul>
+                <li>El troncal <strong>no pertenece a ninguna VLAN</strong> en concreto.</li>
+                <li>Los dos extremos del cable tienen que configurarse.</li>
+                <li>Conviene usar los puertos rápidos, como los Gigabit: llevan el tráfico de todos.</li>
+            </ul>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th></th><th>Puerto de acceso</th><th>Puerto troncal</th></tr></thead>
+                <tbody>
+                    <tr><td>Conecta</td><td>Un equipo final</td><td>Otro conmutador</td></tr>
+                    <tr><td>VLAN que lleva</td><td>Una</td><td>Varias</td></tr>
+                    <tr><td>Tramas</td><td>Normales</td><td>Etiquetadas</td></tr>
+                </tbody>
+            </table>
+            </div>
+            <div data-checkpoint="1"></div>
+
+            <h2 id="etiqueta">3. El etiquetado 802.1Q</h2>
+            <p>Por el troncal viajan mezcladas tramas de varias VLAN. Para saber de cuál es cada una, el conmutador añade a la trama un <strong>identificador de VLAN</strong>: la <strong>etiqueta</strong>.</p>
+<pre><code>Trama normal:      MAC destino | MAC origen | ...
+Trama etiquetada:  MAC destino | MAC origen | VLAN | ...</code></pre>
+            <figure class="figura">
+                <img src="../../../imagenes/m09_s35_d01_etiqueta.png" width="1536" height="672" loading="lazy" alt="La trama sale de PC1 sin etiqueta, cruza el enlace troncal entre SW1 y SW2 con la etiqueta VLAN 10 y llega a PC3 sin ella.">
+                <figcaption>La etiqueta solo existe en el troncal.</figcaption>
+            </figure>
+<pre><code>PC1 ── trama ──▶ SW1 ── trama + etiqueta 10 ──▶ SW2 ── trama ──▶ PC3</code></pre>
+            <p>La etiqueta se pone antes de entrar en el troncal y se quita antes de entregar la trama. <strong>El PC nunca la ve.</strong></p>
+            <p>El estándar es <strong>IEEE 802.1Q</strong>. El libro cita además <strong>ISL</strong>, propio de Cisco. Para unir equipos de fabricantes distintos se usa 802.1Q.</p>
+            <div data-checkpoint="2"></div>
+
+            <h2 id="configurar">4. La orden básica</h2>
+<pre><code>SW1(config)# interface gigabitethernet 0/1
+SW1(config-if)# switchport mode trunk</code></pre>
+            <p>Y lo mismo en SW2. Si el conmutador admite 802.1Q e ISL, antes hay que elegir con <code>switchport trunk encapsulation dot1q</code>. Los que solo admiten uno, como el 2960 del laboratorio, no lo necesitan.</p>
+            <p>Se comprueba así:</p>
+<pre><code>SW1# show interfaces trunk
+Port        Mode         Encapsulation  Status        Native vlan
+Gig0/1      on           802.1q         trunking      1
+
+Port        Vlans allowed on trunk
+Gig0/1      1-1005
+
+Port        Vlans allowed and active in management domain
+Gig0/1      1,10,20</code></pre>
+            <p>De entrada, un troncal deja pasar <strong>todas</strong> las VLAN. Las que se ven en la última línea son las que existen en el conmutador.</p>
+            <div class="aviso"><strong>⚠️ El troncal no crea VLAN</strong><p>Las VLAN tienen que existir en <em>todos</em> los conmutadores por los que pasan, aunque allí no tengan ningún equipo.</p></div>
+            <div data-checkpoint="3"></div>
+
+            <h2 id="resumen">5. Resumen y errores frecuentes</h2>
+            <div class="destacado">
+                <strong>Lo que hay que llevarse</strong>
+                <ul>
+                    <li>Un troncal lleva varias VLAN por un solo cable.</li>
+                    <li>802.1Q añade una etiqueta con la VLAN.</li>
+                    <li>Se configura en los dos extremos: <code>switchport mode trunk</code>.</li>
+                    <li>Se comprueba con <code>show interfaces trunk</code>.</li>
+                </ul>
+            </div>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
+                <tbody>
+                    <tr><td>«El troncal pertenece a la VLAN 1»</td><td>No pertenece a ninguna; transporta varias.</td></tr>
+                    <tr><td>«El PC recibe la etiqueta»</td><td>El conmutador la quita antes.</td></tr>
+                    <tr><td>«Basta con configurar un lado»</td><td>Hay que configurar los dos.</td></tr>
+                    <tr><td>«El troncal crea las VLAN en el otro lado»</td><td>Hay que crearlas en cada conmutador.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">6. Repaso con flashcards</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio"><h2>Quiz del día</h2><p>12 preguntas · 20 minutos</p></div>
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+        <div id="quiz"></div>
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="../../Semana_34/Dia_05/teoria.html">← Semana 34</a></span>
+        <span><a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+</div>
+<script>
+    const interactivoData = {
+        checkpoints: [
+            { pregunta: 'Sin troncal, ¿cuántos cables harían falta entre dos conmutadores que comparten cuatro VLAN?', modelo: 'Cuatro: uno por VLAN, cada uno en un puerto de acceso a cada lado.' },
+            { pregunta: '¿Qué diferencia un puerto de acceso de uno troncal?', modelo: 'El de acceso conecta un equipo y lleva una VLAN; el troncal une conmutadores y lleva varias, etiquetadas.' },
+            { pregunta: 'Explica dónde se pone y dónde se quita la etiqueta.', modelo: 'La pone el conmutador al enviar la trama por el troncal y la quita el que la recibe antes de entregarla al equipo.' },
+            { pregunta: 'La VLAN 20 existe en SW1 y SW3, que se unen a través de SW2. ¿Qué necesita SW2?', modelo: 'Tener creada la VLAN 20 y sus dos enlaces como troncales que la permitan, aunque no tenga equipos de esa VLAN.' }
+        ],
+        flashcards: [
+            { frente: 'Enlace troncal', dorso: 'Transporta varias VLAN por un cable.' },
+            { frente: 'Estándar de etiquetado', dorso: 'IEEE 802.1Q.' },
+            { frente: 'Protocolo propio de Cisco', dorso: 'ISL.' },
+            { frente: '¿Qué lleva la etiqueta?', dorso: 'El identificador de la VLAN.' },
+            { frente: 'Orden del troncal', dorso: 'switchport mode trunk.' },
+            { frente: 'Comprobarlo', dorso: 'show interfaces trunk.' },
+            { frente: 'VLAN permitidas de fábrica', dorso: 'Todas.' },
+            { frente: '¿El PC ve la etiqueta?', dorso: 'No.' }
+        ]
+    };
+    const quizData = {
+        titulo: 'Quiz del Día 1 — El enlace troncal',
+        tiempo: '20 minutos',
+        minutos: 20,
+        questions: [
+            { topic: 'Problema', repaso: '#problema', text: 'El enlace entre dos conmutadores es un puerto de acceso de la VLAN 10. ¿Qué cruza?', options: { a: 'todas las VLAN', b: 'solo la VLAN 1', c: 'solo la VLAN 10', d: 'nada' }, answer: 'c', feedback: 'Un puerto de acceso lleva una VLAN.' },
+            { topic: 'Problema', repaso: '#problema', text: 'Dos conmutadores recién sacados de la caja, con PC en la VLAN 10 a cada lado y sin configurar el enlace (VLAN 1):', options: { a: 'los PC no se ven', b: 'los PC se ven', c: 'se ven solo tras reiniciar', d: 'se forma un bucle' }, answer: 'a', feedback: 'El enlace está en la VLAN 1.' },
+            { topic: 'Troncal', repaso: '#troncal', text: 'Un enlace troncal:', options: { a: 'pertenece a la VLAN 1', b: 'solo conecta PC', c: 'cifra el tráfico', d: 'transporta varias VLAN' }, answer: 'd', feedback: 'Esa es su función.' },
+            { topic: 'Troncal', repaso: '#troncal', text: 'Una empresa tiene cinco VLAN repartidas entre dos plantas. ¿Qué pones entre los dos conmutadores?', options: { a: 'cinco cables de acceso', b: 'un enlace troncal', c: 'un concentrador', d: 'una VLAN 1 para todos' }, answer: 'b', feedback: 'Un solo cable para las cinco.' },
+            { topic: 'Etiqueta', repaso: '#etiqueta', text: '¿Para qué sirve la etiqueta 802.1Q?', options: { a: 'para saber de qué VLAN es la trama', b: 'para saber la IP de destino', c: 'para medir la velocidad', d: 'para evitar bucles' }, answer: 'a', feedback: 'Identifica la VLAN.' },
+            { topic: 'Etiqueta', repaso: '#etiqueta', text: 'PC3 recibe la trama que cruzó el troncal. Llega:', options: { a: 'con la etiqueta', b: 'con dos etiquetas', c: 'sin etiqueta', d: 'cifrada' }, answer: 'c', feedback: 'El conmutador la quita.' },
+            { topic: 'Etiqueta', repaso: '#etiqueta', text: 'Vas a unir un conmutador Cisco con uno de otra marca. ¿Qué etiquetado usas?', options: { a: 'ISL', b: '802.1Q', c: 'ninguno', d: 'DTP' }, answer: 'b', feedback: '802.1Q es el estándar.' },
+            { topic: 'Configurar', repaso: '#configurar', text: 'La orden que convierte el puerto en troncal es:', options: { a: 'switchport mode access', b: 'vlan trunk', c: 'spanning-tree trunk', d: 'switchport mode trunk' }, answer: 'd', feedback: 'En la interfaz.' },
+            { topic: 'Configurar', repaso: '#configurar', text: '«show interfaces trunk» sirve para:', options: { a: 'ver los puertos troncales y sus VLAN', b: 'borrar el troncal', c: 'crear VLAN', d: 'ver las rutas' }, answer: 'a', feedback: 'Modo, estado y VLAN.' },
+            { topic: 'Configurar', repaso: '#configurar', text: '¿Cuándo hace falta «switchport trunk encapsulation dot1q»?', options: { a: 'siempre', b: 'nunca existe', c: 'si el conmutador admite 802.1Q e ISL', d: 'solo en los PC' }, answer: 'c', feedback: 'Con un solo tipo no se usa.' },
+            { topic: 'Configurar', repaso: '#configurar', text: 'Un troncal recién configurado, sin más órdenes, permite:', options: { a: 'ninguna VLAN', b: 'todas las VLAN', c: 'solo la 1', d: 'solo las pares' }, answer: 'b', feedback: 'Todas de entrada.' },
+            { topic: 'Configurar', repaso: '#configurar', text: 'La VLAN 30 existe en SW1 pero no en SW2. El troncal está bien. Los PC de la 30:', options: { a: 'se ven igual', b: 'usan la VLAN 1 sola', c: 'crean la VLAN en SW2', d: 'no se comunican de un lado a otro' }, answer: 'd', feedback: 'La VLAN debe existir en los dos.' }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 3 — DHCP en un router</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>DHCP en un router Cisco</h1><p>Semana 39 · Día 3 · DNS y DHCP</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 49 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 62 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 22 min</div>
+        <div class="info-item"><strong>Capa:</strong> Aplicación</div>
+    </div>
+    <div class="content">
+        <div id="repaso-fallos"></div>
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#pasos">Los tres pasos</a></li>
+                <li><a href="#cuenta">Cuántas direcciones quedan</a></li>
+                <li><a href="#verificar">Verificar</a></li>
+                <li><a href="#cliente">El router como cliente</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
+                <li><a href="#repaso">Flashcards</a></li>
+            </ol>
+        </div>
+        <div class="teoria">
+            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>Libro, apartado 11.3; Cisco CCNA, <em>Routing y switching</em> cap. 10; Óscar Maestre, <a href="https://oscarmaestre.github.io/apuntes_redes/">apuntes de redes</a> (DHCP en un router).</p></div>
+
+            <h2 id="pasos">1. Los tres pasos</h2>
+            <ol>
+                <li><strong>Excluir</strong> las direcciones que no deben repartirse (router, servidores, impresoras).</li>
+                <li><strong>Crear el pool</strong> y darle nombre.</li>
+                <li><strong>Definir</strong> el rango, la puerta de enlace y lo demás.</li>
+            </ol>
+<div class="comando"><pre><code>ip dhcp excluded-address 192.168.10.1 192.168.10.9
+ip dhcp excluded-address 192.168.10.254
+ip dhcp pool LAN10
+ network 192.168.10.0 255.255.255.0
+ default-router 192.168.10.1
+ dns-server 192.168.11.5
+ domain-name par.local
+ lease 2</code></pre></div>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Orden</th><th>Qué hace</th><th>Modo</th></tr></thead>
+                <tbody>
+                    <tr><td><code>ip dhcp excluded-address inicial [final]</code></td><td>Aparta una dirección o un rango</td><td>Global</td></tr>
+                    <tr><td><code>ip dhcp pool nombre</code></td><td>Crea el pool y entra en él</td><td>Global</td></tr>
+                    <tr><td><code>network red máscara</code></td><td>Rango que se reparte</td><td>Pool</td></tr>
+                    <tr><td><code>default-router</code></td><td>Puerta de enlace</td><td>Pool</td></tr>
+                    <tr><td><code>dns-server</code></td><td>Servidores DNS (hasta ocho)</td><td>Pool</td></tr>
+                    <tr><td><code>domain-name</code></td><td>Dominio del cliente</td><td>Pool</td></tr>
+                    <tr><td><code>lease días [horas] [minutos] | infinite</code></td><td>Duración del préstamo; por defecto, un día</td><td>Pool</td></tr>
+                </tbody>
+            </table>
+            </div>
+            <p>El router reparte en la red del pool a través de la interfaz que está en esa misma red. Para desactivar el servicio: <code>no service dhcp</code>.</p>
+            <div data-checkpoint="0"></div>
+
+            <h2 id="cuenta">2. Cuántas direcciones quedan</h2>
+            <div class="destacado">
+                <strong>Método</strong>
+                <ol>
+                    <li>Direcciones de equipo de la red: 2<sup>bits de equipo</sup> − 2.</li>
+                    <li>Cuenta cada rango excluido: último − primero + 1.</li>
+                    <li>Resta todas las excluidas.</li>
+                </ol>
+            </div>
+<pre><code>Ejemplo: 192.168.5.0/24, excluidas .1-.19 y .250
+254 − (19 − 1 + 1) − 1 = 254 − 19 − 1 = 234</code></pre>
+            <p>El error típico es olvidar el <strong>+ 1</strong>: de .1 a .9 hay nueve direcciones, no ocho.</p>
+            <div data-checkpoint="1"></div>
+
+            <h2 id="verificar">3. Verificar</h2>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Dónde</th><th>Orden</th><th>Qué muestra</th></tr></thead>
+                <tbody>
+                    <tr><td>Router</td><td><code>show ip dhcp binding</code></td><td>Direcciones asignadas y MAC del cliente</td></tr>
+                    <tr><td>Router</td><td><code>show ip dhcp conflict</code></td><td>Direcciones que ya estaban en uso</td></tr>
+                    <tr><td>Router</td><td><code>show ip dhcp server statistics</code></td><td>Estadísticas del servidor</td></tr>
+                    <tr><td>Router</td><td><code>show running-config | section dhcp</code></td><td>Lo configurado</td></tr>
+                    <tr><td>PC</td><td><code>ipconfig /all</code></td><td>Lo recibido y de quién</td></tr>
+                </tbody>
+            </table>
+            </div>
+            <p>Packet Tracer no admite <code>show ip dhcp server statistics</code>. Sí admite <code>show ip dhcp pool</code>, que resume direcciones totales y prestadas.</p>
+            <div data-checkpoint="2"></div>
+
+            <h2 id="cliente">4. El router como cliente</h2>
+            <p>Una interfaz de router también puede pedir su dirección, por ejemplo la que da al proveedor:</p>
+<div class="comando"><pre><code>interface g0/1
+ ip address dhcp
+ no shutdown</code></pre></div>
+            <p>En <code>show ip interface g0/1</code> aparece <code>Address determined by DHCP</code>.</p>
+
+            <h2 id="resumen">5. Resumen y errores frecuentes</h2>
+            <div class="destacado">
+                <strong>Lo que hay que llevarse</strong>
+                <ul>
+                    <li>Excluir, crear pool, definir.</li>
+                    <li><code>excluded-address</code> es global, no del pool.</li>
+                    <li><code>show ip dhcp binding</code> dice quién tiene qué.</li>
+                </ul>
+            </div>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
+                <tbody>
+                    <tr><td>Olvidar excluir la IP del router</td><td>Se puede ofrecer una dirección ya usada.</td></tr>
+                    <tr><td>Olvidar <code>default-router</code></td><td>Los PC no salen de su red.</td></tr>
+                    <tr><td>Olvidar <code>dns-server</code></td><td>Van por IP pero no por nombre.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">6. Repaso con flashcards</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio"><h2>Quiz del día</h2><p>12 preguntas · 22 minutos</p></div>
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+        <div id="quiz"></div>
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="../Dia_02/teoria.html">← Día 2</a></span>
+        <span><a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+</div>
+<script>
+    const interactivoData = {
+        checkpoints: [
+            { pregunta: 'Escribe las órdenes mínimas para repartir 10.1.1.0/24 con gateway 10.1.1.1.', modelo: 'ip dhcp excluded-address 10.1.1.1 · ip dhcp pool NOMBRE · network 10.1.1.0 255.255.255.0 · default-router 10.1.1.1' },
+            { pregunta: '¿Cuántas direcciones hay de la .5 a la .20, ambas incluidas?', modelo: '20 − 5 + 1 = 16.' },
+            { pregunta: '¿Qué orden te dice qué MAC tiene cada dirección prestada?', modelo: 'show ip dhcp binding' }
+        ],
+        flashcards: [
+            { frente: 'Apartar direcciones', dorso: 'ip dhcp excluded-address (modo global).' },
+            { frente: 'Crear el pool', dorso: 'ip dhcp pool nombre' },
+            { frente: 'Puerta de enlace del cliente', dorso: 'default-router' },
+            { frente: 'Arrendamiento por defecto', dorso: 'Un día.' },
+            { frente: 'Ver lo asignado', dorso: 'show ip dhcp binding' },
+            { frente: 'Interfaz cliente DHCP', dorso: 'ip address dhcp' }
+        ]
+    };
+    const quizData = {
+        titulo: 'Quiz del Día 3 — DHCP en un router',
+        tiempo: '22 minutos',
+        minutos: 22,
+        questions: [
+            { topic: 'Pasos', repaso: '#pasos', text: '¿En qué modo se escribe ip dhcp excluded-address?', options: { a: 'dentro del pool', b: 'en la interfaz', c: 'en configuración global', d: 'en modo usuario' }, answer: 'c', feedback: 'Global.' },
+            { topic: 'Pasos', repaso: '#pasos', text: 'La orden que define el rango que se reparte es:', options: { a: 'network', b: 'default-router', c: 'lease', d: 'domain-name' }, answer: 'a', feedback: 'network red máscara.' },
+            { topic: 'Pasos', repaso: '#pasos', text: 'Sin default-router en el pool, los PC:', options: { a: 'no reciben IP', b: 'no salen de su red', c: 'reciben APIPA', d: 'pierden la MAC' }, answer: 'b', feedback: 'No tienen puerta de enlace.' },
+            { topic: 'Pasos', repaso: '#pasos', text: 'Si no se escribe lease, el préstamo dura:', options: { a: 'una hora', b: 'una semana', c: 'para siempre', d: 'un día' }, answer: 'd', feedback: 'Un día por defecto.' },
+            { topic: 'Cuenta', repaso: '#cuenta', text: 'De la .1 a la .9 excluidas, ambas incluidas, son:', options: { a: '9 direcciones', b: '8 direcciones', c: '10 direcciones', d: '7 direcciones' }, answer: 'a', feedback: '9 − 1 + 1.' },
+            { topic: 'Cuenta', repaso: '#cuenta', text: 'En un /24 con 10 direcciones excluidas quedan:', options: { a: '246', b: '256', c: '254', d: '244' }, answer: 'd', feedback: '254 − 10.' },
+            { topic: 'Verificar', repaso: '#verificar', text: 'Para ver las direcciones prestadas y sus MAC:', options: { a: 'show ip route', b: 'show ip dhcp binding', c: 'show vlan brief', d: 'show arp timeout' }, answer: 'b', feedback: 'binding.' },
+            { topic: 'Verificar', repaso: '#verificar', text: 'show ip dhcp conflict muestra:', options: { a: 'las rutas duplicadas', b: 'los puertos bloqueados', c: 'direcciones que ya estaban en uso', d: 'los usuarios' }, answer: 'c', feedback: 'Conflictos.' },
+            { topic: 'Verificar', repaso: '#verificar', text: 'En el PC, la orden que dice quién le ha dado la IP es:', options: { a: 'ipconfig /all', b: 'nslookup', c: 'netstat', d: 'tracert' }, answer: 'a', feedback: 'Campo DHCP Servers.' },
+            { topic: 'Cliente', repaso: '#cliente', text: 'Para que una interfaz del router pida su IP:', options: { a: 'ip dhcp pool wan', b: 'ip helper-address dhcp', c: 'ip address dhcp', d: 'dns-server dhcp' }, answer: 'c', feedback: 'ip address dhcp.' },
+            { topic: 'Cliente', repaso: '#cliente', text: 'El caso típico del router como cliente es:', options: { a: 'la interfaz hacia el proveedor', b: 'el gateway de la LAN', c: 'el puerto de consola', d: 'la VLAN nativa' }, answer: 'a', feedback: 'El ISP asigna la dirección.' },
+            { topic: 'Cliente', repaso: '#cliente', text: '¿Qué orden desactiva el servicio DHCP del router?', options: { a: 'shutdown dhcp', b: 'no service dhcp', c: 'no ip address', d: 'ip dhcp stop' }, answer: 'b', feedback: 'no service dhcp.' }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

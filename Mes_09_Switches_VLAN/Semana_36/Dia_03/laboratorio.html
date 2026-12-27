@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 3 — Laboratorio: averías y una VLAN más</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Laboratorio — Averías y una VLAN más</h1><p>Semana 36 · Día 3</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Tiempo:</strong> 73 min</div>
+        <div class="info-item"><strong>Partes:</strong> 3</div>
+        <div class="info-item"><strong>Herramienta:</strong> Packet Tracer</div>
+    </div>
+    <div class="content">
+        <div class="aviso"><strong>Antes de empezar</strong><p>Usa <a href="../../../packet_tracer/s36_intervlan.pkt">s36_intervlan.pkt</a> o tu red de ayer. Tras cada cambio de puerto, espera unos 30 segundos.</p></div>
+        <div class="progress-bar"><div class="progress-fill" id="progressBar" style="width: 0%"></div><span class="progress-texto" id="progressTexto"></span></div>
+        <div id="ejercicios"></div>
+        <div class="buttons"><button onclick="corregirTodo()">Corregir todo</button><button onclick="reiniciar()">Reiniciar</button></div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+        <div class="dato"><strong>Criterios de finalización</strong><ul><li>Las dos averías reparadas.</li><li>PC5, en la VLAN 30, llega a PC1.</li></ul></div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a> · <a href="ejercicios.html">Ejercicios</a></span>
+        <span><a href="../Dia_04/teoria.html">Día 4 →</a></span>
+    </div>
+</div>
+<script>
+const ejerciciosData = {
+    ejercicios: [
+        { titulo: 'PARTE 1: VLAN equivocada', tiempo: '20 min', enunciado: '<p>En R1:</p><div class="comando"><pre><code>configure terminal\ninterface gigabitethernet 0/0.20\nencapsulation dot1Q 30\nend</code></pre></div>', items: [
+            { tipo: 'numero', pregunta: '<strong>a)</strong> Ping de PC2 a 192.168.20.1: paquetes recibidos de 4', respuesta: 0, explicacion: 'La subinterfaz ya no atiende la VLAN 20.' },
+            { tipo: 'validado', validador: 'salida', multilinea: true, filas: 8, minimo: 80, debe: [['GigabitEthernet0/0.20'], ['up']], placeholder: 'Pega show ip interface brief', pregunta: '<strong>b)</strong> <code>show ip interface brief</code>. Fíjate en el estado.', explicacion: 'Sigue up/up.' },
+            { tipo: 'desarrollo', pregunta: '<strong>c)</strong> Arréglalo y escribe las órdenes.', modelo: '<pre><code>interface gigabitethernet 0/0.20\nencapsulation dot1Q 20\nip address 192.168.20.1 255.255.255.0</code></pre>', rubrica: ['encapsulation dot1Q 20', 'Compruebo la IP'] }
+        ] },
+        { titulo: 'PARTE 2: Interfaz apagada', tiempo: '18 min', enunciado: '<p>En R1: <code>interface gigabitethernet 0/0</code> y <code>shutdown</code>.</p>', items: [
+            { tipo: 'validado', validador: 'salida', multilinea: true, filas: 8, minimo: 80, debe: [['administratively down']], placeholder: 'Pega show ip interface brief', pregunta: '<strong>a)</strong> <code>show ip interface brief</code>.', explicacion: 'Caen la física y las subinterfaces.' },
+            { tipo: 'texto', pregunta: '<strong>b)</strong> Orden para repararlo (ejecútala)', respuestas: ['no shutdown', 'no shut'], ancho: 20 }
+        ] },
+        { titulo: 'PARTE 3: La VLAN 30', tiempo: '35 min', enunciado: '<p>Conecta un PC llamado PC5 a <strong>SW2 Fa0/20</strong>: 192.168.30.31/24, puerta 192.168.30.1.</p><p>En SW1:</p><div class="comando"><pre><code>configure terminal\nvlan 30\nname PROFESORES\ninterface gigabitethernet 0/1\nswitchport trunk allowed vlan 10,20,30,99\nend</code></pre></div><p>En SW2:</p><div class="comando"><pre><code>configure terminal\nvlan 30\nname PROFESORES\ninterface fastethernet 0/20\nswitchport mode access\nswitchport access vlan 30\ninterface gigabitethernet 0/1\nswitchport trunk allowed vlan 10,20,30,99\nend</code></pre></div><p>En R1:</p><div class="comando"><pre><code>configure terminal\ninterface gigabitethernet 0/0.30\nencapsulation dot1Q 30\nip address 192.168.30.1 255.255.255.0\nend</code></pre></div>', items: [
+            { tipo: 'validado', validador: 'salida', multilinea: true, filas: 12, minimo: 120, debe: [['192.168.30.0/24']], placeholder: 'Pega show ip route', pregunta: '<strong>a)</strong> <code>show ip route</code> en R1.', explicacion: 'Aparece la tercera red.' },
+            { tipo: 'validado', validador: 'salida', multilinea: true, filas: 8, minimo: 60, debe: [['Reply from 192.168.10.11']], placeholder: 'Pega el ping', pregunta: '<strong>b)</strong> Ping de PC5 a 192.168.10.11.', explicacion: 'La VLAN 30 ya sale.' },
+            { tipo: 'validado', validador: 'salida', multilinea: true, filas: 8, minimo: 60, debe: [['192.168.30.1'], ['192.168.20.21']], placeholder: 'Pega el tracert', pregunta: '<strong>c)</strong> <code>tracert 192.168.20.21</code> desde PC5.', explicacion: 'Primer salto, su subinterfaz.' }
+        ] }
+    ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

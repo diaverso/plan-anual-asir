@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 1 — DNS</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>DNS: nombres en lugar de números</h1><p>Semana 39 · Día 1 · DNS y DHCP</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 27 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 62 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 20 min</div>
+        <div class="info-item"><strong>Capa:</strong> Aplicación</div>
+    </div>
+    <div class="content">
+        <div id="repaso-fallos"></div>
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#problema">El problema que resuelve</a></li>
+                <li><a href="#jerarquia">Jerarquía de nombres</a></li>
+                <li><a href="#resolucion">Cómo se resuelve un nombre</a></li>
+                <li><a href="#nslookup">La herramienta nslookup</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
+                <li><a href="#repaso">Flashcards</a></li>
+            </ol>
+        </div>
+        <div class="teoria">
+            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>Libro, apartado 5.4; Cisco CCNA, <em>Introducción a redes</em> cap. 10.</p></div>
+
+            <h2 id="problema">1. El problema que resuelve</h2>
+            <p>Un equipo necesita tres direcciones para comunicarse: <strong>MAC</strong> (enlace), <strong>IP</strong> (red) y <strong>puerto</strong> (transporte). A las personas les cuesta recordar números como <code>15.234.88.126</code>.</p>
+            <p>No existen direcciones de nivel de aplicación. Por eso <strong>Paul Mockapetris</strong> definió <strong>DNS</strong> (<em>Domain Name System</em>): define nombres formados por texto y los convierte automáticamente en direcciones numéricas. Usa el <strong>puerto 53</strong>.</p>
+            <div data-checkpoint="0"></div>
+
+            <h2 id="jerarquia">2. Jerarquía de nombres</h2>
+            <p>Un nombre de dominio es una clasificación jerárquica separada por puntos. Se construye <strong>de derecha a izquierda</strong>.</p>
+<pre><code>        www  .  miweb  .  com
+         │        │        │
+   equipo ┘        │        └ primer nivel (nombre genérico)
+                   └ segundo nivel (la organización)</code></pre>
+
+            <figure class="figura">
+                <img src="../../../imagenes/m10_s39_d01_dns.png" alt="Un PC pregunta al servidor DNS 192.168.11.5 la IP de www.par.local; debajo, el nombre dividido en máquina, dominio y primer nivel." width="1672" height="941" loading="lazy">
+                <figcaption>La consulta y las partes del nombre.</figcaption>
+            </figure>
+            <p>Entre la organización y el equipo puede haber subdominios: <code>novell.desarrollo.empresa.com</code>.</p>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Dominio genérico</th><th>Para</th><th>Dominio de país</th><th>País</th></tr></thead>
+                <tbody>
+                    <tr><td><code>com</code></td><td>Comercial</td><td><code>es</code></td><td>España</td></tr>
+                    <tr><td><code>edu</code></td><td>Educación</td><td><code>fr</code></td><td>Francia</td></tr>
+                    <tr><td><code>gov</code></td><td>Gobierno de EE. UU.</td><td><code>jp</code></td><td>Japón</td></tr>
+                    <tr><td><code>org</code></td><td>Sin ánimo de lucro</td><td><code>ar</code></td><td>Argentina</td></tr>
+                    <tr><td><code>net</code></td><td>Proveedores de Internet</td><td><code>au</code></td><td>Australia</td></tr>
+                </tbody>
+            </table>
+            </div>
+            <p>El nombre completo, con toda la ruta, es el <strong>FQDN</strong> (<em>Fully Qualified Domain Name</em>), o nombre totalmente cualificado. Cada equipo de la red tiene un único FQDN, aunque tenga varias tarjetas de red.</p>
+            <p>La jerarquía de nombres <strong>no tiene por qué seguir la red física</strong>: dos equipos de la misma subred pueden estar en subdominios distintos. Para nombrar a un usuario se añade <code>@</code> por la izquierda: <code>alfonso@winnt.uclm.edu</code>.</p>
+            <div data-checkpoint="1"></div>
+
+            <h2 id="resolucion">3. Cómo se resuelve un nombre</h2>
+<pre><code>1. El usuario escribe  www.cisco.com
+2. El equipo pregunta a su servidor DNS
+3. El servidor busca en sus registros
+4. Devuelve la dirección numérica y el equipo ya puede conectar</code></pre>
+            <ul>
+                <li>El servidor guarda <strong>registros de recursos</strong>: cada uno con un <strong>nombre</strong>, una <strong>dirección</strong> y un <strong>tipo</strong>.</li>
+                <li>Si no puede resolver con sus registros, <strong>pregunta a otros servidores</strong>. Hay una jerarquía de servidores DNS.</li>
+                <li>Guarda un tiempo la respuesta en <strong>caché</strong>. En Windows se ve con <code>ipconfig /displaydns</code>.</li>
+            </ul>
+            <div data-checkpoint="2"></div>
+
+            <h2 id="nslookup">4. La herramienta nslookup</h2>
+            <p><strong>nslookup</strong> permite preguntar a mano a un servidor de nombres. Sirve para resolver problemas y ver si el servidor responde.</p>
+<div class="comando"><pre><code>nslookup www.par.local</code></pre></div>
+<pre><code>Server: [192.168.11.5]          ← a quién se pregunta
+Address:  192.168.11.5
+
+Non-authoritative answer:
+Name:   www.par.local           ← lo que se preguntó
+Address:   192.168.11.5         ← la respuesta</code></pre>
+            <p>Si el nombre no existe, la salida lo dice: <code>can&#39;t find noexiste.par.local: Non-existent domain.</code></p>
+
+            <h2 id="resumen">5. Resumen y errores frecuentes</h2>
+            <div class="destacado">
+                <strong>Lo que hay que llevarse</strong>
+                <ul>
+                    <li>DNS convierte nombres en direcciones; puerto 53.</li>
+                    <li>El nombre se lee de derecha a izquierda; completo es el FQDN.</li>
+                    <li>El servidor responde con sus registros o pregunta a otros, y guarda en caché.</li>
+                </ul>
+            </div>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
+                <tbody>
+                    <tr><td>«Sin DNS no hay red»</td><td>Por dirección IP se sigue llegando.</td></tr>
+                    <tr><td>«El dominio indica la subred»</td><td>La jerarquía no sigue la red física.</td></tr>
+                    <tr><td>«El primer nivel es el de la izquierda»</td><td>Es el de la derecha.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">6. Repaso con flashcards</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio"><h2>Quiz del día</h2><p>12 preguntas · 20 minutos</p></div>
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+        <div id="quiz"></div>
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="../../Semana_38/Dia_05/teoria.html">← Semana 38</a></span>
+        <span><a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+</div>
+<script>
+    const interactivoData = {
+        checkpoints: [
+            { pregunta: '¿Por qué hace falta DNS si ya existen las direcciones IP?', modelo: 'Las personas recuerdan mejor nombres que números; DNS traduce unos en otros automáticamente.' },
+            { pregunta: 'Separa ftp.ventas.empresa.com en sus partes, empezando por la derecha.', modelo: 'com (primer nivel), empresa (segundo nivel), ventas (subdominio), ftp (equipo).' },
+            { pregunta: 'El servidor DNS no tiene el nombre que le piden. ¿Qué hace?', modelo: 'Pregunta a otros servidores y guarda la respuesta en caché un tiempo.' }
+        ],
+        flashcards: [
+            { frente: 'DNS', dorso: 'Sistema que convierte nombres de dominio en direcciones.' },
+            { frente: 'Puerto de DNS', dorso: '53.' },
+            { frente: 'FQDN', dorso: 'Nombre completo, con toda la ruta de la jerarquía.' },
+            { frente: 'Registro de recursos', dorso: 'Nombre, dirección y tipo.' },
+            { frente: 'nslookup', dorso: 'Consulta manual a un servidor de nombres.' },
+            { frente: 'Caché DNS en Windows', dorso: 'ipconfig /displaydns' }
+        ]
+    };
+    const quizData = {
+        titulo: 'Quiz del Día 1 — DNS',
+        tiempo: '20 minutos',
+        minutos: 20,
+        questions: [
+            { topic: 'Problema', repaso: '#problema', text: 'La función de DNS es:', options: { a: 'repartir direcciones IP', b: 'traducir nombres a direcciones', c: 'cifrar las páginas', d: 'elegir la ruta' }, answer: 'b', feedback: 'Nombres a direcciones.' },
+            { topic: 'Problema', repaso: '#problema', text: 'El puerto de DNS es el:', options: { a: '25', b: '80', c: '67', d: '53' }, answer: 'd', feedback: '53, por TCP y UDP.' },
+            { topic: 'Problema', repaso: '#problema', text: 'Las direcciones de dominio son un identificador pensado para:', options: { a: 'las personas', b: 'los switches', c: 'el cableado', d: 'la capa de enlace' }, answer: 'a', feedback: 'Son más fáciles de recordar.' },
+            { topic: 'Jerarquía', repaso: '#jerarquia', text: 'En www.miweb.com, el dominio de primer nivel es:', options: { a: 'www', b: 'miweb', c: 'com', d: 'www.miweb' }, answer: 'c', feedback: 'El de la derecha.' },
+            { topic: 'Jerarquía', repaso: '#jerarquia', text: 'En novell.desarrollo.empresa.com, «desarrollo» es:', options: { a: 'un subdominio', b: 'el equipo', c: 'el dominio de país', d: 'un puerto' }, answer: 'a', feedback: 'Está entre la organización y el equipo.' },
+            { topic: 'Jerarquía', repaso: '#jerarquia', text: '¿Cuál es un dominio de país?', options: { a: 'com', b: 'edu', c: 'net', d: 'es' }, answer: 'd', feedback: 'es es España.' },
+            { topic: 'Jerarquía', repaso: '#jerarquia', text: 'Dos equipos de la misma subred:', options: { a: 'comparten siempre subdominio', b: 'pueden estar en subdominios distintos', c: 'no pueden tener nombre', d: 'comparten el FQDN' }, answer: 'b', feedback: 'La jerarquía no sigue la red física.' },
+            { topic: 'Resolución', repaso: '#resolucion', text: 'Un registro de recursos contiene:', options: { a: 'MAC y puerto del switch', b: 'usuario y contraseña', c: 'nombre, dirección y tipo', d: 'máscara y gateway' }, answer: 'c', feedback: 'Esos tres datos.' },
+            { topic: 'Resolución', repaso: '#resolucion', text: 'Si el servidor no puede resolver un nombre con sus registros:', options: { a: 'borra la petición en silencio', b: 'consulta a otros servidores', c: 'inventa una dirección', d: 'envía un ARP' }, answer: 'b', feedback: 'Jerarquía de servidores.' },
+            { topic: 'Resolución', repaso: '#resolucion', text: 'La caché DNS sirve para:', options: { a: 'guardar un tiempo respuestas ya obtenidas', b: 'cifrar las consultas', c: 'asignar IP', d: 'guardar correo' }, answer: 'a', feedback: 'Evita preguntar otra vez.' },
+            { topic: 'nslookup', repaso: '#nslookup', text: 'nslookup se usa para:', options: { a: 'ver la tabla MAC', b: 'pedir una IP nueva', c: 'consultar a mano un servidor de nombres', d: 'ver las rutas' }, answer: 'c', feedback: 'Sirve para diagnosticar DNS.' },
+            { topic: 'nslookup', repaso: '#nslookup', text: 'Un ping a la IP responde y al nombre no. Lo primero que revisas es:', options: { a: 'el cable', b: 'el STP', c: 'la máscara del switch', d: 'DNS' }, answer: 'd', feedback: 'La red funciona; falla la traducción.' }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

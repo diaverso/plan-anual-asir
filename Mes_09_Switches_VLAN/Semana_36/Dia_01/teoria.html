@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 1 — Enrutar entre VLAN</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Enrutar entre VLAN</h1><p>Semana 36 · Día 1 · Enrutamiento inter-VLAN</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 26 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 60 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 20 min</div>
+        <div class="info-item"><strong>Capa:</strong> Red</div>
+    </div>
+    <div class="content">
+        <div id="repaso-fallos"></div>
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#problema">Dos VLAN no se hablan</a></li>
+                <li><a href="#puerta">La puerta de enlace</a></li>
+                <li><a href="#metodos">Tres formas de resolverlo</a></li>
+                <li><a href="#heredado">El método heredado</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
+                <li><a href="#repaso">Flashcards</a></li>
+            </ol>
+        </div>
+        <div class="teoria">
+            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>Apuntes de clase sobre enrutamiento entre VLAN. Las salidas se han obtenido en Packet Tracer.</p></div>
+
+            <h2 id="problema">1. Dos VLAN no se hablan</h2>
+            <p>Cada VLAN es un dominio de difusión y lleva su propia red IP. El troncal de la semana pasada junta la VLAN 10 de un conmutador con la VLAN 10 del otro, pero <strong>no pasa tráfico de la 10 a la 20</strong>.</p>
+            <p>Para eso hace falta un equipo de capa 3: un <strong>router</strong> o un <strong>conmutador de capa 3</strong>. Reenviar tráfico de una VLAN a otra se llama <strong>enrutamiento inter-VLAN</strong>.</p>
+<pre><code>PC1 (VLAN 10) ──╳── PC2 (VLAN 20)     sin capa 3
+PC1 ──▶ router ──▶ PC2                así sí</code></pre>
+            <div data-checkpoint="0"></div>
+
+            <h2 id="puerta">2. La puerta de enlace</h2>
+            <p>Un PC que envía a otra red entrega el paquete a su <strong>puerta de enlace predeterminada</strong>. En cada VLAN es la dirección del router en esa red.</p>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>VLAN</th><th>Red</th><th>Puerta de enlace</th></tr></thead>
+                <tbody>
+                    <tr><td>10 VENTAS</td><td>192.168.10.0/24</td><td>192.168.10.1</td></tr>
+                    <tr><td>20 TECNICOS</td><td>192.168.20.0/24</td><td>192.168.20.1</td></tr>
+                </tbody>
+            </table>
+            </div>
+            <p>Sin router, el ping de PC1 a PC2 pierde los cuatro paquetes aunque tengas la puerta de enlace escrita.</p>
+            <div data-checkpoint="1"></div>
+
+            <h2 id="metodos">3. Tres formas de resolverlo</h2>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Método</th><th>Cómo</th><th>Para quién</th></tr></thead>
+                <tbody>
+                    <tr><td>Heredado</td><td>Una interfaz del router por cada VLAN</td><td>Antiguo; no escala</td></tr>
+                    <tr><td><em>Router-on-a-stick</em></td><td>Una interfaz dividida en subinterfaces</td><td>Redes pequeñas y medianas</td></tr>
+                    <tr><td>Conmutador de capa 3</td><td>Interfaces virtuales (SVI)</td><td>Redes medianas y grandes</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <figure class="figura">
+                <img src="../../../imagenes/m09_s36_d01_metodos.png" alt="Tres paneles con dos PC de las VLAN 10 y 20: router con dos cables, router con un solo enlace troncal y conmutador de capa 3 sin router." width="1902" height="827" loading="lazy">
+                <figcaption>Las tres formas de enrutar entre VLAN.</figcaption>
+            </figure>
+
+            <h2 id="heredado">4. El método heredado</h2>
+            <p>Cada interfaz del router se conecta a un puerto de <strong>acceso</strong> de una VLAN distinta, y su IP es la puerta de enlace de esa VLAN.</p>
+<pre><code>R1 G0/0 (192.168.10.1) ── SW1 Fa0/21 (acceso VLAN 10)
+R1 G0/1 (192.168.20.1) ── SW1 Fa0/22 (acceso VLAN 20)</code></pre>
+            <p>El router ve dos redes conectadas directamente, sin escribir ninguna ruta:</p>
+<pre><code>R1# show ip route
+C   192.168.10.0/24 is directly connected, GigabitEthernet0/0
+C   192.168.20.0/24 is directly connected, GigabitEthernet0/1</code></pre>
+            <p>El camino de PC1 a otro PC de la VLAN 20 pasa por el router:</p>
+<pre><code>C:\> tracert 192.168.20.22
+  1   192.168.10.1
+  2   192.168.20.22</code></pre>
+            <p>El límite es claro: seis VLAN serían seis interfaces y seis puertos del conmutador. Los apuntes avisan de que este método ya no se implanta.</p>
+            <div data-checkpoint="2"></div>
+
+            <h2 id="resumen">5. Resumen y errores frecuentes</h2>
+            <div class="destacado">
+                <strong>Lo que hay que llevarse</strong>
+                <ul>
+                    <li>Entre VLAN distintas hace falta capa 3.</li>
+                    <li>Cada VLAN tiene su red y su puerta de enlace.</li>
+                    <li>Heredado: una interfaz por VLAN, en puertos de acceso.</li>
+                </ul>
+            </div>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
+                <tbody>
+                    <tr><td>«El troncal comunica las VLAN entre sí»</td><td>Solo las transporta; no encamina.</td></tr>
+                    <tr><td>«Basta con poner la puerta de enlace»</td><td>Tiene que haber un equipo con esa dirección.</td></tr>
+                    <tr><td>«Todas las VLAN comparten puerta de enlace»</td><td>Cada red tiene la suya.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">6. Repaso con flashcards</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio"><h2>Quiz del día</h2><p>12 preguntas · 20 minutos</p></div>
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+        <div id="quiz"></div>
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="../../Semana_35/Dia_05/teoria.html">← Semana 35</a></span>
+        <span><a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+</div>
+<script>
+    const interactivoData = {
+        checkpoints: [
+            { pregunta: '¿Por qué un troncal correcto no permite que un PC de la VLAN 10 llegue a uno de la 20?', modelo: 'El troncal transporta las tramas de cada VLAN por separado. Son redes distintas y hace falta un equipo de capa 3 que las encamine.' },
+            { pregunta: 'La VLAN 30 usa 192.168.30.0/24. ¿Qué puerta de enlace pones en sus PC y quién la tiene?', modelo: 'Por ejemplo 192.168.30.1: la dirección del router (o de la SVI) en esa red.' },
+            { pregunta: '¿Qué límite tiene el método heredado?', modelo: 'Gasta una interfaz del router y un puerto del conmutador por cada VLAN; los routers tienen pocas interfaces.' }
+        ],
+        flashcards: [
+            { frente: 'Enrutamiento inter-VLAN', dorso: 'Reenviar tráfico de una VLAN a otra.' },
+            { frente: 'Quién puede hacerlo', dorso: 'Un router o un conmutador de capa 3.' },
+            { frente: 'Puerta de enlace', dorso: 'La IP del router en la red de la VLAN.' },
+            { frente: 'Método heredado', dorso: 'Una interfaz por VLAN.' },
+            { frente: 'Router-on-a-stick', dorso: 'Una interfaz con subinterfaces.' },
+            { frente: 'SVI', dorso: 'Interfaz virtual en un conmutador de capa 3.' }
+        ]
+    };
+    const quizData = {
+        titulo: 'Quiz del Día 1 — Enrutar entre VLAN',
+        tiempo: '20 minutos',
+        minutos: 20,
+        questions: [
+            { topic: 'Problema', repaso: '#problema', text: 'Dos PC en el mismo conmutador, uno en la VLAN 10 y otro en la 20, sin router:', options: { a: 'se comunican', b: 'se comunican si comparten máscara', c: 'no se comunican', d: 'se comunican por la VLAN 1' }, answer: 'c', feedback: 'Hace falta capa 3.' },
+            { topic: 'Problema', repaso: '#problema', text: '¿Qué equipo puede encaminar entre VLAN?', options: { a: 'un router', b: 'un concentrador', c: 'un punto de acceso', d: 'un repetidor' }, answer: 'a', feedback: 'O un conmutador de capa 3.' },
+            { topic: 'Problema', repaso: '#problema', text: 'Cada VLAN suele llevar:', options: { a: 'la misma red que las demás', b: 'ninguna red', c: 'solo IPv6', d: 'su propia red IP' }, answer: 'd', feedback: 'Una red por VLAN.' },
+            { topic: 'Puerta', repaso: '#puerta', text: 'PC1 (192.168.10.11/24) envía a 192.168.20.21. ¿A quién entrega el paquete?', options: { a: 'al destino directamente', b: 'a su puerta de enlace', c: 'a todos por difusión', d: 'a nadie' }, answer: 'b', feedback: 'El destino está en otra red.' },
+            { topic: 'Puerta', repaso: '#puerta', text: 'La puerta de enlace de la VLAN 20 (192.168.20.0/24) puede ser:', options: { a: '192.168.10.1', b: '192.168.20.0', c: '192.168.20.1', d: '192.168.20.255' }, answer: 'c', feedback: 'Una dirección útil de su red.' },
+            { topic: 'Puerta', repaso: '#puerta', text: 'Un PC tiene la puerta de enlace bien escrita pero no existe ningún router. El ping a otra VLAN:', options: { a: 'falla', b: 'funciona', c: 'funciona a la segunda', d: 'usa el troncal' }, answer: 'a', feedback: 'Nadie tiene esa dirección.' },
+            { topic: 'Métodos', repaso: '#metodos', text: '¿Qué método usa subinterfaces?', options: { a: 'heredado', b: 'router-on-a-stick', c: 'SVI', d: 'STP' }, answer: 'b', feedback: 'Una interfaz física, varias lógicas.' },
+            { topic: 'Métodos', repaso: '#metodos', text: 'En una red grande de campus, lo más escalable es:', options: { a: 'heredado', b: 'un concentrador', c: 'un PC con dos tarjetas', d: 'un conmutador de capa 3 con SVI' }, answer: 'd', feedback: 'Enruta por hardware.' },
+            { topic: 'Heredado', repaso: '#heredado', text: 'Con el método heredado y 4 VLAN, el router necesita:', options: { a: '1 interfaz', b: '2 interfaces', c: '8 interfaces', d: '4 interfaces' }, answer: 'd', feedback: 'Una por VLAN.' },
+            { topic: 'Heredado', repaso: '#heredado', text: 'En el método heredado, los puertos del conmutador hacia el router son:', options: { a: 'troncales', b: 'de acceso', c: 'apagados', d: 'de la VLAN 1 siempre' }, answer: 'b', feedback: 'Cada uno en su VLAN.' },
+            { topic: 'Heredado', repaso: '#heredado', text: 'En «show ip route», las redes de las VLAN aparecen como:', options: { a: 'R', b: 'O', c: 'C (conectadas)', d: 'S' }, answer: 'c', feedback: 'Están en las propias interfaces.' },
+            { topic: 'Heredado', repaso: '#heredado', text: '«tracert» de PC1 a un PC de otra VLAN muestra como primer salto:', options: { a: 'la puerta de enlace de PC1', b: 'el PC destino', c: 'el conmutador', d: 'ningún salto' }, answer: 'a', feedback: 'Pasa por el router.' }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

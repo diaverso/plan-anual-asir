@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 4 — Retransmisión DHCP y problemas</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Retransmisión DHCP y problemas</h1><p>Semana 39 · Día 4 · DNS y DHCP</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 33 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 56 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 22 min</div>
+        <div class="info-item"><strong>Capa:</strong> Aplicación</div>
+    </div>
+    <div class="content">
+        <div id="repaso-fallos"></div>
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#barrera">El router como barrera</a></li>
+                <li><a href="#helper">La dirección de ayuda</a></li>
+                <li><a href="#problemas">Resolver problemas</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
+                <li><a href="#repaso">Flashcards</a></li>
+            </ol>
+        </div>
+        <div class="teoria">
+            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>Libro, apartado 11.3; Cisco CCNA, <em>Routing y switching</em> cap. 10.</p></div>
+
+            <h2 id="barrera">1. El router como barrera</h2>
+            <p>El Discover es una <strong>difusión</strong>, y los routers <strong>filtran las difusiones</strong>. Por eso, por defecto, un servidor DHCP no puede atender a equipos que están al otro lado de un router.</p>
+<pre><code>PC1 ── SW1 ──┤ R1 ├── SW2 ── SRV1 (servidor DHCP)
+   difusión ─▶│  ✗</code></pre>
+            <p>En una empresa interesa un único servidor para todas las redes. La solución no es poner uno en cada una.</p>
+            <div data-checkpoint="0"></div>
+
+            <h2 id="helper">2. La dirección de ayuda</h2>
+            <p>El router puede <strong>retransmitir</strong> la petición al servidor:</p>
+<div class="comando"><pre><code>interface g0/0
+ ip helper-address 192.168.11.5</code></pre></div>
+            <ul>
+                <li>Se pone en la interfaz <strong>donde están los clientes</strong>.</li>
+                <li>La dirección es la del <strong>servidor</strong>.</li>
+                <li>Se comprueba con <code>show ip interface g0/0</code>: <code>Helper address is 192.168.11.5</code>.</li>
+            </ul>
+            <p>El servidor sabe de qué red viene la petición por el campo <strong>GIADDR</strong> (dirección del gateway) del mensaje. Si va en blanco, el cliente está en su mismo segmento. Así elige el pool correcto.</p>
+            <div data-checkpoint="1"></div>
+
+            <figure class="figura">
+                <img src="../../../imagenes/m10_s39_d04_relay.png" alt="Dos PC de la red 192.168.10.0/24 envían una difusión a R1, que con ip helper-address la reenvía en unidifusión al servidor DHCP 192.168.11.5." width="1344" height="756" loading="lazy">
+                <figcaption>El router convierte la difusión en unidifusión.</figcaption>
+            </figure>
+
+            <h2 id="problemas">3. Resolver problemas</h2>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Tarea</th><th>Qué se hace</th></tr></thead>
+                <tbody>
+                    <tr><td>1. Conflictos de dirección</td><td><code>show ip dhcp conflict</code></td></tr>
+                    <tr><td>2. Conectividad física</td><td>Cables e interfaces arriba</td></tr>
+                    <tr><td>3. Probar con IP estática</td><td>Si así funciona, el fallo es de DHCP</td></tr>
+                    <tr><td>4. Puertos del switch</td><td>VLAN correcta en cada puerto</td></tr>
+                    <tr><td>5. Probar desde la misma subred o VLAN</td><td>Separa el servidor de la retransmisión</td></tr>
+                </tbody>
+            </table>
+            </div>
+            <p>Comprueba además en el router que el servicio no esté desactivado (<code>show running-config | include no service dhcp</code>) y que la interfaz tenga su <code>ip helper-address</code>.</p>
+            <div data-checkpoint="2"></div>
+
+            <h2 id="resumen">4. Resumen y errores frecuentes</h2>
+            <div class="destacado">
+                <strong>Lo que hay que llevarse</strong>
+                <ul>
+                    <li>El router no deja pasar difusiones.</li>
+                    <li><code>ip helper-address</code> en la interfaz de los clientes, apuntando al servidor.</li>
+                    <li>Con IP estática se separa un fallo de red de uno de DHCP.</li>
+                </ul>
+            </div>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
+                <tbody>
+                    <tr><td>Poner el helper en la interfaz del servidor</td><td>Va en la de los clientes.</td></tr>
+                    <tr><td>Apuntar el helper al propio router</td><td>Apunta al servidor.</td></tr>
+                    <tr><td>Poner un servidor por red «porque no llega»</td><td>Basta retransmitir.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">5. Repaso con flashcards</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio"><h2>Quiz del día</h2><p>12 preguntas · 22 minutos</p></div>
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+        <div id="quiz"></div>
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="../Dia_03/teoria.html">← Día 3</a></span>
+        <span><a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+</div>
+<script>
+    const interactivoData = {
+        checkpoints: [
+            { pregunta: '¿Por qué un Discover no llega a un servidor de otra red?', modelo: 'Es una difusión y el router no la deja pasar.' },
+            { pregunta: 'Escribe la configuración de retransmisión si los clientes están en g0/1 y el servidor es 10.0.0.9.', modelo: 'interface g0/1 · ip helper-address 10.0.0.9' },
+            { pregunta: '¿Qué demuestra poner una IP estática a un PC durante el diagnóstico?', modelo: 'Si así funciona, la red está bien y el problema está en DHCP.' }
+        ],
+        flashcards: [
+            { frente: 'Retransmisión DHCP', dorso: 'ip helper-address en la interfaz de los clientes.' },
+            { frente: 'Dirección del helper', dorso: 'La del servidor DHCP.' },
+            { frente: 'GIADDR', dorso: 'Dirección del gateway; indica de qué red viene la petición.' },
+            { frente: 'Por qué no cruza el Discover', dorso: 'Es difusión.' },
+            { frente: 'Conflictos de dirección', dorso: 'show ip dhcp conflict' },
+            { frente: 'Probar con IP estática', dorso: 'Separa fallo de red de fallo de DHCP.' }
+        ]
+    };
+    const quizData = {
+        titulo: 'Quiz del Día 4 — Retransmisión y problemas',
+        tiempo: '22 minutos',
+        minutos: 22,
+        questions: [
+            { topic: 'Barrera', repaso: '#barrera', text: 'El router, por defecto, con las difusiones:', options: { a: 'las filtra', b: 'las reenvía a todo', c: 'las duplica', d: 'las cifra' }, answer: 'a', feedback: 'Las filtra.' },
+            { topic: 'Barrera', repaso: '#barrera', text: 'Un PC al otro lado de un router del servidor, sin retransmisión:', options: { a: 'recibe IP más despacio', b: 'recibe una IP del servidor igualmente', c: 'recibe solo el DNS', d: 'no recibe respuesta' }, answer: 'd', feedback: 'El Discover no llega.' },
+            { topic: 'Barrera', repaso: '#barrera', text: 'Para dar DHCP a cinco redes lo razonable es:', options: { a: 'cinco servidores', b: 'quitar los routers', c: 'un servidor y retransmisión', d: 'solo direcciones estáticas' }, answer: 'c', feedback: 'Centralizar.' },
+            { topic: 'Helper', repaso: '#helper', text: 'ip helper-address se configura en:', options: { a: 'la interfaz del servidor', b: 'la interfaz de los clientes', c: 'el modo global', d: 'el pool' }, answer: 'b', feedback: 'Donde llega la difusión.' },
+            { topic: 'Helper', repaso: '#helper', text: 'La dirección que acompaña a ip helper-address es la:', options: { a: 'del servidor DHCP', b: 'del cliente', c: 'de difusión', d: 'MAC del switch' }, answer: 'a', feedback: 'El destino de la retransmisión.' },
+            { topic: 'Helper', repaso: '#helper', text: 'El campo GIADDR sirve para que el servidor:', options: { a: 'cifre la respuesta', b: 'mida la distancia', c: 'sepa de qué red viene la petición', d: 'elija el DNS raíz' }, answer: 'c', feedback: 'Así elige el pool.' },
+            { topic: 'Helper', repaso: '#helper', text: 'GIADDR en blanco indica que el cliente:', options: { a: 'no tiene MAC', b: 'está en el mismo segmento', c: 'está en Internet', d: 'usa IPv6' }, answer: 'b', feedback: 'No ha pasado por un router.' },
+            { topic: 'Problemas', repaso: '#problemas', text: 'Con IP estática todo funciona y por DHCP no. El fallo está en:', options: { a: 'el cable', b: 'la tarjeta', c: 'las rutas', d: 'DHCP' }, answer: 'd', feedback: 'La red está bien.' },
+            { topic: 'Problemas', repaso: '#problemas', text: 'show ip dhcp conflict ayuda en la tarea de:', options: { a: 'resolver conflictos de dirección', b: 'revisar cables', c: 'revisar VLAN', d: 'revisar DNS' }, answer: 'a', feedback: 'Primera tarea.' },
+            { topic: 'Problemas', repaso: '#problemas', text: 'Un puerto del switch en la VLAN equivocada:', options: { a: 'no afecta a DHCP', b: 'cambia la MAC', c: 'puede impedir que la petición llegue', d: 'alarga el arrendamiento' }, answer: 'c', feedback: 'La difusión se queda en su VLAN.' },
+            { topic: 'Problemas', repaso: '#problemas', text: 'Probar el servidor desde su misma subred permite:', options: { a: 'medir el ancho de banda', b: 'saber si el fallo es del servidor o de la retransmisión', c: 'cifrar el tráfico', d: 'borrar la caché' }, answer: 'b', feedback: 'Aísla el problema.' },
+            { topic: 'Problemas', repaso: '#problemas', text: '¿Qué orden muestra si la interfaz tiene dirección de ayuda?', options: { a: 'show ip route', b: 'show mac address-table', c: 'show version', d: 'show ip interface' }, answer: 'd', feedback: 'Línea Helper address.' }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 1 — Capa de transporte y puertos</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Capa de transporte y puertos</h1><p>Semana 37 · Día 1 · TCP</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 21 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 62 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 20 min</div>
+        <div class="info-item"><strong>Capa:</strong> Transporte</div>
+    </div>
+    <div class="content">
+        <div id="repaso-fallos"></div>
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#problema">¿Para qué programa es?</a></li>
+                <li><a href="#funciones">Qué hace la capa de transporte</a></li>
+                <li><a href="#puertos">Los puertos</a></li>
+                <li><a href="#socket">Sockets y conversaciones</a></li>
+                <li><a href="#netstat">netstat</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
+                <li><a href="#repaso">Flashcards</a></li>
+            </ol>
+        </div>
+        <div class="teoria">
+            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>Libro, apartado 5.3; Cisco CCNA, <em>Introducción a redes</em> cap. 7; y «La capa de transporte» de <a href="https://oscarmaestre.github.io/apuntes_redes/">Óscar Maestre</a>. La salida de <code>netstat</code> se ha obtenido en Packet Tracer.</p></div>
+
+            <h2 id="problema">1. ¿Para qué programa es?</h2>
+            <p>La IP lleva un paquete hasta una <strong>máquina</strong>. Pero en esa máquina puede haber un servidor web y una base de datos a la vez. ¿Quién recibe los datos? La IP no lo sabe.</p>
+<pre><code>Dirección MAC    → qué tarjeta, dentro de la LAN
+Dirección IP     → qué máquina
+Puerto           → qué programa</code></pre>
+            <div data-checkpoint="0"></div>
+
+            <h2 id="funciones">2. Qué hace la capa de transporte</h2>
+            <p>Establece una comunicación temporal entre <strong>dos aplicaciones</strong> y lleva sus datos. Sus responsabilidades:</p>
+            <ul>
+                <li><strong>Seguir cada conversación</strong> entre aplicaciones por separado.</li>
+                <li><strong>Segmentar</strong> los datos y volver a unirlos en el destino.</li>
+                <li><strong>Identificar la aplicación</strong> mediante el número de puerto.</li>
+                <li><strong>Multiplexar</strong>: varias conversaciones comparten a la vez la misma red.</li>
+            </ul>
+            <p>En TCP/IP hay dos protocolos para hacerlo:</p>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th></th><th>TCP</th><th>UDP</th></tr></thead>
+                <tbody>
+                    <tr><td>Conexión</td><td>Orientado a conexión</td><td>Sin conexión</td></tr>
+                    <tr><td>Fiabilidad</td><td>Acusa recibo y retransmite</td><td>No garantiza la entrega</td></tr>
+                    <tr><td>Sobrecarga</td><td>Mayor</td><td>Menor</td></tr>
+                </tbody>
+            </table>
+            </div>
+            <p>El protocolo lo elige quien programa la aplicación, según lo que necesite. El usuario no lo cambia. Esta semana se estudia TCP; la que viene, UDP.</p>
+            <div data-checkpoint="1"></div>
+
+            <h2 id="puertos">3. Los puertos</h2>
+            <p>Un puerto es un número de <strong>16 bits</strong>. El sistema operativo lo usa para saber a qué programa entregar cada dato que llega.</p>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Rango</th><th>Grupo</th><th>Uso</th></tr></thead>
+                <tbody>
+                    <tr><td>0 – 1023</td><td>Bien conocidos</td><td>Servicios estandarizados</td></tr>
+                    <tr><td>1024 – 49151</td><td>Registrados</td><td>Servicios de terceros</td></tr>
+                    <tr><td>49152 – 65535</td><td>Privados o dinámicos</td><td>Temporales, los eligen los clientes</td></tr>
+                </tbody>
+            </table>
+            </div>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Puerto</th><th>Servicio</th></tr></thead>
+                <tbody>
+                    <tr><td>20 y 21</td><td>FTP (datos y control)</td></tr>
+                    <tr><td>22</td><td>SSH</td></tr>
+                    <tr><td>23</td><td>Telnet</td></tr>
+                    <tr><td>25</td><td>SMTP (envío de correo)</td></tr>
+                    <tr><td>53</td><td>DNS</td></tr>
+                    <tr><td>69</td><td>TFTP</td></tr>
+                    <tr><td>80</td><td>HTTP</td></tr>
+                    <tr><td>110</td><td>POP3</td></tr>
+                    <tr><td>143</td><td>IMAP</td></tr>
+                    <tr><td>443</td><td>HTTPS</td></tr>
+                </tbody>
+            </table>
+            </div>
+            <p>El <strong>servidor</strong> escucha siempre en el mismo puerto, para que se le pueda encontrar. El <strong>cliente</strong> usa uno cualquiera, elegido sobre la marcha. Un puerto está <strong>abierto</strong> o a la escucha cuando hay un programa en ejecución atendiéndolo.</p>
+            <div data-checkpoint="2"></div>
+
+            <h2 id="socket">4. Sockets y conversaciones</h2>
+            <p>El par <strong>IP:puerto</strong> se llama <strong>socket</strong> o conector. Una conexión queda definida por los dos sockets, origen y destino:</p>
+<pre><code>(192.168.1.11:1025 , 192.168.1.100:80)
+      cliente              servidor</code></pre>
+
+            <figure class="figura">
+                <img src="../../../imagenes/m10_s37_d01_puertos.png" alt="PC1 abre dos conversaciones con SRV1: desde el puerto 1025 al 80 y desde el 1026 al 21." width="1672" height="941" loading="lazy">
+                <figcaption>Mismas IP, puertos distintos: dos conversaciones.</figcaption>
+            </figure>
+            <p>Si el cliente abre dos pestañas contra el mismo servidor, el socket de destino se repite, pero cambia el puerto de origen: son dos conversaciones distintas. En IPv6 la dirección va entre corchetes: <code>[2001:db8::1a68:5701]:443</code>.</p>
+            <p>En la respuesta los papeles se invierten: el puerto 80 pasa a ser el de <strong>origen</strong> y el del cliente, el de destino.</p>
+
+            <h2 id="netstat">5. netstat</h2>
+            <p><code>netstat</code> muestra las conexiones TCP que tiene abiertas un equipo. En PC1, tras visitar la web de SRV1:</p>
+<pre><code>C:\>netstat
+Active Connections
+
+  Proto  Local Address          Foreign Address        State
+  TCP    192.168.1.11:1028      192.168.1.100:80       CLOSING</code></pre>
+            <p><em>Local Address</em> es el socket propio y <em>Foreign Address</em> el del otro extremo. Packet Tracer reparte los puertos de cliente a partir del 1025, fuera del rango dinámico: en un equipo real verás números mucho más altos.</p>
+
+            <h2 id="resumen">6. Resumen y errores frecuentes</h2>
+            <div class="destacado">
+                <strong>Lo que hay que llevarse</strong>
+                <ul>
+                    <li>IP identifica la máquina; el puerto, el programa.</li>
+                    <li>Tres rangos: bien conocidos, registrados y dinámicos.</li>
+                    <li>Socket = IP:puerto. Dos sockets definen una conexión.</li>
+                </ul>
+            </div>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
+                <tbody>
+                    <tr><td>«El cliente web usa el puerto 80»</td><td>El 80 es el del servidor; el cliente usa otro.</td></tr>
+                    <tr><td>«El puerto es el conector del switch»</td><td>Aquí es un número lógico de 16 bits.</td></tr>
+                    <tr><td>«El usuario elige TCP o UDP»</td><td>Lo decide la aplicación.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">7. Repaso con flashcards</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio"><h2>Quiz del día</h2><p>12 preguntas · 20 minutos</p></div>
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+        <div id="quiz"></div>
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a></span>
+        <span><a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+</div>
+<script>
+    const interactivoData = {
+        checkpoints: [
+            { pregunta: 'Un paquete llega a un servidor con web y base de datos. ¿Cómo sabe el sistema operativo a quién dárselo?', modelo: 'Por el puerto de destino que viaja en la cabecera de transporte.' },
+            { pregunta: 'Di una diferencia entre TCP y UDP y qué se paga por ella.', modelo: 'TCP garantiza la entrega con acuses y retransmisiones, a cambio de más sobrecarga en la red.' },
+            { pregunta: '¿Por qué el servidor web no puede elegir un puerto al azar cada vez que arranca?', modelo: 'Los clientes necesitan conocer el puerto de destino de antemano; por eso escucha siempre en el mismo.' }
+        ],
+        flashcards: [
+            { frente: 'Capa de transporte', dorso: 'Comunicación entre aplicaciones.' },
+            { frente: 'Puerto', dorso: 'Número de 16 bits que identifica el programa.' },
+            { frente: 'Bien conocidos', dorso: '0 a 1023.' },
+            { frente: 'Registrados', dorso: '1024 a 49151.' },
+            { frente: 'Dinámicos', dorso: '49152 a 65535.' },
+            { frente: 'Socket', dorso: 'IP:puerto.' },
+            { frente: 'HTTP / HTTPS', dorso: '80 / 443.' },
+            { frente: 'DNS', dorso: '53.' },
+            { frente: 'netstat', dorso: 'Conexiones abiertas del equipo.' }
+        ]
+    };
+    const quizData = {
+        titulo: 'Quiz del Día 1 — Capa de transporte',
+        tiempo: '20 minutos',
+        minutos: 20,
+        questions: [
+            { topic: 'Transporte', repaso: '#problema', text: '¿Qué identifica el número de puerto?', options: { a: 'la tarjeta de red', b: 'la red de destino', c: 'el programa dentro del equipo', d: 'el cable usado' }, answer: 'c', feedback: 'La máquina la identifica la IP.' },
+            { topic: 'Transporte', repaso: '#funciones', text: 'Un PC descarga un fichero mientras reproduce vídeo por la misma tarjeta. Esa convivencia es:', options: { a: 'multiplexación', b: 'encapsulación física', c: 'enrutamiento', d: 'conmutación' }, answer: 'a', feedback: 'Varias conversaciones a la vez.' },
+            { topic: 'Transporte', repaso: '#funciones', text: '¿Qué protocolo retransmite lo que se pierde?', options: { a: 'UDP', b: 'IP', c: 'ARP', d: 'TCP' }, answer: 'd', feedback: 'TCP acusa recibo y retransmite.' },
+            { topic: 'Transporte', repaso: '#funciones', text: '¿Quién decide que una aplicación use TCP o UDP?', options: { a: 'el router', b: 'quien programa la aplicación', c: 'el usuario al conectarse', d: 'el conmutador' }, answer: 'b', feedback: 'Va en el diseño del programa.' },
+            { topic: 'Puertos', repaso: '#puertos', text: '¿Cuántos bits tiene un número de puerto?', options: { a: '8', b: '16', c: '32', d: '48' }, answer: 'b', feedback: 'Hasta 65535.' },
+            { topic: 'Puertos', repaso: '#puertos', text: 'El puerto 3306 pertenece al grupo de:', options: { a: 'bien conocidos', b: 'dinámicos', c: 'registrados', d: 'ninguno, no existe' }, answer: 'c', feedback: '1024 a 49151.' },
+            { topic: 'Puertos', repaso: '#puertos', text: 'Un cliente Windows abre una web. ¿Qué puerto de origen es esperable?', options: { a: '51234', b: '80', c: '443', d: '21' }, answer: 'a', feedback: 'Los clientes usan puertos dinámicos.' },
+            { topic: 'Puertos', repaso: '#puertos', text: '¿Cuándo se dice que un puerto está abierto?', options: { a: 'cuando el cable está conectado', b: 'cuando tiene una IP', c: 'cuando es menor de 1024', d: 'cuando un programa está a la escucha en él' }, answer: 'd', feedback: 'Sin programa no hay quien responda.' },
+            { topic: 'Sockets', repaso: '#socket', text: '¿Qué es 192.168.1.100:80?', options: { a: 'una máscara', b: 'un socket', c: 'una ruta', d: 'una VLAN' }, answer: 'b', feedback: 'IP más puerto.' },
+            { topic: 'Sockets', repaso: '#socket', text: 'El servidor responde a (192.168.1.11:1025 → 192.168.1.100:80). El puerto de destino de la respuesta es:', options: { a: '80', b: '1024', c: '1025', d: '53' }, answer: 'c', feedback: 'Se invierten origen y destino.' },
+            { topic: 'netstat', repaso: '#netstat', text: 'En netstat, «Foreign Address» es:', options: { a: 'el socket del otro extremo', b: 'la puerta de enlace', c: 'la MAC del switch', d: 'el servidor DNS' }, answer: 'a', feedback: 'Extremo remoto.' },
+            { topic: 'netstat', repaso: '#netstat', text: 'netstat muestra «192.168.1.11:1028  192.168.1.100:21». ¿Qué servicio se está usando?', options: { a: 'web', b: 'correo', c: 'DNS', d: 'FTP' }, answer: 'd', feedback: 'Puerto 21 en el extremo remoto.' }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

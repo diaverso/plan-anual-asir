@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 2 — Ejercicios: VLAN permitidas</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Ejercicios — VLAN permitidas</h1><p>Semana 35 · Día 2</p></div>
+    <div class="info-bar"><div class="info-item"><strong>Tiempo:</strong> 80 min</div><div class="info-item"><strong>Ejercicios:</strong> 5</div></div>
+    <div class="content">
+        <div class="progress-bar"><div class="progress-fill" id="progressBar" style="width: 0%"></div><span class="progress-texto" id="progressTexto"></span></div>
+        <div id="ejercicios"></div>
+        <div class="buttons"><button onclick="corregirTodo()">Corregir todo</button><button onclick="reiniciar()">Reiniciar</button></div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a></span>
+        <span><a href="laboratorio.html">Laboratorio →</a></span>
+    </div>
+</div>
+<script>
+const ejerciciosData = {
+    ejercicios: [
+        { titulo: 'EJERCICIO 1: Sigue la lista', tiempo: '14 min', enunciado: '<p>Se ejecutan en orden sobre un troncal recién creado, con las VLAN 1, 10, 20 y 30 en el conmutador:</p><pre><code>1) switchport trunk allowed vlan 10,20\n2) switchport trunk allowed vlan 30\n3) switchport trunk allowed vlan 10,30</code></pre><div class="destacado"><strong>Método</strong><p>Cada orden sustituye la lista entera. Quédate con la última.</p></div>', items: [
+            { tipo: 'numero', pregunta: '<strong>a)</strong> Tras la orden 2, ¿cuántas VLAN están permitidas?', respuesta: 1, explicacion: 'Solo la 30.' },
+            { tipo: 'texto', pregunta: '<strong>b)</strong> Tras la orden 3, escribe la lista (con comas)', respuestas: ['10,30'], ancho: 15 },
+            { tipo: 'texto', pregunta: '<strong>c)</strong> Orden para volver a permitir todas', respuestas: ['no switchport trunk allowed vlan'], ancho: 40 }
+        ] },
+        { titulo: 'EJERCICIO 2: Permisos mínimos', tiempo: '22 min', enunciado: '<p>Tres conmutadores en cadena: <strong>SW1 — SW2 — SW3</strong>. Equipos: SW1 tiene las VLAN 10 y 30; SW2, la 20; SW3, las 20 y 30.</p><div class="destacado"><strong>Método</strong><p>Para cada troncal, una VLAN se permite si hay equipos de ella a <em>los dos lados</em> del cable.</p></div><pre><code>Ejemplo: VLAN con equipos solo en SW3 → no se permite en ningún troncal</code></pre>', items: [
+            { tipo: 'tabla', pregunta: '¿Se permite? Escribe sí o no.', esquina: 'VLAN', cabecera: ['SW1–SW2', 'SW2–SW3'], filas: [
+                { etiqueta: '10', celdas: [{ respuestas: ['no'] }, { respuestas: ['no'] }] },
+                { etiqueta: '20', celdas: [{ respuestas: ['no'] }, { respuestas: ['sí', 'si'] }] },
+                { etiqueta: '30', celdas: [{ respuestas: ['sí', 'si'] }, { respuestas: ['sí', 'si'] }] }
+            ], explicacion: 'La 10 solo está en SW1. La 20 está a un solo lado del primer cable. La 30 cruza toda la cadena.' },
+            { tipo: 'desarrollo', pregunta: '¿Qué VLAN debe tener creada SW2 aunque no tenga equipos en ella?', modelo: '<p>La 30: va de SW1 a SW3 y pasa por SW2.</p>', rubrica: ['La 30', 'Va de paso'] }
+        ] },
+        { titulo: 'EJERCICIO 3: Escribe la configuración', tiempo: '18 min', enunciado: '<p>En SW2 del ejercicio anterior, Gi0/1 va a SW1 y Gi0/2 a SW3.</p>', items: [
+            { tipo: 'desarrollo', pregunta: 'Escribe la configuración de los dos troncales de SW2, con las VLAN necesarias.', modelo: '<pre><code>configure terminal\nvlan 20\nvlan 30\ninterface gigabitethernet 0/1\nswitchport mode trunk\nswitchport trunk allowed vlan 30\ninterface gigabitethernet 0/2\nswitchport mode trunk\nswitchport trunk allowed vlan 20,30\nend\nshow interfaces trunk</code></pre>', rubrica: ['Crea la 30 además de la 20', 'Modo trunk en los dos', 'Lista correcta en cada uno', 'Comprueba'] }
+        ] },
+        { titulo: 'EJERCICIO 4: Diagnostica con la salida', tiempo: '14 min', enunciado: '<pre><code>Port        Vlans allowed on trunk\nGig0/1      10,20,30\n\nPort        Vlans allowed and active in management domain\nGig0/1      10,20</code></pre>', items: [
+            { tipo: 'opcion', pregunta: '<strong>a)</strong> La VLAN 30 no funciona entre conmutadores porque:', opciones: { a: 'no está creada en este conmutador', b: 'no está permitida', c: 'es la nativa' }, respuesta: 'a', explicacion: 'Permitida sí, activa no.' },
+            { tipo: 'texto', pregunta: '<strong>b)</strong> Orden que lo resuelve', respuestas: ['vlan 30'], ancho: 20 }
+        ] },
+        { titulo: 'EJERCICIO 5: Repaso de subredes', tiempo: '12 min', enunciado: '<p>Las VLAN 10, 20 y 30 usan subredes /26 de 172.16.5.0/24, en ese orden.</p><div class="destacado"><strong>Método</strong><ol><li>/26 → máscara .192 → salto 256 − 192 = 64.</li><li>Difusión = siguiente red − 1.</li></ol></div><pre><code>Ejemplo /27: salto 32 → redes .0, .32, .64 · difusión de .0 = .31</code></pre>', items: [
+            { tipo: 'tabla', pregunta: 'Completa.', esquina: 'VLAN', cabecera: ['Red', 'Difusión'], filas: [
+                { etiqueta: '10', celdas: [{ respuestas: ['172.16.5.0'] }, { respuestas: ['172.16.5.63'] }] },
+                { etiqueta: '20', celdas: [{ respuestas: ['172.16.5.64'] }, { respuestas: ['172.16.5.127'] }] },
+                { etiqueta: '30', celdas: [{ respuestas: ['172.16.5.128'] }, { respuestas: ['172.16.5.191'] }] }
+            ], explicacion: 'Bloques de 64.' }
+        ] }
+    ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

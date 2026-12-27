@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 4 — Cierre de sesión y diagnóstico</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Cierre de sesión y diagnóstico</h1><p>Semana 37 · Día 4 · TCP</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 52 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 60 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 22 min</div>
+        <div class="info-item"><strong>Capa:</strong> Transporte</div>
+    </div>
+    <div class="content">
+        <div id="repaso-fallos"></div>
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#cierre">Cerrar la sesión</a></li>
+                <li><a href="#estados">Estados de la conexión</a></li>
+                <li><a href="#diagnostico">Diagnosticar en orden</a></li>
+                <li><a href="#cuando">Cuándo merece la pena TCP</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
+                <li><a href="#repaso">Flashcards</a></li>
+            </ol>
+        </div>
+        <div class="teoria">
+            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>Cisco CCNA, <em>Introducción a redes</em> cap. 7. Los segmentos y estados del cierre son los que muestra Packet Tracer.</p></div>
+
+            <h2 id="cierre">1. Cerrar la sesión</h2>
+            <p>Cuando no quedan datos, la sesión se <strong>termina</strong>. El indicador que lo pide es <strong>FIN</strong>. Como son dos sentidos, cada lado cierra el suyo y confirma el del otro.</p>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Envía</th><th>Indicadores</th><th>Secuencia</th><th>Acuse</th></tr></thead>
+                <tbody>
+                    <tr><td>PC2</td><td>FIN+ACK</td><td>103</td><td>472</td></tr>
+                    <tr><td>SRV1</td><td>FIN+ACK</td><td>472</td><td>104</td></tr>
+                    <tr><td>PC2</td><td>ACK</td><td>104</td><td>472</td></tr>
+                </tbody>
+            </table>
+            </div>
+            <p>El FIN, como el SYN, hace avanzar el acuse en uno: PC2 cerró con 103 y SRV1 contestó 104. En esta captura el último acuse se queda en 472; es lo que muestra el simulador.</p>
+            <p>SRV1 aprovecha para enviar su FIN junto con la confirmación, igual que hacía con SYN+ACK.</p>
+            <div data-checkpoint="0"></div>
+
+            <h2 id="estados">2. Estados de la conexión</h2>
+            <p>Cada extremo recuerda en qué punto está. Estos aparecen en la captura y en <code>netstat</code>:</p>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Estado</th><th>Lo ves cuando…</th></tr></thead>
+                <tbody>
+                    <tr><td>SYN_SENT</td><td>El cliente ha enviado SYN.</td></tr>
+                    <tr><td>SYN_RECEIVED</td><td>El servidor ha contestado SYN+ACK.</td></tr>
+                    <tr><td>ESTABLISHED</td><td>La sesión está abierta.</td></tr>
+                    <tr><td>FIN_WAIT_1</td><td>Quien cierra ha enviado su FIN.</td></tr>
+                    <tr><td>CLOSE_WAIT y LAST_ACK</td><td>El otro lado ha recibido el FIN, envía el suyo y espera el último acuse.</td></tr>
+                    <tr><td>CLOSING</td><td>El cierre está terminando.</td></tr>
+                    <tr><td>CLOSED</td><td>No queda conexión.</td></tr>
+                </tbody>
+            </table>
+            </div>
+            <p>En Packet Tracer el cliente se queda un rato en <code>CLOSING</code> después de cargar una web; en un sistema real los nombres y los tiempos del cierre pueden variar.</p>
+            <div data-checkpoint="1"></div>
+
+            <h2 id="diagnostico">3. Diagnosticar en orden</h2>
+            <div class="destacado"><strong>Orden</strong><ol><li><strong>Red:</strong> <code>ping</code> a la IP del servidor.</li><li><strong>Nombre:</strong> si usas un nombre, <code>nslookup</code>.</li><li><strong>Servicio:</strong> ¿se abre la sesión en ese puerto?</li><li><strong>Aplicación:</strong> usuario, contraseña, página.</li></ol></div>
+            <p>Medido con HTTP apagado en el servidor: el <code>ping</code> responde 4/4 y el navegador no obtiene la página. La capa de red está bien y el problema está más arriba.</p>
+            <p>Otra avería real del mismo laboratorio: al sustituir SRV1 por un servidor nuevo con la misma IP, PC1 siguió sin cargar la web hasta borrar su caché ARP con <code>arp -d</code>. Guardaba la MAC del servidor antiguo.</p>
+            <div data-checkpoint="2"></div>
+
+            <h2 id="cuando">4. Cuándo merece la pena TCP</h2>
+            <p>Cuando <strong>no puede faltar ni un byte</strong> y se puede esperar: páginas web, transferencia de ficheros, correo y administración remota. A cambio hay saludo, acuses, cierre y 20 bytes de cabecera: más sobrecarga.</p>
+
+            <h2 id="resumen">5. Resumen y errores frecuentes</h2>
+            <div class="destacado">
+                <strong>Lo que hay que llevarse</strong>
+                <ul>
+                    <li>FIN cierra un sentido; cada FIN se confirma.</li>
+                    <li>ESTABLISHED es la conexión abierta.</li>
+                    <li>Primero la red, después el servicio.</li>
+                </ul>
+            </div>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
+                <tbody>
+                    <tr><td>«Si la web no carga, no hay red»</td><td>Compruébalo con ping antes de afirmarlo.</td></tr>
+                    <tr><td>«Con un solo FIN se cierra todo»</td><td>Cada sentido se cierra por separado.</td></tr>
+                    <tr><td>«CLOSING significa error»</td><td>Es una fase del cierre.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">6. Repaso con flashcards</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio"><h2>Quiz del día</h2><p>12 preguntas · 22 minutos</p></div>
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+        <div id="quiz"></div>
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="../Dia_03/teoria.html">← Día 3</a></span>
+        <span><a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+</div>
+<script>
+    const interactivoData = {
+        checkpoints: [
+            { pregunta: '¿Por qué hacen falta dos FIN para cerrar del todo?', modelo: 'La conexión tiene dos sentidos y cada lado cierra el suyo.' },
+            { pregunta: 'netstat muestra ESTABLISHED contra el puerto 22. ¿Qué está pasando?', modelo: 'Hay una sesión SSH abierta.' },
+            { pregunta: 'El ping va bien y la web no carga. Escribe tus dos siguientes comprobaciones.', modelo: 'Si se usa nombre, nslookup; después, que el servicio HTTP esté activo en el servidor (puerto 80 o 443).' }
+        ],
+        flashcards: [
+            { frente: 'FIN', dorso: 'Pide terminar un sentido de la sesión.' },
+            { frente: 'ESTABLISHED', dorso: 'Sesión abierta.' },
+            { frente: 'SYN_SENT', dorso: 'Enviado el SYN, sin respuesta aún.' },
+            { frente: 'CLOSE_WAIT', dorso: 'Recibido el FIN del otro lado.' },
+            { frente: 'Primer paso del diagnóstico', dorso: 'ping a la IP.' },
+            { frente: 'arp -d', dorso: 'Borra la caché ARP.' }
+        ]
+    };
+    const quizData = {
+        titulo: 'Quiz del Día 4 — Cierre y diagnóstico',
+        tiempo: '22 minutos',
+        minutos: 22,
+        questions: [
+            { topic: 'Cierre', repaso: '#cierre', text: '¿Qué indicador pide terminar la sesión?', options: { a: 'FIN', b: 'SYN', c: 'MSS', d: 'ARP' }, answer: 'a', feedback: 'De finish.' },
+            { topic: 'Cierre', repaso: '#cierre', text: 'Un FIN con secuencia 103 se confirma con acuse:', options: { a: '103', b: '102', c: '104', d: '0' }, answer: 'c', feedback: 'Como el SYN, avanza uno.' },
+            { topic: 'Cierre', repaso: '#cierre', text: 'Cerrar un sentido de la conexión:', options: { a: 'cierra los dos', b: 'no cierra el contrario', c: 'apaga el puerto del switch', d: 'borra la IP' }, answer: 'b', feedback: 'Cada lado el suyo.' },
+            { topic: 'Estados', repaso: '#estados', text: '¿Qué estado indica una sesión abierta?', options: { a: 'CLOSING', b: 'SYN_SENT', c: 'CLOSED', d: 'ESTABLISHED' }, answer: 'd', feedback: 'Lista para datos.' },
+            { topic: 'Estados', repaso: '#estados', text: 'El servidor acaba de contestar SYN+ACK. Está en:', options: { a: 'SYN_SENT', b: 'SYN_RECEIVED', c: 'FIN_WAIT_1', d: 'CLOSED' }, answer: 'b', feedback: 'Espera el ACK.' },
+            { topic: 'Estados', repaso: '#estados', text: 'Tras cargar una web en Packet Tracer, netstat del cliente muestra CLOSING. Eso es:', options: { a: 'un fallo del cable', b: 'una IP duplicada', c: 'una fase del cierre', d: 'el saludo a medias' }, answer: 'c', feedback: 'No es un error.' },
+            { topic: 'Diagnóstico', repaso: '#diagnostico', text: '¿Qué se comprueba primero?', options: { a: 'la contraseña', b: 'la página HTML', c: 'el puerto de origen', d: 'la conectividad IP' }, answer: 'd', feedback: 'De abajo arriba.' },
+            { topic: 'Diagnóstico', repaso: '#diagnostico', text: 'Ping correcto y web sin cargar por IP. El fallo está probablemente en:', options: { a: 'el servicio web', b: 'el cable', c: 'la máscara', d: 'el DNS' }, answer: 'a', feedback: 'Vas por IP: DNS no interviene.' },
+            { topic: 'Diagnóstico', repaso: '#diagnostico', text: 'Carga por IP pero no por nombre. Mira:', options: { a: 'el servicio HTTP', b: 'la ventana TCP', c: 'la resolución de nombres', d: 'el cable' }, answer: 'c', feedback: 'DNS.' },
+            { topic: 'Diagnóstico', repaso: '#diagnostico', text: 'Se cambia el servidor por otro con la misma IP y un PC no llega. Una causa posible:', options: { a: 'el puerto 80 ya no existe', b: 'el PC guarda en ARP la MAC antigua', c: 'TCP no admite servidores nuevos', d: 'falta una VLAN nativa' }, answer: 'b', feedback: 'arp -d.' },
+            { topic: 'Uso', repaso: '#cuando', text: '¿Qué tráfico pide claramente TCP?', options: { a: 'una llamada de voz', b: 'un juego en línea', c: 'una videoconferencia', d: 'la descarga de un fichero' }, answer: 'd', feedback: 'No puede faltar nada.' },
+            { topic: 'Uso', repaso: '#cuando', text: '¿Qué coste tiene la fiabilidad de TCP?', options: { a: 'más sobrecarga', b: 'menos puertos', c: 'no puede cruzar routers', d: 'no usa IP' }, answer: 'a', feedback: 'Saludo, acuses y cabecera mayor.' }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

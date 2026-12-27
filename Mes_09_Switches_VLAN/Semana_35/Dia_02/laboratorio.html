@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 2 — Laboratorio: la lista de VLAN</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Laboratorio — La lista de VLAN</h1><p>Semana 35 · Día 2</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Tiempo:</strong> 77 min</div>
+        <div class="info-item"><strong>Partes:</strong> 3</div>
+        <div class="info-item"><strong>Herramienta:</strong> Packet Tracer</div>
+    </div>
+    <div class="content">
+        <div class="aviso"><strong>Antes de empezar</strong><p>Usa la red de ayer, con Gi0/1 en troncal en los dos conmutadores. Tras cambiar la lista, STP tarda unos 30 segundos.</p></div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+        <div id="ejercicios"></div>
+        <div class="buttons">
+            <button onclick="corregirTodo()">Corregir todo</button>
+            <button onclick="reiniciar()">Reiniciar</button>
+        </div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+        <div class="dato"><strong>Criterios de finalización</strong><ul><li>Los dos troncales permiten 10 y 20.</li><li>PC1–PC3 y PC2–PC4 responden.</li></ul></div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a> · <a href="ejercicios.html">Ejercicios</a></span>
+        <span><a href="../Dia_03/teoria.html">Día 3 →</a></span>
+    </div>
+</div>
+<script>
+const ejerciciosData = {
+    ejercicios: [
+        { titulo: 'PARTE 1: Dejar pasar solo la 10', tiempo: '30 min', enunciado: '<p>Solo en SW1:</p><div class="comando"><pre><code>configure terminal\ninterface gigabitethernet 0/1\nswitchport trunk allowed vlan 10\nend\nshow interfaces trunk</code></pre></div>', items: [
+            { tipo: 'validado', validador: 'salida', multilinea: true, filas: 12, minimo: 150, debe: [['Vlans allowed on trunk'], ['trunking']], placeholder: 'Pega show interfaces trunk', pregunta: '<strong>a)</strong> La salida tras el cambio.', explicacion: 'La lista permitida es solo la 10.' },
+            { tipo: 'tabla', pregunta: '<strong>b)</strong> Paquetes recibidos de 4.', esquina: 'Ping', cabecera: ['Recibidos'], filas: [
+                { etiqueta: 'PC1 → PC3', celdas: [{ respuestas: ['4'] }] },
+                { etiqueta: 'PC2 → PC4', celdas: [{ respuestas: ['0'] }] }
+            ], explicacion: 'SW1 ya no deja pasar la 20.' }
+        ] },
+        { titulo: 'PARTE 2: Devolver la 20', tiempo: '25 min', enunciado: '<p>En <strong>los dos</strong> conmutadores:</p><div class="comando"><pre><code>configure terminal\ninterface gigabitethernet 0/1\nswitchport trunk allowed vlan 10,20\nend</code></pre></div>', items: [
+            { tipo: 'validado', validador: 'salida', multilinea: true, filas: 12, minimo: 150, debe: [['10,20']], placeholder: 'Pega show interfaces trunk de SW2', pregunta: '<strong>a)</strong> <code>show interfaces trunk</code> en SW2.', explicacion: 'La 1 ya no está en la lista.' },
+            { tipo: 'validado', validador: 'salida', multilinea: true, filas: 8, minimo: 60, debe: [['Reply from 192.168.20.22']], placeholder: 'Pega el ping', pregunta: '<strong>b)</strong> Ping de PC2 a PC4.', explicacion: 'La 20 vuelve a cruzar.' },
+            { tipo: 'desarrollo', pregunta: '<strong>c)</strong> Si ves <code>none</code> en «forwarding state», ¿qué haces y por qué?', modelo: '<p>Esperar unos 30 segundos y repetir: STP está recalculando tras el cambio.</p>', rubrica: ['Esperar', 'STP converge'] }
+        ] },
+        { titulo: 'PARTE 3: Ver la configuración', tiempo: '22 min', enunciado: '<p>En SW1: <code>show running-config</code>. Busca el bloque de <code>GigabitEthernet0/1</code>.</p>', items: [
+            { tipo: 'validado', validador: 'salida', multilinea: true, filas: 5, minimo: 40, debe: [['switchport trunk allowed vlan 10,20'], ['switchport mode trunk']], placeholder: 'Pega el bloque de la interfaz', pregunta: '<strong>a)</strong> Las líneas de la interfaz.', explicacion: 'Las dos órdenes quedan en la configuración.' },
+            { tipo: 'texto', pregunta: '<strong>b)</strong> Orden para guardar la configuración', respuestas: ['copy running-config startup-config', 'copy run start', 'wr', 'write'], ancho: 40 }
+        ] }
+    ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

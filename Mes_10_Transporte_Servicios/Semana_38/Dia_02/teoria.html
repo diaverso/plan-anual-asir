@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 2 — Procesos cliente y servidor en UDP</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Clientes y servidores UDP</h1><p>Semana 38 · Día 2 · UDP</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 44 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 60 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 20 min</div>
+        <div class="info-item"><strong>Capa:</strong> Transporte</div>
+    </div>
+    <div class="content">
+        <div id="repaso-fallos"></div>
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#servidor">El servidor escucha</a></li>
+                <li><a href="#cliente">El cliente elige</a></li>
+                <li><a href="#varios">Varios clientes a la vez</a></li>
+                <li><a href="#servicios">Servicios sobre UDP</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
+                <li><a href="#repaso">Flashcards</a></li>
+            </ol>
+        </div>
+        <div class="teoria">
+            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>Cisco CCNA, <em>Introducción a redes</em> cap. 7, y la tabla de puertos del libro (apartado 5.3).</p></div>
+
+            <h2 id="servidor">1. El servidor escucha</h2>
+            <p>A una aplicación de servidor basada en UDP se le asigna un número de puerto <strong>bien conocido o registrado</strong>, y queda a la escucha de solicitudes. No espera ningún saludo: atiende el primer datagrama que llega.</p>
+            <div data-checkpoint="0"></div>
+
+            <h2 id="cliente">2. El cliente elige</h2>
+            <p>El proceso cliente escoge <strong>al azar</strong> un puerto del rango <strong>dinámico</strong> como puerto de origen. El de destino es el del servicio. En la respuesta se invierten:</p>
+<pre><code>consulta    10.0.0.5:51000  ──▶  10.0.0.2:53
+respuesta   10.0.0.2:53     ──▶  10.0.0.5:51000</code></pre>
+            <div data-checkpoint="1"></div>
+
+            <h2 id="varios">3. Varios clientes a la vez</h2>
+            <p>El servidor usa un solo puerto y aun así no se mezclan las respuestas: cada datagrama trae la <strong>IP y el puerto de origen</strong>, y a ellos se contesta.</p>
+<pre><code>PC1:50111 ──▶ SRV:53
+PC2:50111 ──▶ SRV:53     mismo puerto, distinta IP
+PC1:50222 ──▶ SRV:53     misma IP, distinto puerto</code></pre>
+
+            <h2 id="servicios">4. Servicios sobre UDP</h2>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Servicio</th><th>Puerto</th><th>Para qué</th></tr></thead>
+                <tbody>
+                    <tr><td>DNS</td><td>53 (también TCP)</td><td>Traducir nombres en direcciones</td></tr>
+                    <tr><td>TFTP</td><td>69</td><td>Transferencia de archivos trivial</td></tr>
+                    <tr><td>SNMP</td><td>161 y 162</td><td>Administración de equipos</td></tr>
+                    <tr><td>Encaminamiento (RIP)</td><td>520</td><td>Intercambio de rutas</td></tr>
+                </tbody>
+            </table>
+            </div>
+            <p>También usan UDP <strong>DHCP</strong>, la <strong>voz sobre IP</strong>, el <strong>vídeo en directo</strong> y los <strong>juegos en línea</strong>. DNS y DHCP se ven la semana que viene.</p>
+            <div data-checkpoint="2"></div>
+
+            <h2 id="resumen">5. Resumen y errores frecuentes</h2>
+            <div class="destacado">
+                <strong>Lo que hay que llevarse</strong>
+                <ul>
+                    <li>Servidor: puerto fijo. Cliente: puerto dinámico al azar.</li>
+                    <li>La respuesta invierte origen y destino.</li>
+                    <li>DNS 53, TFTP 69, SNMP 161.</li>
+                </ul>
+            </div>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
+                <tbody>
+                    <tr><td>«Sin conexión, el servidor no sabe a quién contestar»</td><td>Lo dice el origen del datagrama.</td></tr>
+                    <tr><td>«DNS solo usa UDP»</td><td>Tiene asignado el 53 en UDP y en TCP.</td></tr>
+                    <tr><td>«El cliente usa el puerto 53 de origen»</td><td>Usa uno dinámico.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">6. Repaso con flashcards</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio"><h2>Quiz del día</h2><p>12 preguntas · 20 minutos</p></div>
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+        <div id="quiz"></div>
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="../Dia_01/teoria.html">← Día 1</a></span>
+        <span><a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+</div>
+<script>
+    const interactivoData = {
+        checkpoints: [
+            { pregunta: '¿Qué necesita el servidor UDP antes de recibir la primera consulta?', modelo: 'Estar a la escucha en su puerto; no hay saludo.' },
+            { pregunta: 'Escribe los sockets de la respuesta a 10.0.0.9:52000 → 10.0.0.2:69.', modelo: '10.0.0.2:69 → 10.0.0.9:52000.' },
+            { pregunta: '¿Cómo distingue un servidor DNS a dos clientes que usan el mismo puerto de origen?', modelo: 'Por su dirección IP.' }
+        ],
+        flashcards: [
+            { frente: 'Puerto del servidor UDP', dorso: 'Bien conocido o registrado.' },
+            { frente: 'Puerto del cliente UDP', dorso: 'Dinámico, al azar.' },
+            { frente: 'DNS', dorso: '53.' },
+            { frente: 'TFTP', dorso: '69.' },
+            { frente: 'SNMP', dorso: '161 y 162.' },
+            { frente: 'RIP', dorso: '520.' }
+        ]
+    };
+    const quizData = {
+        titulo: 'Quiz del Día 2 — Procesos UDP',
+        tiempo: '20 minutos',
+        minutos: 20,
+        questions: [
+            { topic: 'Servidor', repaso: '#servidor', text: 'A un servidor UDP se le asigna un puerto:', options: { a: 'distinto en cada petición', b: 'bien conocido o registrado', c: 'siempre dinámico', d: 'ninguno' }, answer: 'b', feedback: 'Para que se le encuentre.' },
+            { topic: 'Servidor', repaso: '#servidor', text: 'El servidor UDP espera antes de los datos:', options: { a: 'nada: atiende el datagrama que llega', b: 'un SYN', c: 'una ventana', d: 'un FIN' }, answer: 'a', feedback: 'Sin conexión.' },
+            { topic: 'Cliente', repaso: '#cliente', text: 'El cliente UDP toma su puerto de origen:', options: { a: 'igual al de destino', b: 'del rango bien conocido', c: 'el que diga el switch', d: 'al azar del rango dinámico' }, answer: 'd', feedback: 'Como en TCP.' },
+            { topic: 'Cliente', repaso: '#cliente', text: 'En la respuesta a una consulta DNS, el puerto de origen es:', options: { a: 'el del cliente', b: '80', c: '53', d: 'uno al azar' }, answer: 'c', feedback: 'Se invierten.' },
+            { topic: 'Cliente', repaso: '#cliente', text: 'Consulta 10.0.0.5:50900 → 10.0.0.2:53. Destino de la respuesta:', options: { a: '10.0.0.2:53', b: '10.0.0.5:50900', c: '10.0.0.5:53', d: '10.0.0.2:50900' }, answer: 'b', feedback: 'Vuelve al origen.' },
+            { topic: 'Varios', repaso: '#varios', text: 'Un servidor atiende a 200 clientes UDP en el 53. Los distingue por:', options: { a: 'la IP y el puerto de origen', b: 'el puerto de destino', c: 'el número de secuencia', d: 'la VLAN nativa' }, answer: 'a', feedback: 'El destino es el mismo para todos.' },
+            { topic: 'Varios', repaso: '#varios', text: 'Dos PC distintos usan el puerto de origen 50111. ¿Hay conflicto?', options: { a: 'sí, el segundo se descarta', b: 'sí, se mezclan', c: 'solo en UDP', d: 'no, tienen IP distinta' }, answer: 'd', feedback: 'El socket completo es distinto.' },
+            { topic: 'Servicios', repaso: '#servicios', text: '¿Qué servicio usa el puerto 69?', options: { a: 'DNS', b: 'SNMP', c: 'TFTP', d: 'HTTP' }, answer: 'c', feedback: 'Transferencia trivial.' },
+            { topic: 'Servicios', repaso: '#servicios', text: 'Para administrar equipos se usa SNMP, en el puerto:', options: { a: '23', b: '161', c: '110', d: '443' }, answer: 'b', feedback: '161 y 162.' },
+            { topic: 'Servicios', repaso: '#servicios', text: '¿Cuál de estos usa normalmente UDP?', options: { a: 'voz sobre IP', b: 'envío de correo', c: 'una web', d: 'una sesión SSH' }, answer: 'a', feedback: 'No tolera retrasos.' },
+            { topic: 'Servicios', repaso: '#servicios', text: 'DNS tiene asignado el puerto 53:', options: { a: 'solo en UDP', b: 'solo en TCP', c: 'en ICMP', d: 'en UDP y en TCP' }, answer: 'd', feedback: 'Tabla del libro.' },
+            { topic: 'Servidor', repaso: '#servidor', text: 'Si no hay ningún programa escuchando en el puerto de destino:', options: { a: 'responde el switch', b: 'UDP abre uno nuevo', c: 'nadie atiende la consulta', d: 'se entrega a otra aplicación' }, answer: 'c', feedback: 'El cliente no recibe respuesta.' }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

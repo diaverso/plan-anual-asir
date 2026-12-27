@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 5 — Síntesis y test semanal 35</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Síntesis y test semanal</h1><p>Semana 35 · Día 5 · Trunking</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 3 h 28 min</div>
+        <div class="info-item"><strong>Síntesis:</strong> 35 min</div>
+        <div class="info-item"><strong>Test:</strong> 45 min</div>
+        <div class="info-item"><strong>Aprobado:</strong> 5/10</div>
+    </div>
+    <div class="content">
+        <div id="repaso-fallos"></div>
+        <div class="toc">
+            <h2>Contenido</h2>
+            <ol>
+                <li><a href="#cadena">La semana en una cadena</a></li>
+                <li><a href="#tabla">Chuleta de órdenes</a></li>
+                <li><a href="#repaso">Flashcards de la semana</a></li>
+                <li><a href="#quiz-inicio">Test semanal</a></li>
+            </ol>
+        </div>
+        <div class="teoria">
+            <h2 id="cadena">1. La semana en una cadena</h2>
+            <p><strong>Lunes.</strong> Para que una VLAN exista en dos conmutadores hace falta un enlace que lleve varias: el troncal. 802.1Q etiqueta cada trama con su VLAN.</p>
+            <p><strong>Martes.</strong> De fábrica el troncal permite todas. <code>allowed vlan</code> fija la lista completa, incluidas las que van de paso.</p>
+            <p><strong>Miércoles.</strong> La VLAN nativa viaja sin etiqueta, debe coincidir en los dos extremos y no conviene que la use ningún usuario.</p>
+            <p><strong>Jueves.</strong> DTP negocia el troncal, pero es mejor fijarlo. Se diagnostica por orden: nativa, modo y VLAN permitidas.</p>
+
+            <h2 id="tabla">2. Chuleta de órdenes</h2>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Quiero</th><th>Orden</th></tr></thead>
+                <tbody>
+                    <tr><td>Fijar un troncal</td><td><code>switchport mode trunk</code></td></tr>
+                    <tr><td>Quitar la negociación</td><td><code>switchport nonegotiate</code></td></tr>
+                    <tr><td>Limitar VLAN</td><td><code>switchport trunk allowed vlan 10,20,99</code></td></tr>
+                    <tr><td>Permitir todas</td><td><code>no switchport trunk allowed vlan</code></td></tr>
+                    <tr><td>Cambiar la nativa</td><td><code>switchport trunk native vlan 99</code></td></tr>
+                    <tr><td>Comprobar troncales</td><td><code>show interfaces trunk</code></td></tr>
+                    <tr><td>Detalle de un puerto</td><td><code>show interfaces gi0/1 switchport</code></td></tr>
+                </tbody>
+            </table>
+            </div>
+            <div data-checkpoint="0"></div>
+            <div data-checkpoint="1"></div>
+
+            <h2 id="repaso">3. Flashcards de la semana</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio"><h2>Test semanal 35</h2><p>24 preguntas · 45 minutos</p></div>
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+        <div id="quiz"></div>
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir test</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por día</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="../Dia_04/teoria.html">← Día 4</a></span>
+        <span><a href="ejercicios.html">Recuperación →</a></span>
+    </div>
+</div>
+<script>
+    const interactivoData = {
+        checkpoints: [
+            { pregunta: 'Escribe de memoria la configuración de un troncal seguro con las VLAN 10 y 20.', modelo: 'switchport mode trunk · switchport nonegotiate · switchport trunk native vlan 99 · switchport trunk allowed vlan 10,20,99, en los dos extremos y con las VLAN creadas.' },
+            { pregunta: 'Un troncal no funciona. ¿Qué miras y en qué orden?', modelo: 'Con show interfaces trunk en los dos lados: nativa, modos y lista de VLAN permitidas; después, que las VLAN existan.' }
+        ],
+        flashcards: [
+            { frente: 'Troncal', dorso: 'Varias VLAN por un cable.' },
+            { frente: '802.1Q', dorso: 'Etiquetado estándar.' },
+            { frente: 'ISL', dorso: 'Etiquetado propio de Cisco.' },
+            { frente: 'allowed vlan', dorso: 'Fija la lista completa.' },
+            { frente: 'VLAN nativa', dorso: 'Sin etiqueta; de fábrica la 1.' },
+            { frente: 'PVID_Inc', dorso: 'Nativas distintas.' },
+            { frente: 'DTP', dorso: 'Negocia troncales; de Cisco.' },
+            { frente: 'auto + auto', dorso: 'Acceso.' },
+            { frente: 'trunk + access', dorso: 'Conectividad limitada.' },
+            { frente: 'nonegotiate', dorso: 'Sin DTP.' },
+            { frente: 'show interfaces trunk', dorso: 'Modo, estado, nativa y VLAN.' },
+            { frente: 'VLAN de paso', dorso: 'Hay que crearla y permitirla.' }
+        ]
+    };
+    const quizData = {
+        titulo: 'Test semanal 35 — Trunking',
+        tiempo: '45 minutos',
+        minutos: 45,
+        questions: [
+            { topic: 'Día 1', repaso: '../Dia_01/teoria.html#problema', text: 'Dos conmutadores comparten tres VLAN sin troncal. Cables necesarios:', options: { a: '1', b: '2', c: '3', d: '6' }, answer: 'c', feedback: 'Uno por VLAN.' },
+            { topic: 'Día 1', repaso: '../Dia_01/teoria.html#troncal', text: '¿A qué VLAN pertenece un puerto troncal?', options: { a: 'a ninguna en concreto', b: 'a la 1002', c: 'a la del primer PC', d: 'a la más alta' }, answer: 'a', feedback: 'Transporta varias.' },
+            { topic: 'Día 1', repaso: '../Dia_01/teoria.html#etiqueta', text: 'La etiqueta 802.1Q la quita:', options: { a: 'el PC destino', b: 'el router de Internet', c: 'nadie', d: 'el conmutador antes de entregar la trama' }, answer: 'd', feedback: 'El PC no la ve.' },
+            { topic: 'Día 1', repaso: '../Dia_01/teoria.html#etiqueta', text: 'El etiquetado propio de Cisco es:', options: { a: '802.1Q', b: 'ISL', c: '802.1D', d: 'VTP' }, answer: 'b', feedback: 'Inter Switch Link.' },
+            { topic: 'Día 1', repaso: '../Dia_01/teoria.html#configurar', text: 'Para ver el modo y las VLAN de los troncales:', options: { a: 'show vlan brief', b: 'show ip route', c: 'show interfaces trunk', d: 'show mac address-table' }, answer: 'c', feedback: 'Es la orden.' },
+            { topic: 'Día 2', repaso: '../Dia_02/teoria.html#permitidas', text: 'Lista actual 10,20,30. Escribes «allowed vlan 20». Queda:', options: { a: '10,20,30', b: '20', c: '10,30', d: 'ninguna' }, answer: 'b', feedback: 'Sustituye.' },
+            { topic: 'Día 2', repaso: '../Dia_02/teoria.html#restablecer', text: '«no switchport trunk allowed vlan» hace que el troncal:', options: { a: 'no lleve ninguna', b: 'se apague', c: 'pase a acceso', d: 'permita todas' }, answer: 'd', feedback: 'Quita el límite.' },
+            { topic: 'Día 2', repaso: '../Dia_02/teoria.html#leer', text: 'Permitida pero no «active» quiere decir que la VLAN:', options: { a: 'no existe en el conmutador', b: 'está bloqueada por STP', c: 'es la nativa', d: 'va sin etiqueta' }, answer: 'a', feedback: 'Hay que crearla.' },
+            { topic: 'Día 2', repaso: '../Dia_02/teoria.html#varios', text: 'Cadena SW1–SW2–SW3. VLAN 50 con equipos en SW1 y SW2. En SW2–SW3:', options: { a: 'hay que permitirla', b: 'debe ser nativa', c: 'no hace falta', d: 'hay que crearla en SW3' }, answer: 'c', feedback: 'No hay equipos al otro lado.' },
+            { topic: 'Día 2', repaso: '../Dia_02/teoria.html#vtp', text: 'El protocolo que reparte la lista de VLAN es:', options: { a: 'VTP', b: 'DTP', c: 'STP', d: 'CDP' }, answer: 'a', feedback: 'VLAN Trunking Protocol.' },
+            { topic: 'Día 3', repaso: '../Dia_03/teoria.html#nativa', text: 'La VLAN nativa de fábrica es:', options: { a: '99', b: '1', c: '10', d: '999' }, answer: 'b', feedback: 'La 1.' },
+            { topic: 'Día 3', repaso: '../Dia_03/teoria.html#cambiar', text: 'Para que la nativa sea la 99:', options: { a: 'switchport access vlan 99', b: 'switchport trunk allowed vlan 99', c: 'vlan 99 native', d: 'switchport trunk native vlan 99' }, answer: 'd', feedback: 'En la interfaz.' },
+            { topic: 'Día 3', repaso: '../Dia_03/teoria.html#distinta', text: 'CDP avisa de NATIVE_VLAN_MISMATCH. Debes:', options: { a: 'reiniciar los PC', b: 'quitar STP', c: 'igualar la nativa en los dos extremos', d: 'borrar las VLAN' }, answer: 'c', feedback: 'Misma nativa.' },
+            { topic: 'Día 3', repaso: '../Dia_03/teoria.html#doble', text: 'El etiquetado doble se dificulta:', options: { a: 'con una nativa que ningún usuario use', b: 'con dynamic auto', c: 'con todo en la VLAN 1', d: 'quitando las etiquetas' }, answer: 'a', feedback: 'Nativa aparte.' },
+            { topic: 'Día 3', repaso: '../Dia_03/teoria.html#nativa', text: 'Trama de la VLAN 20 en un troncal con nativa 99:', options: { a: 'sin etiqueta', b: 'con etiqueta 20', c: 'con etiqueta 99', d: 'no cruza' }, answer: 'b', feedback: 'Solo la nativa va sin ella.' },
+            { topic: 'Día 4', repaso: '../Dia_04/teoria.html#tabla', text: 'Dos puertos en dynamic auto:', options: { a: 'troncal', b: 'limitada', c: 'apagados', d: 'acceso' }, answer: 'd', feedback: 'Nadie pide.' },
+            { topic: 'Día 4', repaso: '../Dia_04/teoria.html#tabla', text: 'auto en un lado y desirable en el otro:', options: { a: 'acceso', b: 'limitada', c: 'troncal', d: 'error' }, answer: 'c', feedback: 'Uno pide.' },
+            { topic: 'Día 4', repaso: '../Dia_04/teoria.html#seguridad', text: 'Recomendación para un enlace entre conmutadores:', options: { a: 'mode trunk y nonegotiate', b: 'dynamic auto', c: 'dynamic desirable', d: 'mode access' }, answer: 'a', feedback: 'Fijo y sin DTP.' },
+            { topic: 'Día 4', repaso: '../Dia_04/teoria.html#diag', text: 'El orden de revisión de Cisco es:', options: { a: 'DNS, IP, cable', b: 'nativa, modo, VLAN permitidas', c: 'VTP, rutas, MAC', d: 'MAC, ARP, DHCP' }, answer: 'b', feedback: 'Nativa primero.' },
+            { topic: 'Día 4', repaso: '../Dia_04/teoria.html#dtp', text: 'DTP es:', options: { a: 'un estándar IEEE', b: 'un protocolo de enrutamiento', c: 'un tipo de etiqueta', d: 'un protocolo propio de Cisco' }, answer: 'd', feedback: 'De Cisco.' },
+            { topic: 'Integración', repaso: '../../Semana_34/Dia_03/teoria.html#asignar', text: 'PC en la VLAN 30; el troncal permite 30, pero el puerto del PC sigue en la 1. El PC:', options: { a: 'llega a la VLAN 30 igual', b: 'crea la VLAN', c: 'no está en la VLAN 30', d: 'usa el troncal' }, answer: 'c', feedback: 'Falta switchport access vlan 30.' },
+            { topic: 'Integración', repaso: '../../Semana_34/Dia_01/teoria.html#difusion', text: 'PC de la VLAN 10 en SW1 envía una difusión. Con troncal a SW2 llega a:', options: { a: 'los PC de la VLAN 10 de los dos conmutadores', b: 'todos los PC de los dos', c: 'solo SW1', d: 'ninguno' }, answer: 'a', feedback: 'El dominio de difusión cruza el troncal.' },
+            { topic: 'Integración', repaso: '../../Semana_33/Dia_03/teoria.html#roles', text: 'Entre dos conmutadores hay dos troncales sin agrupar. STP:', options: { a: 'usa los dos a la vez', b: 'bloquea uno para evitar el bucle', c: 'los apaga', d: 'los ignora' }, answer: 'b', feedback: 'Sigue habiendo un ciclo.' },
+            { topic: 'Integración', repaso: '../Dia_01/teoria.html#troncal', text: 'PC1 (VLAN 10) y PC4 (VLAN 20) con un troncal correcto y sin router:', options: { a: 'se ven por el troncal', b: 'se ven si la nativa coincide', c: 'se ven con nonegotiate', d: 'no se comunican' }, answer: 'd', feedback: 'El troncal no encamina.' }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

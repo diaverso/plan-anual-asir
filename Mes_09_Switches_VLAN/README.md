@@ -10,8 +10,8 @@ Construir redes conmutadas redundantes sin bucles, separarlas en VLAN, unirlas c
 |---|---|---|
 | [33](Semana_33/README.md) | Spanning Tree Protocol | Disponible |
 | [34](Semana_34/README.md) | VLAN (IEEE 802.1Q) | Disponible |
-| 35 | Trunking | Pendiente |
-| 36 | Enrutamiento inter-VLAN | Pendiente |
+| [35](Semana_35/README.md) | Trunking | Disponible |
+| [36](Semana_36/README.md) | Enrutamiento inter-VLAN | Disponible |
 
 ## Conocimientos previos
 
@@ -27,4 +27,7 @@ Cisco Packet Tracer.
 
 ## Evaluación
 
-Test semanal cada viernes y examen mensual en la Semana 36. Aprobado: 5/10.
+Test semanal cada viernes y [examen mensual](examen_mensual.html) en la Semana 36. Aprobado: 5/10.
+
+
+[Glosario](glosario.md) · [Recursos](recursos.md)

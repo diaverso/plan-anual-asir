@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 2 — Ejercicios: saludo de tres vías</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Ejercicios — Saludo de tres vías</h1><p>Semana 37 · Día 2</p></div>
+    <div class="info-bar"><div class="info-item"><strong>Tiempo:</strong> 76 min</div><div class="info-item"><strong>Ejercicios:</strong> 5</div></div>
+    <div class="content">
+        <div class="progress-bar"><div class="progress-fill" id="progressBar" style="width: 0%"></div><span class="progress-texto" id="progressTexto"></span></div>
+        <div id="ejercicios"></div>
+        <div class="buttons"><button onclick="corregirTodo()">Corregir todo</button><button onclick="reiniciar()">Reiniciar</button></div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a></span>
+        <span><a href="laboratorio.html">Laboratorio →</a></span>
+    </div>
+</div>
+<script>
+const ejerciciosData = {
+    ejercicios: [
+        { titulo: 'EJERCICIO 1: Los pasos', tiempo: '10 min', enunciado: '<p>Un cliente abre una web.</p>', items: [
+            { tipo: 'ordenar', pregunta: 'Ordena.', elementos: ['El cliente envía ACK', 'La sesión queda establecida', 'El cliente envía SYN', 'El cliente pide la página', 'El servidor envía SYN y ACK'], orden: ['El cliente envía SYN', 'El servidor envía SYN y ACK', 'El cliente envía ACK', 'La sesión queda establecida', 'El cliente pide la página'], explicacion: 'Primero la sesión, después los datos.' }
+        ] },
+        { titulo: 'EJERCICIO 2: Números del saludo', tiempo: '20 min', enunciado: '<p>Ahora con números iniciales distintos de cero: el cliente empieza en <strong>500</strong> y el servidor en <strong>9000</strong>.</p><div class="destacado"><strong>Método</strong><ol><li>El SYN ocupa un número: quien lo recibe acusa <em>secuencia + 1</em>.</li><li>El que envió SYN sigue en <em>su secuencia + 1</em>.</li></ol></div><pre><code>Ejemplo: SYN seq 100\n         SYN,ACK seq 700 ack 101\n         ACK seq 101 ack 701</code></pre>', items: [
+            { tipo: 'tabla', pregunta: 'Completa.', esquina: 'Segmento', cabecera: ['Secuencia', 'Acuse'], filas: [
+                { etiqueta: 'SYN, ACK (servidor)', celdas: [{ respuestas: ['9000'] }, { respuestas: ['501'] }] },
+                { etiqueta: 'ACK (cliente)', celdas: [{ respuestas: ['501'] }, { respuestas: ['9001'] }] }
+            ], explicacion: 'Cada acuse es la secuencia recibida más uno.' }
+        ] },
+        { titulo: 'EJERCICIO 3: La cabecera', tiempo: '14 min', enunciado: '<p>Para qué sirve cada campo.</p>', items: [
+            { tipo: 'relacionar', pregunta: 'Relaciona.', izquierda: ['Número de secuencia', 'Número de acuse', 'Ventana', 'Puerto de destino', 'Checksum'], pares: { 'Número de secuencia': 'Ordenar los datos', 'Número de acuse': 'Confirmar lo recibido', 'Ventana': 'Controlar el flujo', 'Puerto de destino': 'Elegir la aplicación', 'Checksum': 'Detectar errores' }, explicacion: 'Los cinco campos que más se usan.' },
+            { tipo: 'numero', pregunta: 'Un segmento con 20 bytes de cabecera TCP lleva 1460 de datos. Súmale 20 de cabecera IP. ¿Cuántos bytes tiene el paquete IP?', respuesta: 1500, unidad: 'bytes', explicacion: '1460 + 20 + 20 = 1500, lo que cabe en una trama Ethernet.' }
+        ] },
+        { titulo: 'EJERCICIO 4: Qué se ha roto', tiempo: '14 min', enunciado: '<p>Elige la causa más probable.</p>', items: [
+            { tipo: 'opcion', pregunta: '<strong>a)</strong> El cliente envía SYN y no recibe nada, y el ping al servidor tampoco responde.', opciones: { a: 'el problema está en la red o el equipo está apagado', b: 'la aplicación web tiene un error', c: 'la ventana es pequeña' }, respuesta: 'a', explicacion: 'Ni siquiera la capa de red llega.' },
+            { tipo: 'opcion', pregunta: '<strong>b)</strong> El ping responde, pero la sesión al puerto 21 no se abre.', opciones: { a: 'el cable está roto', b: 'el servicio FTP no está escuchando', c: 'la máscara del cliente está mal' }, respuesta: 'b', explicacion: 'Red bien; falta el servicio.' }
+        ] },
+        { titulo: 'EJERCICIO 5: Explícalo', tiempo: '18 min', enunciado: '<p>Con tus palabras.</p>', items: [
+            { tipo: 'desarrollo', pregunta: 'Explica el saludo de tres vías a alguien que no lo conoce, diciendo qué se consigue en cada paso.', modelo: '<p>El cliente pide abrir sesión y dice desde qué número empieza (SYN). El servidor confirma que lo ha oído y pide abrir su sentido con su propio número (SYN, ACK). El cliente confirma (ACK). Los dos saben ya que el otro está, que el servicio responde y desde dónde contar.</p>', rubrica: ['Los tres segmentos en orden', 'Los dos sentidos', 'Números de secuencia', 'Comprueba que hay servicio'] }
+        ] }
+    ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

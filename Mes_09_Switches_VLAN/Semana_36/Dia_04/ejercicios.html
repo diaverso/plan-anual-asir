@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 4 — Ejercicios: SVI</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Ejercicios — SVI y diseño</h1><p>Semana 36 · Día 4</p></div>
+    <div class="info-bar"><div class="info-item"><strong>Tiempo:</strong> 85 min</div><div class="info-item"><strong>Ejercicios:</strong> 4</div></div>
+    <div class="content">
+        <div class="progress-bar"><div class="progress-fill" id="progressBar" style="width: 0%"></div><span class="progress-texto" id="progressTexto"></span></div>
+        <div id="ejercicios"></div>
+        <div class="buttons"><button onclick="corregirTodo()">Corregir todo</button><button onclick="reiniciar()">Reiniciar</button></div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a></span>
+        <span><a href="laboratorio.html">Laboratorio →</a></span>
+    </div>
+</div>
+<script>
+const ejerciciosData = {
+    ejercicios: [
+        { titulo: 'EJERCICIO 1: Completa la SVI', tiempo: '15 min', enunciado: '<p>VLAN 40, red 192.168.40.0/24, en un 3560.</p>', items: [
+            { tipo: 'huecos', pregunta: 'Completa.', frase: 'interface {{0}} 40<br>ip address {{1}} 255.255.255.0<br>no {{2}}<br>exit<br>ip {{3}}', respuestas: [['vlan'], ['192.168.40.1'], ['shutdown', 'shut'], ['routing']] }
+        ] },
+        { titulo: 'EJERCICIO 2: Elige el método', tiempo: '18 min', enunciado: '<p>Justifica cada elección con la tabla de la teoría.</p>', items: [
+            { tipo: 'opcion', pregunta: '<strong>a)</strong> Academia: un router, un 2960 y tres VLAN', opciones: { a: 'Heredado', b: 'Router-on-a-stick', c: 'SVI' }, respuesta: 'b', explicacion: 'El 2960 del curso no es el equipo de capa 3; el router tiene una interfaz libre.' },
+            { tipo: 'opcion', pregunta: '<strong>b)</strong> Campus: 40 VLAN con mucho tráfico entre ellas', opciones: { a: 'Heredado', b: 'Router-on-a-stick', c: 'SVI' }, respuesta: 'c', explicacion: 'Velocidad por hardware.' },
+            { tipo: 'numero', pregunta: '<strong>c)</strong> Con SVI, ¿cuántos cables hacia un router hacen falta para encaminar entre 8 VLAN?', respuesta: 0 }
+        ] },
+        { titulo: 'EJERCICIO 3: Averías en capa 3', tiempo: '20 min', enunciado: '<pre><code>SW3# show ip route\nDefault gateway is not set</code></pre>', items: [
+            { tipo: 'texto', pregunta: '<strong>a)</strong> Orden que falta', respuestas: ['ip routing'], ancho: 20 },
+            { tipo: 'desarrollo', pregunta: '<strong>b)</strong> ¿Por qué los PC sí llegaban a su puerta de enlace?', modelo: '<p>La SVI tiene la IP y está en la propia VLAN del PC: responde sin encaminar. Para pasar a otra red hace falta <code>ip routing</code>.</p>', rubrica: ['La puerta está en la misma red', 'Encaminar es otra cosa'] }
+        ] },
+        { titulo: 'EJERCICIO 4: Diseño completo', tiempo: '32 min', enunciado: '<p>Una empresa con un 3560 necesita: Ventas (50 equipos), Técnicos (25) y Dirección (10), a partir de 192.168.50.0/24.</p><div class="destacado"><strong>Método VLSM</strong><ol><li>Ordena de mayor a menor.</li><li>Busca el bloque: hosts + 2 ≤ potencia de 2.</li><li>Asigna seguidos.</li></ol></div><pre><code>Ejemplo: 100 equipos → bloque 128 (/25); 20 → bloque 32 (/27) a continuación, en .128</code></pre>', items: [
+            { tipo: 'tabla', pregunta: 'Red y prefijo de cada VLAN.', esquina: 'VLAN', cabecera: ['Red', 'Prefijo'], filas: [
+                { etiqueta: '10 Ventas', celdas: [{ respuestas: ['192.168.50.0'] }, { respuestas: ['/26', '26'] }] },
+                { etiqueta: '20 Técnicos', celdas: [{ respuestas: ['192.168.50.64'] }, { respuestas: ['/27', '27'] }] },
+                { etiqueta: '30 Dirección', celdas: [{ respuestas: ['192.168.50.96'] }, { respuestas: ['/28', '28'] }] }
+            ], explicacion: 'Bloques de 64, 32 y 16.' },
+            { tipo: 'desarrollo', pregunta: 'Escribe las tres SVI (primera dirección útil) y lo que falta para encaminar.', modelo: '<pre><code>vlan 10\nvlan 20\nvlan 30\ninterface vlan 10\n ip address 192.168.50.1 255.255.255.192\n no shutdown\ninterface vlan 20\n ip address 192.168.50.65 255.255.255.224\n no shutdown\ninterface vlan 30\n ip address 192.168.50.97 255.255.255.240\n no shutdown\nip routing</code></pre>', rubrica: ['VLAN creadas', 'Tres SVI', 'Máscaras correctas', 'ip routing'] }
+        ] }
+    ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

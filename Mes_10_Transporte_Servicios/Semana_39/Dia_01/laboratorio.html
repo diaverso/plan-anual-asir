@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 1 — Laboratorio: un servidor DNS</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Laboratorio — Un servidor DNS</h1><p>Semana 39 · Día 1</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Tiempo:</strong> 68 min</div>
+        <div class="info-item"><strong>Partes:</strong> 3</div>
+        <div class="info-item"><strong>Herramienta:</strong> Packet Tracer</div>
+    </div>
+    <div class="content">
+        <div class="aviso"><strong>Objetivo</strong><p>Montar la red de la semana y resolver nombres desde otra subred. Para comparar: <a href="../../../packet_tracer/s39_dns_dhcp.pkt">s39_dns_dhcp.pkt</a> (ya trae el DHCP de los próximos días).</p></div>
+        <div class="teoria">
+            <h2>Dispositivos y cables</h2>
+            <p>Un router <strong>2911</strong> (R1), dos switches <strong>2960-24TT</strong> (SW1, SW2), dos PC (PC1, PC2) y un <strong>Server-PT</strong> (SRV1).</p>
+            <div class="tabla-wrap"><table>
+                <thead><tr><th>De</th><th>A</th><th>Cable</th></tr></thead>
+                <tbody>
+                    <tr><td>R1 Gi0/0</td><td>SW1 Gi0/1</td><td>Directo</td></tr>
+                    <tr><td>R1 Gi0/1</td><td>SW2 Gi0/1</td><td>Directo</td></tr>
+                    <tr><td>SW1 Fa0/1</td><td>PC1 Fa0</td><td>Directo</td></tr>
+                    <tr><td>SW1 Fa0/2</td><td>PC2 Fa0</td><td>Directo</td></tr>
+                    <tr><td>SW2 Fa0/1</td><td>SRV1 Fa0</td><td>Directo</td></tr>
+                </tbody>
+            </table></div>
+            <h2>R1</h2>
+<div class="comando"><pre><code>enable
+configure terminal
+hostname R1
+interface g0/0
+ ip address 192.168.10.1 255.255.255.0
+ no shutdown
+interface g0/1
+ ip address 192.168.11.1 255.255.255.0
+ no shutdown
+end</code></pre></div>
+            <h2>Equipos (IP Configuration, estática)</h2>
+            <div class="tabla-wrap"><table>
+                <thead><tr><th>Equipo</th><th>IP</th><th>Máscara</th><th>Gateway</th><th>DNS</th></tr></thead>
+                <tbody>
+                    <tr><td>PC1</td><td>192.168.10.10</td><td>255.255.255.0</td><td>192.168.10.1</td><td>192.168.11.5</td></tr>
+                    <tr><td>PC2</td><td>192.168.10.12</td><td>255.255.255.0</td><td>192.168.10.1</td><td>192.168.11.5</td></tr>
+                    <tr><td>SRV1</td><td>192.168.11.5</td><td>255.255.255.0</td><td>192.168.11.1</td><td>192.168.11.5</td></tr>
+                </tbody>
+            </table></div>
+            <h2>SRV1 → Services → DNS</h2>
+            <p>Pon el servicio en <strong>On</strong> y añade dos registros de tipo <em>A Record</em> (nombre y dirección): <code>www.par.local</code> y <code>ftp.par.local</code>, los dos a <code>192.168.11.5</code>.</p>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" id="progressBar" style="width: 0%"></div><span class="progress-texto" id="progressTexto"></span></div>
+        <div id="ejercicios"></div>
+        <div class="buttons"><button onclick="corregirTodo()">Corregir todo</button><button onclick="reiniciar()">Reiniciar</button></div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+        <div class="aviso"><strong>Diferencias de Packet Tracer</strong><p>La primera consulta puede mostrar <code>DNS request timed out</code> antes de responder: repite la orden. <code>ipconfig /displaydns</code> no existe en los PC de Packet Tracer (<code>Invalid Command</code>); pruébalo en tu Windows.</p></div>
+        <div class="dato"><strong>Criterios de finalización</strong><ul><li>Los dos nombres se resuelven desde PC1.</li><li>El ping por nombre responde.</li></ul></div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a> · <a href="ejercicios.html">Ejercicios</a></span>
+        <span><a href="../Dia_02/teoria.html">Día 2 →</a></span>
+    </div>
+</div>
+<script>
+const ejerciciosData = {
+    ejercicios: [
+        { titulo: 'PARTE 1: Resolver', tiempo: '25 min', enunciado: '<p>En PC1: <code>nslookup www.par.local</code>.</p>', items: [
+            { tipo: 'validado', pregunta: '<strong>a)</strong> Pega la salida.', validador: 'salida', debe: [['www.par.local'], ['192.168.11.5']], minimo: 3 },
+            { tipo: 'texto', pregunta: '<strong>b)</strong> ¿Qué dirección aparece en la línea <code>Server</code>?', respuestas: ['192.168.11.5'], ancho: 18 }
+        ] },
+        { titulo: 'PARTE 2: Usar el nombre', tiempo: '20 min', enunciado: '<p>En PC1: <code>ping www.par.local</code>.</p>', items: [
+            { tipo: 'numero', pregunta: '<strong>a)</strong> TTL de las respuestas', respuesta: 127, explicacion: 'El servidor está en otra red: el router resta 1.' },
+            { tipo: 'desarrollo', pregunta: '<strong>b)</strong> ¿Qué ha tenido que ocurrir antes del primer eco?', modelo: '<p>Una consulta DNS para obtener 192.168.11.5. Después el ping va a esa dirección.</p>', rubrica: ['Consulta DNS previa', 'El ping usa la IP obtenida'] }
+        ] },
+        { titulo: 'PARTE 3: Un nombre que no existe', tiempo: '23 min', enunciado: '<p>En PC1: <code>nslookup noexiste.par.local</code>.</p>', items: [
+            { tipo: 'validado', pregunta: '<strong>a)</strong> Pega la salida.', validador: 'salida', debe: [['noexiste.par.local'], ['Non-existent']], minimo: 2 },
+            { tipo: 'desarrollo', pregunta: '<strong>b)</strong> Apaga el servicio DNS, repite con <code>www.par.local</code> y explica la diferencia. Vuelve a encenderlo.', modelo: '<p>Con el nombre inexistente el servidor contesta que no existe. Con el servicio apagado nadie contesta y se agota el tiempo de espera.</p>', rubrica: ['Respuesta negativa frente a silencio', 'Servicio restaurado'] }
+        ] }
+    ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

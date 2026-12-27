@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 5 — Síntesis y test semanal 37</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Síntesis y test semanal</h1><p>Semana 37 · Día 5 · TCP</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 3 h 41 min</div>
+        <div class="info-item"><strong>Test:</strong> 24 preguntas · 45 min</div>
+    </div>
+    <div class="content">
+        <div id="repaso-fallos"></div>
+        <div class="toc">
+            <h2>Contenido</h2>
+            <ol>
+                <li><a href="#cadena">La semana en una conversación</a></li>
+                <li><a href="#chuleta">Chuleta</a></li>
+                <li><a href="#repaso">Flashcards de la semana</a></li>
+            </ol>
+        </div>
+        <div class="teoria">
+            <h2 id="cadena">1. La semana en una conversación</h2>
+<pre><code>PC2:1025                              SRV1:80
+  SYN          seq 0    ack 0    ──▶
+  ◀──  SYN+ACK seq 0    ack 1
+  ACK          seq 1    ack 1    ──▶   ESTABLISHED
+  petición     seq 1    ack 1    ──▶   102 bytes
+  ◀──  respuesta seq 1  ack 103        471 bytes
+  FIN+ACK      seq 103  ack 472  ──▶
+  ◀──  FIN+ACK seq 472  ack 104
+  ACK          seq 104  ack 472  ──▶   CLOSED</code></pre>
+
+            <h2 id="chuleta">2. Chuleta</h2>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Idea</th><th>En una línea</th></tr></thead>
+                <tbody>
+                    <tr><td>Puertos</td><td>0-1023 bien conocidos, 1024-49151 registrados, 49152-65535 dinámicos</td></tr>
+                    <tr><td>Socket</td><td>IP:puerto</td></tr>
+                    <tr><td>Apertura</td><td>SYN, SYN+ACK, ACK</td></tr>
+                    <tr><td>Acuse</td><td>secuencia + bytes de datos; SYN y FIN cuentan uno</td></tr>
+                    <tr><td>Ventana</td><td>bytes sin confirmar permitidos; baja con congestión</td></tr>
+                    <tr><td>Cierre</td><td>FIN en cada sentido, con su confirmación</td></tr>
+                    <tr><td>Diagnóstico</td><td>ping, nslookup, servicio, aplicación</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">3. Flashcards de la semana</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio"><h2>Test semanal 37</h2><p>24 preguntas · 45 minutos</p></div>
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+        <div id="quiz"></div>
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir test</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por día</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a></span>
+        <span><a href="ejercicios.html">Recuperación →</a></span>
+    </div>
+</div>
+<script>
+    const interactivoData = {
+        flashcards: [
+            { frente: '¿Qué identifica un puerto?', dorso: 'La aplicación.' },
+            { frente: 'Puertos dinámicos', dorso: '49152 a 65535.' },
+            { frente: 'HTTP, HTTPS, DNS', dorso: '80, 443, 53.' },
+            { frente: 'Socket', dorso: 'IP:puerto.' },
+            { frente: 'Saludo', dorso: 'SYN, SYN+ACK, ACK.' },
+            { frente: 'Cabecera TCP', dorso: '20 bytes.' },
+            { frente: 'MSS', dorso: 'Máximo de datos por segmento.' },
+            { frente: 'Acuse', dorso: 'Siguiente byte esperado.' },
+            { frente: 'Ventana', dorso: 'Lo que se envía antes de esperar acuse.' },
+            { frente: 'Cierre', dorso: 'FIN en cada sentido.' },
+            { frente: 'ESTABLISHED', dorso: 'Sesión abierta.' },
+            { frente: 'Ping bien, web mal', dorso: 'Mirar el servicio.' }
+        ]
+    };
+    const quizData = {
+        titulo: 'Test semanal 37 — TCP',
+        tiempo: '45 minutos',
+        minutos: 45,
+        questions: [
+            { topic: 'Día 1', repaso: '../Dia_01/teoria.html#puertos', text: '¿Cuál es un puerto bien conocido?', options: { a: '443', b: '3306', c: '8080', d: '50000' }, answer: 'a', feedback: 'Menor de 1024.' },
+            { topic: 'Día 1', repaso: '../Dia_01/teoria.html#socket', text: 'Dos conexiones van a 10.0.0.1:80 desde el mismo PC. Se distinguen por:', options: { a: 'la IP de destino', b: 'la MAC', c: 'el puerto de origen', d: 'el puerto de destino' }, answer: 'c', feedback: 'Cambia el extremo cliente.' },
+            { topic: 'Día 1', repaso: '../Dia_01/teoria.html#funciones', text: 'Repartir datos grandes en trozos y unirlos en destino es tarea de la capa de:', options: { a: 'enlace', b: 'transporte', c: 'física', d: 'aplicación' }, answer: 'b', feedback: 'Segmentación.' },
+            { topic: 'Día 1', repaso: '../Dia_01/teoria.html#puertos', text: 'El rango registrado es:', options: { a: '0-1023', b: '49152-65535', c: '1-254', d: '1024-49151' }, answer: 'd', feedback: 'Entre los bien conocidos y los dinámicos.' },
+            { topic: 'Día 1', repaso: '../Dia_01/teoria.html#netstat', text: '¿Qué muestra netstat?', options: { a: 'las rutas del switch', b: 'las conexiones del equipo', c: 'los nombres DNS', d: 'las VLAN' }, answer: 'b', feedback: 'Sockets y estado.' },
+            { topic: 'Día 2', repaso: '../Dia_02/teoria.html#pasos', text: 'El paso 2 del saludo lo envía:', options: { a: 'el cliente', b: 'el router', c: 'el switch', d: 'el servidor' }, answer: 'd', feedback: 'SYN+ACK.' },
+            { topic: 'Día 2', repaso: '../Dia_02/teoria.html#pasos', text: 'SYN con secuencia 7000. El acuse de la respuesta es:', options: { a: '7001', b: '7000', c: '1', d: '7020' }, answer: 'a', feedback: 'El SYN cuenta uno.' },
+            { topic: 'Día 2', repaso: '../Dia_02/teoria.html#cabecera', text: '¿Qué campo NO está en la cabecera TCP?', options: { a: 'puerto de destino', b: 'número de secuencia', c: 'dirección IP de destino', d: 'ventana' }, answer: 'c', feedback: 'La IP va en la cabecera de red.' },
+            { topic: 'Día 2', repaso: '../Dia_02/teoria.html#porque', text: 'Antes de enviar datos, TCP:', options: { a: 'los manda y espera', b: 'establece una sesión', c: 'pide una IP', d: 'cambia de puerto' }, answer: 'b', feedback: 'Orientado a conexión.' },
+            { topic: 'Día 2', repaso: '../Dia_02/teoria.html#medido', text: 'Los dos extremos pasan a ESTABLISHED con:', options: { a: 'el SYN', b: 'el SYN+ACK', c: 'el ACK del cliente', d: 'el FIN' }, answer: 'c', feedback: 'Tercer paso.' },
+            { topic: 'Día 3', repaso: '../Dia_03/teoria.html#acuse', text: 'Secuencia 501 con 500 bytes. Acuse:', options: { a: '1001', b: '1000', c: '501', d: '1002' }, answer: 'a', feedback: '501 + 500.' },
+            { topic: 'Día 3', repaso: '../Dia_03/teoria.html#flujo', text: 'Llegan 1-100 y 201-300, pero no 101-200. Acuse:', options: { a: '301', b: '201', c: '100', d: '101' }, answer: 'd', feedback: 'El hueco manda.' },
+            { topic: 'Día 3', repaso: '../Dia_03/teoria.html#ventana', text: 'Ventana 8000 y segmentos de 2000: se envían sin acuse', options: { a: '2', b: '8', c: '4', d: '16' }, answer: 'c', feedback: '8000 / 2000.' },
+            { topic: 'Día 3', repaso: '../Dia_03/teoria.html#flujo', text: 'Una ventana que se reduce hace que el emisor:', options: { a: 'envíe más deprisa', b: 'envíe menos antes de esperar', c: 'cambie de puerto', d: 'cierre la sesión' }, answer: 'b', feedback: 'Control de flujo.' },
+            { topic: 'Día 3', repaso: '../Dia_03/teoria.html#orden', text: 'Los segmentos llegan desordenados. TCP:', options: { a: 'los entrega en orden usando la secuencia', b: 'los descarta todos', c: 'los entrega según llegan', d: 'pide ayuda al router' }, answer: 'a', feedback: 'Entrega ordenada.' },
+            { topic: 'Día 4', repaso: '../Dia_04/teoria.html#cierre', text: 'Para cerrar del todo una sesión hacen falta:', options: { a: 'un SYN', b: 'un solo FIN', c: 'un ping', d: 'un FIN en cada sentido, confirmados' }, answer: 'd', feedback: 'Dos sentidos.' },
+            { topic: 'Día 4', repaso: '../Dia_04/teoria.html#estados', text: 'Quien ya envió su FIN está en:', options: { a: 'SYN_SENT', b: 'FIN_WAIT_1', c: 'ESTABLISHED', d: 'SYN_RECEIVED' }, answer: 'b', feedback: 'Espera la respuesta.' },
+            { topic: 'Día 4', repaso: '../Dia_04/teoria.html#diagnostico', text: 'Por IP la web carga y por nombre no. Descartas:', options: { a: 'un fallo de DNS', b: 'nada', c: 'un fallo del servicio web', d: 'un fallo del nombre' }, answer: 'c', feedback: 'El servicio responde por IP.' },
+            { topic: 'Día 4', repaso: '../Dia_04/teoria.html#cuando', text: 'Para enviar correo interesa TCP porque:', options: { a: 'no puede faltar ningún dato', b: 'es el más rápido', c: 'no tiene cabecera', d: 'no usa puertos' }, answer: 'a', feedback: 'Fiabilidad.' },
+            { topic: 'Día 4', repaso: '../Dia_04/teoria.html#diagnostico', text: 'La primera prueba ante «no me va el servidor» es:', options: { a: 'reinstalarlo', b: 'cambiar la contraseña', c: 'comprobar conectividad', d: 'borrar el DNS' }, answer: 'c', feedback: 'ping.' },
+            { topic: 'Integración', repaso: '../Dia_02/teoria.html#pasos', text: 'Un PC abre FTP. ¿Qué viaja en el primer segmento TCP?', options: { a: 'la contraseña', b: 'el nombre de usuario', c: 'el fichero', d: 'un SYN al puerto 21' }, answer: 'd', feedback: 'Primero la sesión.' },
+            { topic: 'Integración', repaso: '../Dia_01/teoria.html#socket', text: 'La respuesta de un servidor web lleva como puerto de origen:', options: { a: 'uno aleatorio', b: '80', c: '53', d: 'el del cliente' }, answer: 'b', feedback: 'Se invierten.' },
+            { topic: 'Integración', repaso: '../Dia_03/teoria.html#acuse', text: 'Tras el saludo (seq relativa 1), el cliente envía 40 bytes. El servidor acusa:', options: { a: '40', b: '1', c: '42', d: '41' }, answer: 'd', feedback: '1 + 40.' },
+            { topic: 'Integración', repaso: '../Dia_04/teoria.html#diagnostico', text: 'netstat muestra ESTABLISHED al puerto 80. Entonces:', options: { a: 'la red y el servicio responden', b: 'el DNS está apagado', c: 'la IP está duplicada', d: 'no hay conexión' }, answer: 'a', feedback: 'La sesión está abierta.' }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

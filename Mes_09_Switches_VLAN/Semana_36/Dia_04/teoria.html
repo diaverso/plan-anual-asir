@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 4 — Conmutador de capa 3</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Conmutador de capa 3 y SVI</h1><p>Semana 36 · Día 4 · Enrutamiento inter-VLAN</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 49 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 60 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 20 min</div>
+        <div class="info-item"><strong>Capa:</strong> Red</div>
+    </div>
+    <div class="content">
+        <div id="repaso-fallos"></div>
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#capa3">El conmutador de capa 3</a></li>
+                <li><a href="#svi">Las SVI</a></li>
+                <li><a href="#routing">La orden ip routing</a></li>
+                <li><a href="#comparar">Qué método elegir</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
+                <li><a href="#repaso">Flashcards</a></li>
+            </ol>
+        </div>
+        <div class="teoria">
+            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>Apuntes de clase sobre enrutamiento entre VLAN. <strong>La orden <code>ip routing</code> no aparece en la documentación de la asignatura</strong>: se ha añadido como ampliación del temario y comprobado en Packet Tracer con un 3560.</p></div>
+
+            <h2 id="capa3">1. El conmutador de capa 3</h2>
+            <p>Un conmutador de capa 3, o <strong>multicapa</strong>, conmuta y además encamina. No necesita un router ni un enlace externo para pasar de una VLAN a otra.</p>
+            <ul>
+                <li>Es mucho más rápido que el router-on-a-stick: conmuta y encamina por hardware.</li>
+                <li>Tiene menos latencia: los datos no salen del equipo.</li>
+                <li>Se usa sobre todo en redes de campus.</li>
+                <li>Su desventaja: es más caro.</li>
+            </ul>
+            <div data-checkpoint="0"></div>
+
+            <h2 id="svi">2. Las SVI</h2>
+            <p>Una <strong>SVI</strong> (<em>Switch Virtual Interface</em>) es una interfaz virtual ligada a una VLAN. Hace para esa VLAN lo que haría la interfaz de un router: su IP es la puerta de enlace.</p>
+<pre><code>SW3(config)# interface vlan 10
+SW3(config-if)# ip address 192.168.10.1 255.255.255.0
+SW3(config-if)# no shutdown
+SW3(config-if)# interface vlan 20
+SW3(config-if)# ip address 192.168.20.1 255.255.255.0
+SW3(config-if)# no shutdown</code></pre>
+            <p>La VLAN tiene que existir. Los puertos de los PC siguen siendo de acceso.</p>
+            <div data-checkpoint="1"></div>
+
+            <figure class="figura">
+                <img src="../../../imagenes/m09_s36_d04_svi.png" alt="Dentro de SW3, las interfaces virtuales de la VLAN 10 (192.168.10.1) y la VLAN 20 (192.168.20.1) unidas por ip routing; debajo, PC1 y PC2." width="1672" height="941" loading="lazy">
+                <figcaption>El conmutador de capa 3 enruta por dentro.</figcaption>
+            </figure>
+
+            <h2 id="routing">3. La orden ip routing</h2>
+            <p>Con las SVI creadas, el 3560 todavía <strong>no encamina</strong>. Medido:</p>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Prueba desde PC1</th><th>Sin <code>ip routing</code></th><th>Con <code>ip routing</code></th></tr></thead>
+                <tbody>
+                    <tr><td>Ping a su puerta (192.168.10.1)</td><td>Responde</td><td>Responde</td></tr>
+                    <tr><td>Ping a PC2 (192.168.20.21)</td><td>No responde</td><td>Responde</td></tr>
+                </tbody>
+            </table>
+            </div>
+<pre><code>SW3(config)# ip routing
+SW3# show ip route
+C    192.168.10.0/24 is directly connected, Vlan10
+C    192.168.20.0/24 is directly connected, Vlan20</code></pre>
+            <p>Antes de activarlo, <code>show ip route</code> ni siquiera muestra una tabla de rutas: solo <code>Default gateway is not set</code>.</p>
+            <div data-checkpoint="2"></div>
+
+            <h2 id="comparar">4. Qué método elegir</h2>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th></th><th>Heredado</th><th>Router-on-a-stick</th><th>Capa 3</th></tr></thead>
+                <tbody>
+                    <tr><td>Enlaces al router</td><td>Uno por VLAN</td><td>Uno troncal</td><td>Ninguno</td></tr>
+                    <tr><td>Interfaz por VLAN</td><td>Física</td><td>Subinterfaz</td><td>SVI</td></tr>
+                    <tr><td>Velocidad</td><td>Limitada al router</td><td>Comparten un enlace</td><td>Por hardware</td></tr>
+                    <tr><td>Tamaño de red</td><td>No se usa</td><td>Pequeña y mediana</td><td>Mediana y grande</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="resumen">5. Resumen y errores frecuentes</h2>
+            <div class="destacado">
+                <strong>Lo que hay que llevarse</strong>
+                <ul>
+                    <li>Una SVI por VLAN, con <code>interface vlan N</code> y su IP.</li>
+                    <li><code>ip routing</code> para que el conmutador encamine.</li>
+                    <li>No hace falta troncal hacia ningún router.</li>
+                </ul>
+            </div>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
+                <tbody>
+                    <tr><td>«Con las SVI ya encamina»</td><td>Falta <code>ip routing</code>.</td></tr>
+                    <tr><td>«Si el ping a la puerta responde, encamina»</td><td>Responde sin encaminar.</td></tr>
+                    <tr><td>«La SVI se configura en un puerto»</td><td>Es virtual y pertenece a la VLAN.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">6. Repaso con flashcards</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio"><h2>Quiz del día</h2><p>12 preguntas · 20 minutos</p></div>
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+        <div id="quiz"></div>
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="../Dia_03/teoria.html">← Día 3</a></span>
+        <span><a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+</div>
+<script>
+    const interactivoData = {
+        checkpoints: [
+            { pregunta: '¿Qué ganas al encaminar en el conmutador en lugar de en un router-on-a-stick?', modelo: 'Velocidad y menos latencia: encamina por hardware y el tráfico no sale por un enlace externo.' },
+            { pregunta: 'Escribe la SVI de la VLAN 30 para 192.168.30.0/24.', modelo: 'interface vlan 30 · ip address 192.168.30.1 255.255.255.0 · no shutdown' },
+            { pregunta: 'Los PC llegan a su puerta de enlace pero no a la otra VLAN en un 3560. ¿Qué falta?', modelo: 'La orden ip routing en configuración global.' }
+        ],
+        flashcards: [
+            { frente: 'Switch multicapa', dorso: 'Trabaja en capa 2 y capa 3.' },
+            { frente: 'SVI', dorso: 'Interfaz virtual de una VLAN.' },
+            { frente: 'Crear la SVI', dorso: 'interface vlan N' },
+            { frente: 'Activar el encaminamiento', dorso: 'ip routing' },
+            { frente: 'Ventaja', dorso: 'Encamina por hardware.' },
+            { frente: 'Desventaja', dorso: 'Más caro.' },
+            { frente: 'IP de la SVI', dorso: 'Puerta de enlace de la VLAN.' }
+        ]
+    };
+    const quizData = {
+        titulo: 'Quiz del Día 4 — Capa 3 y SVI',
+        tiempo: '20 minutos',
+        minutos: 20,
+        questions: [
+            { topic: 'Capa 3', repaso: '#capa3', text: 'Un conmutador multicapa trabaja en las capas:', options: { a: '1 y 2', b: '2 y 3', c: '3 y 4 solo', d: '7' }, answer: 'b', feedback: 'Conmuta y encamina.' },
+            { topic: 'Capa 3', repaso: '#capa3', text: 'Principal desventaja:', options: { a: 'es más lento', b: 'necesita un router', c: 'no admite VLAN', d: 'es más caro' }, answer: 'd', feedback: 'El precio.' },
+            { topic: 'Capa 3', repaso: '#capa3', text: 'Tiene menos latencia que router-on-a-stick porque:', options: { a: 'los datos no salen del equipo', b: 'no usa IP', c: 'usa cables más cortos', d: 'no usa VLAN' }, answer: 'a', feedback: 'Encamina dentro.' },
+            { topic: 'SVI', repaso: '#svi', text: 'Una SVI es:', options: { a: 'un puerto físico', b: 'un tipo de cable', c: 'una interfaz virtual de una VLAN', d: 'un troncal' }, answer: 'c', feedback: 'Switch Virtual Interface.' },
+            { topic: 'SVI', repaso: '#svi', text: '¿Qué orden entra en la SVI de la VLAN 20?', options: { a: 'interface g0/0.20', b: 'interface vlan 20', c: 'switchport vlan 20', d: 'vlan 20 interface' }, answer: 'b', feedback: 'interface vlan N.' },
+            { topic: 'SVI', repaso: '#svi', text: 'La puerta de enlace de los PC de la VLAN 10 es:', options: { a: 'la IP de la SVI 10', b: 'la IP del primer PC', c: 'la SVI 20', d: 'ninguna' }, answer: 'a', feedback: 'La SVI de su VLAN.' },
+            { topic: 'ip routing', repaso: '#routing', text: 'Con SVI creadas pero sin «ip routing», PC1 llega a:', options: { a: 'todas las VLAN', b: 'ningún sitio', c: 'solo a PC2', d: 'su puerta de enlace, pero no a otra VLAN' }, answer: 'd', feedback: 'La SVI responde, pero no encamina.' },
+            { topic: 'ip routing', repaso: '#routing', text: '«ip routing» se escribe en:', options: { a: 'la interfaz', b: 'el PC', c: 'el modo de configuración global', d: 'la VLAN' }, answer: 'c', feedback: 'Global.' },
+            { topic: 'ip routing', repaso: '#routing', text: 'Tras activarlo, «show ip route» muestra las redes:', options: { a: 'como R', b: 'conectadas a Vlan10 y Vlan20', c: 'conectadas a G0/0.10', d: 'ninguna' }, answer: 'b', feedback: 'C ... Vlan10.' },
+            { topic: 'Comparar', repaso: '#comparar', text: 'Una empresa grande con muchas VLAN y mucho tráfico entre ellas elige:', options: { a: 'heredado', b: 'router-on-a-stick', c: 'un concentrador', d: 'conmutador de capa 3' }, answer: 'd', feedback: 'Escala y va por hardware.' },
+            { topic: 'Comparar', repaso: '#comparar', text: 'Una oficina pequeña con un router y tres VLAN:', options: { a: 'router-on-a-stick', b: 'tres routers', c: 'un 3560 obligatorio', d: 'sin encaminamiento posible' }, answer: 'a', feedback: 'Barato y suficiente.' },
+            { topic: 'Comparar', repaso: '#comparar', text: '¿Qué método no necesita ningún enlace hacia un router?', options: { a: 'heredado', b: 'router-on-a-stick', c: 'capa 3 con SVI', d: 'los tres' }, answer: 'c', feedback: 'Encamina el propio conmutador.' }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

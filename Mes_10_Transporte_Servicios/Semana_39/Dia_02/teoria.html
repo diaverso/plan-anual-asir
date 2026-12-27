@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 2 — Cómo funciona DHCP</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Cómo funciona DHCP</h1><p>Semana 39 · Día 2 · DNS y DHCP</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 08 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 54 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 20 min</div>
+        <div class="info-item"><strong>Capa:</strong> Aplicación</div>
+    </div>
+    <div class="content">
+        <div id="repaso-fallos"></div>
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#para">Para qué sirve</a></li>
+                <li><a href="#metodos">Tres formas de asignar</a></li>
+                <li><a href="#mensajes">Los cuatro mensajes</a></li>
+                <li><a href="#fallo">Cuando no contesta nadie</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
+                <li><a href="#repaso">Flashcards</a></li>
+            </ol>
+        </div>
+        <div class="teoria">
+            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>Libro, apartado 11.3; Cisco CCNA, <em>Routing y switching</em> cap. 10.</p></div>
+
+            <h2 id="para">1. Para qué sirve</h2>
+            <p><strong>DHCP</strong> (<em>Dynamic Host Configuration Protocol</em>) entrega a un equipo su configuración de red sin escribirla a mano:</p>
+            <ul>
+                <li>dirección IP y máscara (imprescindibles),</li>
+                <li>puerta de enlace,</li>
+                <li>servidor DNS.</li>
+            </ul>
+            <p>Antes existía <strong>BOOTP</strong>, que daba siempre la misma dirección a cada MAC según una tabla escrita a mano. DHCP lo mejora y BOOTP ha quedado en desuso.</p>
+            <p>Los equipos de usuario suelen usar DHCP. Gateways, switches, servidores e impresoras, dirección estática.</p>
+            <div data-checkpoint="0"></div>
+
+            <h2 id="metodos">2. Tres formas de asignar</h2>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Método</th><th>Quién elige la dirección</th><th>¿Caduca?</th></tr></thead>
+                <tbody>
+                    <tr><td>Manual</td><td>El administrador, para ese equipo</td><td>Es fija</td></tr>
+                    <tr><td>Automática</td><td>El servidor, de un conjunto, para siempre</td><td>No</td></tr>
+                    <tr><td>Dinámica</td><td>El servidor, de un conjunto, prestada</td><td>Sí: arrendamiento</td></tr>
+                </tbody>
+            </table>
+            </div>
+            <p>La <strong>dinámica</strong> es la más usada: al desconectarse o caducar el arrendamiento, la dirección queda libre para otro. El conjunto de direcciones disponibles se llama <strong>pool</strong>.</p>
+            <div data-checkpoint="1"></div>
+
+            <h2 id="mensajes">3. Los cuatro mensajes</h2>
+            <p>El cliente no conoce la dirección del servidor, así que <strong>difunde</strong>. DHCP viaja sobre <strong>UDP</strong> (puerto 67 en el servidor).</p>
+<pre><code>Cliente                                Servidor
+   │── DHCPDISCOVER  (difusión) ──▶     «busco un servidor»
+   │◀─ DHCPOFFER ────────────────       «te ofrezco esta dirección»
+   │── DHCPREQUEST   (difusión) ──▶     «acepto esa oferta»
+   │◀─ DHCPACK ──────────────────       «confirmada, es tuya»</code></pre>
+
+            <figure class="figura">
+                <img src="../../../imagenes/m10_s39_d02_dora.png" alt="Secuencia entre cliente y servidor DHCP: DHCPDISCOVER, DHCPOFFER, DHCPREQUEST y DHCPACK." width="1344" height="756" loading="lazy">
+                <figcaption>Los cuatro mensajes, en orden.</figcaption>
+            </figure>
+            <p>El Discover sale con IP de origen <code>0.0.0.0</code>, destino <code>255.255.255.255</code> y MAC de destino <code>FF:FF:FF:FF:FF:FF</code>.</p>
+            <p>El Request también va en difusión a propósito: si hay varios servidores, los no elegidos se enteran de que su oferta se rechaza. Por eso dos servidores en la misma red deben repartir <strong>rangos distintos</strong>.</p>
+            <p>La presentación de Cisco indica que Offer y ACK van en unidifusión; en Packet Tracer los verás en difusión.</p>
+            <div data-checkpoint="2"></div>
+
+            <h2 id="fallo">4. Cuando no contesta nadie</h2>
+            <p>Si el cliente no encuentra servidor, usa <strong>APIPA</strong>: se pone una dirección de la red <code>169.254.0.0/16</code>. Verla en <code>ipconfig</code> significa «no he recibido respuesta DHCP». En Packet Tracer el PC se queda en <code>0.0.0.0</code> y muestra <code>DHCP request failed.</code></p>
+            <p>Además, algunos servidores comprueban que nadie use ya una dirección antes de ofrecerla, y algunos clientes lo comprueban al recibirla.</p>
+
+            <h2 id="resumen">5. Resumen y errores frecuentes</h2>
+            <div class="destacado">
+                <strong>Lo que hay que llevarse</strong>
+                <ul>
+                    <li>Discover, Offer, Request, ACK.</li>
+                    <li>El cliente difunde porque no tiene IP ni conoce al servidor.</li>
+                    <li>La asignación dinámica presta la dirección durante un tiempo.</li>
+                </ul>
+            </div>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
+                <tbody>
+                    <tr><td>«El cliente debe saber la IP del servidor»</td><td>No: difunde.</td></tr>
+                    <tr><td>«Una 169.254 es una dirección correcta del DHCP»</td><td>Significa que nadie contestó.</td></tr>
+                    <tr><td>«La dirección es del equipo para siempre»</td><td>En asignación dinámica es prestada.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">6. Repaso con flashcards</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio"><h2>Quiz del día</h2><p>12 preguntas · 20 minutos</p></div>
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+        <div id="quiz"></div>
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="../Dia_01/teoria.html">← Día 1</a></span>
+        <span><a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+</div>
+<script>
+    const interactivoData = {
+        checkpoints: [
+            { pregunta: 'Nombra los parámetros que puede entregar DHCP a un PC.', modelo: 'IP, máscara, puerta de enlace y servidor DNS.' },
+            { pregunta: '¿En qué se diferencia la asignación automática de la dinámica?', modelo: 'La automática es permanente; la dinámica es un préstamo que caduca.' },
+            { pregunta: '¿Por qué el Request se difunde si el cliente ya ha recibido una oferta?', modelo: 'Para que los demás servidores sepan que su oferta no se ha aceptado.' }
+        ],
+        flashcards: [
+            { frente: 'Orden de mensajes DHCP', dorso: 'Discover, Offer, Request, ACK.' },
+            { frente: 'IP de origen del Discover', dorso: '0.0.0.0' },
+            { frente: 'IP de destino del Discover', dorso: '255.255.255.255' },
+            { frente: 'Pool', dorso: 'Conjunto de direcciones que el servidor puede repartir.' },
+            { frente: 'APIPA', dorso: '169.254.0.0/16, cuando no hay respuesta DHCP.' },
+            { frente: 'BOOTP', dorso: 'Precursor de DHCP, con tabla fija por MAC.' }
+        ]
+    };
+    const quizData = {
+        titulo: 'Quiz del Día 2 — DHCP',
+        tiempo: '20 minutos',
+        minutos: 20,
+        questions: [
+            { topic: 'Para qué', repaso: '#para', text: '¿Qué dato NO forma parte de lo que entrega DHCP a un PC?', options: { a: 'máscara', b: 'servidor DNS', c: 'puerta de enlace', d: 'dirección MAC' }, answer: 'd', feedback: 'La MAC viene en la tarjeta.' },
+            { topic: 'Para qué', repaso: '#para', text: 'El antecesor de DHCP es:', options: { a: 'ARP', b: 'BOOTP', c: 'DNS', d: 'TFTP' }, answer: 'b', feedback: 'BOOTP.' },
+            { topic: 'Para qué', repaso: '#para', text: '¿Qué equipo suele llevar dirección estática?', options: { a: 'el portátil de un invitado', b: 'el PC de un alumno', c: 'una impresora de red', d: 'un móvil' }, answer: 'c', feedback: 'Otros deben encontrarla siempre en el mismo sitio.' },
+            { topic: 'Métodos', repaso: '#metodos', text: 'La asignación que presta la dirección un tiempo limitado es la:', options: { a: 'dinámica', b: 'automática', c: 'manual', d: 'estática del equipo' }, answer: 'a', feedback: 'Arrendamiento.' },
+            { topic: 'Métodos', repaso: '#metodos', text: 'Una cafetería con clientes que entran y salen debe usar asignación:', options: { a: 'manual', b: 'automática permanente', c: 'dinámica', d: 'ninguna' }, answer: 'c', feedback: 'Las direcciones se reutilizan.' },
+            { topic: 'Métodos', repaso: '#metodos', text: 'El conjunto de direcciones que reparte el servidor se llama:', options: { a: 'pool', b: 'trunk', c: 'socket', d: 'dominio' }, answer: 'a', feedback: 'Pool.' },
+            { topic: 'Mensajes', repaso: '#mensajes', text: 'El primer mensaje es:', options: { a: 'DHCPOFFER', b: 'DHCPDISCOVER', c: 'DHCPACK', d: 'DHCPREQUEST' }, answer: 'b', feedback: 'El cliente busca servidor.' },
+            { topic: 'Mensajes', repaso: '#mensajes', text: 'El mensaje con el que el cliente acepta una oferta es:', options: { a: 'ACK', b: 'Offer', c: 'Discover', d: 'Request' }, answer: 'd', feedback: 'Request.' },
+            { topic: 'Mensajes', repaso: '#mensajes', text: 'La IP de origen del Discover es:', options: { a: '255.255.255.255', b: '0.0.0.0', c: 'la del gateway', d: '127.0.0.1' }, answer: 'b', feedback: 'El cliente aún no tiene IP.' },
+            { topic: 'Mensajes', repaso: '#mensajes', text: 'Dos servidores DHCP en una misma red deben:', options: { a: 'repartir el mismo rango', b: 'compartir la MAC', c: 'repartir rangos distintos', d: 'apagar el DNS' }, answer: 'c', feedback: 'Así no duplican direcciones.' },
+            { topic: 'Fallo', repaso: '#fallo', text: 'Un Windows muestra 169.254.10.3. Significa que:', options: { a: 'no ha recibido respuesta DHCP', b: 'el DNS es correcto', c: 'tiene dos gateways', d: 'su arrendamiento es infinito' }, answer: 'a', feedback: 'APIPA.' },
+            { topic: 'Fallo', repaso: '#fallo', text: 'La red de APIPA es:', options: { a: '10.0.0.0/8', b: '172.16.0.0/12', c: '192.168.0.0/16', d: '169.254.0.0/16' }, answer: 'd', feedback: '169.254.0.0/16.' }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

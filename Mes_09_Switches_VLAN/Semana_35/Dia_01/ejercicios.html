@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 1 — Ejercicios: el troncal</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Ejercicios — El enlace troncal</h1><p>Semana 35 · Día 1</p></div>
+    <div class="info-bar"><div class="info-item"><strong>Tiempo:</strong> 70 min</div><div class="info-item"><strong>Ejercicios:</strong> 6</div></div>
+    <div class="content">
+        <div class="progress-bar"><div class="progress-fill" id="progressBar" style="width: 0%"></div><span class="progress-texto" id="progressTexto"></span></div>
+        <div id="ejercicios"></div>
+        <div class="buttons"><button onclick="corregirTodo()">Corregir todo</button><button onclick="reiniciar()">Reiniciar</button></div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a></span>
+        <span><a href="laboratorio.html">Laboratorio →</a></span>
+    </div>
+</div>
+<script>
+const ejerciciosData = {
+    ejercicios: [
+        { titulo: 'EJERCICIO 1: Palabras clave', tiempo: '8 min', enunciado: '<p>Completa.</p>', items: [
+            { tipo: 'huecos', pregunta: 'Rellena.', frase: 'Un enlace {{0}} transporta varias VLAN. El estándar que etiqueta las tramas es IEEE {{1}}. La etiqueta identifica la {{2}}. El protocolo de etiquetado propio de Cisco es {{3}}.', respuestas: [['troncal', 'trunk'], ['802.1Q', '802.1q'], ['VLAN'], ['ISL']] }
+        ] },
+        { titulo: 'EJERCICIO 2: Acceso o troncal', tiempo: '12 min', enunciado: '<p>Decide cómo configurarías cada puerto.</p>', items: [
+            { tipo: 'opcion', pregunta: '<strong>a)</strong> El puerto donde va un PC de Ventas', opciones: { a: 'Acceso', b: 'Troncal' }, respuesta: 'a', explicacion: 'Un equipo, una VLAN.' },
+            { tipo: 'opcion', pregunta: '<strong>b)</strong> El enlace con el conmutador de la segunda planta, con las VLAN 10, 20 y 30', opciones: { a: 'Acceso', b: 'Troncal' }, respuesta: 'b', explicacion: 'Varias VLAN.' },
+            { tipo: 'opcion', pregunta: '<strong>c)</strong> Una impresora compartida de Técnicos', opciones: { a: 'Acceso', b: 'Troncal' }, respuesta: 'a', explicacion: 'Es un equipo final.' },
+            { tipo: 'opcion', pregunta: '<strong>d)</strong> El enlace entre dos conmutadores que solo comparten hoy la VLAN 10, pero crecerá', opciones: { a: 'Acceso', b: 'Troncal' }, respuesta: 'b', explicacion: 'Se añadirán VLAN sin tocar cables.' }
+        ] },
+        { titulo: 'EJERCICIO 3: ¿Cuántos puertos ahorras?', tiempo: '12 min', enunciado: '<p>Dos conmutadores comparten varias VLAN.</p><div class="destacado"><strong>Método</strong><ol><li>Sin troncal: un cable por VLAN, y cada cable gasta un puerto en cada conmutador.</li><li>Puertos sin troncal = VLAN × 2.</li><li>Con troncal: 1 cable = 2 puertos.</li></ol></div><pre><code>Ejemplo con 3 VLAN: sin troncal 3 × 2 = 6; con troncal 2; ahorro 4</code></pre>', items: [
+            { tipo: 'numero', pregunta: '<strong>a)</strong> Con 6 VLAN y sin troncal, ¿cuántos puertos se gastan entre los dos?', respuesta: 12, explicacion: '6 × 2.' },
+            { tipo: 'numero', pregunta: '<strong>b)</strong> ¿Cuántos puertos ahorras con un troncal?', respuesta: 10, explicacion: '12 − 2.' }
+        ] },
+        { titulo: 'EJERCICIO 4: Sigue la trama', tiempo: '12 min', enunciado: '<p>PC1 (VLAN 10, en SW1) envía a PC3 (VLAN 10, en SW2). Entre los dos hay un troncal.</p>', items: [
+            { tipo: 'ordenar', pregunta: 'Ordena el viaje.', elementos: ['SW2 quita la etiqueta y entrega a PC3', 'PC1 envía una trama normal', 'SW1 añade la etiqueta 10', 'La trama cruza el troncal', 'SW1 la recibe por un puerto de la VLAN 10'], orden: ['PC1 envía una trama normal', 'SW1 la recibe por un puerto de la VLAN 10', 'SW1 añade la etiqueta 10', 'La trama cruza el troncal', 'SW2 quita la etiqueta y entrega a PC3'], explicacion: 'La etiqueta solo existe en el troncal.' }
+        ] },
+        { titulo: 'EJERCICIO 5: Lee la salida', tiempo: '14 min', enunciado: '<pre><code>Port        Mode         Encapsulation  Status        Native vlan\nGig0/1      on           802.1q         trunking      1\n\nPort        Vlans allowed on trunk\nGig0/1      1-1005\n\nPort        Vlans allowed and active in management domain\nGig0/1      1,10,20</code></pre>', items: [
+            { tipo: 'texto', pregunta: '<strong>a)</strong> ¿Qué puerto es troncal?', respuestas: ['Gig0/1', 'Gi0/1', 'g0/1', 'GigabitEthernet0/1'], ancho: 20 },
+            { tipo: 'numero', pregunta: '<strong>b)</strong> ¿Cuántas VLAN activas pasan?', respuesta: 3, explicacion: '1, 10 y 20.' },
+            { tipo: 'desarrollo', pregunta: '<strong>c)</strong> Un PC de la VLAN 30 en este conmutador no llega al de la VLAN 30 del otro. ¿Qué indica esta salida?', modelo: '<p>La VLAN 30 no está en «allowed and active»: aunque el troncal permite de la 1 a la 1005, la 30 no existe en este conmutador. Hay que crearla.</p>', rubrica: ['La 30 no aparece como activa', 'No existe en el conmutador', 'Crear la VLAN'] }
+        ] },
+        { titulo: 'EJERCICIO 6: Repaso de la semana 34', tiempo: '12 min', enunciado: '<p>Órdenes que ya conoces.</p>', items: [
+            { tipo: 'texto', pregunta: '<strong>a)</strong> Crear la VLAN 30', respuestas: ['vlan 30'], ancho: 30 },
+            { tipo: 'texto', pregunta: '<strong>b)</strong> Asignar el puerto a la VLAN 30', respuestas: ['switchport access vlan 30'], ancho: 30 },
+            { tipo: 'texto', pregunta: '<strong>c)</strong> Ver VLAN y puertos', respuestas: ['show vlan brief', 'sh vlan brief'], ancho: 30 }
+        ] }
+    ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

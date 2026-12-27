@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 4 — Ejercicios: DTP y averías</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Ejercicios — DTP y averías</h1><p>Semana 35 · Día 4</p></div>
+    <div class="info-bar"><div class="info-item"><strong>Tiempo:</strong> 85 min</div><div class="info-item"><strong>Ejercicios:</strong> 5</div></div>
+    <div class="content">
+        <div class="progress-bar"><div class="progress-fill" id="progressBar" style="width: 0%"></div><span class="progress-texto" id="progressTexto"></span></div>
+        <div id="ejercicios"></div>
+        <div class="buttons"><button onclick="corregirTodo()">Corregir todo</button><button onclick="reiniciar()">Reiniciar</button></div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a></span>
+        <span><a href="laboratorio.html">Laboratorio →</a></span>
+    </div>
+</div>
+<script>
+const ejerciciosData = {
+    ejercicios: [
+        { titulo: 'EJERCICIO 1: Predice el resultado', tiempo: '18 min', enunciado: '<p>Sin mirar la tabla.</p>', items: [
+            { tipo: 'tabla', pregunta: 'Escribe troncal, acceso o limitada.', esquina: 'SW1 / SW2', cabecera: ['Resultado'], filas: [
+                { etiqueta: 'auto / auto', celdas: [{ respuestas: ['acceso'] }] },
+                { etiqueta: 'auto / trunk', celdas: [{ respuestas: ['troncal', 'trunk'] }] },
+                { etiqueta: 'desirable / desirable', celdas: [{ respuestas: ['troncal', 'trunk'] }] },
+                { etiqueta: 'desirable / access', celdas: [{ respuestas: ['acceso'] }] },
+                { etiqueta: 'trunk / access', celdas: [{ respuestas: ['limitada', 'conectividad limitada'] }] }
+            ], explicacion: 'Hace falta que alguien pida o fije el troncal y que el otro no sea de acceso.' }
+        ] },
+        { titulo: 'EJERCICIO 2: Ticket 1', tiempo: '16 min', enunciado: '<p>«Ningún equipo de una planta llega a la otra». En los dos conmutadores <code>show interfaces trunk</code> no muestra nada. En SW1:</p><pre><code>Administrative Mode: dynamic auto\nOperational Mode: static access</code></pre>', items: [
+            { tipo: 'opcion', pregunta: '<strong>a)</strong> Causa más probable', opciones: { a: 'los dos extremos en dynamic auto', b: 'falta la VLAN nativa', c: 'IP duplicada' }, respuesta: 'a', explicacion: 'Nadie inicia la negociación.' },
+            { tipo: 'texto', pregunta: '<strong>b)</strong> Orden que fija el troncal', respuestas: ['switchport mode trunk'], ancho: 30 }
+        ] },
+        { titulo: 'EJERCICIO 3: Ticket 2', tiempo: '16 min', enunciado: '<p>Fallan los equipos de la VLAN 20 entre plantas; la 10 funciona.</p><pre><code>SW1:  Vlans allowed on trunk   Gig0/1   10,20\nSW2:  Vlans allowed on trunk   Gig0/1   10</code></pre>', items: [
+            { tipo: 'opcion', pregunta: '<strong>a)</strong> ¿En qué conmutador está el fallo?', opciones: { a: 'SW1', b: 'SW2' }, respuesta: 'b', explicacion: 'SW2 no permite la 20.' },
+            { tipo: 'texto', pregunta: '<strong>b)</strong> Orden que lo arregla', respuestas: ['switchport trunk allowed vlan 10,20'], ancho: 40 }
+        ] },
+        { titulo: 'EJERCICIO 4: Endurece la configuración', tiempo: '23 min', enunciado: '<p>Un 2960 con: Fa0/1-20 para usuarios (VLAN 10), Gi0/1 hacia otro conmutador, Fa0/21-24 libres.</p>', items: [
+            { tipo: 'desarrollo', pregunta: 'Escribe la configuración aplicando las recomendaciones de hoy.', modelo: '<pre><code>vlan 10\nvlan 99\nvlan 999\ninterface range fastethernet 0/1-20\n switchport mode access\n switchport access vlan 10\ninterface range fastethernet 0/21-24\n switchport mode access\n switchport access vlan 999\n shutdown\ninterface gigabitethernet 0/1\n switchport mode trunk\n switchport nonegotiate\n switchport trunk native vlan 99\n switchport trunk allowed vlan 10,99</code></pre>', rubrica: ['Usuarios en access', 'Libres apagados', 'Trunk fijo y nonegotiate', 'Nativa sin usuarios', 'Lista de permitidas'] }
+        ] },
+        { titulo: 'EJERCICIO 5: Repaso de subredes', tiempo: '12 min', enunciado: '<div class="destacado"><strong>Método</strong><ol><li>Salto = 256 − octeto de la máscara.</li><li>La red es el múltiplo del salto igual o menor que el número.</li></ol></div><pre><code>192.168.1.77/26 → salto 64 → red .64</code></pre>', items: [
+            { tipo: 'texto', pregunta: '<strong>a)</strong> Red de 192.168.4.100/27', respuestas: ['192.168.4.96'], ancho: 20 },
+            { tipo: 'texto', pregunta: '<strong>b)</strong> Difusión de esa red', respuestas: ['192.168.4.127'], ancho: 20 }
+        ] }
+    ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

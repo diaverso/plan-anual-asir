@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 1 — Ejercicios: inter-VLAN</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Ejercicios — Enrutar entre VLAN</h1><p>Semana 36 · Día 1</p></div>
+    <div class="info-bar"><div class="info-item"><strong>Tiempo:</strong> 72 min</div><div class="info-item"><strong>Ejercicios:</strong> 5</div></div>
+    <div class="content">
+        <div class="progress-bar"><div class="progress-fill" id="progressBar" style="width: 0%"></div><span class="progress-texto" id="progressTexto"></span></div>
+        <div id="ejercicios"></div>
+        <div class="buttons"><button onclick="corregirTodo()">Corregir todo</button><button onclick="reiniciar()">Reiniciar</button></div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a></span>
+        <span><a href="laboratorio.html">Laboratorio →</a></span>
+    </div>
+</div>
+<script>
+const ejerciciosData = {
+    ejercicios: [
+        { titulo: 'EJERCICIO 1: ¿Se comunican?', tiempo: '12 min', enunciado: '<p>No hay ningún equipo de capa 3.</p>', items: [
+            { tipo: 'opcion', pregunta: '<strong>a)</strong> Dos PC de la VLAN 10 en conmutadores unidos por troncal', opciones: { a: 'Sí', b: 'No' }, respuesta: 'a', explicacion: 'Misma VLAN y misma red.' },
+            { tipo: 'opcion', pregunta: '<strong>b)</strong> Un PC de la VLAN 10 y otro de la 20 en el mismo conmutador', opciones: { a: 'Sí', b: 'No' }, respuesta: 'b', explicacion: 'VLAN distintas.' },
+            { tipo: 'opcion', pregunta: '<strong>c)</strong> Un PC de la VLAN 20 en SW1 y otro de la 20 en SW2, sin troncal ni cable para la 20', opciones: { a: 'Sí', b: 'No' }, respuesta: 'b', explicacion: 'La VLAN no cruza.' }
+        ] },
+        { titulo: 'EJERCICIO 2: Puertas de enlace', tiempo: '18 min', enunciado: '<p>El router usa la <strong>primera dirección útil</strong> de cada red.</p><div class="destacado"><strong>Método</strong><ol><li>Salto = 256 − octeto de la máscara.</li><li>Red = múltiplo del salto.</li><li>Primera útil = red + 1.</li></ol></div><pre><code>Ejemplo /26: redes .0, .64, .128 → puerta de la segunda: .65</code></pre>', items: [
+            { tipo: 'tabla', pregunta: 'Puerta de enlace de cada VLAN.', esquina: 'VLAN · Red', cabecera: ['Puerta de enlace'], filas: [
+                { etiqueta: '10 · 192.168.10.0/24', celdas: [{ respuestas: ['192.168.10.1'] }] },
+                { etiqueta: '20 · 172.16.5.64/26', celdas: [{ respuestas: ['172.16.5.65'] }] },
+                { etiqueta: '30 · 172.16.5.128/27', celdas: [{ respuestas: ['172.16.5.129'] }] }
+            ], explicacion: 'Red más uno.' }
+        ] },
+        { titulo: 'EJERCICIO 3: Método heredado', tiempo: '12 min', enunciado: '<p>Hay 5 VLAN y un solo conmutador.</p><pre><code>Ejemplo con 3 VLAN: 3 interfaces del router y 3 puertos del conmutador</code></pre>', items: [
+            { tipo: 'numero', pregunta: '<strong>a)</strong> Interfaces del router', respuesta: 5 },
+            { tipo: 'numero', pregunta: '<strong>b)</strong> Cables entre router y conmutador', respuesta: 5 },
+            { tipo: 'texto', pregunta: '<strong>c)</strong> Orden para que Fa0/21 sea de la VLAN 30', respuestas: ['switchport access vlan 30'], ancho: 30 }
+        ] },
+        { titulo: 'EJERCICIO 4: Sigue el paquete', tiempo: '18 min', enunciado: '<p>PC1 (VLAN 10) envía a PC2 (VLAN 20) con el método heredado.</p>', items: [
+            { tipo: 'ordenar', pregunta: 'Ordena.', elementos: ['SW1 entrega la trama a PC2', 'PC1 envía a su puerta de enlace', 'R1 la recibe por G0/0', 'R1 la saca por G0/1', 'R1 consulta su tabla de rutas'], orden: ['PC1 envía a su puerta de enlace', 'R1 la recibe por G0/0', 'R1 consulta su tabla de rutas', 'R1 la saca por G0/1', 'SW1 entrega la trama a PC2'], explicacion: 'El router cambia el paquete de una red a otra.' }
+        ] },
+        { titulo: 'EJERCICIO 5: Repaso de subredes', tiempo: '12 min', enunciado: '<div class="destacado"><strong>Método</strong><ol><li>Bits de host = 32 − prefijo.</li><li>Hosts útiles = 2<sup>bits</sup> − 2.</li></ol></div><pre><code>/28 → 4 bits → 16 − 2 = 14</code></pre>', items: [
+            { tipo: 'numero', pregunta: '<strong>a)</strong> Hosts útiles en un /26', respuesta: 62 },
+            { tipo: 'numero', pregunta: '<strong>b)</strong> Hosts útiles en un /27', respuesta: 30 }
+        ] }
+    ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

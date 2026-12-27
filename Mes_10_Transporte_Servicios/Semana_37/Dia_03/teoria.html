@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 3 — Secuencia, acuses y ventana</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Secuencia, acuses y ventana</h1><p>Semana 37 · Día 3 · TCP</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 09 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 56 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 20 min</div>
+        <div class="info-item"><strong>Capa:</strong> Transporte</div>
+    </div>
+    <div class="content">
+        <div id="repaso-fallos"></div>
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#orden">Entrega ordenada</a></li>
+                <li><a href="#acuse">Calcular el acuse</a></li>
+                <li><a href="#ventana">La ventana</a></li>
+                <li><a href="#flujo">Control del flujo y congestión</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
+                <li><a href="#repaso">Flashcards</a></li>
+            </ol>
+        </div>
+        <div class="teoria">
+            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>Cisco CCNA, <em>Introducción a redes</em> cap. 7, confiabilidad y control del flujo. La conversación HTTP está medida en Packet Tracer.</p></div>
+
+            <h2 id="orden">1. Entrega ordenada</h2>
+            <p>Los datos grandes viajan troceados en <strong>segmentos</strong>, y pueden llegar desordenados. El <strong>número de secuencia</strong> dice qué posición ocupa cada trozo, para volver a armarlos en el orden original.</p>
+            <p>TCP numera <strong>bytes</strong>, no segmentos.</p>
+            <div data-checkpoint="0"></div>
+
+            <h2 id="acuse">2. Calcular el acuse</h2>
+            <p>El <strong>número de acuse de recibo</strong> dice cuál es el siguiente byte que se espera. Con la secuencia, sirve para confirmar la recepción.</p>
+            <div class="destacado"><strong>Método</strong><ol><li>Toma la secuencia del segmento recibido.</li><li>Suma los bytes de <em>datos</em> que traía.</li><li>El resultado es el acuse.</li></ol></div>
+<pre><code>Llega: secuencia 3001, 500 bytes de datos
+Trae los bytes 3001 … 3500
+Acuse: 3001 + 500 = 3501</code></pre>
+            <p>En la web de SRV1, después del saludo:</p>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Envía</th><th>Qué es</th><th>Secuencia</th><th>Acuse</th><th>Datos</th></tr></thead>
+                <tbody>
+                    <tr><td>PC2</td><td>Petición HTTP</td><td>1</td><td>1</td><td>102</td></tr>
+                    <tr><td>SRV1</td><td>Respuesta HTTP</td><td>1</td><td>103</td><td>471</td></tr>
+                    <tr><td>PC2</td><td>Lo que manda después</td><td>103</td><td>472</td><td>—</td></tr>
+                </tbody>
+            </table>
+            </div>
+            <p>103 = 1 + 102 y 472 = 1 + 471. Cada sentido lleva <strong>su propia cuenta</strong>. El servidor no envía un acuse suelto: lo lleva dentro de su respuesta. (La simulación también muestra una longitud en los segmentos sin datos; no la uses para sumar.)</p>
+            <div data-checkpoint="1"></div>
+
+            <h2 id="ventana">3. La ventana</h2>
+            <p>Esperar un acuse tras cada segmento sería muy lento. El <strong>tamaño de la ventana</strong> es la cantidad de bytes que se pueden enviar <strong>antes de esperar un acuse</strong>.</p>
+<pre><code>Ventana = 3000 bytes, segmentos de 1000
+  envía 1-1000, 1001-2000, 2001-3000   ← y se detiene
+  llega acuse 3001                      ← puede seguir</code></pre>
+
+            <figure class="figura">
+                <img src="../../../imagenes/m10_s37_d03_ventana.png" alt="El emisor manda los bytes 1-1000, 1001-2000 y 2001-3000 dentro de una ventana de 3000; el receptor responde con ACK 3001." width="1672" height="941" loading="lazy">
+                <figcaption>Un solo acuse confirma toda la ventana.</figcaption>
+            </figure>
+            <p>En el saludo medido, PC2 admite hasta 65535 bytes y SRV1 hasta 16384.</p>
+
+            <h2 id="flujo">4. Control del flujo y congestión</h2>
+            <p>TCP es fiable: <strong>retransmite</strong> lo perdido o dañado. Y regula cuánto envía:</p>
+            <ul>
+                <li>Si se pierden segmentos por congestión, el receptor acusa recibo del <strong>último segmento recibido en secuencia</strong>.</li>
+                <li>Y responde con una <strong>ventana más pequeña</strong>, para que el emisor afloje.</li>
+            </ul>
+<pre><code>Enviados: 1-1000 ✔   1001-2000 ✘   2001-3000 ✔
+Acuse:    1001   (lo último seguido es el byte 1000)</code></pre>
+            <p>Aunque el tercer trozo haya llegado, el acuse no puede saltarse el hueco.</p>
+            <div data-checkpoint="2"></div>
+
+            <h2 id="resumen">5. Resumen y errores frecuentes</h2>
+            <div class="destacado">
+                <strong>Lo que hay que llevarse</strong>
+                <ul>
+                    <li>Secuencia: posición de los datos. Acuse: siguiente byte esperado.</li>
+                    <li>Acuse = secuencia + bytes de datos.</li>
+                    <li>La ventana limita lo enviado sin confirmar y baja si hay congestión.</li>
+                </ul>
+            </div>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
+                <tbody>
+                    <tr><td>«El acuse es el último byte recibido»</td><td>Es el siguiente que se espera.</td></tr>
+                    <tr><td>«TCP numera segmentos»</td><td>Numera bytes.</td></tr>
+                    <tr><td>«Ventana grande = segmento grande»</td><td>Son cosas distintas: el segmento lo limita el MSS.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">6. Repaso con flashcards</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio"><h2>Quiz del día</h2><p>12 preguntas · 20 minutos</p></div>
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+        <div id="quiz"></div>
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="../Dia_02/teoria.html">← Día 2</a></span>
+        <span><a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+</div>
+<script>
+    const interactivoData = {
+        checkpoints: [
+            { pregunta: 'Llegan primero los bytes 1001-2000 y después los 1-1000. ¿Cómo los coloca el receptor?', modelo: 'Por el número de secuencia, que indica la posición de cada trozo.' },
+            { pregunta: 'Recibes secuencia 8001 con 1460 bytes. ¿Qué acuse envías?', modelo: '8001 + 1460 = 9461.' },
+            { pregunta: 'La red se congestiona. ¿Qué cambia el receptor para que el emisor afloje?', modelo: 'Responde con un tamaño de ventana menor.' }
+        ],
+        flashcards: [
+            { frente: 'Número de secuencia', dorso: 'Posición de los datos; TCP numera bytes.' },
+            { frente: 'Número de acuse', dorso: 'Siguiente byte esperado.' },
+            { frente: 'Fórmula del acuse', dorso: 'Secuencia + bytes de datos.' },
+            { frente: 'Ventana', dorso: 'Bytes que se pueden enviar antes de esperar acuse.' },
+            { frente: 'Segmento perdido', dorso: 'Se acusa lo último recibido en secuencia y se retransmite.' },
+            { frente: 'Congestión', dorso: 'La ventana se reduce.' }
+        ]
+    };
+    const quizData = {
+        titulo: 'Quiz del Día 3 — Fiabilidad',
+        tiempo: '20 minutos',
+        minutos: 20,
+        questions: [
+            { topic: 'Orden', repaso: '#orden', text: '¿Qué permite reordenar los segmentos?', options: { a: 'el puerto de origen', b: 'el número de secuencia', c: 'el MSS', d: 'la MAC' }, answer: 'b', feedback: 'Indica la posición.' },
+            { topic: 'Orden', repaso: '#orden', text: 'TCP numera:', options: { a: 'segmentos', b: 'tramas', c: 'paquetes IP', d: 'bytes' }, answer: 'd', feedback: 'Cada byte tiene su número.' },
+            { topic: 'Acuse', repaso: '#acuse', text: 'Llega secuencia 1 con 200 bytes. El acuse es:', options: { a: '201', b: '200', c: '1', d: '202' }, answer: 'a', feedback: '1 + 200.' },
+            { topic: 'Acuse', repaso: '#acuse', text: 'Un equipo envía acuse 5001. Significa que:', options: { a: 'ha recibido el byte 5001', b: 'quiere 5001 bytes', c: 'espera el byte 5001', d: 'su ventana es 5001' }, answer: 'c', feedback: 'Todo lo anterior ha llegado.' },
+            { topic: 'Acuse', repaso: '#acuse', text: 'El cliente envía secuencia 103 y 300 bytes. El servidor acusará:', options: { a: '300', b: '103', c: '404', d: '403' }, answer: 'd', feedback: '103 + 300.' },
+            { topic: 'Acuse', repaso: '#acuse', text: 'La cuenta de secuencia del cliente y la del servidor:', options: { a: 'son la misma', b: 'son independientes, una por sentido', c: 'se turnan', d: 'la lleva el router' }, answer: 'b', feedback: 'Cada sentido la suya.' },
+            { topic: 'Ventana', repaso: '#ventana', text: 'El tamaño de ventana indica:', options: { a: 'bytes que se envían antes de esperar un acuse', b: 'el tamaño de la cabecera', c: 'el número de puertos', d: 'los saltos máximos' }, answer: 'a', feedback: 'Control de flujo.' },
+            { topic: 'Ventana', repaso: '#ventana', text: 'Ventana 4000 y segmentos de 1000 bytes. ¿Cuántos se envían antes de parar?', options: { a: '1', b: '2', c: '4', d: '8' }, answer: 'c', feedback: '4000 / 1000.' },
+            { topic: 'Ventana', repaso: '#ventana', text: '¿Por qué no esperar un acuse tras cada segmento?', options: { a: 'porque lo prohíbe UDP', b: 'porque sería muy lento', c: 'porque no habría puertos', d: 'porque el acuse no existe' }, answer: 'b', feedback: 'Se perdería tiempo esperando.' },
+            { topic: 'Flujo', repaso: '#flujo', text: 'Se envían 1-500, 501-1000 y 1001-1500; se pierde el segundo. El acuse es:', options: { a: '1501', b: '1001', c: '500', d: '501' }, answer: 'd', feedback: 'Lo seguido llega hasta el 500.' },
+            { topic: 'Flujo', repaso: '#flujo', text: 'Ante la congestión, el receptor:', options: { a: 'responde con una ventana menor', b: 'cambia de puerto', c: 'pasa a usar UDP', d: 'aumenta el MSS' }, answer: 'a', feedback: 'Frena al emisor.' },
+            { topic: 'Flujo', repaso: '#flujo', text: '¿Qué hace TCP con un segmento perdido?', options: { a: 'lo ignora', b: 'pide ARP', c: 'lo retransmite', d: 'lo sustituye por ceros' }, answer: 'c', feedback: 'Es fiable.' }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

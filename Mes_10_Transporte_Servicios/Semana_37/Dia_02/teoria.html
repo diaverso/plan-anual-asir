@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 2 — Saludo de tres vías</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>El saludo de tres vías</h1><p>Semana 37 · Día 2 · TCP</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 38 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 60 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 20 min</div>
+        <div class="info-item"><strong>Capa:</strong> Transporte</div>
+    </div>
+    <div class="content">
+        <div id="repaso-fallos"></div>
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#cabecera">La cabecera TCP</a></li>
+                <li><a href="#porque">Por qué saludar antes</a></li>
+                <li><a href="#pasos">Los tres pasos</a></li>
+                <li><a href="#medido">Medido en Packet Tracer</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
+                <li><a href="#repaso">Flashcards</a></li>
+            </ol>
+        </div>
+        <div class="teoria">
+            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>Cisco CCNA, <em>Introducción a redes</em> cap. 7. Los valores se han leído en el modo simulación de Packet Tracer.</p></div>
+
+            <h2 id="cabecera">1. La cabecera TCP</h2>
+            <p>TCP añade a cada segmento una cabecera de <strong>20 bytes</strong> (más opciones, si las hay).</p>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Campo</th><th>Bits</th><th>Para qué</th></tr></thead>
+                <tbody>
+                    <tr><td>Puerto origen y destino</td><td>16 + 16</td><td>Qué programas hablan</td></tr>
+                    <tr><td>Número de secuencia</td><td>32</td><td>Ordenar los datos</td></tr>
+                    <tr><td>Número de acuse de recibo</td><td>32</td><td>Confirmar lo recibido</td></tr>
+                    <tr><td>Longitud de la cabecera y reservado</td><td>4 + 6</td><td>Dónde empiezan los datos</td></tr>
+                    <tr><td>Bits de control</td><td>6</td><td>SYN, ACK, FIN…</td></tr>
+                    <tr><td>Ventana</td><td>16</td><td>Control de flujo</td></tr>
+                    <tr><td>Checksum y urgente</td><td>16 + 16</td><td>Errores y datos urgentes</td></tr>
+                </tbody>
+            </table>
+            </div>
+            <p>Los <strong>bits de control</strong> son banderas de un bit: indican qué clase de segmento es.</p>
+
+            <h2 id="porque">2. Por qué saludar antes</h2>
+            <p>TCP está <strong>orientado a conexión</strong>: antes de enviar datos crea una sesión entre origen y destino. El saludo sirve para tres cosas:</p>
+            <ul>
+                <li>Comprobar que el destino <strong>está en la red</strong>.</li>
+                <li>Comprobar que tiene un <strong>servicio activo</strong> que acepta peticiones en ese puerto.</li>
+                <li>Informar al destino de que se quiere <strong>abrir una sesión</strong> en ese puerto.</li>
+            </ul>
+            <div data-checkpoint="0"></div>
+
+            <h2 id="pasos">3. Los tres pasos</h2>
+<pre><code>Cliente                                   Servidor
+   │── 1. SYN ────────────────────────────▶│
+   │◀─────────────────────── 2. SYN, ACK ──│
+   │── 3. ACK ────────────────────────────▶│
+   │            sesión establecida          │</code></pre>
+
+            <figure class="figura">
+                <img src="../../../imagenes/m10_s37_d02_saludo.png" alt="Saludo de tres vías entre cliente y servidor: SYN con secuencia 0; SYN, ACK con secuencia 0 y acuse 1; ACK con secuencia 1 y acuse 1." width="1448" height="1086" loading="lazy">
+                <figcaption>Tres segmentos y la sesión queda establecida.</figcaption>
+            </figure>
+            <ol>
+                <li><strong>SYN.</strong> El cliente pide una sesión de cliente a servidor y propone su número de secuencia inicial.</li>
+                <li><strong>SYN, ACK.</strong> El servidor acusa recibo y pide a su vez la sesión de servidor a cliente, con su propio número inicial.</li>
+                <li><strong>ACK.</strong> El cliente acusa recibo de la petición del servidor.</li>
+            </ol>
+            <p>La conversación es de ida y vuelta, así que se abren <strong>los dos sentidos</strong>: cada lado pide (SYN) y cada lado confirma (ACK). El paso 2 junta una confirmación y una petición, y por eso son tres y no cuatro.</p>
+            <p>El número inicial se elige al azar. Los analizadores muestran el valor <strong>relativo</strong>: empieza en 0. El acuse del paso 2 vale 1: «he recibido tu 0, espero el 1».</p>
+            <div data-checkpoint="1"></div>
+
+            <h2 id="medido">4. Medido en Packet Tracer</h2>
+            <p>PC2 (192.168.1.12) abre la web de SRV1 (192.168.1.100):</p>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Paso</th><th>Envía</th><th>Indicadores</th><th>Secuencia</th><th>Acuse</th><th>MSS anunciado</th><th>Estado que alcanza</th></tr></thead>
+                <tbody>
+                    <tr><td>1</td><td>PC2 :1025</td><td>SYN</td><td>0</td><td>0</td><td>1460</td><td>PC2: SYN_SENT</td></tr>
+                    <tr><td>2</td><td>SRV1 :80</td><td>SYN+ACK</td><td>0</td><td>1</td><td>536</td><td>SRV1: SYN_RECEIVED</td></tr>
+                    <tr><td>3</td><td>PC2 :1025</td><td>ACK</td><td>1</td><td>1</td><td>—</td><td>ESTABLISHED en ambos</td></tr>
+                </tbody>
+            </table>
+            </div>
+            <p>El <strong>MSS</strong> (<em>Maximum Segment Size</em>) es el máximo de datos que cada extremo dice admitir en un segmento. Viaja como opción en los dos primeros pasos.</p>
+            <p>Si el equipo está encendido pero <strong>no hay servicio</strong> escuchando en ese puerto, el paso 1 no recibe su SYN+ACK y la sesión no se abre, aunque el <code>ping</code> responda.</p>
+            <div data-checkpoint="2"></div>
+
+            <h2 id="resumen">5. Resumen y errores frecuentes</h2>
+            <div class="destacado">
+                <strong>Lo que hay que llevarse</strong>
+                <ul>
+                    <li>SYN → SYN,ACK → ACK.</li>
+                    <li>Abre los dos sentidos y comprueba que el servicio está activo.</li>
+                    <li>La cabecera TCP ocupa 20 bytes sin opciones.</li>
+                </ul>
+            </div>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
+                <tbody>
+                    <tr><td>«El servidor empieza el saludo»</td><td>Empieza el cliente.</td></tr>
+                    <tr><td>«Si hay ping, el servicio funciona»</td><td>El ping no comprueba puertos.</td></tr>
+                    <tr><td>«El paso 3 lleva SYN»</td><td>Solo ACK.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">6. Repaso con flashcards</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio"><h2>Quiz del día</h2><p>12 preguntas · 20 minutos</p></div>
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+        <div id="quiz"></div>
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="../Dia_01/teoria.html">← Día 1</a></span>
+        <span><a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+</div>
+<script>
+    const interactivoData = {
+        checkpoints: [
+            { pregunta: '¿Qué dos cosas comprueba el cliente con el saludo antes de mandar datos?', modelo: 'Que el destino está en la red y que hay un servicio activo aceptando peticiones en ese puerto.' },
+            { pregunta: '¿Por qué son tres mensajes y no cuatro?', modelo: 'El servidor junta en un solo segmento la confirmación (ACK) y su propia petición (SYN).' },
+            { pregunta: 'El ping al servidor responde pero la web no carga. ¿Qué capa miras?', modelo: 'La de red funciona; hay que mirar transporte y aplicación: si hay un servicio escuchando en el puerto 80.' }
+        ],
+        flashcards: [
+            { frente: 'Paso 1', dorso: 'SYN, del cliente.' },
+            { frente: 'Paso 2', dorso: 'SYN+ACK, del servidor.' },
+            { frente: 'Paso 3', dorso: 'ACK, del cliente.' },
+            { frente: 'Cabecera TCP', dorso: '20 bytes sin opciones.' },
+            { frente: 'MSS', dorso: 'Máximo de datos por segmento que admite un extremo.' },
+            { frente: 'Tras el paso 1', dorso: 'Cliente en SYN_SENT.' },
+            { frente: 'Tras el paso 3', dorso: 'ESTABLISHED.' }
+        ]
+    };
+    const quizData = {
+        titulo: 'Quiz del Día 2 — Saludo de tres vías',
+        tiempo: '20 minutos',
+        minutos: 20,
+        questions: [
+            { topic: 'Cabecera', repaso: '#cabecera', text: '¿Cuánto ocupa la cabecera TCP sin opciones?', options: { a: '8 bytes', b: '40 bytes', c: '20 bytes', d: '64 bytes' }, answer: 'c', feedback: '20 bytes.' },
+            { topic: 'Cabecera', repaso: '#cabecera', text: '¿Cuántos bits tiene el número de secuencia?', options: { a: '32', b: '16', c: '6', d: '48' }, answer: 'a', feedback: 'Igual que el de acuse.' },
+            { topic: 'Cabecera', repaso: '#cabecera', text: 'SYN y ACK son:', options: { a: 'números de puerto', b: 'direcciones', c: 'protocolos distintos', d: 'bits de control' }, answer: 'd', feedback: 'Banderas de la cabecera.' },
+            { topic: 'Motivo', repaso: '#porque', text: 'El saludo sirve para:', options: { a: 'traducir nombres a IP', b: 'comprobar que hay un servicio aceptando peticiones en el puerto', c: 'asignar la IP al cliente', d: 'elegir la ruta' }, answer: 'b', feedback: 'Y que el destino está.' },
+            { topic: 'Pasos', repaso: '#pasos', text: '¿Quién envía el primer segmento?', options: { a: 'el servidor', b: 'el switch', c: 'el cliente', d: 'el router' }, answer: 'c', feedback: 'Quien quiere abrir la sesión.' },
+            { topic: 'Pasos', repaso: '#pasos', text: 'El segundo segmento lleva:', options: { a: 'SYN y ACK', b: 'solo SYN', c: 'solo ACK', d: 'FIN' }, answer: 'a', feedback: 'Confirma y pide.' },
+            { topic: 'Pasos', repaso: '#pasos', text: 'El cliente envió SYN con secuencia relativa 0. El acuse del servidor es:', options: { a: '0', b: '536', c: '80', d: '1' }, answer: 'd', feedback: 'Espera el siguiente.' },
+            { topic: 'Pasos', repaso: '#pasos', text: 'El número de secuencia inicial real:', options: { a: 'es siempre 0', b: 'se elige al azar', c: 'es el puerto', d: 'lo pone el switch' }, answer: 'b', feedback: 'El 0 que ves es relativo.' },
+            { topic: 'Medido', repaso: '#medido', text: 'Justo después de enviar el SYN, el cliente está en:', options: { a: 'ESTABLISHED', b: 'SYN_SENT', c: 'CLOSED', d: 'SYN_RECEIVED' }, answer: 'b', feedback: 'Aún sin respuesta.' },
+            { topic: 'Medido', repaso: '#medido', text: '¿Qué indica el MSS?', options: { a: 'el puerto del servidor', b: 'los saltos que quedan', c: 'el máximo de datos por segmento', d: 'la velocidad del enlace' }, answer: 'c', feedback: 'Maximum Segment Size.' },
+            { topic: 'Medido', repaso: '#medido', text: 'El servidor está encendido pero su HTTP, apagado. ¿Qué ocurre?', options: { a: 'la sesión al puerto 80 no se abre', b: 'el ping deja de responder', c: 'la web llega por UDP', d: 'se abre igual y no hay datos' }, answer: 'a', feedback: 'El ping no mira puertos.' },
+            { topic: 'Pasos', repaso: '#pasos', text: '¿En qué orden van los indicadores?', options: { a: 'ACK, SYN, SYN+ACK', b: 'SYN, ACK, SYN+ACK', c: 'SYN+ACK, SYN, ACK', d: 'SYN, SYN+ACK, ACK' }, answer: 'd', feedback: 'El saludo completo.' }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

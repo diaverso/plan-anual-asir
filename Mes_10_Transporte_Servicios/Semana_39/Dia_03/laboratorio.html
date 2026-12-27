@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 3 — Laboratorio: pool completo</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Laboratorio — El pool completo</h1><p>Semana 39 · Día 3</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Tiempo:</strong> 72 min</div>
+        <div class="info-item"><strong>Partes:</strong> 3</div>
+        <div class="info-item"><strong>Herramienta:</strong> Packet Tracer</div>
+    </div>
+    <div class="content">
+        <div class="aviso"><strong>Antes de empezar</strong><p>Red del <a href="../Dia_02/laboratorio.html">día 2</a>. Solución: <a href="../../../packet_tracer/s39_dns_dhcp.pkt">s39_dns_dhcp.pkt</a>.</p></div>
+        <div class="teoria">
+            <h2>Configuración de R1</h2>
+<div class="comando"><pre><code>configure terminal
+ip dhcp excluded-address 192.168.10.1 192.168.10.9
+ip dhcp excluded-address 192.168.10.254
+ip dhcp pool LAN10
+ network 192.168.10.0 255.255.255.0
+ default-router 192.168.10.1
+ dns-server 192.168.11.5
+ domain-name par.local
+ lease 2
+end</code></pre></div>
+            <p>Pon PC1 y PC2 en DHCP y ejecuta <code>ipconfig /renew</code> en los dos.</p>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" id="progressBar" style="width: 0%"></div><span class="progress-texto" id="progressTexto"></span></div>
+        <div id="ejercicios"></div>
+        <div class="buttons"><button onclick="corregirTodo()">Corregir todo</button><button onclick="reiniciar()">Reiniciar</button></div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+        <div class="aviso"><strong>Diferencias de Packet Tracer</strong><p><code>show ip dhcp binding</code> deja la caducidad en <code>--</code>. En <code>show ip dhcp pool</code>, <code>Excluded addresses : 2</code> cuenta las dos órdenes, no las diez direcciones apartadas.</p></div>
+        <div class="dato"><strong>Criterios de finalización</strong><ul><li>Los dos PC reciben direcciones desde la .10.</li><li><code>www.par.local</code> se resuelve.</li></ul></div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a> · <a href="ejercicios.html">Ejercicios</a></span>
+        <span><a href="../Dia_04/teoria.html">Día 4 →</a></span>
+    </div>
+</div>
+<script>
+const ejerciciosData = {
+    ejercicios: [
+        { titulo: 'PARTE 1: Lo que reciben los PC', tiempo: '25 min', enunciado: '<p><code>ipconfig /all</code> en PC1.</p>', items: [
+            { tipo: 'validado', pregunta: '<strong>a)</strong> Pega la salida.', validador: 'salida', debe: [['par.local'], ['192.168.10.1'], ['192.168.11.5']], minimo: 8 },
+            { tipo: 'texto', pregunta: '<strong>b)</strong> Sufijo DNS de la conexión', respuestas: ['par.local'], ancho: 14 }
+        ] },
+        { titulo: 'PARTE 2: Lo que sabe el router', tiempo: '25 min', enunciado: '<p>En R1.</p>', items: [
+            { tipo: 'validado', pregunta: '<strong>a)</strong> Pega <code>show ip dhcp binding</code>.', validador: 'salida', debe: [['192.168.10.'], ['Automatic']], minimo: 4 },
+            { tipo: 'numero', pregunta: '<strong>b)</strong> En <code>show ip dhcp pool</code>, ¿cuántas <code>Total addresses</code>?', respuesta: 254 }
+        ] },
+        { titulo: 'PARTE 3: Soltar y pedir', tiempo: '22 min', enunciado: '<p>En PC1 ejecuta <code>ipconfig /release</code>, mira la dirección y después <code>ipconfig /renew</code>.</p>', items: [
+            { tipo: 'texto', pregunta: '<strong>a)</strong> Dirección tras el release', respuestas: ['0.0.0.0'], ancho: 16 },
+            { tipo: 'desarrollo', pregunta: '<strong>b)</strong> Comprueba con <code>nslookup www.par.local</code> y explica de dónde ha sacado PC1 el servidor DNS.', modelo: '<p>Del pool: la orden <code>dns-server 192.168.11.5</code> viaja en la respuesta DHCP.</p>', rubrica: ['Del pool DHCP', 'dns-server'] }
+        ] }
+    ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>
