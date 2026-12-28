@@ -103,7 +103,7 @@
         const cont = document.getElementById('flashcards');
         if (!cont || !datos.flashcards || !datos.flashcards.length) return;
 
-        const cartas = datos.flashcards;
+        const cartas = datos.flashcards.slice();
         let indice = 0;
         const falladas = [];
 
@@ -150,7 +150,7 @@
             resumen.classList.add('show');
             resumen.innerHTML = falladas.length
                 ? `<h3>Repasa estas ${falladas.length}</h3><ul>${
-                    falladas.map(i => `<li>${cartas[i].frente}</li>`).join('')}</ul>
+                    falladas.map(i => `<li>${datos.flashcards[i].frente}</li>`).join('')}</ul>
                    <div class="mazo-acciones" style="margin-top:16px">
                        <button type="button" class="btn-sec" id="fcRepetir">Repetir las falladas</button>
                    </div>`
@@ -181,9 +181,19 @@
             if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); girar(); }
         });
 
-        cont.querySelector('#fcSabia').addEventListener('click', () => { indice++; pintar(); });
+        // Las falladas entran en la cola de repaso de «Para hoy»
+        function anotarRepaso(bien) {
+            if (typeof PARProgreso === 'undefined') return;
+            const c = cartas[indice];
+            if (bien) PARProgreso.repasada('tarjeta|' + c.frente, true);
+            else PARProgreso.anotarFallos([{ tipo: 'tarjeta', texto: c.frente, solucion: c.dorso,
+                                             repaso: '#repaso', titulo: document.title }]);
+        }
+
+        cont.querySelector('#fcSabia').addEventListener('click', () => { anotarRepaso(true); indice++; pintar(); });
         cont.querySelector('#fcNoSabia').addEventListener('click', () => {
-            falladas.push(indice);
+            anotarRepaso(false);
+            falladas.push(datos.flashcards.indexOf(cartas[indice]));
             indice++;
             pintar();
         });

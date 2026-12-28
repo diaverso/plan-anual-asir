@@ -100,6 +100,7 @@ const PARProgreso = (function () {
      */
     function registrar(correctas, total, fallos) {
         const detalle = leer(CLAVE_DETALLE, {});
+        anotarFallos(fallos);
 
         detalle[idActividad()] = {
             correctas: correctas,
@@ -181,6 +182,110 @@ const PARProgreso = (function () {
             .filter(a => a.fallos.length);
     }
 
+    /* ------------------------------------------------------------ cola de repaso
+     * Cada pregunta o tarjeta fallada vuelve a los 1, 7, 21 y 75 días. Si se
+     * acierta las cuatro veces queda dominada; si se falla, empieza de nuevo.
+     */
+    const CLAVE_REPASO = 'parRepaso';
+    const INTERVALOS = [1, 7, 21, 75];
+
+    // Fecha local AAAA-MM-DD, con `dias` de margen
+    function fechaEn(dias) {
+        const h = new Date();
+        const d = new Date(h.getFullYear(), h.getMonth(), h.getDate() + dias);
+        const dos = n => String(n).padStart(2, '0');
+        return d.getFullYear() + '-' + dos(d.getMonth() + 1) + '-' + dos(d.getDate());
+    }
+
+    // El enlace a la teoría es relativo a la página donde se falló; la página
+    // de repaso necesita la ruta desde la raíz del curso.
+    function enlaceDesdeRaiz(origen, repaso) {
+        if (!repaso) return '';
+        const u = new URL(repaso, 'http://curso/' + origen + '.html');
+        return u.pathname.slice(1) + u.hash;
+    }
+
+    function anotar(cola, f, origen, dias) {
+        const tipo = f.tipo || 'pregunta';
+        const id = tipo + '|' + f.texto;
+        const antes = cola[id];
+        cola[id] = {
+            tipo: tipo,
+            texto: f.texto,
+            solucion: f.solucion || '',
+            porque: f.porque || '',
+            tema: f.tema || '',
+            titulo: f.titulo || '',
+            origen: origen,
+            enlace: enlaceDesdeRaiz(origen, f.repaso),
+            fallos: (antes ? antes.fallos : 0) + 1,
+            nivel: 0,
+            dominada: false,
+            proxima: fechaEn(dias),
+            modificado: new Date().toISOString()
+        };
+    }
+
+    // Mete en la cola los fallos guardados antes de que existiera
+    function sembrar(cola, detalle) {
+        Object.keys(detalle).forEach(k => {
+            (detalle[k].fallos || []).forEach(f => {
+                if (f && f.texto && !cola['pregunta|' + f.texto]) anotar(cola, f, k, 0);
+            });
+        });
+        return cola;
+    }
+
+    function leerCola() {
+        let cola = leer(CLAVE_REPASO, null);
+        if (!cola) {
+            cola = sembrar({}, leer(CLAVE_DETALLE, {}));
+            escribir(CLAVE_REPASO, cola);
+        }
+        return cola;
+    }
+
+    function anotarFallos(fallos) {
+        const cola = leerCola();
+        (fallos || []).forEach(f => {
+            if (f && f.texto) anotar(cola, f, idActividad(), INTERVALOS[0]);
+        });
+        escribir(CLAVE_REPASO, cola);
+    }
+
+    // Resultado de un repaso. Acertar antes de la fecha no adelanta nada.
+    function repasada(id, bien) {
+        const cola = leerCola();
+        const x = cola[id];
+        if (!x) return;
+        if (bien) {
+            if (x.dominada || x.proxima > fechaEn(0)) return;
+            x.nivel++;
+            x.dominada = x.nivel >= INTERVALOS.length;
+            if (!x.dominada) x.proxima = fechaEn(INTERVALOS[x.nivel]);
+        } else {
+            x.fallos++;
+            x.nivel = 0;
+            x.dominada = false;
+            x.proxima = fechaEn(INTERVALOS[0]);
+        }
+        x.modificado = new Date().toISOString();
+        escribir(CLAVE_REPASO, cola);
+    }
+
+    function colaRepaso() {
+        const cola = leerCola();
+        return Object.keys(cola).map(id => Object.assign({ id: id }, cola[id]));
+    }
+
+    // Lo que toca hoy (o está atrasado), lo más antiguo primero
+    function pendientesHoy() {
+        const hoy = fechaEn(0);
+        return colaRepaso()
+            .filter(x => !x.dominada && x.proxima <= hoy)
+            .sort((a, b) => a.proxima.localeCompare(b.proxima) || b.fallos - a.fallos);
+    }
+
     function detalle() {
         return leer(CLAVE_DETALLE, {});
     }
@@ -208,7 +313,8 @@ const PARProgreso = (function () {
             formato: FORMATO,
             version: VERSION_COPIA,
             fecha: new Date().toISOString(),
-            detalle: leer(CLAVE_DETALLE, {})
+            detalle: leer(CLAVE_DETALLE, {}),
+            repaso: leerCola()
         }, null, 2);
     }
 
@@ -247,7 +353,8 @@ const PARProgreso = (function () {
         const info = analizarCopia(texto);
         if (!info.ok) return info;
 
-        const entrante = JSON.parse(texto).detalle;
+        const copia = JSON.parse(texto);
+        const entrante = copia.detalle;
         const detalle = leer(CLAVE_DETALLE, {});
         let nuevas = 0, actualizadas = 0;
 
@@ -263,6 +370,15 @@ const PARProgreso = (function () {
 
         escribir(CLAVE_DETALLE, detalle);
         recalcularResumen(detalle);
+
+        // La cola de repaso se funde igual: gana lo modificado más tarde
+        const cola = leerCola();
+        Object.keys(copia.repaso || {}).forEach(id => {
+            const x = copia.repaso[id];
+            if (!x || !x.texto) return;
+            if (!cola[id] || (x.modificado || '') > (cola[id].modificado || '')) cola[id] = x;
+        });
+        escribir(CLAVE_REPASO, sembrar(cola, entrante));
         return { ok: true, nuevas: nuevas, actualizadas: actualizadas };
     }
 
@@ -270,6 +386,7 @@ const PARProgreso = (function () {
         try {
             localStorage.removeItem(CLAVE_DETALLE);
             localStorage.removeItem(CLAVE_RESUMEN);
+            localStorage.removeItem(CLAVE_REPASO);
         } catch (e) {
             console.warn('No se pudo borrar el progreso:', e.message);
         }
@@ -279,6 +396,10 @@ const PARProgreso = (function () {
         registrar: registrar,
         fallosPendientes: fallosPendientes,
         fallosDelMes: fallosDelMes,
+        anotarFallos: anotarFallos,
+        repasada: repasada,
+        colaRepaso: colaRepaso,
+        pendientesHoy: pendientesHoy,
         exportar: exportar,
         analizarCopia: analizarCopia,
         importar: importar,

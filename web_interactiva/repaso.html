@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Para hoy — cuaderno de errores</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>Para hoy</h1>
+        <p>Tu cuaderno de errores: lo que fallaste vuelve a los 1, 7, 21 y 75 días</p>
+    </div>
+    <div class="content herr">
+        <div class="destacado"><strong>Cómo se usa</strong>
+            <ol><li>Lee la pregunta y responde <strong>de memoria</strong>, en voz alta o en papel.</li>
+            <li>Pulsa «Ver respuesta» y compara.</li>
+            <li>Sé sincero: «No la sabía» la devuelve mañana.</li></ol></div>
+        <div class="herr-fila">
+            <label>Qué ver <select id="modo"><option value="hoy">Lo que toca hoy</option><option value="todas">Todo el cuaderno (práctica extra)</option><option value="dominadas">Dominadas</option></select></label>
+            <label>Semana <select id="semana"></select></label>
+        </div>
+        <p id="resumen" role="status"></p>
+        <div id="lista"></div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="index.html">🏠 Centro de Aprendizaje</a></span>
+        <span></span>
+    </div>
+</div>
+<script src="../assets/interactivo.js"></script>
+<script src="../assets/progreso.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const TOPE = 20;   // por tanda, para que volver tras una pausa no asuste
+
+const semanaDe = x => { const m = x.origen.match(/Semana_(\d+)/); return m ? +m[1] : 0; };
+const mesDe = x => { const m = x.origen.match(/Mes_(\d+)/); return m ? +m[1] : 0; };
+const etiqueta = x => semanaDe(x) ? 'Semana ' + semanaDe(x) : 'Examen del Mes ' + mesDe(x);
+
+function llenarSemanas() {
+    const semanas = [...new Set(PARProgreso.colaRepaso().map(semanaDe).filter(Boolean))].sort((a, b) => a - b);
+    $('semana').innerHTML = '<option value="">Todas</option>'
+        + semanas.map(s => `<option value="${s}">Semana ${s}</option>`).join('');
+}
+
+function elegir() {
+    const modo = $('modo').value, semana = +$('semana').value;
+    let lista = modo === 'hoy' ? PARProgreso.pendientesHoy()
+        : PARProgreso.colaRepaso().filter(x => x.dominada === (modo === 'dominadas'))
+            .sort((a, b) => b.fallos - a.fallos);
+    if (semana) lista = lista.filter(x => semanaDe(x) === semana);
+    return lista;
+}
+
+function tarjeta(x) {
+    const item = document.createElement('div');
+    item.className = 'repaso-fallo';
+    const enlace = x.enlace ? ` · <a href="../${x.enlace}">Ver en la teoría</a>` : '';
+    item.innerHTML = `
+        <span class="repaso-fallo-origen">${etiqueta(x)} · ${x.tipo === 'tarjeta' ? 'flashcard' : 'pregunta'} · fallos: ${x.fallos}</span>
+        <div class="repaso-fallo-pregunta">${x.texto}</div>
+        <button type="button" class="btn-sec" data-accion="ver">Ver respuesta</button>
+        <div class="repaso-fallo-solucion" hidden>
+            <strong>Respuesta:</strong> ${x.solucion || '—'}
+            ${x.porque ? `<p>${x.porque}</p>` : ''}
+            <p class="repaso-fallo-meta">${x.tema}${x.tema ? enlace : enlace.replace(' · ', '')}</p>
+            <div class="buttons">
+                <button type="button" class="btn-sec" data-accion="bien">La sabía</button>
+                <button type="button" class="btn-sec" data-accion="mal">No la sabía</button>
+            </div>
+        </div>`;
+    item.addEventListener('click', e => {
+        const accion = e.target.dataset.accion;
+        if (!accion) return;
+        const sol = item.querySelector('.repaso-fallo-solucion');
+        if (accion === 'ver') { sol.hidden = false; e.target.remove(); return; }
+        PARProgreso.repasada(x.id, accion === 'bien');
+        const ahora = PARProgreso.colaRepaso().find(y => y.id === x.id);
+        sol.querySelector('.buttons').innerHTML = `<p class="repaso-fallo-meta">${ahora.dominada
+            ? 'Dominada.' : 'Vuelve el ' + ahora.proxima.split('-').reverse().join('/') + '.'}</p>`;
+        contar();
+    });
+    return item;
+}
+
+function contar() {
+    const hoy = PARProgreso.pendientesHoy().length;
+    const todas = PARProgreso.colaRepaso();
+    const dominadas = todas.filter(x => x.dominada).length;
+    $('resumen').innerHTML = `<strong>${hoy}</strong> para hoy · ${todas.length - dominadas} en el cuaderno · ${dominadas} dominadas`;
+}
+
+function pintar() {
+    const lista = elegir();
+    const caja = $('lista');
+    caja.innerHTML = '';
+    contar();
+    if (!lista.length) {
+        caja.innerHTML = PARProgreso.colaRepaso().length
+            ? '<p>No hay nada en esta vista.</p>'
+            : '<p>El cuaderno está vacío. Se llena solo con lo que falles en los quizzes, tests, exámenes y flashcards. '
+              + 'Si ya habías estudiado y no aparece, puede que fuera en otro navegador o que se borraran los datos: restaura tu copia desde el Centro de Aprendizaje.</p>';
+        return;
+    }
+    lista.slice(0, TOPE).forEach(x => caja.appendChild(tarjeta(x)));
+    if (lista.length > TOPE) {
+        const mas = document.createElement('button');
+        mas.type = 'button';
+        mas.className = 'btn-sec';
+        mas.textContent = `Cargar la siguiente tanda (quedan ${lista.length - TOPE})`;
+        mas.addEventListener('click', () => {
+            // En «hoy» lo ya contestado sale solo de la lista; en el resto, se avanza
+            const resto = $('modo').value === 'hoy' ? elegir() : lista.splice(0, TOPE) && lista;
+            caja.innerHTML = '';
+            resto.slice(0, TOPE).forEach(x => caja.appendChild(tarjeta(x)));
+            if (resto.length > TOPE) { mas.textContent = `Cargar la siguiente tanda (quedan ${resto.length - TOPE})`; caja.appendChild(mas); }
+            window.scrollTo(0, 0);
+        });
+        caja.appendChild(mas);
+    }
+}
+
+$('modo').addEventListener('change', pintar);
+$('semana').addEventListener('change', pintar);
+llenarSemanas();
+pintar();
+</script>
+</body>
+</html>
