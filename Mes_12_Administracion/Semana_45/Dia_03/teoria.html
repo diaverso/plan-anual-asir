@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 3 — IPsec</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>IPsec: proteger los paquetes IP</h1><p>Semana 45 · Día 3 · VPN</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 33 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 68 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 21 min</div>
+    </div>
+    <div class="content">
+        <div id="repaso-fallos"></div>
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#que">Qué es IPsec</a></li>
+                <li><a href="#piezas">AH, ESP e IKE</a></li>
+                <li><a href="#modos">Modos y asociaciones de seguridad</a></li>
+                <li><a href="#config">Configuración en Cisco</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
+                <li><a href="#repaso">Flashcards</a></li>
+            </ol>
+        </div>
+        <div class="teoria">
+            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>Todo el día es 💡 Ampliación: la documentación del curso no trata IPsec. Fuentes: RFC 4301 (arquitectura), RFC 4302 (AH), RFC 4303 (ESP), RFC 7296 (IKEv2) y la guía de configuración de Cisco. El laboratorio usa IKEv1 (<code>crypto isakmp</code>), que es lo que ofrece Packet Tracer.</p></div>
+
+            <h2 id="que">1. Qué es IPsec</h2>
+            <p><strong>IPsec</strong> es el conjunto de protocolos que añade seguridad a la <strong>capa de red</strong>. Al proteger paquetes IP, sirve para cualquier aplicación que vaya encima sin modificarla.</p>
+
+            <h2 id="piezas">2. AH, ESP e IKE</h2>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Protocolo</th><th>Hace</th><th>Cifra</th></tr></thead>
+                <tbody>
+                    <tr><td><strong>AH</strong> (<em>Authentication Header</em>)</td><td>Integridad y autenticación del origen</td><td>No</td></tr>
+                    <tr><td><strong>ESP</strong> (<em>Encapsulating Security Payload</em>)</td><td>Cifrado; también integridad y autenticación</td><td>Sí</td></tr>
+                    <tr><td><strong>IKE</strong> (<em>Internet Key Exchange</em>)</td><td>Autentica a los extremos y negocia claves y algoritmos</td><td>Protege su propia negociación</td></tr>
+                </tbody>
+            </table>
+            </div>
+            <p>En la práctica se usa ESP.</p>
+            <div data-checkpoint="0"></div>
+
+            <h2 id="modos">3. Modos y asociaciones de seguridad</h2>
+            <ul>
+                <li><strong>Modo transporte:</strong> se protege el contenido del paquete; la cabecera IP original se mantiene. Entre dos equipos finales.</li>
+                <li><strong>Modo túnel:</strong> se protege el paquete IP entero y se le pone una cabecera nueva. Entre pasarelas: es el de sede a sede.</li>
+            </ul>
+            <p>Una <strong>asociación de seguridad</strong> (SA) es el acuerdo sobre algoritmos y claves. Es de <strong>un solo sentido</strong>: para ida y vuelta hay dos, cada una con su identificador (SPI).</p>
+            <div data-checkpoint="1"></div>
+            <figure class="figura">
+                <img src="../../../imagenes/m12_s45_d03_ipsec.png" alt="En modo transporte se conserva la cabecera IP original seguida de ESP y los datos cifrados. En modo túnel hay una cabecera IP nueva, ESP y, dentro, la cabecera original y los datos." width="1344" height="756" loading="lazy">
+                <figcaption>En modo túnel, la cabecera original viaja dentro y también cifrada.</figcaption>
+            </figure>
+
+            <h2 id="config">4. Configuración en Cisco</h2>
+            <p>En un 2911 hace falta la licencia de seguridad. Después, cinco piezas:</p>
+<pre><code>! 1. Qué tráfico se protege
+access-list 110 permit ip 192.168.1.0 0.0.0.255 192.168.3.0 0.0.0.255
+! 2. Fase 1: cómo negocia IKE
+crypto isakmp policy 10
+ encryption aes 256
+ authentication pre-share
+ group 5
+! 3. Clave compartida con el otro extremo
+crypto isakmp key ClaveVPN123 address 209.165.200.1
+! 4. Cómo se protegen los datos
+crypto ipsec transform-set VPN-SET esp-aes esp-sha-hmac
+! 5. Unir todo y aplicarlo a la interfaz de salida
+crypto map VPN-MAP 10 ipsec-isakmp
+ set peer 209.165.200.1
+ set transform-set VPN-SET
+ match address 110
+interface g0/1
+ crypto map VPN-MAP</code></pre>
+            <p>El otro router lleva la <strong>imagen en espejo</strong>: la ACL con origen y destino cambiados y la IP del primero como <em>peer</em>. La misma clave y algoritmos compatibles.</p>
+            <p>El <code>group 5</code> es un grupo Diffie-Hellman antiguo; se usa aquí porque Packet Tracer lo admite. En equipos reales se elige uno más fuerte (Cisco usa el 14 en sus ejemplos actuales).</p>
+            <p>Comprobación: <code>show crypto isakmp sa</code> (estado <code>QM_IDLE</code>) y <code>show crypto ipsec sa</code> (contadores <code>encaps</code> y <code>decaps</code>).</p>
+            <div data-checkpoint="2"></div>
+
+            <h2 id="resumen">5. Resumen y errores frecuentes</h2>
+            <div class="destacado">
+                <strong>Lo que hay que llevarse</strong>
+                <ul>
+                    <li>AH autentica; ESP además cifra; IKE negocia.</li>
+                    <li>Sede a sede: modo túnel.</li>
+                    <li>La ACL de IPsec no bloquea: <strong>elige</strong> qué se cifra.</li>
+                </ul>
+            </div>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
+                <tbody>
+                    <tr><td>Copiar la ACL igual en los dos routers</td><td>Van en espejo.</td></tr>
+                    <tr><td>No aplicar el <code>crypto map</code></td><td>Nada se cifra.</td></tr>
+                    <tr><td>Creer que el primer ping perdido es una avería</td><td>El túnel se negocia cuando llega el primer paquete.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">6. Repaso con flashcards</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio"><h2>Quiz del día</h2><p>12 preguntas · 21 minutos</p></div>
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+        <div id="quiz"></div>
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="../Dia_02/teoria.html">← Día 2</a></span>
+        <span><a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+</div>
+<script>
+    const interactivoData = {
+        checkpoints: [
+            { pregunta: '¿En qué se diferencian AH y ESP?', modelo: 'AH da integridad y autenticación; ESP además cifra.' },
+            { pregunta: '¿Cuántas SA de datos hay en una comunicación de ida y vuelta?', modelo: 'Dos: cada SA es de un sentido.' },
+            { pregunta: '¿Para qué sirve la ACL en un crypto map?', modelo: 'Para elegir qué tráfico se cifra.' }
+        ],
+        flashcards: [
+            { frente: 'ESP', dorso: 'Cifra y protege.' },
+            { frente: 'AH', dorso: 'Integridad, sin cifrar.' },
+            { frente: 'IKE', dorso: 'Negocia claves.' },
+            { frente: 'SA', dorso: 'Acuerdo de un sentido.' },
+            { frente: 'Modo túnel', dorso: 'Protege el paquete IP entero.' },
+            { frente: 'QM_IDLE', dorso: 'Negociación establecida.' }
+        ]
+    };
+    const quizData = {
+        titulo: 'Quiz del Día 3 — IPsec',
+        tiempo: '21 minutos',
+        minutos: 21,
+        questions: [
+            { topic: 'IPsec', repaso: '#que', text: 'IPsec protege en la capa:', options: { a: 'física', b: 'de enlace', c: 'de aplicación', d: 'de red' }, answer: 'd', feedback: 'Red.' },
+            { topic: 'IPsec', repaso: '#que', text: 'Una aplicación sobre IPsec:', options: { a: 'no necesita cambiar', b: 'hay que reescribirla', c: 'debe usar UDP', d: 'pierde sus puertos' }, answer: 'a', feedback: 'Transparente.' },
+            { topic: 'Piezas', repaso: '#piezas', text: '¿Quién cifra los datos?', options: { a: 'AH', b: 'ESP', c: 'ARP', d: 'ICMP' }, answer: 'b', feedback: 'ESP.' },
+            { topic: 'Piezas', repaso: '#piezas', text: 'IKE se encarga de:', options: { a: 'encaminar', b: 'traducir direcciones', c: 'autenticar extremos y negociar claves', d: 'etiquetar VLAN' }, answer: 'c', feedback: 'Claves.' },
+            { topic: 'Modos', repaso: '#modos', text: 'Entre dos routers de sede se usa el modo:', options: { a: 'transporte', b: 'túnel', c: 'acceso', d: 'troncal' }, answer: 'b', feedback: 'Túnel.' },
+            { topic: 'Modos', repaso: '#modos', text: 'Una asociación de seguridad vale para:', options: { a: 'los dos sentidos', b: 'toda la red', c: 'un solo sentido', d: 'una VLAN' }, answer: 'c', feedback: 'Unidireccional.' },
+            { topic: 'Modos', repaso: '#modos', text: 'En modo transporte la cabecera IP original:', options: { a: 'se mantiene', b: 'desaparece', c: 'se cifra entera', d: 'se convierte en MAC' }, answer: 'a', feedback: 'Se mantiene.' },
+            { topic: 'Config', repaso: '#config', text: 'transform-set define:', options: { a: 'la ruta', b: 'el peer', c: 'la interfaz', d: 'cómo se protegen los datos' }, answer: 'd', feedback: 'Algoritmos.' },
+            { topic: 'Config', repaso: '#config', text: 'En R2, la ACL respecto a la de R1:', options: { a: 'es idéntica', b: 'invierte origen y destino', c: 'es estándar', d: 'no existe' }, answer: 'b', feedback: 'Espejo.' },
+            { topic: 'Config', repaso: '#config', text: 'crypto map se aplica en:', options: { a: 'la interfaz de salida hacia el otro extremo', b: 'la línea VTY', c: 'un puerto del switch', d: 'el PC' }, answer: 'a', feedback: 'Salida.' },
+            { topic: 'Config', repaso: '#config', text: 'Para ver paquetes cifrados:', options: { a: 'show vlan brief', b: 'show ip ospf', c: 'show crypto ipsec sa', d: 'show cdp' }, answer: 'c', feedback: 'encaps/decaps.' },
+            { topic: 'Config', repaso: '#config', text: 'Si las claves de los dos extremos difieren:', options: { a: 'cifra con la de R1', b: 'cifra sin autenticar', c: 'usa GRE', d: 'no se establece la protección' }, answer: 'd', feedback: 'Deben coincidir.' }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

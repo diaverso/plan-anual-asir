@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 2 — Túneles</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Túneles: un paquete dentro de otro</h1><p>Semana 45 · Día 2 · VPN</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 41 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 64 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 21 min</div>
+    </div>
+    <div class="content">
+        <div id="repaso-fallos"></div>
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#tunel">La idea de túnel</a></li>
+                <li><a href="#dobles">Dos cabeceras, dos pares de direcciones</a></li>
+                <li><a href="#gre">GRE en Cisco</a></li>
+                <li><a href="#limites">Lo que un túnel no hace</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
+                <li><a href="#repaso">Flashcards</a></li>
+            </ol>
+        </div>
+        <div class="teoria">
+            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>Libro, apartado 5.2.4 (la técnica de túnel). 💡 Ampliación: GRE, de la documentación de Cisco.</p></div>
+
+            <h2 id="tunel">1. La idea de túnel</h2>
+            <p>Un <strong>túnel</strong> mete un paquete completo en el campo de datos de otro paquete. El de fuera sabe cruzar la red intermedia; el de dentro viaja sin que la red intermedia lo mire. El libro lo explica con IPv6 dentro de IPv4; la idea es la misma para una red privada dentro de Internet.</p>
+<pre><code>Fuera  | IP origen 209.165.100.1 → destino 209.165.200.1 |
+Dentro |   IP origen 192.168.1.10 → destino 192.168.3.10 | datos |</code></pre>
+            <figure class="figura">
+                <img src="../../../imagenes/m12_s45_d02_tunel.png" alt="Un paquete dentro de otro: la cabecera exterior va de 209.165.100.1 a 209.165.200.1 y la interior, con los datos, de 192.168.1.10 a 192.168.3.10." width="1344" height="756" loading="lazy">
+                <figcaption>Internet solo mira la cabecera exterior.</figcaption>
+            </figure>
+            <div data-checkpoint="0"></div>
+
+            <h2 id="dobles">2. Dos cabeceras, dos pares de direcciones</h2>
+            <ul>
+                <li><strong>Extremos del túnel:</strong> las IP públicas de los routers. Con ellas encamina el proveedor.</li>
+                <li><strong>Interfaz de túnel:</strong> una interfaz lógica con su propia subred (10.10.10.0/30). Para R1, R2 está «al lado».</li>
+                <li><strong>Rutas:</strong> hacia la LAN remota se apunta a la IP de túnel del otro extremo.</li>
+            </ul>
+            <p>El paquete pierde tamaño útil: la cabecera añadida ocupa sitio. En Packet Tracer la interfaz de túnel muestra un <em>transport MTU</em> de 1476 bytes, 24 menos que Ethernet.</p>
+            <div data-checkpoint="1"></div>
+
+            <h2 id="gre">3. GRE en Cisco <em>(💡 Ampliación)</em></h2>
+            <p><strong>GRE</strong> (<em>Generic Routing Encapsulation</em>) es el túnel que un router Cisco crea por defecto.</p>
+<pre><code>interface tunnel0
+ ip address 10.10.10.1 255.255.255.252
+ tunnel source g0/1
+ tunnel destination 209.165.200.1
+ip route 192.168.3.0 255.255.255.0 10.10.10.2</code></pre>
+            <p>Para comprobarlo: <code>show interfaces tunnel0</code> debe decir <code>up</code>/<code>up</code> y <code>Tunnel protocol/transport GRE/IP</code>.</p>
+
+            <h2 id="limites">4. Lo que un túnel no hace</h2>
+            <p>GRE <strong>no cifra ni autentica</strong>. Quien capture el paquete en Internet ve las direcciones privadas y los datos. Sirve para unir redes; para protegerlas hace falta IPsec.</p>
+            <div data-checkpoint="2"></div>
+
+            <h2 id="resumen">5. Resumen y errores frecuentes</h2>
+            <div class="destacado">
+                <strong>Lo que hay que llevarse</strong>
+                <ul>
+                    <li>Túnel: paquete dentro de paquete.</li>
+                    <li>Fuera, direcciones públicas; dentro, privadas.</li>
+                    <li>GRE une, no protege.</li>
+                </ul>
+            </div>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
+                <tbody>
+                    <tr><td>Poner como <code>tunnel destination</code> la IP de túnel del otro</td><td>Es su IP pública.</td></tr>
+                    <tr><td>Olvidar la ruta a la LAN remota</td><td>El túnel sube y no pasa tráfico.</td></tr>
+                    <tr><td>Configurar un solo extremo</td><td>Los dos, con origen y destino cruzados.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">6. Repaso con flashcards</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio"><h2>Quiz del día</h2><p>12 preguntas · 21 minutos</p></div>
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+        <div id="quiz"></div>
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="../Dia_01/teoria.html">← Día 1</a></span>
+        <span><a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+</div>
+<script>
+    const interactivoData = {
+        checkpoints: [
+            { pregunta: '¿Qué es encapsular en un túnel?', modelo: 'Meter un paquete entero en los datos de otro.' },
+            { pregunta: '¿Qué direcciones ve el proveedor?', modelo: 'Las de fuera: las IP públicas de los dos routers.' },
+            { pregunta: '¿Qué le falta a GRE para ser una VPN segura?', modelo: 'Cifrado, integridad y autenticación.' }
+        ],
+        flashcards: [
+            { frente: 'Túnel', dorso: 'Paquete dentro de paquete.' },
+            { frente: 'GRE', dorso: 'Túnel sin cifrado.' },
+            { frente: 'tunnel source', dorso: 'Interfaz o IP propia.' },
+            { frente: 'tunnel destination', dorso: 'IP pública remota.' },
+            { frente: 'Transport MTU 1476', dorso: '24 bytes de cabeceras.' },
+            { frente: 'Interfaz de túnel', dorso: 'Lógica, con su subred.' }
+        ]
+    };
+    const quizData = {
+        titulo: 'Quiz del Día 2 — Túneles',
+        tiempo: '21 minutos',
+        minutos: 21,
+        questions: [
+            { topic: 'Túnel', repaso: '#tunel', text: 'En un túnel, el paquete original va:', options: { a: 'en la cabecera Ethernet', b: 'en los datos del paquete exterior', c: 'en la tabla de rutas', d: 'en un segundo cable' }, answer: 'b', feedback: 'Encapsulado.' },
+            { topic: 'Túnel', repaso: '#tunel', text: 'La red intermedia encamina según:', options: { a: 'la cabecera exterior', b: 'la cabecera interior', c: 'la MAC de origen', d: 'el puerto 80' }, answer: 'a', feedback: 'Solo mira fuera.' },
+            { topic: 'Cabeceras', repaso: '#dobles', text: 'Las direcciones de la cabecera exterior son:', options: { a: 'las de los PC', b: 'las de la subred de túnel', c: 'MAC', d: 'las IP públicas de los routers' }, answer: 'd', feedback: 'Públicas.' },
+            { topic: 'Cabeceras', repaso: '#dobles', text: 'La subred 10.10.10.0/30 se usa:', options: { a: 'en el proveedor', b: 'en la LAN de A', c: 'en las interfaces de túnel', d: 'en los PC' }, answer: 'c', feedback: 'Interfaz lógica.' },
+            { topic: 'Cabeceras', repaso: '#dobles', text: 'El MTU útil baja porque:', options: { a: 'se añade otra cabecera', b: 'el cable es cruzado', c: 'hay dos VLAN', d: 'el TTL es 255' }, answer: 'a', feedback: 'Sobrecarga.' },
+            { topic: 'GRE', repaso: '#gre', text: 'tunnel destination lleva:', options: { a: 'la IP LAN remota', b: 'la IP pública del otro router', c: 'la IP del proveedor', d: 'la IP del PC remoto' }, answer: 'b', feedback: 'Pública remota.' },
+            { topic: 'GRE', repaso: '#gre', text: 'La ruta a la LAN remota apunta a:', options: { a: 'la puerta del PC', b: 'el proveedor', c: 'la IP de túnel del otro extremo', d: 'null0' }, answer: 'c', feedback: 'Por el túnel.' },
+            { topic: 'GRE', repaso: '#gre', text: 'Para ver el estado del túnel:', options: { a: 'show vlan', b: 'show ip nat translations', c: 'show mac address-table', d: 'show interfaces tunnel0' }, answer: 'd', feedback: 'interfaces.' },
+            { topic: 'Límites', repaso: '#limites', text: 'GRE cifra los datos:', options: { a: 'sí, siempre', b: 'no', c: 'solo en IPv6', d: 'solo con NAT' }, answer: 'b', feedback: 'No.' },
+            { topic: 'Límites', repaso: '#limites', text: 'Quien capture un GRE en Internet:', options: { a: 'lee direcciones privadas y datos', b: 'no ve nada', c: 'solo ve la MAC', d: 'rompe el túnel automáticamente' }, answer: 'a', feedback: 'Va en claro.' },
+            { topic: 'Límites', repaso: '#limites', text: 'Para proteger el tráfico se usa:', options: { a: 'STP', b: 'DHCP', c: 'IPsec', d: 'CDP' }, answer: 'c', feedback: 'IPsec.' },
+            { topic: 'Límites', repaso: '#limites', text: 'Túnel up y sin tráfico entre LAN. Revisar primero:', options: { a: 'la VLAN nativa', b: 'el DNS', c: 'el color del cable', d: 'las rutas a la LAN remota' }, answer: 'd', feedback: 'Rutas.' }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

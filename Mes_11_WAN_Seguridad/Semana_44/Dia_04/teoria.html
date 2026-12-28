@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 4 — Diseño y averías de ACL</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Diseñar, colocar y depurar ACL</h1><p>Semana 44 · Día 4 · ACL</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 28 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 54 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 20 min</div>
+    </div>
+    <div class="content">
+        <div id="repaso-fallos"></div>
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#disenar">Diseñar la política</a></li>
+                <li><a href="#verificar">Verificar</a></li>
+                <li><a href="#averias">Averías típicas</a></li>
+                <li><a href="#cortafuegos">ACL y cortafuegos</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
+                <li><a href="#repaso">Flashcards</a></li>
+            </ol>
+        </div>
+        <div class="teoria">
+            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>Libro, apartado 9.4; presentación de Cisco, capítulo 9.</p></div>
+
+            <h2 id="disenar">1. Diseñar la política</h2>
+            <ol>
+                <li>Escribir en una frase qué debe y qué no debe pasar.</li>
+                <li>Elegir estándar o extendida.</li>
+                <li>Elegir router, interfaz y sentido.</li>
+                <li>Ordenar: excepciones concretas primero.</li>
+                <li>Probar lo que debe pasar <strong>y</strong> lo que no.</li>
+            </ol>
+            <p>Entre el origen y el destino hay varias interfaces posibles:</p>
+<pre><code>origen → [in] R1 [out] ══ [in] R2 [out] → destino
+          extendida                  estándar</code></pre>
+            <figure class="figura">
+                <img src="../../../imagenes/m11_s44_d04_ubicacion.png" alt="Entre origen y destino hay dos routers: la ACL extendida se coloca en R1, cerca del origen, y la estándar en R2, cerca del destino." width="1344" height="756" loading="lazy">
+                <figcaption>Dónde colocar cada tipo de ACL.</figcaption>
+            </figure>
+            <div data-checkpoint="0"></div>
+
+            <h2 id="verificar">2. Verificar</h2>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Comando</th><th>Responde a</th></tr></thead>
+                <tbody>
+                    <tr><td><code>show access-lists</code></td><td>¿Qué reglas hay y cuáles coinciden?</td></tr>
+                    <tr><td><code>show ip interface gi0/0</code></td><td>¿Qué lista hay en cada sentido?</td></tr>
+                    <tr><td><code>show running-config</code></td><td>¿Está escrita y aplicada?</td></tr>
+                </tbody>
+            </table>
+            </div>
+            <p>Los contadores son la mejor pista: una regla que nunca suma coincidencias no está viendo ese tráfico.</p>
+
+            <h2 id="averias">3. Averías típicas</h2>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Síntoma</th><th>Causa probable</th></tr></thead>
+                <tbody>
+                    <tr><td>No filtra nada</td><td>Sin aplicar, o en el sentido equivocado</td></tr>
+                    <tr><td>Bloquea a todos</td><td>Falta el permit: deny implícito</td></tr>
+                    <tr><td>La excepción no se cumple</td><td>Está después de una regla general</td></tr>
+                    <tr><td>El equipo se queda sin nada</td><td>Estándar puesta cerca del origen</td></tr>
+                </tbody>
+            </table>
+            </div>
+            <div data-checkpoint="1"></div>
+
+            <h2 id="cortafuegos">4. ACL y cortafuegos</h2>
+            <p>Las ACL filtran en el router y son más rudimentarias que un <strong>cortafuegos</strong>, el dispositivo dedicado a examinar todo el tráfico y eliminar lo no autorizado. No sustituyen a las contraseñas ni al cifrado.</p>
+            <div data-checkpoint="2"></div>
+
+            <h2 id="resumen">5. Resumen y errores frecuentes</h2>
+            <div class="destacado">
+                <strong>Lo que hay que llevarse</strong>
+                <ul>
+                    <li>Primero la frase, luego los comandos.</li>
+                    <li>Sentido visto desde el router.</li>
+                    <li>Los contadores delatan la avería.</li>
+                </ul>
+            </div>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
+                <tbody>
+                    <tr><td>Probar solo lo bloqueado</td><td>Hay que probar también lo permitido.</td></tr>
+                    <tr><td>Editar una ACL aplicada sin pensar</td><td>Se puede quedar uno fuera del router.</td></tr>
+                    <tr><td>«Una ACL es un cortafuegos completo»</td><td>Es un filtro básico.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">6. Repaso con flashcards</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio"><h2>Quiz del día</h2><p>12 preguntas · 20 minutos</p></div>
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+        <div id="quiz"></div>
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="../Dia_03/teoria.html">← Día 3</a></span>
+        <span><a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+</div>
+<script>
+    const interactivoData = {
+        checkpoints: [
+            { pregunta: 'Di los cinco pasos para diseñar una ACL.', modelo: 'Frase, tipo, lugar y sentido, orden, pruebas de lo permitido y lo bloqueado.' },
+            { pregunta: 'Una regla marca 0 coincidencias tras probar. ¿Qué piensas?', modelo: 'Que ese tráfico no pasa por ahí o que otra regla anterior lo captura.' },
+            { pregunta: '¿En qué se diferencia una ACL de un cortafuegos?', modelo: 'La ACL es un filtro más básico dentro del router.' }
+        ],
+        flashcards: [
+            { frente: 'No filtra', dorso: 'Sin aplicar o sentido erróneo.' },
+            { frente: 'Bloquea todo', dorso: 'Falta permit.' },
+            { frente: 'Excepción ignorada', dorso: 'Orden.' },
+            { frente: 'Estándar en origen', dorso: 'Corta todos los destinos.' },
+            { frente: 'Contadores', dorso: 'show access-lists.' },
+            { frente: 'Qué hay aplicado', dorso: 'show ip interface.' }
+        ]
+    };
+    const quizData = {
+        titulo: 'Quiz del Día 4 — Diseño y averías',
+        tiempo: '20 minutos',
+        minutos: 20,
+        questions: [
+            { topic: 'Diseño', repaso: '#disenar', text: 'Lo primero al diseñar una ACL es:', options: { a: 'aplicarla', b: 'numerarla', c: 'borrar la anterior', d: 'escribir qué debe y no debe pasar' }, answer: 'd', feedback: 'La política.' },
+            { topic: 'Diseño', repaso: '#disenar', text: 'Para bloquear solo la web hacia un servidor:', options: { a: 'extendida', b: 'estándar', c: 'access-class', d: 'ninguna' }, answer: 'a', feedback: 'Hace falta puerto.' },
+            { topic: 'Diseño', repaso: '#disenar', text: 'Al probar hay que comprobar:', options: { a: 'solo lo bloqueado', b: 'lo permitido y lo bloqueado', c: 'solo el cable', d: 'nada' }, answer: 'b', feedback: 'Ambos.' },
+            { topic: 'Verificar', repaso: '#verificar', text: 'Qué ACL tiene una interfaz en cada sentido:', options: { a: 'show vlan', b: 'show ip route', c: 'show ip interface', d: 'ping' }, answer: 'c', feedback: 'show ip interface.' },
+            { topic: 'Verificar', repaso: '#verificar', text: 'Las coincidencias de cada regla salen en:', options: { a: 'show clock', b: 'show ip nat', c: 'ipconfig', d: 'show access-lists' }, answer: 'd', feedback: 'match(es).' },
+            { topic: 'Averías', repaso: '#averias', text: 'La ACL existe pero no filtra:', options: { a: 'no está aplicada o el sentido es erróneo', b: 'sobra el permit', c: 'falta NAT', d: 'falta STP' }, answer: 'a', feedback: 'Aplicación.' },
+            { topic: 'Averías', repaso: '#averias', text: 'Tras añadir un deny nadie llega:', options: { a: 'el cable', b: 'falta un permit', c: 'el DNS', d: 'sobra wildcard' }, answer: 'b', feedback: 'Implícito.' },
+            { topic: 'Averías', repaso: '#averias', text: '«permit red» antes de «deny host»:', options: { a: 'el host queda bloqueado', b: 'se bloquea toda la red', c: 'el host pasa', d: 'se apaga la interfaz' }, answer: 'c', feedback: 'Primera coincidencia.' },
+            { topic: 'Averías', repaso: '#averias', text: 'Estándar en la interfaz del origen:', options: { a: 'corta solo un destino', b: 'no hace nada', c: 'traduce direcciones', d: 'corta hacia todos los destinos' }, answer: 'd', feedback: 'Solo mira origen.' },
+            { topic: 'Cortafuegos', repaso: '#cortafuegos', text: 'Un cortafuegos:', options: { a: 'examina el tráfico con más detalle que una ACL', b: 'es un cable', c: 'asigna IP', d: 'es un hub' }, answer: 'a', feedback: 'Dedicado.' },
+            { topic: 'Cortafuegos', repaso: '#cortafuegos', text: 'Una ACL sustituye al cifrado:', options: { a: 'sí', b: 'no', c: 'solo en LAN', d: 'solo con NAT' }, answer: 'b', feedback: 'No cifra.' },
+            { topic: 'Diseño', repaso: '#disenar', text: 'En «origen → R1 → R2 → destino», la extendida va mejor:', options: { a: 'R2 salida', b: 'en el destino', c: 'R1 entrada', d: 'en el switch' }, answer: 'c', feedback: 'Cerca del origen.' }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

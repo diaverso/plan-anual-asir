@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 2 — Enlace serie y PPP</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Enlace serie y PPP</h1><p>Semana 41 · Día 2 · Tecnologías WAN</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 47 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 66 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 22 min</div>
+    </div>
+    <div class="content">
+        <div id="repaso-fallos"></div>
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#serie">La conexión serie</a></li>
+                <li><a href="#configurar">Configurarla</a></li>
+                <li><a href="#ppp">El protocolo PPP</a></li>
+                <li><a href="#comprobar">Comprobar y diagnosticar</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
+                <li><a href="#repaso">Flashcards</a></li>
+            </ol>
+        </div>
+        <div class="teoria">
+            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>Libro, apartados 4.2.2, 9.3.2, 11.1.1 y 12. Las salidas están medidas en Packet Tracer.</p></div>
+
+            <h2 id="serie">1. La conexión serie</h2>
+            <p>El router usa un puerto serie para conectarse con un módem en el acceso a una WAN. En el laboratorio se unen dos routers directamente.</p>
+<pre><code>R1 (DCE, pone el reloj) ════ cable serie ════ R2 (DTE, lo detecta)</code></pre>
+            <figure class="figura">
+                <img src="../../../imagenes/m11_s41_d02_serie.png" alt="R1 y R2 unidos por un enlace serie con encapsulación PPP. R1 es el DCE, con clock rate y 10.0.0.1/30; R2 es el DTE, con 10.0.0.2/30." width="1344" height="756" loading="lazy">
+                <figcaption>El extremo DCE pone el reloj.</figcaption>
+            </figure>
+            <p>El <strong>DCE</strong> fija la <strong>frecuencia de reloj</strong> (<em>clock rate</em>), que determina la velocidad del enlace. El <strong>DTE</strong> la detecta y se adapta.</p>
+            <div data-checkpoint="0"></div>
+
+            <h2 id="configurar">2. Configurarla</h2>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Paso</th><th>DCE</th><th>DTE</th></tr></thead>
+                <tbody>
+                    <tr><td>Entrar en la interfaz (<code>interface</code>)</td><td>Sí</td><td>Sí</td></tr>
+                    <tr><td><code>bandwidth</code> (opcional)</td><td>Sí</td><td>—</td></tr>
+                    <tr><td><code>clock rate</code></td><td>Sí</td><td>No</td></tr>
+                    <tr><td><code>ip address</code></td><td>Sí</td><td>Sí</td></tr>
+                    <tr><td><code>no shutdown</code></td><td>Sí</td><td>Sí</td></tr>
+                </tbody>
+            </table>
+            </div>
+<div class="comando"><pre><code>interface serial 0/0/0
+clock rate 56000
+ip address 10.0.0.1 255.255.255.252
+no shutdown</code></pre></div>
+            <p><code>bandwidth</code> no cambia la velocidad: informa a los protocolos de encaminamiento de la capacidad del enlace.</p>
+            <div class="aviso"><strong>Diferencia de Packet Tracer</strong><p>Al conectar el cable, el extremo DCE ya trae un reloj puesto y el enlace levanta aunque no escribas <code>clock rate</code>. En un equipo real hay que ponerlo.</p></div>
+            <div data-checkpoint="1"></div>
+
+            <h2 id="ppp">3. El protocolo PPP</h2>
+            <p><strong>PPP</strong> (<em>Point to Point Protocol</em>) conecta dos equipos unidos por un mismo enlace.</p>
+            <ul>
+                <li>Detecta errores.</li>
+                <li>Admite varios protocolos de niveles superiores.</li>
+                <li>Permite verificar la autenticidad: autenticación <strong>PAP</strong> o <strong>CHAP</strong>.</li>
+                <li>Es orientado a conexión y negocia el tamaño de los mensajes y la velocidad.</li>
+            </ul>
+            <p>Sustituyó a SLIP. La versión actual está definida en el RFC 1661. Los proveedores lo usan para dar la configuración de red al cliente y pedirle usuario y contraseña.</p>
+            <p>La orden <code>encapsulation</code> elige el formato de las tramas del enlace:</p>
+<div class="comando"><pre><code>interface serial 0/0/0
+encapsulation ppp</code></pre></div>
+            <p>Un puerto serie de Cisco usa <strong>HDLC</strong> si no se cambia. La autenticación se activa con <code>ppp authentication pap</code> o <code>chap</code>; necesita además las credenciales, que no se configuran en este curso.</p>
+            <div data-checkpoint="2"></div>
+
+            <h2 id="comprobar">4. Comprobar y diagnosticar</h2>
+<div class="comando"><pre><code>show interfaces serial 0/0/0</code></pre></div>
+<pre><code>Serial0/0/0 is up, line protocol is up (connected)
+  Internet address is 10.0.0.1/30
+  Encapsulation PPP, loopback not set, keepalive set (10 sec)
+  LCP Open
+  Open: IPCP, CDPCP</code></pre>
+            <p>Dos estados: el primero es la interfaz física; el segundo, el protocolo de enlace. <code>LCP Open</code> indica que PPP ha establecido la conexión; <code>IPCP</code> en abiertos, que ya puede llevar IP.</p>
+            <p>Si un extremo queda en PPP y el otro en HDLC:</p>
+<pre><code>Serial0/0/0            10.0.0.2        YES manual up                    down</code></pre>
+            <p>Causas habituales que da el libro: falta el <em>clock rate</em> en el puerto que lo necesita, o la encapsulación es distinta en los dos extremos.</p>
+
+            <h2 id="resumen">5. Resumen y errores frecuentes</h2>
+            <div class="destacado">
+                <strong>Lo que hay que llevarse</strong>
+                <ul>
+                    <li>El reloj lo pone el DCE.</li>
+                    <li>Misma encapsulación en los dos lados.</li>
+                    <li><em>up / down</em>: el cable está, el enlace no.</li>
+                </ul>
+            </div>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
+                <tbody>
+                    <tr><td>«<code>bandwidth</code> fija la velocidad»</td><td>La fija <code>clock rate</code>.</td></tr>
+                    <tr><td>«Pongo el reloj en el DTE»</td><td>El DTE lo detecta; va en el DCE.</td></tr>
+                    <tr><td>«Con la interfaz up ya funciona»</td><td>Hace falta también el protocolo de línea up.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">6. Repaso con flashcards</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio"><h2>Quiz del día</h2><p>12 preguntas · 22 minutos</p></div>
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+        <div id="quiz"></div>
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="../Dia_01/teoria.html">← Día 1</a></span>
+        <span><a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+</div>
+<script>
+    const interactivoData = {
+        checkpoints: [
+            { pregunta: '¿Qué hace el DCE que no hace el DTE en un enlace serie?', modelo: 'Fija la frecuencia de reloj, que determina la velocidad del enlace.' },
+            { pregunta: 'Escribe las órdenes del puerto DCE, con dirección 10.0.0.1/30.', modelo: 'interface serial 0/0/0; clock rate 56000; ip address 10.0.0.1 255.255.255.252; no shutdown.' },
+            { pregunta: 'Nombra tres cosas que ofrece PPP.', modelo: 'Detección de errores, varios protocolos superiores, autenticación (PAP o CHAP), negociación de tamaño y velocidad.' }
+        ],
+        flashcards: [
+            { frente: 'clock rate', dorso: 'Velocidad del enlace; lo pone el DCE.' },
+            { frente: 'bandwidth', dorso: 'Dato informativo para el encaminamiento.' },
+            { frente: 'encapsulation ppp', dorso: 'Usa PPP en la interfaz.' },
+            { frente: 'PAP y CHAP', dorso: 'Autenticación de PPP.' },
+            { frente: 'LCP Open', dorso: 'PPP ha establecido el enlace.' },
+            { frente: 'up / down', dorso: 'Interfaz bien, protocolo de línea mal.' }
+        ]
+    };
+    const quizData = {
+        titulo: 'Quiz del Día 2 — Serie y PPP',
+        tiempo: '22 minutos',
+        minutos: 22,
+        questions: [
+            { topic: 'Serie', repaso: '#serie', text: 'La velocidad de un enlace serie la marca:', options: { a: 'el DCE con clock rate', b: 'el DTE con bandwidth', c: 'el switch', d: 'la máscara' }, answer: 'a', feedback: 'El DCE pone el reloj.' },
+            { topic: 'Serie', repaso: '#serie', text: 'El DTE, respecto al reloj:', options: { a: 'lo genera', b: 'lo detecta y se adapta', c: 'lo desactiva', d: 'lo duplica' }, answer: 'b', feedback: 'Se adapta.' },
+            { topic: 'Serie', repaso: '#serie', text: 'Un router se conecta por el puerto serie normalmente a:', options: { a: 'un PC', b: 'un punto de acceso', c: 'un módem hacia la WAN', d: 'una impresora' }, answer: 'c', feedback: 'Acceso WAN.' },
+            { topic: 'Configuración', repaso: '#configurar', text: '¿Cuál orden va solo en el extremo DCE?', options: { a: 'ip address', b: 'no shutdown', c: 'interface serial', d: 'clock rate' }, answer: 'd', feedback: 'El reloj.' },
+            { topic: 'Configuración', repaso: '#configurar', text: 'bandwidth sirve para:', options: { a: 'informar de la capacidad al encaminamiento', b: 'cambiar la velocidad real', c: 'cifrar', d: 'activar PPP' }, answer: 'a', feedback: 'No cambia el reloj.' },
+            { topic: 'Configuración', repaso: '#configurar', text: 'Máscara adecuada para un enlace entre dos routers:', options: { a: '255.255.255.0', b: '255.255.255.252', c: '255.255.0.0', d: '255.0.0.0' }, answer: 'b', feedback: '/30, dos equipos.' },
+            { topic: 'PPP', repaso: '#ppp', text: 'PPP está pensado para:', options: { a: 'redes con muchos equipos en un medio compartido', b: 'resolver nombres', c: 'dos equipos en un mismo enlace', d: 'repartir direcciones por difusión' }, answer: 'c', feedback: 'Punto a punto.' },
+            { topic: 'PPP', repaso: '#ppp', text: 'La autenticación en PPP se hace con:', options: { a: 'ARP o ICMP', b: 'DHCP o DNS', c: 'STP o VTP', d: 'PAP o CHAP' }, answer: 'd', feedback: 'PAP o CHAP.' },
+            { topic: 'PPP', repaso: '#ppp', text: 'La encapsulación por defecto de un puerto serie Cisco es:', options: { a: 'HDLC', b: 'PPP', c: 'Frame Relay', d: 'Ethernet' }, answer: 'a', feedback: 'HDLC.' },
+            { topic: 'Diagnóstico', repaso: '#comprobar', text: 'Serial0/0/0 está up y el protocolo down. Lo más probable:', options: { a: 'el cable no está puesto', b: 'encapsulación distinta en cada extremo', c: 'falta la puerta de enlace del PC', d: 'la interfaz está en shutdown' }, answer: 'b', feedback: 'El enlace físico está, el de datos no.' },
+            { topic: 'Diagnóstico', repaso: '#comprobar', text: 'LCP Open en la salida indica que:', options: { a: 'la interfaz está apagada', b: 'falta el reloj', c: 'PPP ha establecido el enlace', d: 'se usa HDLC' }, answer: 'c', feedback: 'Enlace PPP abierto.' },
+            { topic: 'Diagnóstico', repaso: '#comprobar', text: 'Para ver la encapsulación usas:', options: { a: 'ipconfig /all', b: 'nslookup', c: 'arp -a', d: 'show interfaces serial 0/0/0' }, answer: 'd', feedback: 'show interfaces.' }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

@@ -37,9 +37,10 @@ Además: **modo oscuro**, seguimiento de progreso guardado en el navegador y des
 | **Mes 8 · Enrutamiento dinámico** (Semanas 29-32) | ✅ Terminado — **protocolos dinámicos, RIP y OSPF (IPv4 e IPv6)**, con laboratorios en Cisco Packet Tracer y **examen mensual** |
 | Mes 9 · Switches avanzados y VLAN (Semanas 33-36) | ✅ Terminado |
 | Mes 10 · Transporte y servicios (Semanas 37-40) | ✅ Terminado — TCP, UDP, DNS, DHCP, web, ficheros y correo, con examen mensual |
-| Meses 11 y 12 | ⏳ Planificados en el calendario, sin desarrollar |
+| Mes 11 · WAN y seguridad (Semanas 41-44) | ✅ Terminado — WAN, acceso a Internet, NAT, PAT y ACL, con laboratorios en Cisco Packet Tracer y examen mensual |
+| Mes 12 · Administración y proyectos (Semanas 45-48) | ✅ Terminado — VPN, SNMP, IPv6 y proyecto integrador, con examen mensual y examen final |
 
-Lo publicado cubre **40 de las 48 semanas**: los **Meses 1 a 10 están completos**. Desde la Semana 3 cada semana tiene cinco días (cuatro de contenido y el viernes de evaluación); las Semanas 1 y 2 conservan siete.
+Están publicadas las **48 semanas**: los **12 meses están completos**. Desde la Semana 3 cada semana tiene cinco días (cuatro de contenido y el viernes de evaluación); las Semanas 1 y 2 conservan siete.
 
 > Nota: los tipos de red y las topologías que el calendario original asignaba a la Semana 2 ya se cubrieron en la Semana 1, así que la Semana 2 desarrolla la otra mitad de su título: los **componentes** de una red.
 

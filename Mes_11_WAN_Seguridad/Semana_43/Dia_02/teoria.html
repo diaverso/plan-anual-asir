@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 2 — NAT estático y dinámico</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>NAT estático y dinámico</h1><p>Semana 43 · Día 2 · NAT y PAT</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 41 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 62 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 22 min</div>
+    </div>
+    <div class="content">
+        <div id="repaso-fallos"></div>
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#interfaces">Interfaces inside y outside</a></li>
+                <li><a href="#estatico">NAT estático</a></li>
+                <li><a href="#dinamico">NAT dinámico</a></li>
+                <li><a href="#verificar">Verificar</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
+                <li><a href="#repaso">Flashcards</a></li>
+            </ol>
+        </div>
+        <div class="teoria">
+            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>Libro, apartado 11.2.3; presentación de Cisco, capítulo 11. Las salidas son medidas en Packet Tracer.</p></div>
+
+            <h2 id="interfaces">1. Interfaces inside y outside</h2>
+            <p>Toda configuración NAT necesita marcar de qué lado está cada interfaz:</p>
+<pre><code>interface gigabitethernet0/0
+ ip nat inside
+interface serial0/0/0
+ ip nat outside</code></pre>
+
+            <h2 id="estatico">2. NAT estático</h2>
+            <p>Correspondencia <strong>uno a uno</strong> y fija. Sirve para que desde fuera se llegue a un equipo interno.</p>
+<pre><code>ip nat inside source static 192.168.1.12 209.165.200.234
+                            └ privada ──┘ └ pública ────┘</code></pre>
+            <p>La entrada está en la tabla <strong>siempre</strong>, haya o no tráfico:</p>
+<pre><code>R1#show ip nat translations
+Pro  Inside global     Inside local       Outside local      Outside global
+---  209.165.200.234   192.168.1.12       ---                ---</code></pre>
+            <div data-checkpoint="0"></div>
+
+            <h2 id="dinamico">3. NAT dinámico</h2>
+            <p>Un <strong>pool</strong> de direcciones públicas que se reparten por orden de llegada. Tres piezas:</p>
+<pre><code>ip nat pool PUBLICAS 209.165.200.233 209.165.200.233 netmask 255.255.255.248
+access-list 1 permit 192.168.1.0 0.0.0.255
+ip nat inside source list 1 pool PUBLICAS</code></pre>
+            <ol>
+                <li>El <strong>pool</strong>: primera y última dirección.</li>
+                <li>La <strong>ACL</strong>: quién puede traducirse (la wildcard se estudia en la Semana 44: 0.0.0.255 significa «cualquier último octeto»).</li>
+                <li>La <strong>unión</strong> de las dos.</li>
+            </ol>
+            <p>Si el pool se agota, el siguiente equipo <strong>no sale</strong>. Con un pool de una sola dirección, PC1 responde y PC2 recibe «Request timed out».</p>
+            <div data-checkpoint="1"></div>
+
+            <h2 id="verificar">4. Verificar</h2>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Comando</th><th>Para qué</th></tr></thead>
+                <tbody>
+                    <tr><td><code>show ip nat translations</code></td><td>Traducciones activas</td></tr>
+                    <tr><td><code>show ip nat statistics</code></td><td>Contadores, interfaces y uso del pool</td></tr>
+                    <tr><td><code>clear ip nat translation *</code></td><td>Borra las entradas dinámicas</td></tr>
+                </tbody>
+            </table>
+            </div>
+            <p>Con el pool agotado, las estadísticas lo dicen:</p>
+<pre><code>pool PUBLICAS: netmask 255.255.255.248
+       start 209.165.200.233 end 209.165.200.233
+       type generic, total addresses 1 , allocated 1 (100%), misses 4</code></pre>
+            <div data-checkpoint="2"></div>
+
+            <h2 id="resumen">5. Resumen y errores frecuentes</h2>
+            <div class="destacado">
+                <strong>Lo que hay que llevarse</strong>
+                <ul>
+                    <li>Estático: uno a uno, fijo, permite entrar desde fuera.</li>
+                    <li>Dinámico: pool + ACL + unión.</li>
+                    <li>Sin <code>inside</code> y <code>outside</code> no se traduce nada.</li>
+                </ul>
+            </div>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
+                <tbody>
+                    <tr><td>«El pool lleva las privadas»</td><td>Lleva las públicas; las privadas van en la ACL.</td></tr>
+                    <tr><td>«clear borra también la estática»</td><td>Solo las dinámicas.</td></tr>
+                    <tr><td>«El pool puede incluir la del NAT estático»</td><td>No deben solaparse.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">6. Repaso con flashcards</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio"><h2>Quiz del día</h2><p>12 preguntas · 22 minutos</p></div>
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+        <div id="quiz"></div>
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="../Dia_01/teoria.html">← Día 1</a></span>
+        <span><a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+</div>
+<script>
+    const interactivoData = {
+        checkpoints: [
+            { pregunta: 'Escribe el comando de NAT estático que publica 192.168.1.20 como 209.165.200.235.', modelo: 'ip nat inside source static 192.168.1.20 209.165.200.235' },
+            { pregunta: 'Nombra las tres piezas del NAT dinámico.', modelo: 'Pool de públicas, ACL con las privadas y el comando que une ambas.' },
+            { pregunta: '¿Qué le pasa al segundo PC con un pool de una sola dirección?', modelo: 'No obtiene traducción y su tráfico no sale.' }
+        ],
+        flashcards: [
+            { frente: 'ip nat inside', dorso: 'Interfaz del lado privado.' },
+            { frente: 'ip nat outside', dorso: 'Interfaz del lado público.' },
+            { frente: 'NAT estático', dorso: 'Uno a uno y fijo.' },
+            { frente: 'NAT dinámico', dorso: 'Pool por orden de llegada.' },
+            { frente: 'ACL en NAT', dorso: 'Dice quién se traduce.' },
+            { frente: 'show ip nat statistics', dorso: 'Contadores y uso del pool.' }
+        ]
+    };
+    const quizData = {
+        titulo: 'Quiz del Día 2 — Estático y dinámico',
+        tiempo: '22 minutos',
+        minutos: 22,
+        questions: [
+            { topic: 'Interfaces', repaso: '#interfaces', text: 'La interfaz que mira a la LAN privada lleva:', options: { a: 'ip nat outside', b: 'ip nat inside', c: 'ip nat pool', d: 'ip nat static' }, answer: 'b', feedback: 'Inside.' },
+            { topic: 'Interfaces', repaso: '#interfaces', text: 'La serie hacia el proveedor lleva:', options: { a: 'ip nat outside', b: 'ip nat inside', c: 'ip nat overload', d: 'switchport mode trunk' }, answer: 'a', feedback: 'Outside.' },
+            { topic: 'Estático', repaso: '#estatico', text: 'El NAT estático es una relación:', options: { a: 'muchos a uno', b: 'aleatoria', c: 'uno a uno', d: 'uno a muchos' }, answer: 'c', feedback: 'Uno a uno.' },
+            { topic: 'Estático', repaso: '#estatico', text: 'Es útil para:', options: { a: 'ahorrar el máximo de públicas', b: 'filtrar tráfico', c: 'asignar IP por DHCP', d: 'que se llegue desde fuera a un equipo interno' }, answer: 'd', feedback: 'Servidores.' },
+            { topic: 'Estático', repaso: '#estatico', text: 'En <code>ip nat inside source static A B</code>, A es:', options: { a: 'la dirección privada', b: 'la pública', c: 'la máscara', d: 'el pool' }, answer: 'a', feedback: 'Local primero.' },
+            { topic: 'Estático', repaso: '#estatico', text: 'Sin tráfico, la entrada estática:', options: { a: 'desaparece', b: 'sigue en la tabla', c: 'se vuelve dinámica', d: 'apaga la interfaz' }, answer: 'b', feedback: 'Permanente.' },
+            { topic: 'Dinámico', repaso: '#dinamico', text: 'El pool contiene:', options: { a: 'direcciones privadas', b: 'puertos', c: 'direcciones públicas', d: 'direcciones MAC' }, answer: 'c', feedback: 'Públicas.' },
+            { topic: 'Dinámico', repaso: '#dinamico', text: 'La ACL en NAT dinámico indica:', options: { a: 'la velocidad', b: 'las públicas libres', c: 'la encapsulación', d: 'qué equipos se traducen' }, answer: 'd', feedback: 'Orígenes permitidos.' },
+            { topic: 'Dinámico', repaso: '#dinamico', text: 'Pool de 2 direcciones y 5 PC a la vez sin sobrecarga:', options: { a: 'salen 2', b: 'salen 5', c: 'no sale ninguno', d: 'salen 3' }, answer: 'a', feedback: 'Una por equipo.' },
+            { topic: 'Verificar', repaso: '#verificar', text: 'Para ver el porcentaje de pool usado:', options: { a: 'show ip route', b: 'show ip nat statistics', c: 'show vlan', d: 'show controllers' }, answer: 'b', feedback: 'Statistics.' },
+            { topic: 'Verificar', repaso: '#verificar', text: '<code>clear ip nat translation *</code> borra:', options: { a: 'la configuración', b: 'las rutas', c: 'las entradas dinámicas', d: 'el pool' }, answer: 'c', feedback: 'Solo entradas dinámicas.' },
+            { topic: 'Verificar', repaso: '#verificar', text: '«allocated 1 (100%), misses 4» indica:', options: { a: 'que sobran direcciones', b: 'que la interfaz está caída', c: 'que no hay ACL', d: 'que el pool está agotado y hubo fallos' }, answer: 'd', feedback: 'Agotado.' }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 4 — Transición a IPv6</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Convivencia y transición</h1><p>Semana 47 · Día 4 · IPv6</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 27 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 62 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 21 min</div>
+    </div>
+    <div class="content">
+        <div id="repaso-fallos"></div>
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#porque">Por qué hay que convivir</a></li>
+                <li><a href="#dual">Pila dual</a></li>
+                <li><a href="#tuneles">Túneles</a></li>
+                <li><a href="#traduccion">Traducción</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
+                <li><a href="#repaso">Flashcards</a></li>
+            </ol>
+        </div>
+        <div class="teoria">
+            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>Libro, apartado 5.2.4; presentación de Cisco ITN capítulo 8.</p><p><strong>💡 Ampliación:</strong> los comandos de configuración del túnel no vienen en la documentación; están probados en Packet Tracer 9.2.</p></div>
+
+            <h2 id="porque">1. Por qué hay que convivir</h2>
+            <p>IPv6 no es compatible del todo con IPv4 y no se puede cambiar Internet de golpe. Las técnicas se agrupan en <strong>pila dual</strong>, <strong>túneles</strong> y <strong>traducción</strong>.</p>
+            <figure class="figura">
+                <img src="../../../imagenes/m12_s47_d04_transicion.png" alt="Tres formas de convivencia: pila dual, con IPv4 e IPv6 en el mismo equipo; túnel, que une dos zonas IPv6 a través de IPv4; y traducción NAT64 entre un equipo solo IPv6 y un servidor solo IPv4." width="1344" height="756" loading="lazy">
+                <figcaption>Pila dual, túnel y traducción.</figcaption>
+            </figure>
+
+            <h2 id="dual">2. Pila dual</h2>
+            <p>Cada equipo ejecuta las dos versiones a la vez, independientes: dos direcciones, dos tablas de encaminamiento, dos procesos. Es la opción más limpia, con más carga de trabajo (RFC 4213). Es lo que montaste el Día 1.</p>
+            <div data-checkpoint="0"></div>
+
+            <h2 id="tuneles">3. Túneles</h2>
+            <p>El paquete IPv6 viaja <strong>dentro de uno IPv4</strong> para cruzar una red que solo habla IPv4.</p>
+<pre><code>interface tunnel0
+ ipv6 address 2001:DB8:FF::1/64
+ tunnel source g0/1
+ tunnel destination 10.0.0.2
+ tunnel mode ipv6ip
+ipv6 route 2001:DB8:B::/64 2001:DB8:FF::2</code></pre>
+            <ul>
+                <li><strong>Manual:</strong> se configuran los dos extremos, como arriba.</li>
+                <li><strong>Automático:</strong> sin configuración previa; <strong>6to4</strong> (prefijo <code>2002::/16</code>) y <strong>Teredo</strong> (<code>2001::/32</code>).</li>
+            </ul>
+            <div data-checkpoint="1"></div>
+
+            <h2 id="traduccion">4. Traducción</h2>
+            <p><strong>NAT64</strong> traduce paquetes IPv6 en IPv4 y al revés, para que un equipo que solo tiene IPv6 hable con uno que solo tiene IPv4. El libro menciona también las <strong>direcciones IPv4 mapeadas</strong>, <code>::FFFF:a.b.c.d</code>.</p>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Situación</th><th>Técnica</th></tr></thead>
+                <tbody>
+                    <tr><td>Toda la red puede tener las dos</td><td>Pila dual</td></tr>
+                    <tr><td>Dos islas IPv6 separadas por IPv4</td><td>Túnel</td></tr>
+                    <tr><td>Cliente solo IPv6, servidor solo IPv4</td><td>NAT64</td></tr>
+                </tbody>
+            </table>
+            </div>
+            <div data-checkpoint="2"></div>
+
+            <h2 id="resumen">5. Resumen y errores frecuentes</h2>
+            <div class="destacado">
+                <strong>Lo que hay que llevarse</strong>
+                <ul>
+                    <li>Pila dual: las dos a la vez.</li>
+                    <li>Túnel: IPv6 dentro de IPv4.</li>
+                    <li>NAT64: traducir.</li>
+                </ul>
+            </div>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
+                <tbody>
+                    <tr><td>Destino del túnel con dirección IPv6</td><td>Es la IPv4 del otro extremo.</td></tr>
+                    <tr><td>«El túnel cifra»</td><td>No: solo transporta.</td></tr>
+                    <tr><td>«Pila dual traduce»</td><td>No traduce nada.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">6. Repaso con flashcards</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio"><h2>Quiz del día</h2><p>12 preguntas · 21 minutos</p></div>
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+        <div id="quiz"></div>
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="../Dia_03/teoria.html">← Día 3</a></span>
+        <span><a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+</div>
+<script>
+    const interactivoData = {
+        checkpoints: [
+            { pregunta: '¿Qué coste tiene la pila dual?', modelo: 'Más trabajo en los equipos: dos tablas y dos procesos.' },
+            { pregunta: '¿Qué lleva la cabecera exterior de un túnel ipv6ip?', modelo: 'Direcciones IPv4 de los extremos.' },
+            { pregunta: '¿Cuándo usarías NAT64?', modelo: 'Cliente solo IPv6 hacia un servidor solo IPv4.' }
+        ],
+        flashcards: [
+            { frente: 'Pila dual', dorso: 'IPv4 e IPv6 a la vez.' },
+            { frente: 'ipv6ip', dorso: 'IPv6 dentro de IPv4.' },
+            { frente: '6to4', dorso: '2002::/16.' },
+            { frente: 'Teredo', dorso: '2001::/32.' },
+            { frente: 'NAT64', dorso: 'Traducción.' },
+            { frente: '::FFFF:a.b.c.d', dorso: 'IPv4 mapeada.' }
+        ]
+    };
+    const quizData = {
+        titulo: 'Quiz del Día 4 — Transición',
+        tiempo: '21 minutos',
+        minutos: 21,
+        questions: [
+            { topic: 'Motivo', repaso: '#porque', text: 'IPv4 e IPv6 conviven porque:', options: { a: 'usan el mismo formato', b: 'no se puede migrar todo de golpe', c: 'IPv6 es una VLAN', d: 'IPv4 cifra' }, answer: 'b', feedback: 'Transición.' },
+            { topic: 'Motivo', repaso: '#porque', text: 'No es una de las tres familias de técnicas:', options: { a: 'pila dual', b: 'túneles', c: 'spanning tree', d: 'traducción' }, answer: 'c', feedback: 'STP es de capa 2.' },
+            { topic: 'Dual', repaso: '#dual', text: 'En pila dual un equipo tiene:', options: { a: 'una dirección de cada versión', b: 'solo IPv6', c: 'una traducción', d: 'un túnel obligatorio' }, answer: 'a', feedback: 'Las dos.' },
+            { topic: 'Dual', repaso: '#dual', text: 'Las tablas de encaminamiento son:', options: { a: 'una común', b: 'ninguna', c: 'la MAC', d: 'dos independientes' }, answer: 'd', feedback: 'Dos.' },
+            { topic: 'Túneles', repaso: '#tuneles', text: 'Dos redes IPv6 separadas por un proveedor solo IPv4:', options: { a: 'NAT64', b: 'DHCPv6', c: 'túnel', d: 'VLAN' }, answer: 'c', feedback: 'Túnel.' },
+            { topic: 'Túneles', repaso: '#tuneles', text: 'tunnel destination en ipv6ip es:', options: { a: 'una IPv4', b: 'una IPv6 global', c: 'una FE80', d: 'una MAC' }, answer: 'a', feedback: 'IPv4.' },
+            { topic: 'Túneles', repaso: '#tuneles', text: 'Comando que fija el tipo:', options: { a: 'tunnel type ipv6', b: 'tunnel mode ipv6ip', c: 'ipv6 nat', d: 'encapsulation ppp' }, answer: 'b', feedback: 'ipv6ip.' },
+            { topic: 'Túneles', repaso: '#tuneles', text: 'Túnel automático con prefijo 2002::/16:', options: { a: 'GRE', b: 'Teredo', c: 'PPPoE', d: '6to4' }, answer: 'd', feedback: '6to4.' },
+            { topic: 'Traducción', repaso: '#traduccion', text: 'NAT64:', options: { a: 'cifra IPv6', b: 'traduce entre IPv6 e IPv4', c: 'asigna direcciones', d: 'crea VLAN' }, answer: 'b', feedback: 'Traduce.' },
+            { topic: 'Traducción', repaso: '#traduccion', text: '::FFFF:192.0.2.1 es:', options: { a: 'una dirección IPv4 mapeada', b: 'un enlace local', c: 'multidifusión', d: 'un loopback' }, answer: 'a', feedback: 'Mapeada.' },
+            { topic: 'Traducción', repaso: '#traduccion', text: 'Cliente solo IPv6 y servidor solo IPv4 necesitan:', options: { a: 'pila dual en el cable', b: 'un túnel ipv6ip', c: 'STP', d: 'traducción' }, answer: 'd', feedback: 'NAT64.' },
+            { topic: 'Traducción', repaso: '#traduccion', text: 'Si todos los equipos pueden tener las dos versiones:', options: { a: 'NAT64', b: 'Teredo', c: 'pila dual', d: 'solo IPv4' }, answer: 'c', feedback: 'Dual.' }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

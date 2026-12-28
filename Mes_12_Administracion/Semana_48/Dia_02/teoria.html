@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 2 — VLAN, inter-VLAN y DHCP</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>La red local: VLAN, router-on-a-stick y DHCP</h1><p>Semana 48 · Día 2 · Proyecto integrador</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 56 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 64 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 22 min</div>
+    </div>
+    <div class="content">
+        <div id="repaso-fallos"></div>
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#vlan">VLAN y troncal</a></li>
+                <li><a href="#stick">Subinterfaces</a></li>
+                <li><a href="#dhcp">DHCP en el router</a></li>
+                <li><a href="#comprobar">Comprobaciones</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
+                <li><a href="#repaso">Flashcards</a></li>
+            </ol>
+        </div>
+        <div class="teoria">
+            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>Repaso de las semanas 34 (VLAN) y 39 (DHCP); ejercicio completo de routers de Óscar Maestre.</p></div>
+
+            <h2 id="vlan">1. VLAN y troncal</h2>
+<pre><code>vlan 10
+ name ADMIN
+vlan 20
+ name VENTAS
+interface f0/1
+ switchport mode access
+ switchport access vlan 10
+interface f0/2
+ switchport mode access
+ switchport access vlan 20
+interface g0/1
+ switchport mode trunk</code></pre>
+            <p>El puerto de acceso pertenece a una VLAN; el troncal lleva varias, marcando las tramas con 802.1Q.</p>
+            <div data-checkpoint="0"></div>
+
+            <h2 id="stick">2. Subinterfaces: un cable, dos puertas</h2>
+<pre><code>interface g0/0
+ no shutdown
+interface g0/0.10
+ encapsulation dot1q 10
+ ip address 192.168.10.1 255.255.255.0
+interface g0/0.20
+ encapsulation dot1q 20
+ ip address 192.168.20.1 255.255.255.0</code></pre>
+            <p>El número de <code>encapsulation dot1q</code> debe coincidir con la VLAN. La interfaz física se levanta, pero no lleva dirección.</p>
+            <div data-checkpoint="1"></div>
+
+            <h2 id="dhcp">3. DHCP en el router</h2>
+<pre><code>ip dhcp excluded-address 192.168.10.1 192.168.10.10
+ip dhcp excluded-address 192.168.20.1 192.168.20.10
+ip dhcp pool ADMIN
+ network 192.168.10.0 255.255.255.0
+ default-router 192.168.10.1
+ip dhcp pool VENTAS
+ network 192.168.20.0 255.255.255.0
+ default-router 192.168.20.1</code></pre>
+            <p>El router elige el <code>pool</code> según la red de la interfaz por la que llega la petición.</p>
+
+            <h2 id="comprobar">4. Comprobaciones</h2>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Qué</th><th>Comando</th></tr></thead>
+                <tbody>
+                    <tr><td>Puertos por VLAN</td><td><code>show vlan brief</code></td></tr>
+                    <tr><td>Troncal</td><td><code>show interfaces trunk</code></td></tr>
+                    <tr><td>Concesiones</td><td><code>show ip dhcp binding</code></td></tr>
+                    <tr><td>En el PC</td><td><code>ipconfig /renew</code></td></tr>
+                </tbody>
+            </table>
+            </div>
+            <div data-checkpoint="2"></div>
+
+            <h2 id="resumen">5. Resumen y errores frecuentes</h2>
+            <div class="destacado">
+                <strong>Lo que hay que llevarse</strong>
+                <ul>
+                    <li>Acceso para el PC, troncal hacia el router.</li>
+                    <li>Una subinterfaz por VLAN.</li>
+                    <li>Un pool por red.</li>
+                </ul>
+            </div>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Síntoma</th></tr></thead>
+                <tbody>
+                    <tr><td>Falta <code>no shutdown</code> en g0/0</td><td>Caen las dos subinterfaces.</td></tr>
+                    <tr><td>Puerto al router en modo acceso</td><td>Solo funciona una VLAN como mucho.</td></tr>
+                    <tr><td>PC sin concesión</td><td>Revisar pool, VLAN y troncal.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">6. Repaso con flashcards</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio"><h2>Quiz del día</h2><p>12 preguntas · 22 minutos</p></div>
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+        <div id="quiz"></div>
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="../Dia_01/teoria.html">← Día 1</a></span>
+        <span><a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+</div>
+<script>
+    const interactivoData = {
+        checkpoints: [
+            { pregunta: '¿Qué diferencia hay entre acceso y troncal?', modelo: 'Acceso: una VLAN; troncal: varias, etiquetadas.' },
+            { pregunta: '¿Qué hace encapsulation dot1q 20?', modelo: 'Asocia la subinterfaz a la VLAN 20.' },
+            { pregunta: '¿Cómo sabe el router qué pool usar?', modelo: 'Por la red de la interfaz de entrada.' }
+        ],
+        flashcards: [
+            { frente: '802.1Q', dorso: 'Etiquetado de VLAN.' },
+            { frente: 'show vlan brief', dorso: 'Puertos por VLAN.' },
+            { frente: 'show interfaces trunk', dorso: 'Troncales.' },
+            { frente: 'default-router', dorso: 'Puerta que reparte DHCP.' },
+            { frente: 'excluded-address', dorso: 'Direcciones reservadas.' },
+            { frente: 'g0/0.10', dorso: 'Subinterfaz.' }
+        ]
+    };
+    const quizData = {
+        titulo: 'Quiz del Día 2 — Red local',
+        tiempo: '22 minutos',
+        minutos: 22,
+        questions: [
+            { topic: 'VLAN', repaso: '#vlan', text: 'El puerto de un PC se configura como:', options: { a: 'troncal', b: 'acceso', c: 'serie', d: 'subinterfaz' }, answer: 'b', feedback: 'Acceso.' },
+            { topic: 'VLAN', repaso: '#vlan', text: 'El enlace switch–router para varias VLAN:', options: { a: 'acceso', b: 'consola', c: 'troncal', d: 'ninguno' }, answer: 'c', feedback: 'Troncal.' },
+            { topic: 'VLAN', repaso: '#vlan', text: 'Las tramas se etiquetan con:', options: { a: '802.1Q', b: '802.11', c: '802.3af', d: 'PPP' }, answer: 'a', feedback: '802.1Q.' },
+            { topic: 'Subinterfaces', repaso: '#stick', text: 'La dirección de la puerta de la VLAN 10 va en:', options: { a: 'g0/0', b: 'f0/1', c: 'vlan.dat', d: 'g0/0.10' }, answer: 'd', feedback: 'Subinterfaz.' },
+            { topic: 'Subinterfaces', repaso: '#stick', text: 'En g0/0 hay que:', options: { a: 'poner la IP de la VLAN 1 siempre', b: 'hacer no shutdown', c: 'poner switchport', d: 'activar PPP' }, answer: 'b', feedback: 'Levantarla.' },
+            { topic: 'Subinterfaces', repaso: '#stick', text: 'El número de dot1q debe coincidir con:', options: { a: 'la VLAN', b: 'el puerto TCP', c: 'el área', d: 'el router ID' }, answer: 'a', feedback: 'VLAN.' },
+            { topic: 'DHCP', repaso: '#dhcp', text: 'Reparte la puerta de enlace:', options: { a: 'network', b: 'dns-server', c: 'default-router', d: 'lease' }, answer: 'c', feedback: 'default-router.' },
+            { topic: 'DHCP', repaso: '#dhcp', text: 'Con excluidas .1 a .10, la primera que puede repartir es:', options: { a: '.1', b: '.10', c: '.100', d: '.11' }, answer: 'd', feedback: '.11.' },
+            { topic: 'DHCP', repaso: '#dhcp', text: 'Dos VLAN necesitan:', options: { a: 'un pool', b: 'dos pools', c: 'dos routers', d: 'ninguno' }, answer: 'b', feedback: 'Uno por red.' },
+            { topic: 'Comprobar', repaso: '#comprobar', text: 'Ver concesiones:', options: { a: 'show arp', b: 'show vlan', c: 'show ip dhcp binding', d: 'show run | dhcp en el PC' }, answer: 'c', feedback: 'binding.' },
+            { topic: 'Comprobar', repaso: '#resumen', text: 'Ningún PC de las dos VLAN llega a su puerta. Primera sospecha:', options: { a: 'g0/0 apagada o troncal mal', b: 'DNS', c: 'PAT', d: 'ACL de salida a Internet' }, answer: 'a', feedback: 'Lo común a ambas.' },
+            { topic: 'Comprobar', repaso: '#comprobar', text: 'Pedir dirección de nuevo en el PC:', options: { a: 'ping', b: 'tracert', c: 'arp -d', d: 'ipconfig /renew' }, answer: 'd', feedback: 'renew.' }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

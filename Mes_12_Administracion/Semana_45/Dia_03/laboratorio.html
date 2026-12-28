@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 3 — Laboratorio: VPN IPsec</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Laboratorio — VPN IPsec sede a sede</h1><p>Semana 45 · Día 3</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Tiempo:</strong> 70 min</div>
+        <div class="info-item"><strong>Partes:</strong> 3</div>
+        <div class="info-item"><strong>Herramienta:</strong> Packet Tracer 9.2</div>
+    </div>
+    <div class="content">
+        <div class="aviso"><strong>Antes de empezar</strong><p>Parte de la red del Día 2 y quita el túnel en R1 y R2 (<code>no interface tunnel0</code> y la <code>ip route</code> a la LAN remota). Modelo resuelto: <a href="../../../packet_tracer/s45_ipsec.pkt">s45_ipsec.pkt</a>.</p></div>
+        <div class="teoria">
+            <h2>Paso 1: licencia de seguridad (R1 y R2)</h2>
+            <div class="comando"><pre><code>configure terminal
+license boot module c2900 technology-package securityk9
+yes
+end
+write memory
+reload</code></pre></div>
+            <p>Confirma el reinicio con Intro. Sin esta licencia los comandos <code>crypto</code> no existen.</p>
+            <h2>Paso 2: R1</h2>
+            <div class="comando"><pre><code>configure terminal
+access-list 110 permit ip 192.168.1.0 0.0.0.255 192.168.3.0 0.0.0.255
+crypto isakmp policy 10
+ encryption aes 256
+ authentication pre-share
+ group 5
+ exit
+crypto isakmp key ClaveVPN123 address 209.165.200.1
+crypto ipsec transform-set VPN-SET esp-aes esp-sha-hmac
+crypto map VPN-MAP 10 ipsec-isakmp
+ set peer 209.165.200.1
+ set transform-set VPN-SET
+ match address 110
+ exit
+interface g0/1
+ crypto map VPN-MAP
+end</code></pre></div>
+            <h2>Paso 3: R2, en espejo</h2>
+            <div class="comando"><pre><code>configure terminal
+access-list 110 permit ip 192.168.3.0 0.0.0.255 192.168.1.0 0.0.0.255
+crypto isakmp policy 10
+ encryption aes 256
+ authentication pre-share
+ group 5
+ exit
+crypto isakmp key ClaveVPN123 address 209.165.100.1
+crypto ipsec transform-set VPN-SET esp-aes esp-sha-hmac
+crypto map VPN-MAP 10 ipsec-isakmp
+ set peer 209.165.100.1
+ set transform-set VPN-SET
+ match address 110
+ exit
+interface g0/1
+ crypto map VPN-MAP
+end</code></pre></div>
+            <h2>Paso 4: probar</h2>
+            <p>En PC1, <code>ping 192.168.3.10</code> <strong>tres veces</strong>. Al medirlo, el primer ping perdió los 4 paquetes y el segundo 3: es la negociación. Después, en R1:</p>
+            <div class="comando"><pre><code>show crypto isakmp sa
+show crypto ipsec sa</code></pre></div>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" id="progressBar" style="width: 0%"></div><span class="progress-texto" id="progressTexto"></span></div>
+        <div id="ejercicios"></div>
+        <div class="buttons"><button onclick="corregirTodo()">Corregir todo</button><button onclick="reiniciar()">Reiniciar</button></div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+        <div class="dato"><strong>Criterios de finalización</strong><ul><li>Ping correcto, SA en <code>QM_IDLE</code> y contadores mayores que cero.</li></ul></div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a> · <a href="ejercicios.html">Ejercicios</a></span>
+        <span><a href="../Dia_04/teoria.html">Día 4 →</a></span>
+    </div>
+</div>
+<script>
+const ejerciciosData = {
+    ejercicios: [
+        { titulo: 'PARTE 1: La negociación', tiempo: '24 min', enunciado: '<p><code>show crypto isakmp sa</code> en R1.</p>', items: [
+            { tipo: 'validado', pregunta: 'Pega la salida.', validador: 'salida', multilinea: true, debe: [['QM_IDLE'], ['209.165.200.1']], minimo: 2 }
+        ] },
+        { titulo: 'PARTE 2: Los datos', tiempo: '22 min', enunciado: '<p><code>show crypto ipsec sa</code> en R1.</p>', items: [
+            { tipo: 'validado', pregunta: 'Pega las líneas <code>#pkts</code> y la de <code>transform</code>.', validador: 'salida', multilinea: true, debe: [['pkts encaps'], ['esp-aes']], minimo: 2 }
+        ] },
+        { titulo: 'PARTE 3: Dos pruebas raras', tiempo: '24 min', enunciado: '<p>Desde PC1: <code>ping 209.165.200.1</code> y <code>tracert 192.168.3.10</code>.</p>', items: [
+            { tipo: 'opcion', pregunta: '<strong>a)</strong> El ping a 209.165.200.1 falla porque:', opciones: { a: 'IPsec bloquea todo lo demás', b: 'ese tráfico va sin cifrar y el proveedor no sabe volver a 192.168.1.0' }, respuesta: 'b', explicacion: 'No coincide con la ACL 110 y no hay NAT ni ruta de vuelta.' },
+            { tipo: 'desarrollo', pregunta: '<strong>b)</strong> En tracert el segundo salto sale con asteriscos. ¿Por qué no aparece una IP de túnel como ayer?', modelo: '<p>No hay interfaz de túnel: IPsec con crypto map cifra en la interfaz física. El salto intermedio no responde de forma que el PC lo vea.</p>', rubrica: ['No hay interfaz de túnel', 'Cifrado en la interfaz física'] }
+        ] }
+    ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

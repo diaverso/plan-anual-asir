@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 3 — Laboratorio: servidor syslog</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Laboratorio — Servidor syslog</h1><p>Semana 46 · Día 3</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Tiempo:</strong> 66 min</div>
+        <div class="info-item"><strong>Partes:</strong> 3</div>
+        <div class="info-item"><strong>Herramienta:</strong> Packet Tracer</div>
+    </div>
+    <div class="content">
+        <div class="aviso"><strong>Antes de empezar</strong><p>Red del Día 1. En SRV1, <em>Services &gt; SYSLOG</em>: On. En Packet Tracer la fecha del router es de 1993 porque no tiene reloj configurado.</p></div>
+        <div class="teoria">
+            <h2>Paso 1: enviar sucesos</h2>
+            <div class="comando"><pre><code>configure terminal
+logging host 192.168.2.10
+logging trap debugging
+service timestamps log datetime msec
+end</code></pre></div>
+            <h2>Paso 2: provocar sucesos</h2>
+            <div class="comando"><pre><code>configure terminal
+interface g0/0
+ shutdown
+ no shutdown
+end
+show logging</code></pre></div>
+            <p>Mira la lista de mensajes en SRV1.</p>
+            <h2>Paso 3: depurar ICMP</h2>
+            <div class="comando"><pre><code>debug ip icmp
+ping 192.168.1.10
+undebug all</code></pre></div>
+            <p>Los mensajes de depuración salen mientras el ping sigue en marcha: se mezclan en la pantalla.</p>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" id="progressBar" style="width: 0%"></div><span class="progress-texto" id="progressTexto"></span></div>
+        <div id="ejercicios"></div>
+        <div class="buttons"><button onclick="corregirTodo()">Corregir todo</button><button onclick="reiniciar()">Reiniciar</button></div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+        <div class="dato"><strong>Criterios de finalización</strong><ul><li>Los mensajes de la interfaz aparecen en SRV1.</li></ul></div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a> · <a href="ejercicios.html">Ejercicios</a></span>
+        <span><a href="../Dia_04/teoria.html">Día 4 →</a></span>
+    </div>
+</div>
+<script>
+const ejerciciosData = {
+    ejercicios: [
+        { titulo: 'PARTE 1: El router', tiempo: '24 min', enunciado: '<p><code>show logging</code>.</p>', items: [
+            { tipo: 'validado', pregunta: 'Pega la línea que dice a qué equipo y puerto envía.', validador: 'salida', multilinea: true, debe: [['192.168.2.10'], ['514']], minimo: 2 },
+            { tipo: 'numero', pregunta: '¿Qué puerto UDP usa syslog?', respuesta: 514 }
+        ] },
+        { titulo: 'PARTE 2: El servidor', tiempo: '20 min', enunciado: '<p>Lista de SRV1.</p>', items: [
+            { tipo: 'texto', pregunta: 'IP de origen que muestra el servidor para estos mensajes', respuestas: ['192.168.2.1'] }
+        ] },
+        { titulo: 'PARTE 3: Depuración', tiempo: '22 min', enunciado: '<p>Paso 3.</p>', items: [
+            { tipo: 'validado', pregunta: 'Pega una línea de depuración ICMP.', validador: 'salida', multilinea: true, debe: [['echo reply']], minimo: 1 },
+            { tipo: 'desarrollo', pregunta: '¿Por qué no se deja el debug activado en un router en producción?', modelo: '<p>Genera muchos mensajes, consume CPU y tapa los avisos importantes.</p>', rubrica: ['Carga el equipo', 'Ruido en el registro'] }
+        ] }
+    ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

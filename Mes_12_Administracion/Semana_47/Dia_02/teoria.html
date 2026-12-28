@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 2 — Rutas estáticas IPv6</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Rutas estáticas en IPv6</h1><p>Semana 47 · Día 2 · IPv6</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 11 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 56 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 20 min</div>
+    </div>
+    <div class="content">
+        <div id="repaso-fallos"></div>
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#tabla">La tabla de rutas IPv6</a></li>
+                <li><a href="#comando">ipv6 route</a></li>
+                <li><a href="#defecto">Ruta por defecto</a></li>
+                <li><a href="#comprobar">Comprobar</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
+                <li><a href="#repaso">Flashcards</a></li>
+            </ol>
+        </div>
+        <div class="teoria">
+            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>Presentaciones de Cisco ITN capítulo 6 y R&amp;S capítulo 4; anexo de ejercicio IPv6 de Óscar Maestre (<a href="https://oscarmaestre.github.io/apuntes_redes/">apuntes</a>).</p></div>
+
+            <h2 id="tabla">1. La tabla de rutas IPv6</h2>
+            <p>Es independiente de la de IPv4: se ve con <code>show ipv6 route</code>. Por cada interfaz activa aparece una ruta <code>C</code> (la red) y una <code>L</code> (la dirección propia, /128).</p>
+            <div data-checkpoint="0"></div>
+
+            <h2 id="comando">2. ipv6 route</h2>
+<pre><code>ipv6 route 2001:DB8:B::/64 2001:DB8:F::2
+           └─ red destino ─┘ └ siguiente salto ┘</code></pre>
+            <p>No hay máscara en formato decimal: se escribe la <strong>longitud de prefijo</strong>. Como en IPv4, hacen falta rutas <strong>en los dos sentidos</strong>.</p>
+            <p>El siguiente salto puede ser también la dirección de enlace local del vecino, pero entonces hay que indicar la interfaz de salida, porque <code>FE80::</code> se repite en todos los enlaces.</p>
+            <div data-checkpoint="1"></div>
+
+            <h2 id="defecto">3. Ruta por defecto</h2>
+<pre><code>ipv6 route ::/0 2001:DB8:F::2</code></pre>
+            <p><code>::/0</code> es el equivalente de <code>0.0.0.0 0.0.0.0</code>.</p>
+
+            <h2 id="comprobar">4. Comprobar</h2>
+<pre><code>S   2001:DB8:B::/64 [1/0]
+     via 2001:DB8:F::2</code></pre>
+            <p><code>S</code>: estática; <code>[1/0]</code>: distancia administrativa y métrica. Desde el PC: <code>ping</code> y <code>tracert</code> con direcciones IPv6.</p>
+            <div data-checkpoint="2"></div>
+
+            <h2 id="resumen">5. Resumen y errores frecuentes</h2>
+            <div class="destacado">
+                <strong>Lo que hay que llevarse</strong>
+                <ul>
+                    <li><code>ipv6 route red/prefijo salto</code>.</li>
+                    <li><code>::/0</code> es la ruta por defecto.</li>
+                    <li>Ida y vuelta.</li>
+                </ul>
+            </div>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
+                <tbody>
+                    <tr><td>Siguiente salto FE80 sin interfaz</td><td>El router no sabe por qué enlace salir.</td></tr>
+                    <tr><td>Mirar <code>show ip route</code></td><td>Es la tabla IPv4.</td></tr>
+                    <tr><td>Poner la ruta solo en un router</td><td>La respuesta no vuelve.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">6. Repaso con flashcards</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio"><h2>Quiz del día</h2><p>12 preguntas · 20 minutos</p></div>
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+        <div id="quiz"></div>
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="../Dia_01/teoria.html">← Día 1</a></span>
+        <span><a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+</div>
+<script>
+    const interactivoData = {
+        checkpoints: [
+            { pregunta: '¿Qué dos rutas aparecen por cada interfaz activa?', modelo: 'C (la red) y L (la dirección /128).' },
+            { pregunta: 'Escribe la ruta a 2001:DB8:C::/64 por 2001:DB8:F::2.', modelo: 'ipv6 route 2001:DB8:C::/64 2001:DB8:F::2' },
+            { pregunta: '¿Cómo se escribe la ruta por defecto?', modelo: '::/0' }
+        ],
+        flashcards: [
+            { frente: 'show ipv6 route', dorso: 'Tabla IPv6.' },
+            { frente: '::/0', dorso: 'Por defecto.' },
+            { frente: 'C', dorso: 'Conectada.' },
+            { frente: 'L', dorso: 'Local /128.' },
+            { frente: 'S', dorso: 'Estática.' },
+            { frente: '[1/0]', dorso: 'Distancia/métrica.' }
+        ]
+    };
+    const quizData = {
+        titulo: 'Quiz del Día 2 — Rutas IPv6',
+        tiempo: '20 minutos',
+        minutos: 20,
+        questions: [
+            { topic: 'Tabla', repaso: '#tabla', text: 'Ver las rutas IPv6:', options: { a: 'show ip route', b: 'show ipv6 route', c: 'show arp', d: 'show vlan' }, answer: 'b', feedback: 'ipv6 route.' },
+            { topic: 'Tabla', repaso: '#tabla', text: 'La ruta L tiene prefijo:', options: { a: '/128', b: '/64', c: '/32', d: '/0' }, answer: 'a', feedback: 'La dirección propia.' },
+            { topic: 'Tabla', repaso: '#tabla', text: 'La tabla IPv6 y la IPv4 son:', options: { a: 'la misma', b: 'copias', c: 'de la VLAN', d: 'independientes' }, answer: 'd', feedback: 'Separadas.' },
+            { topic: 'Comando', repaso: '#comando', text: 'Orden correcto:', options: { a: 'ipv6 route salto red', b: 'ip route red máscara salto', c: 'ipv6 route red/prefijo salto', d: 'route ipv6 salto' }, answer: 'c', feedback: 'red/prefijo salto.' },
+            { topic: 'Comando', repaso: '#comando', text: 'Con siguiente salto FE80 hay que indicar:', options: { a: 'la MAC', b: 'la interfaz de salida', c: 'la VLAN', d: 'el DNS' }, answer: 'b', feedback: 'Interfaz.' },
+            { topic: 'Comando', repaso: '#comando', text: 'Si solo R1 tiene ruta, un ping de A a B:', options: { a: 'falla porque no hay vuelta', b: 'funciona', c: 'va por IPv4', d: 'se difunde' }, answer: 'a', feedback: 'Vuelta.' },
+            { topic: 'Comando', repaso: '#comando', text: 'En ipv6 route, el tamaño de la red se indica con:', options: { a: 'máscara decimal', b: 'wildcard', c: 'clase', d: 'longitud de prefijo' }, answer: 'd', feedback: '/64.' },
+            { topic: 'Defecto', repaso: '#defecto', text: 'La ruta por defecto es:', options: { a: '0.0.0.0/0', b: '::1/128', c: '::/0', d: 'FE80::/10' }, answer: 'c', feedback: '::/0.' },
+            { topic: 'Defecto', repaso: '#defecto', text: 'Se usa cuando:', options: { a: 'la red es local', b: 'no hay una ruta más específica', c: 'no hay cable', d: 'siempre antes que las demás' }, answer: 'b', feedback: 'Último recurso.' },
+            { topic: 'Comprobar', repaso: '#comprobar', text: 'La letra S significa:', options: { a: 'estática', b: 'segura', c: 'serie', d: 'sumarizada' }, answer: 'a', feedback: 'Static.' },
+            { topic: 'Comprobar', repaso: '#comprobar', text: 'En [1/0] el 1 es:', options: { a: 'la métrica', b: 'el salto', c: 'la VLAN', d: 'la distancia administrativa' }, answer: 'd', feedback: 'Distancia.' },
+            { topic: 'Comprobar', repaso: '#comprobar', text: 'Para ver el camino desde el PC:', options: { a: 'ipv6config', b: 'arp', c: 'tracert', d: 'netstat' }, answer: 'c', feedback: 'tracert.' }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

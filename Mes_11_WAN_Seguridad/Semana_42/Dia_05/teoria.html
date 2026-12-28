@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 5 — Síntesis y test: acceso a Internet</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Síntesis y test semanal</h1><p>Semana 42 · xDSL y acceso a Internet</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 3 h 44 min</div>
+        <div class="info-item"><strong>Preguntas:</strong> 24</div>
+        <div class="info-item"><strong>Test:</strong> 48 min</div>
+    </div>
+    <div class="content">
+        <div id="repaso-fallos"></div>
+        <div class="teoria">
+            <h2 id="sintesis">Síntesis</h2>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Día</th><th>Acceso</th><th>Lo esencial</th></tr></thead>
+                <tbody>
+                    <tr><td>1</td><td>xDSL</td><td>Línea telefónica; ADSL asimétrica, SDSL simétrica; PPPoE y PPPoA</td></tr>
+                    <tr><td>2</td><td>Cable, PLC, BPL</td><td>Fibra y coaxial; red eléctrica</td></tr>
+                    <tr><td>3</td><td>Radio</td><td>WiMAX 802.16, 3G, 4G, 5G</td></tr>
+                    <tr><td>4</td><td>Fibra</td><td>FTTH, GPON compartida; criterios de elección</td></tr>
+                </tbody>
+            </table>
+            </div>
+            <h2 id="repaso">Flashcards de la semana</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio"><h2>Test semanal</h2><p>24 preguntas · 48 minutos · 70 % de la nota semanal; la recuperación es el 30 %</p></div>
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+        <div id="quiz"></div>
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir test</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por día</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a></span>
+        <span><a href="ejercicios.html">Recuperación →</a></span>
+    </div>
+</div>
+<script>
+    const interactivoData = {
+        flashcards: [
+            { frente: 'ADSL', dorso: 'Asimétrica sobre línea telefónica.' },
+            { frente: 'PPPoE', dorso: 'PPP sobre Ethernet.' },
+            { frente: 'Red de cable', dorso: 'Fibra y coaxial.' },
+            { frente: 'PLC / BPL', dorso: 'En casa / a larga distancia.' },
+            { frente: '802.16', dorso: 'WiMAX.' },
+            { frente: '3G', dorso: 'UMTS y HSDPA.' },
+            { frente: '5G banda alta', dorso: 'Rápida, poco alcance.' },
+            { frente: 'GPON', dorso: 'Fibra pasiva compartida.' }
+        ]
+    };
+    const quizData = {
+        titulo: 'Test semanal — Semana 42',
+        tiempo: '48 minutos',
+        minutos: 48,
+        questions: [
+            { topic: 'Día 1', repaso: '../Dia_01/teoria.html#idea', text: 'ADSL transmite usando:', options: { a: 'cable coaxial', b: 'la línea telefónica', c: 'la red eléctrica', d: 'microondas' }, answer: 'b', feedback: 'DSL.' },
+            { topic: 'Día 1', repaso: '../Dia_01/teoria.html#variantes', text: 'Misma velocidad de subida y bajada:', options: { a: 'ADSL', b: 'RTC', c: 'SDSL', d: 'PPPoE' }, answer: 'c', feedback: 'Simétrica.' },
+            { topic: 'Día 1', repaso: '../Dia_01/teoria.html#ppp', text: 'PPPoA encapsula PPP sobre:', options: { a: 'Ethernet', b: 'coaxial', c: 'HDLC', d: 'ATM' }, answer: 'd', feedback: 'ATM.' },
+            { topic: 'Día 1', repaso: '../Dia_01/teoria.html#montaje', text: 'El conector de la línea en el módem ADSL es:', options: { a: 'RJ-11', b: 'RJ-45', c: 'BNC', d: 'USB' }, answer: 'a', feedback: 'RJ-11.' },
+            { topic: 'Día 1', repaso: '../Dia_01/teoria.html#variantes', text: 'Bajar 40 MB a 8 Mbps tarda:', options: { a: '5 s', b: '40 s', c: '320 s', d: '8 s' }, answer: 'b', feedback: '320 / 8.' },
+            { topic: 'Día 2', repaso: '../Dia_02/teoria.html#cable', text: 'Las redes de cable nacieron para la:', options: { a: 'telefonía', b: 'informática', c: 'televisión', d: 'radio móvil' }, answer: 'c', feedback: 'TV.' },
+            { topic: 'Día 2', repaso: '../Dia_02/teoria.html#coste', text: 'Su principal inconveniente:', options: { a: 'poca capacidad', b: 'no admiten voz', c: 'solo asimétricas de 56 kbps', d: 'gran inversión inicial' }, answer: 'd', feedback: 'Coste.' },
+            { topic: 'Día 2', repaso: '../Dia_02/teoria.html#electrica', text: 'Datos por los enchufes de casa:', options: { a: 'PLC', b: 'BPL', c: 'GPON', d: 'HSDPA' }, answer: 'a', feedback: 'PLC.' },
+            { topic: 'Día 2', repaso: '../Dia_02/teoria.html#electrica', text: 'Lo que dificulta BPL son:', options: { a: 'las rosetas RJ-11', b: 'los centros de transformación', c: 'los servidores DNS', d: 'las antenas' }, answer: 'b', feedback: 'Filtran la señal.' },
+            { topic: 'Día 2', repaso: '../Dia_02/teoria.html#comparar', text: 'El último tramo de una red de cable es:', options: { a: 'par telefónico', b: 'microondas', c: 'coaxial', d: 'eléctrico' }, answer: 'c', feedback: 'Coaxial.' },
+            { topic: 'Día 3', repaso: '../Dia_03/teoria.html#wimax', text: 'WiMAX corresponde a:', options: { a: '802.3', b: '802.1Q', c: '802.1d', d: '802.16' }, answer: 'd', feedback: '802.16.' },
+            { topic: 'Día 3', repaso: '../Dia_03/teoria.html#umts', text: 'HSDPA es una mejora de:', options: { a: 'UMTS', b: 'ADSL', c: 'RDSI', d: 'PLC' }, answer: 'a', feedback: '3G.' },
+            { topic: 'Día 3', repaso: '../Dia_03/teoria.html#lte', text: '4G se conoce como:', options: { a: 'GSM', b: 'LTE', c: 'PPP', d: 'SDSL' }, answer: 'b', feedback: 'LTE.' },
+            { topic: 'Día 3', repaso: '../Dia_03/teoria.html#cinco', text: 'Las ondas milimétricas de 5G:', options: { a: 'cruzan muros sin problema', b: 'son lentas', c: 'apenas atraviesan puertas', d: 'van por cable' }, answer: 'c', feedback: 'Mala penetración.' },
+            { topic: 'Día 3', repaso: '../Dia_03/teoria.html#cinco', text: 'eMBB se refiere a:', options: { a: 'máquinas en masa', b: 'baja latencia industrial', c: 'telefonía fija', d: 'banda ancha móvil mejorada' }, answer: 'd', feedback: 'eMBB.' },
+            { topic: 'Día 4', repaso: '../Dia_04/teoria.html#gpon', text: 'GPON es una red óptica:', options: { a: 'pasiva', b: 'alimentada en cada divisor', c: 'de cobre', d: 'inalámbrica' }, answer: 'a', feedback: 'Pasiva.' },
+            { topic: 'Día 4', repaso: '../Dia_04/teoria.html#gpon', text: 'El equipo en casa del abonado es la:', options: { a: 'OLT', b: 'ONT', c: 'NT2', d: 'PAD' }, answer: 'b', feedback: 'ONT.' },
+            { topic: 'Día 4', repaso: '../Dia_04/teoria.html#gpon', text: '2488 Mbps entre 8 abonados activos:', options: { a: '2480 Mbps', b: '124 Mbps', c: '311 Mbps', d: '8 Mbps' }, answer: 'c', feedback: '2488 / 8.' },
+            { topic: 'Día 4', repaso: '../Dia_04/teoria.html#elegir', text: 'Para una obra temporal sin cableado:', options: { a: 'FTTH', b: 'cable', c: 'T1', d: 'red móvil' }, answer: 'd', feedback: 'Sin obra.' },
+            { topic: 'Día 4', repaso: '../Dia_04/teoria.html#vpn', text: 'Unir sedes por Internet con seguridad:', options: { a: 'VPN', b: 'PLC', c: 'WiMAX', d: 'STP' }, answer: 'a', feedback: 'VPN.' },
+            { topic: 'Integración', repaso: '#sintesis', text: '¿Qué dos accesos reutilizan un cableado instalado para otra cosa?', options: { a: 'FTTH y WiMAX', b: 'xDSL y PLC', c: 'GPON y 5G', d: 'LTE y WiMAX' }, answer: 'b', feedback: 'Teléfono y electricidad.' },
+            { topic: 'Integración', repaso: '#sintesis', text: '¿Cuál no necesita cable hasta la casa?', options: { a: 'ADSL', b: 'cable', c: 'WiMAX', d: 'GPON' }, answer: 'c', feedback: 'Radio.' },
+            { topic: 'Integración', repaso: '#sintesis', text: 'Un protocolo que acompaña a xDSL y a cable para autenticar al cliente:', options: { a: 'STP', b: 'ARP', c: 'RIP', d: 'PPP' }, answer: 'd', feedback: 'Variantes de PPP.' },
+            { topic: 'Integración', repaso: '#sintesis', text: 'En un router de casa con módem ADSL, la red del operador empieza:', options: { a: 'en la roseta, hacia la central', b: 'en el PC', c: 'en el switch del aula', d: 'en el servidor DNS' }, answer: 'a', feedback: 'Bucle local.' }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

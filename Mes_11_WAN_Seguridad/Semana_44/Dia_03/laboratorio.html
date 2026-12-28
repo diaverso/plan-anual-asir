@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 3 — Laboratorio: ACL extendida</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Laboratorio — Cortar un servicio, no el equipo</h1><p>Semana 44 · Día 3</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Tiempo:</strong> 70 min</div>
+        <div class="info-item"><strong>Partes:</strong> 3</div>
+        <div class="info-item"><strong>Herramienta:</strong> Packet Tracer</div>
+    </div>
+    <div class="content">
+        <div class="aviso"><strong>Antes de empezar</strong><p>Misma red. SRV1 ya sirve una página web. Si el navegador de PC2 no carga, espera: el intento tarda en rendirse.</p></div>
+        <div class="teoria">
+            <h2>Paso 1: PC2 sin web</h2>
+            <p>En R1:</p>
+            <div class="comando"><pre><code>configure terminal
+access-list 101 deny tcp host 192.168.1.12 host 192.168.2.100 eq 80
+access-list 101 permit ip any any
+interface gigabitethernet0/0
+ ip access-group 101 in
+end</code></pre></div>
+            <p>En PC1 y PC2 abre <code>http://192.168.2.100</code>. Desde PC2 haz además <code>ping 192.168.2.100</code>. Después, <code>show access-lists</code>.</p>
+            <h2>Paso 2: con nombre, sin ping para PC1</h2>
+            <div class="comando"><pre><code>configure terminal
+no access-list 101
+ip access-list extended FILTRO-LAN
+ deny icmp host 192.168.1.11 host 192.168.2.100
+ permit ip any any
+ exit
+interface gigabitethernet0/0
+ ip access-group FILTRO-LAN in
+end</code></pre></div>
+            <p>Ping desde PC1.</p>
+            <h2>Paso 3: editar por secuencia</h2>
+            <div class="comando"><pre><code>configure terminal
+ip access-list extended FILTRO-LAN
+ no 10
+ 5 deny icmp host 192.168.1.12 host 192.168.2.100
+end
+show access-lists</code></pre></div>
+            <p>Ping desde PC1 otra vez.</p>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" id="progressBar" style="width: 0%"></div><span class="progress-texto" id="progressTexto"></span></div>
+        <div id="ejercicios"></div>
+        <div class="buttons"><button onclick="corregirTodo()">Corregir todo</button><button onclick="reiniciar()">Reiniciar</button></div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+        <div class="dato"><strong>Criterios de finalización</strong><ul><li>PC2 sin web pero con ping.</li><li>Has cambiado una línea sin reescribir la lista.</li></ul></div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a> · <a href="ejercicios.html">Ejercicios</a></span>
+        <span><a href="../Dia_04/teoria.html">Día 4 →</a></span>
+    </div>
+</div>
+<script>
+const ejerciciosData = {
+    ejercicios: [
+        { titulo: 'PARTE 1: Web cortada', tiempo: '26 min', enunciado: '<p>Paso 1.</p>', items: [
+            { tipo: 'validado', pregunta: 'Pega <code>show access-lists</code>.', validador: 'salida', multilinea: true, debe: [['deny tcp'], ['eq www', 'eq 80'], ['match']], minimo: 3 },
+            { tipo: 'opcion', pregunta: 'El ping de PC2 a SRV1:', opciones: { a: 'funciona', b: 'falla' }, respuesta: 'a', explicacion: 'Solo se niega TCP 80.' }
+        ] },
+        { titulo: 'PARTE 2: Sin ping', tiempo: '22 min', enunciado: '<p>Paso 2.</p>', items: [
+            { tipo: 'validado', pregunta: 'Pega el ping de PC1.', validador: 'salida', multilinea: true, debe: [['unreachable', 'inaccesible'], ['192.168.1.1']], minimo: 3 }
+        ] },
+        { titulo: 'PARTE 3: Editada', tiempo: '22 min', enunciado: '<p>Paso 3.</p>', items: [
+            { tipo: 'validado', pregunta: 'Pega la lista editada.', validador: 'salida', multilinea: true, debe: [['FILTRO-LAN'], ['5 deny icmp host 192.168.1.12'], ['permit ip any any']], minimo: 3 },
+            { tipo: 'opcion', pregunta: 'Ahora el ping de PC1:', opciones: { a: 'funciona', b: 'falla' }, respuesta: 'a', explicacion: 'La regla ya nombra a PC2.' }
+        ] }
+    ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

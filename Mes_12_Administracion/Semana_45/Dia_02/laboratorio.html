@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 2 — Laboratorio: túnel GRE</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Laboratorio — Túnel GRE entre sedes</h1><p>Semana 45 · Día 2</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Tiempo:</strong> 70 min</div>
+        <div class="info-item"><strong>Partes:</strong> 3</div>
+        <div class="info-item"><strong>Herramienta:</strong> Packet Tracer</div>
+    </div>
+    <div class="content">
+        <div class="aviso"><strong>Antes de empezar</strong><p>Parte de la red del <a href="../Dia_01/laboratorio.html">Día 1</a>. Para comparar: <a href="../../../packet_tracer/s45_gre.pkt">s45_gre.pkt</a>.</p></div>
+        <div class="teoria">
+            <h2>Paso 1: túnel en R1</h2>
+            <div class="comando"><pre><code>configure terminal
+interface tunnel0
+ ip address 10.10.10.1 255.255.255.252
+ tunnel source g0/1
+ tunnel destination 209.165.200.1
+exit
+ip route 192.168.3.0 255.255.255.0 10.10.10.2
+end</code></pre></div>
+            <h2>Paso 2: túnel en R2</h2>
+            <div class="comando"><pre><code>configure terminal
+interface tunnel0
+ ip address 10.10.10.2 255.255.255.252
+ tunnel source g0/1
+ tunnel destination 209.165.100.1
+exit
+ip route 192.168.1.0 255.255.255.0 10.10.10.1
+end
+show interfaces tunnel0</code></pre></div>
+            <h2>Paso 3: probar desde PC1</h2>
+            <div class="comando"><pre><code>ping 192.168.3.10
+tracert 192.168.3.10</code></pre></div>
+            <p>El primer ping puede perder paquetes mientras se resuelve ARP: repítelo.</p>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" id="progressBar" style="width: 0%"></div><span class="progress-texto" id="progressTexto"></span></div>
+        <div id="ejercicios"></div>
+        <div class="buttons"><button onclick="corregirTodo()">Corregir todo</button><button onclick="reiniciar()">Reiniciar</button></div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+        <div class="dato"><strong>Criterios de finalización</strong><ul><li>Ping correcto y el segundo salto es la IP de túnel.</li></ul></div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a> · <a href="ejercicios.html">Ejercicios</a></span>
+        <span><a href="../Dia_03/teoria.html">Día 3 →</a></span>
+    </div>
+</div>
+<script>
+const ejerciciosData = {
+    ejercicios: [
+        { titulo: 'PARTE 1: Estado del túnel', tiempo: '22 min', enunciado: '<p><code>show interfaces tunnel0</code> en R2.</p>', items: [
+            { tipo: 'validado', pregunta: 'Pega las primeras líneas y la del protocolo.', validador: 'salida', multilinea: true, debe: [['Tunnel0 is up'], ['GRE/IP']], minimo: 2 }
+        ] },
+        { titulo: 'PARTE 2: El camino', tiempo: '24 min', enunciado: '<p><code>tracert 192.168.3.10</code> desde PC1.</p>', items: [
+            { tipo: 'numero', pregunta: '<strong>a)</strong> ¿Cuántos saltos aparecen?', respuesta: 3 },
+            { tipo: 'texto', pregunta: '<strong>b)</strong> IP del segundo salto', respuestas: ['10.10.10.2'] },
+            { tipo: 'opcion', pregunta: '<strong>c)</strong> ¿Aparece el router ISP?', opciones: { a: 'sí', b: 'no: para el paquete interior el túnel es un solo salto' }, respuesta: 'b', explicacion: 'ISP solo ve el paquete exterior.' }
+        ] },
+        { titulo: 'PARTE 3: Romper y arreglar', tiempo: '24 min', enunciado: '<p>Quita la ruta de R2 con <code>no ip route 192.168.1.0 255.255.255.0 10.10.10.1</code>, haz ping y vuelve a ponerla.</p>', items: [
+            { tipo: 'desarrollo', pregunta: '¿Por qué falla el ping si la petición sigue llegando a SRV1?', modelo: '<p>La respuesta no puede volver: R2 la manda por su ruta por defecto al proveedor, que no conoce 192.168.1.0. Las rutas hacen falta en los dos sentidos.</p>', rubrica: ['Falla la vuelta', 'Sale por la ruta por defecto', 'Rutas en ambos sentidos'] }
+        ] }
+    ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

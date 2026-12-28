@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 2 — Ejercicios: serie y PPP</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Ejercicios — Enlace serie y PPP</h1><p>Semana 41 · Día 2</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Tiempo:</strong> 76 min</div>
+        <div class="info-item"><strong>Ejercicios:</strong> 5</div>
+    </div>
+    <div class="content">
+        <div class="progress-bar"><div class="progress-fill" id="progressBar" style="width: 0%"></div><span class="progress-texto" id="progressTexto"></span></div>
+        <div id="ejercicios"></div>
+        <div class="buttons"><button onclick="corregirTodo()">Corregir todo</button><button onclick="reiniciar()">Reiniciar</button></div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a></span>
+        <span><a href="laboratorio.html">Laboratorio →</a></span>
+    </div>
+</div>
+<script>
+const ejerciciosData = {
+    ejercicios: [
+        { titulo: 'EJERCICIO 1: Quién hace qué', tiempo: '12 min', enunciado: '<p>Indica el extremo.</p>', items: [
+            { tipo: 'opcion', pregunta: '<strong>a)</strong> Fija el reloj', opciones: { a: 'DCE', b: 'DTE' }, respuesta: 'a', explicacion: 'El DCE.' },
+            { tipo: 'opcion', pregunta: '<strong>b)</strong> Detecta la velocidad', opciones: { a: 'DCE', b: 'DTE' }, respuesta: 'b', explicacion: 'El DTE.' },
+            { tipo: 'opcion', multiple: true, pregunta: '<strong>c)</strong> Órdenes necesarias en los dos extremos', opciones: { a: 'clock rate', b: 'ip address', c: 'no shutdown', d: 'encapsulation ppp, si se usa PPP' }, respuesta: ['b', 'c', 'd'], explicacion: 'Solo el reloj es cosa de un extremo.' }
+        ] },
+        { titulo: 'EJERCICIO 2: Escribe la configuración', tiempo: '18 min', enunciado: '<p>Extremo DCE, 172.16.0.1/30, 128 000 de reloj, PPP.</p>', items: [
+            { tipo: 'huecos', pregunta: 'Completa.', frase: 'interface {{0}} 0/0/0<br>{{1}} rate 128000<br>ip address 172.16.0.1 {{2}}<br>{{3}} ppp<br>no {{4}}', respuestas: [['serial'], ['clock'], ['255.255.255.252'], ['encapsulation'], ['shutdown']], explicacion: 'Las cinco piezas del puerto serie.' }
+        ] },
+        { titulo: 'EJERCICIO 3: Cuánto tarda por el enlace', tiempo: '18 min', enunciado: '<div class="destacado"><strong>Método</strong><ol><li>Tamaño en bits: bytes × 8.</li><li>Segundos = bits / velocidad en bits por segundo.</li><li>Convierte si piden minutos: 1 min = 60 s.</li></ol></div><pre><code>Ejemplo: 16 000 bytes a 64 000 bps\n16 000 × 8 = 128 000 bits    128 000 / 64 000 = 2 s</code></pre><p>1 MB = 1 000 000 bytes. Comprobación: un enlace serie lento tarda mucho más que una LAN.</p>', items: [
+            { tipo: 'numero', pregunta: '<strong>a)</strong> 56 000 bytes a 56 000 bps. Segundos.', respuesta: 8, unidad: 's', explicacion: '448 000 / 56 000.' },
+            { tipo: 'numero', pregunta: '<strong>b)</strong> 1 MB a 128 000 bps. Segundos.', respuesta: 62.5, unidad: 's', explicacion: '8 000 000 / 128 000.' },
+            { tipo: 'numero', pregunta: '<strong>c)</strong> 6 MB a 1 600 000 bps. Segundos.', respuesta: 30, unidad: 's', explicacion: '48 000 000 / 1 600 000.' }
+        ] },
+        { titulo: 'EJERCICIO 4: Lee el estado', tiempo: '14 min', enunciado: '<pre><code>Serial0/0/0 is up, line protocol is down (disabled)\n  Internet address is 10.0.0.2/30\n  Encapsulation PPP, loopback not set, keepalive set (10 sec)\n  LCP Closed</code></pre>', items: [
+            { tipo: 'texto', pregunta: '<strong>a)</strong> ¿Qué encapsulación tiene?', respuestas: ['PPP'], ancho: 8 },
+            { tipo: 'opcion', pregunta: '<strong>b)</strong> ¿Puede pasar tráfico IP?', opciones: { a: 'sí', b: 'no' }, respuesta: 'b', explicacion: 'El protocolo de línea está caído.' },
+            { tipo: 'desarrollo', pregunta: '<strong>c)</strong> ¿Qué mirarías en el otro extremo?', modelo: '<p>Que la encapsulación sea también PPP con <code>show interfaces serial 0/0/0</code>, que la interfaz no esté apagada y que el DCE tenga <code>clock rate</code>.</p>', rubrica: ['Encapsulación', 'Interfaz activa', 'clock rate en el DCE'] }
+        ] },
+        { titulo: 'EJERCICIO 5: Ordena el montaje', tiempo: '14 min', enunciado: '<p>Orden de la configuración en el DCE.</p>', items: [
+            { tipo: 'ordenar', pregunta: 'De primero a último.', elementos: ['no shutdown', 'configure terminal', 'ip address', 'enable', 'interface serial 0/0/0'], orden: ['enable', 'configure terminal', 'interface serial 0/0/0', 'ip address', 'no shutdown'], explicacion: 'Privilegiado, configuración, interfaz.' }
+        ] }
+    ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

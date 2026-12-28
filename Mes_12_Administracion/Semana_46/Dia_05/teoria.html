@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 5 — Síntesis y test: monitorización</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Síntesis y test semanal</h1><p>Semana 46 · Monitorización y SNMP</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 3 h 41 min</div>
+        <div class="info-item"><strong>Preguntas:</strong> 24</div>
+        <div class="info-item"><strong>Test:</strong> 48 min</div>
+    </div>
+    <div class="content">
+        <div id="repaso-fallos"></div>
+        <div class="teoria">
+            <h2 id="sintesis">Síntesis</h2>
+<pre><code>Monitor cuenta · analizador lee · comprobador mira el cable
+Calidad: retardo, variación, pérdida
+SNMP: NOC ↔ agente ↔ MIB · read, write, trap · comunidad ro/rw
+Syslog: 0 emergencia ... 7 depuración · UDP 514
+Averías: físico → IP → rutas → servicio</code></pre>
+            <h2 id="repaso">Flashcards de la semana</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio"><h2>Test semanal</h2><p>24 preguntas · 48 minutos · 70 % de la nota semanal; la recuperación es el 30 %</p></div>
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+        <div id="quiz"></div>
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir test</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por día</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a></span>
+        <span><a href="ejercicios.html">Recuperación →</a></span>
+    </div>
+</div>
+<script>
+    const interactivoData = {
+        flashcards: [
+            { frente: 'Analizador', dorso: 'Decodifica.' },
+            { frente: 'Pérdida', dorso: 'Perdidos ÷ enviados.' },
+            { frente: 'Agente', dorso: 'En el dispositivo.' },
+            { frente: 'MIB', dorso: 'Árbol de objetos.' },
+            { frente: 'trap', dorso: 'Aviso.' },
+            { frente: 'ro', dorso: 'Solo lectura.' },
+            { frente: 'Nivel 3', dorso: 'Error.' },
+            { frente: 'UDP 514', dorso: 'Syslog.' }
+        ]
+    };
+    const quizData = {
+        titulo: 'Test semanal 46 — Monitorización',
+        tiempo: '48 minutos',
+        minutos: 48,
+        questions: [
+            { topic: 'Día 1', repaso: '../Dia_01/teoria.html#herramientas', text: 'Cuenta mensajes sin leer su contenido:', options: { a: 'monitor de red', b: 'analizador', c: 'agente', d: 'concentrador VPN' }, answer: 'a', feedback: 'Monitor.' },
+            { topic: 'Día 1', repaso: '../Dia_01/teoria.html#calidad', text: '50 enviados y 5 perdidos:', options: { a: '5 %', b: '10 %', c: '45 %', d: '50 %' }, answer: 'b', feedback: '5/50.' },
+            { topic: 'Día 1', repaso: '../Dia_01/teoria.html#icmp', text: 'ping usa mensajes ICMP de:', options: { a: 'trap', b: 'redirección', c: 'eco', d: 'parámetro' }, answer: 'c', feedback: 'Eco.' },
+            { topic: 'Día 1', repaso: '../Dia_01/teoria.html#herramientas', text: 'Capturar en Linux desde la consola:', options: { a: 'ipconfig', b: 'regedit', c: 'net use', d: 'tcpdump' }, answer: 'd', feedback: 'tcpdump.' },
+            { topic: 'Día 1', repaso: '../Dia_01/teoria.html#cisco', text: 'txload 1/255 indica:', options: { a: 'un error', b: 'muy poca carga de salida', c: 'saturación', d: 'un bucle' }, answer: 'b', feedback: 'Carga.' },
+            { topic: 'Día 2', repaso: '../Dia_02/teoria.html#modelo', text: 'Traduce las peticiones SNMP en el equipo:', options: { a: 'el NOC', b: 'la comunidad', c: 'el agente', d: 'el trap' }, answer: 'c', feedback: 'Agente.' },
+            { topic: 'Día 2', repaso: '../Dia_02/teoria.html#mib', text: 'La MIB es:', options: { a: 'una base de datos jerárquica', b: 'un cable', c: 'un puerto', d: 'una VLAN' }, answer: 'a', feedback: 'Árbol.' },
+            { topic: 'Día 2', repaso: '../Dia_02/teoria.html#operaciones', text: 'Operación iniciada por el dispositivo:', options: { a: 'read', b: 'write', c: 'get', d: 'trap' }, answer: 'd', feedback: 'trap.' },
+            { topic: 'Día 2', repaso: '../Dia_02/teoria.html#cisco', text: 'Para poder modificar hace falta comunidad:', options: { a: 'ro', b: 'rw', c: 'na', d: 'lo' }, answer: 'b', feedback: 'rw.' },
+            { topic: 'Día 2', repaso: '../Dia_02/teoria.html#operaciones', text: 'snmpget:', options: { a: 'recorre todo', b: 'cambia un valor', c: 'consulta un objeto', d: 'borra la MIB' }, answer: 'c', feedback: 'get.' },
+            { topic: 'Día 3', repaso: '../Dia_03/teoria.html#syslog', text: 'Nivel de emergencia:', options: { a: '0', b: '7', c: '5', d: '3' }, answer: 'a', feedback: '0.' },
+            { topic: 'Día 3', repaso: '../Dia_03/teoria.html#syslog', text: 'Syslog envía por:', options: { a: 'TCP 80', b: 'TCP 23', c: 'UDP 53', d: 'UDP 514' }, answer: 'd', feedback: '514.' },
+            { topic: 'Día 3', repaso: '../Dia_03/teoria.html#ios', text: 'Ver en vivo lo que procesa el router:', options: { a: 'show flash', b: 'debug', c: 'copy', d: 'reload' }, answer: 'b', feedback: 'debug.' },
+            { topic: 'Día 3', repaso: '../Dia_03/teoria.html#sistemas', text: 'Camino hasta un destino en Windows:', options: { a: 'netstat', b: 'nslookup', c: 'tracert', d: 'arp' }, answer: 'c', feedback: 'tracert.' },
+            { topic: 'Día 3', repaso: '../Dia_03/teoria.html#logs', text: 'Guardar sucesos sirve para:', options: { a: 'reconstruir qué ocurrió', b: 'subir la velocidad', c: 'cifrar', d: 'asignar IP' }, answer: 'a', feedback: 'Historial.' },
+            { topic: 'Día 4', repaso: '../Dia_04/teoria.html#orden', text: 'Orden correcto:', options: { a: 'aplicación, red, físico', b: 'físico, configuración, rutas, servicio', c: 'rutas, físico, DNS, cable', d: 'servicio, físico, rutas' }, answer: 'b', feedback: 'Abajo arriba.' },
+            { topic: 'Día 4', repaso: '../Dia_04/teoria.html#cable', text: 'Puerto sin luz: no es causa probable:', options: { a: 'cable', b: 'puerto desactivado', c: 'otro extremo apagado', d: 'registro DNS erróneo' }, answer: 'd', feedback: 'DNS es de arriba.' },
+            { topic: 'Día 4', repaso: '../Dia_04/teoria.html#wifi', text: 'Antes de cambiar el punto de acceso, comprobar:', options: { a: 'el trunk', b: 'el clock rate', c: 'potencia de señal y clave', d: 'la MIB' }, answer: 'c', feedback: 'Wi-Fi.' },
+            { topic: 'Día 4', repaso: '../Dia_04/teoria.html#rendimiento', text: 'Red lenta con muchas tramas erróneas:', options: { a: 'revisar cableado', b: 'añadir VLAN', c: 'cambiar DNS', d: 'subir el TTL' }, answer: 'a', feedback: 'Cable.' },
+            { topic: 'Día 4', repaso: '../Dia_04/teoria.html#resumen', text: 'Tras arreglar una avería:', options: { a: 'nada', b: 'reiniciar todo', c: 'borrar los logs', d: 'documentar causa y solución' }, answer: 'd', feedback: 'Documentar.' },
+            { topic: 'Integración', repaso: '#sintesis', text: 'Para enterarte de que un enlace cayó de noche:', options: { a: 'ping manual', b: 'syslog o trap a un servidor', c: 'show vlan al volver', d: 'nslookup' }, answer: 'b', feedback: 'Aviso registrado.' },
+            { topic: 'Integración', repaso: '#sintesis', text: 'Una ACL bloquea ICMP. Entonces ping:', options: { a: 'puede fallar aunque el servicio funcione', b: 'siempre funciona', c: 'cambia a TCP', d: 'cifra' }, answer: 'a', feedback: 'Filtrado.' },
+            { topic: 'Integración', repaso: '#sintesis', text: 'SNMP consultado a través de Internet sin protección:', options: { a: 'es seguro', b: 'es obligatorio', c: 'conviene llevarlo por una VPN', d: 'usa TLS solo' }, answer: 'c', feedback: 'Comunidad en claro.' },
+            { topic: 'Integración', repaso: '#sintesis', text: 'Un equipo con 169.254.x.x no llega a la web. Buscar primero en:', options: { a: 'la ACL del servidor', b: 'OSPF', c: 'la comunidad SNMP', d: 'DHCP y enlace local' }, answer: 'd', feedback: 'Sin concesión.' }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

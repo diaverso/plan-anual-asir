@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 2 — Laboratorio: NAT dinámico y estático</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Laboratorio — Dinámico y estático</h1><p>Semana 43 · Día 2</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Tiempo:</strong> 72 min</div>
+        <div class="info-item"><strong>Partes:</strong> 3</div>
+        <div class="info-item"><strong>Herramienta:</strong> Packet Tracer</div>
+    </div>
+    <div class="content">
+        <div class="aviso"><strong>Antes de empezar</strong><p>Abre tu red del <a href="../Dia_01/laboratorio.html">Día 1</a>. El primer ping de cada prueba puede perderse por ARP: repítelo.</p></div>
+        <div class="teoria">
+            <h2>Paso 1: NAT dinámico con una sola dirección</h2>
+            <div class="comando"><pre><code>configure terminal
+ip nat pool PUBLICAS 209.165.200.233 209.165.200.233 netmask 255.255.255.248
+access-list 1 permit 192.168.1.0 0.0.0.255
+ip nat inside source list 1 pool PUBLICAS
+interface gigabitethernet0/0
+ ip nat inside
+interface serial0/0/0
+ ip nat outside
+end</code></pre></div>
+            <p>Haz <code>ping 209.165.201.30</code> desde PC1 y, justo después, desde PC2.</p>
+            <h2>Paso 2: mirar la tabla y los contadores</h2>
+            <div class="comando"><pre><code>show ip nat translations
+show ip nat statistics</code></pre></div>
+            <h2>Paso 3: publicar PC2</h2>
+            <div class="comando"><pre><code>clear ip nat translation *
+configure terminal
+ip nat inside source static 192.168.1.12 209.165.200.234
+end</code></pre></div>
+            <p>Desde SRV1:</p>
+            <div class="comando"><pre><code>ping 209.165.200.234
+ping 192.168.1.12</code></pre></div>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" id="progressBar" style="width: 0%"></div><span class="progress-texto" id="progressTexto"></span></div>
+        <div id="ejercicios"></div>
+        <div class="buttons"><button onclick="corregirTodo()">Corregir todo</button><button onclick="reiniciar()">Reiniciar</button></div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+        <div class="dato"><strong>Criterios de finalización</strong><ul><li>PC2 falla con el pool agotado.</li><li>SRV1 llega a la pública de PC2 y no a su privada.</li></ul></div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a> · <a href="ejercicios.html">Ejercicios</a></span>
+        <span><a href="../Dia_03/teoria.html">Día 3 →</a></span>
+    </div>
+</div>
+<script>
+const ejerciciosData = {
+    ejercicios: [
+        { titulo: 'PARTE 1: El pool agotado', tiempo: '26 min', enunciado: '<p>Pasos 1 y 2.</p>', items: [
+            { tipo: 'opcion', pregunta: '¿Qué equipo se queda sin respuesta?', opciones: { a: 'PC1', b: 'PC2', c: 'ninguno' }, respuesta: 'b', explicacion: 'PC1 tomó la única dirección.' },
+            { tipo: 'validado', pregunta: 'Pega las líneas del pool de <code>show ip nat statistics</code>.', validador: 'salida', multilinea: true, debe: [['total addresses 1'], ['100%']], minimo: 2 }
+        ] },
+        { titulo: 'PARTE 2: La entrada estática', tiempo: '24 min', enunciado: '<p>Paso 3.</p>', items: [
+            { tipo: 'validado', pregunta: 'Pega <code>show ip nat translations</code> después del ping desde SRV1.', validador: 'salida', multilinea: true, debe: [['209.165.200.234'], ['192.168.1.12'], ['---']], minimo: 3 },
+            { tipo: 'texto', pregunta: 'Al hacer ping a 192.168.1.12 desde SRV1, ¿qué dirección contesta «Destination host unreachable»?', respuestas: ['209.165.201.1'], explicacion: 'R2: no tiene ruta a la privada.' }
+        ] },
+        { titulo: 'PARTE 3: Interpretar', tiempo: '22 min', enunciado: '<p>Compara los dos pings.</p>', items: [
+            { tipo: 'desarrollo', pregunta: '¿Por qué funciona uno y no el otro?', modelo: '<p>209.165.200.234 es pública: R2 tiene ruta a ese bloque hacia R1, y R1 traduce a 192.168.1.12. La privada no tiene ruta en R2.</p>', rubrica: ['Ruta de R2 al bloque público', 'Traducción en R1', 'Sin ruta a la privada'] }
+        ] }
+    ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

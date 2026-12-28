@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 2 — SNMP</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>SNMP: administrar a distancia</h1><p>Semana 46 · Día 2 · SNMP</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 47 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 68 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 22 min</div>
+    </div>
+    <div class="content">
+        <div id="repaso-fallos"></div>
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#modelo">Los tres elementos</a></li>
+                <li><a href="#mib">La MIB</a></li>
+                <li><a href="#operaciones">Operaciones y comandos</a></li>
+                <li><a href="#cisco">Activarlo en Cisco</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
+                <li><a href="#repaso">Flashcards</a></li>
+            </ol>
+        </div>
+        <div class="teoria">
+            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>Libro, apartado 12.4.2.</p></div>
+
+            <h2 id="modelo">1. Los tres elementos</h2>
+            <p><strong>SNMP</strong> (<em>Simple Network Management Protocol</em>) es un protocolo de la capa de aplicación para intercambiar información de administración.</p>
+            <ul>
+                <li><strong>Sistema de administración (NOC):</strong> desde donde se monitoriza y se envían peticiones.</li>
+                <li><strong>Dispositivo administrado:</strong> contesta (router, switch, un Windows o Linux con agente).</li>
+                <li><strong>Agente:</strong> el software del dispositivo que traduce las peticiones SNMP en operaciones del sistema.</li>
+            </ul>
+<pre><code>NOC ── petición ──► agente (en el router) ── lee o escribe ──► MIB
+NOC ◄── respuesta / trap ── agente</code></pre>
+            <figure class="figura">
+                <img src="../../../imagenes/m12_s46_d02_snmp.png" alt="El NOC envía peticiones de lectura o escritura al agente del router, que consulta la MIB y responde; el agente también manda traps sin que se le pregunte." width="1344" height="756" loading="lazy">
+                <figcaption>Gestor, agente y MIB.</figcaption>
+            </figure>
+            <div data-checkpoint="0"></div>
+
+            <h2 id="mib">2. La MIB</h2>
+            <p>La <strong>MIB</strong> (<em>Management Information Base</em>) es la base de datos con la información administrable, organizada como un <strong>árbol de objetos</strong> descritos con el lenguaje <strong>ASN.1</strong>. Los objetos son <em>escalares</em> (una instancia) o <em>tabulares</em> (tablas).</p>
+            <p>Un objeto se nombra por su camino de nombres o de números:</p>
+<pre><code>iso.identified-organization.dod.internet.private.enterprise.cisco...
+1.3.6.1.4.1.9.3.3.1</code></pre>
+            <p>Los fabricantes cuelgan sus objetos propios en ramas privadas.</p>
+
+            <h2 id="operaciones">3. Operaciones y comandos</h2>
+            <p>Tres operaciones básicas: <strong>read</strong> (monitorizar), <strong>write</strong> (administrar) y <strong>trap</strong> (el dispositivo avisa de un suceso).</p>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Comando</th><th>Para qué</th></tr></thead>
+                <tbody>
+                    <tr><td><code>snmpget</code></td><td>Consultar un objeto</td></tr>
+                    <tr><td><code>snmpwalk</code></td><td>Consultar un conjunto de objetos</td></tr>
+                    <tr><td><code>snmptable</code></td><td>Consultar una tabla</td></tr>
+                    <tr><td><code>snmpset</code></td><td>Cambiar un valor</td></tr>
+                </tbody>
+            </table>
+            </div>
+            <p>Las tres versiones de SNMP comparten la arquitectura; las nuevas definen mejor cada componente.</p>
+            <div data-checkpoint="1"></div>
+
+            <h2 id="cisco">4. Activarlo en Cisco</h2>
+            <p>La <strong>cadena de comunidad</strong> hace de contraseña: una para leer (<code>ro</code>) y otra para modificar (<code>rw</code>).</p>
+<pre><code>snmp-server community publica ro
+snmp-server community privada rw
+snmp-server location Armario planta 1
+snmp-server contact Administracion
+show snmp</code></pre>
+            <p>💡 Ampliación práctica: con las versiones 1 y 2c la comunidad viaja sin cifrar, así que no se usan las típicas <code>public</code>/<code>private</code> y se limita quién puede preguntar.</p>
+            <div data-checkpoint="2"></div>
+
+            <h2 id="resumen">5. Resumen y errores frecuentes</h2>
+            <div class="destacado">
+                <strong>Lo que hay que llevarse</strong>
+                <ul>
+                    <li>NOC pregunta, agente responde, la MIB guarda.</li>
+                    <li>read, write y trap.</li>
+                    <li><code>ro</code> para mirar, <code>rw</code> para cambiar.</li>
+                </ul>
+            </div>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
+                <tbody>
+                    <tr><td>«La MIB está solo en el NOC»</td><td>Los datos están en el dispositivo administrado.</td></tr>
+                    <tr><td>Dar comunidad <code>rw</code> a quien solo monitoriza</td><td>Basta <code>ro</code>.</td></tr>
+                    <tr><td>«Un trap es una consulta»</td><td>Lo envía el dispositivo sin que le pregunten.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">6. Repaso con flashcards</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio"><h2>Quiz del día</h2><p>12 preguntas · 22 minutos</p></div>
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+        <div id="quiz"></div>
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="../Dia_01/teoria.html">← Día 1</a></span>
+        <span><a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+</div>
+<script>
+    const interactivoData = {
+        checkpoints: [
+            { pregunta: '¿Qué es el agente SNMP?', modelo: 'El software del dispositivo administrado que atiende las peticiones.' },
+            { pregunta: '¿Qué operación usa un router para avisar de una interfaz caída?', modelo: 'trap.' },
+            { pregunta: 'Escribe el comando de una comunidad de solo lectura llamada aula.', modelo: 'snmp-server community aula ro' }
+        ],
+        flashcards: [
+            { frente: 'NOC', dorso: 'Sistema de administración.' },
+            { frente: 'Agente', dorso: 'Software del dispositivo.' },
+            { frente: 'MIB', dorso: 'Árbol de objetos.' },
+            { frente: 'ASN.1', dorso: 'Lenguaje de descripción.' },
+            { frente: 'trap', dorso: 'Aviso espontáneo.' },
+            { frente: 'snmpwalk', dorso: 'Recorre varios objetos.' }
+        ]
+    };
+    const quizData = {
+        titulo: 'Quiz del Día 2 — SNMP',
+        tiempo: '22 minutos',
+        minutos: 22,
+        questions: [
+            { topic: 'Modelo', repaso: '#modelo', text: 'SNMP es un protocolo de la capa:', options: { a: 'de aplicación', b: 'de red', c: 'de enlace', d: 'física' }, answer: 'a', feedback: 'Aplicación.' },
+            { topic: 'Modelo', repaso: '#modelo', text: 'El programa que atiende en el router es:', options: { a: 'el NOC', b: 'el trap', c: 'la MIB', d: 'el agente' }, answer: 'd', feedback: 'Agente.' },
+            { topic: 'Modelo', repaso: '#modelo', text: 'Desde dónde se envían las consultas:', options: { a: 'el agente', b: 'el NOC', c: 'el cable', d: 'la VLAN nativa' }, answer: 'b', feedback: 'NOC.' },
+            { topic: 'MIB', repaso: '#mib', text: 'La MIB se organiza como:', options: { a: 'una lista plana', b: 'una cola', c: 'un árbol de objetos', d: 'una tabla MAC' }, answer: 'c', feedback: 'Jerarquía.' },
+            { topic: 'MIB', repaso: '#mib', text: '1.3.6.1.4.1.9.3.3.1 es:', options: { a: 'una IP', b: 'un identificador de objeto', c: 'una máscara', d: 'una MAC' }, answer: 'b', feedback: 'OID.' },
+            { topic: 'MIB', repaso: '#mib', text: 'Los objetos se describen con:', options: { a: 'HTML', b: 'SQL', c: 'ASN.1', d: 'CIDR' }, answer: 'c', feedback: 'ASN.1.' },
+            { topic: 'Operaciones', repaso: '#operaciones', text: 'Cambiar un valor usa:', options: { a: 'snmpget', b: 'snmpwalk', c: 'ping', d: 'snmpset' }, answer: 'd', feedback: 'set.' },
+            { topic: 'Operaciones', repaso: '#operaciones', text: 'Aviso enviado sin que lo pidan:', options: { a: 'trap', b: 'read', c: 'write', d: 'echo' }, answer: 'a', feedback: 'trap.' },
+            { topic: 'Operaciones', repaso: '#operaciones', text: 'Para consultar muchos objetos seguidos:', options: { a: 'snmpset', b: 'snmpget', c: 'tracert', d: 'snmpwalk' }, answer: 'd', feedback: 'walk.' },
+            { topic: 'Cisco', repaso: '#cisco', text: 'Comunidad que solo permite consultar:', options: { a: 'rw', b: 'ro', c: 'no', d: 'all' }, answer: 'b', feedback: 'read only.' },
+            { topic: 'Cisco', repaso: '#cisco', text: 'La comunidad funciona como:', options: { a: 'contraseña', b: 'dirección', c: 'VLAN', d: 'ruta' }, answer: 'a', feedback: 'Contraseña.' },
+            { topic: 'Cisco', repaso: '#cisco', text: 'Estadísticas SNMP del router:', options: { a: 'show ip nat', b: 'show vlan', c: 'show snmp', d: 'show arp' }, answer: 'c', feedback: 'show snmp.' }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

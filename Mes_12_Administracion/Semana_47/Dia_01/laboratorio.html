@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 1 — Laboratorio: SLAAC</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Laboratorio — Red IPv6 con SLAAC</h1><p>Semana 47 · Día 1</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Tiempo:</strong> 68 min</div>
+        <div class="info-item"><strong>Partes:</strong> 3</div>
+        <div class="info-item"><strong>Herramienta:</strong> Packet Tracer 9.2</div>
+    </div>
+    <div class="content">
+        <div class="teoria">
+            <h2>Montaje (se usa toda la semana)</h2>
+            <p>Dos routers 2911 y dos PC. PC1 Fa0 — R1 Gi0/0; R1 Gi0/1 — R2 Gi0/1; PC2 Fa0 — R2 Gi0/0. Cables cruzados.</p>
+            <p>R1 (en R2 cambia: red B, enlace F::2, enlace local FE80::2, IPv4 192.168.2.1 y 10.0.0.2):</p>
+            <div class="comando"><pre><code>enable
+configure terminal
+hostname R1
+ipv6 unicast-routing
+interface g0/0
+ ipv6 address 2001:DB8:A::1/64
+ ipv6 address FE80::1 link-local
+ ip address 192.168.1.1 255.255.255.0
+ no shutdown
+interface g0/1
+ ipv6 address 2001:DB8:F::1/64
+ ipv6 address FE80::1 link-local
+ ip address 10.0.0.1 255.255.255.252
+ no shutdown
+end</code></pre></div>
+            <p>PC1: 192.168.1.10/24, puerta 192.168.1.1; PC2: 192.168.2.10/24, puerta 192.168.2.1. En ambos, IPv6 en <strong>Automatic</strong>.</p>
+            <h2>Comprobar en cada PC</h2>
+            <div class="comando"><pre><code>ipv6config /renew
+ipv6config /all
+ping FE80::1</code></pre></div>
+            <p>En PC2 haz ping a <code>FE80::2</code>. En la prueba, <code>ipconfig</code> mostraba <code>::</code> hasta pedir <code>ipv6config /renew</code>.</p>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" id="progressBar" style="width: 0%"></div><span class="progress-texto" id="progressTexto"></span></div>
+        <div id="ejercicios"></div>
+        <div class="buttons"><button onclick="corregirTodo()">Corregir todo</button><button onclick="reiniciar()">Reiniciar</button></div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+        <div class="dato"><strong>Criterios de finalización</strong><ul><li>Cada PC con dirección global y puerta FE80.</li></ul></div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a> · <a href="ejercicios.html">Ejercicios</a></span>
+        <span><a href="../Dia_02/teoria.html">Día 2 →</a></span>
+    </div>
+</div>
+<script>
+const ejerciciosData = {
+    ejercicios: [
+        { titulo: 'PARTE 1: PC1', tiempo: '24 min', enunciado: '<p><code>ipv6config /all</code>.</p>', items: [
+            { tipo: 'validado', pregunta: 'Pega el bloque de FastEthernet0.', validador: 'salida', multilinea: true, debe: [['2001:DB8:A:'], ['FE80::1']], minimo: 2 }
+        ] },
+        { titulo: 'PARTE 2: Identificador', tiempo: '20 min', enunciado: '<p>Compara la MAC de PC1 con su dirección.</p>', items: [
+            { tipo: 'texto', pregunta: '¿Qué cuatro cifras hexadecimales aparecen insertadas en medio del identificador?', respuestas: ['FFFE', 'FF:FE', 'FF FE'] }
+        ] },
+        { titulo: 'PARTE 3: Entre redes', tiempo: '24 min', enunciado: '<p>Desde PC1 haz <code>ping 2001:DB8:B::1</code>.</p>', items: [
+            { tipo: 'desarrollo', pregunta: '¿Funciona todavía? Explica por qué.', modelo: '<p>No: R1 solo conoce las redes A y F, que tiene conectadas. No tiene ruta a 2001:DB8:B::/64. Se arregla mañana.</p>', rubrica: ['No funciona', 'R1 sin ruta a la red B'] }
+        ] }
+    ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

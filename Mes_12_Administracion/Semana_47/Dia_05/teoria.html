@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 5 — Síntesis y test: IPv6</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Síntesis y test semanal</h1><p>Semana 47 · IPv6</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 3 h 18 min</div>
+        <div class="info-item"><strong>Preguntas:</strong> 24</div>
+        <div class="info-item"><strong>Test:</strong> 45 min</div>
+    </div>
+    <div class="content">
+        <div id="repaso-fallos"></div>
+        <div class="teoria">
+            <h2 id="sintesis">Síntesis</h2>
+<pre><code>FE80 enlace local · 2000::/3 global · FF00::/8 multidifusión
+ipv6 unicast-routing · SLAAC toma el prefijo del anuncio
+ipv6 route red/prefijo salto · ::/0 por defecto
+OSPFv3: ipv6 ospf 1 area 0 en la interfaz
+Transición: pila dual · túnel · NAT64</code></pre>
+            <h2 id="repaso">Flashcards de la semana</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio"><h2>Test semanal</h2><p>24 preguntas · 45 minutos · 70 % de la nota semanal; la recuperación es el 30 %</p></div>
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+        <div id="quiz"></div>
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir test</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por día</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a></span>
+        <span><a href="ejercicios.html">Recuperación →</a></span>
+    </div>
+</div>
+<script>
+    const interactivoData = {
+        flashcards: [
+            { frente: 'FE80::', dorso: 'Enlace local.' },
+            { frente: 'SLAAC', dorso: 'Prefijo del router.' },
+            { frente: '::/0', dorso: 'Por defecto.' },
+            { frente: 'OSPFv3', dorso: 'En la interfaz.' },
+            { frente: 'FULL', dorso: 'Adyacencia.' },
+            { frente: 'Pila dual', dorso: 'Dos pilas.' },
+            { frente: 'ipv6ip', dorso: 'Túnel.' },
+            { frente: 'NAT64', dorso: 'Traducción.' }
+        ]
+    };
+    const quizData = {
+        titulo: 'Test semanal 47 — IPv6',
+        tiempo: '45 minutos',
+        minutos: 45,
+        questions: [
+            { topic: 'Día 1', repaso: '../Dia_01/teoria.html#repasar', text: '2001:0DB8:0000:0000:0000:00A0:0000:0000 abreviada:', options: { a: '2001:DB8::A0:0:0', b: '2001:DB8::A0::', c: '2001:DB8::A:0:0', d: '2001:DB8:A0::' }, answer: 'a', feedback: 'Un solo ::, A0 entero.' },
+            { topic: 'Día 1', repaso: '../Dia_01/teoria.html#tipos', text: 'No se encamina entre redes:', options: { a: '2001:DB8::1', b: 'FE80::1', c: '2001:DB8:B::1', d: '2000::1' }, answer: 'b', feedback: 'Enlace local.' },
+            { topic: 'Día 1', repaso: '../Dia_01/teoria.html#slaac', text: 'En SLAAC el prefijo llega:', options: { a: 'del DNS', b: 'del switch', c: 'del anuncio del router', d: 'de un archivo' }, answer: 'c', feedback: 'Anuncio.' },
+            { topic: 'Día 1', repaso: '../Dia_01/teoria.html#router', text: 'Sin ipv6 unicast-routing:', options: { a: 'se apagan las interfaces', b: 'falla IPv4', c: 'se borra la MAC', d: 'el router no encamina IPv6' }, answer: 'd', feedback: 'No encamina.' },
+            { topic: 'Día 1', repaso: '../Dia_01/teoria.html#slaac', text: 'En EUI-64 aparece en medio:', options: { a: 'FFFE', b: 'FE80', c: '0DB8', d: '0000' }, answer: 'a', feedback: 'FFFE.' },
+            { topic: 'Día 2', repaso: '../Dia_02/teoria.html#comando', text: 'Ruta correcta:', options: { a: 'ip route 2001::', b: 'ipv6 route 2001:DB8:B::/64 2001:DB8:F::2', c: 'ipv6 route 255.255.255.0', d: 'route add ipv6' }, answer: 'b', feedback: 'Sintaxis.' },
+            { topic: 'Día 2', repaso: '../Dia_02/teoria.html#defecto', text: '::/0 es:', options: { a: 'loopback', b: 'enlace local', c: 'la ruta por defecto', d: 'multidifusión' }, answer: 'c', feedback: 'Defecto.' },
+            { topic: 'Día 2', repaso: '../Dia_02/teoria.html#comando', text: 'Salto FE80 requiere:', options: { a: 'interfaz de salida', b: 'máscara', c: 'VLAN', d: 'NAT' }, answer: 'a', feedback: 'Interfaz.' },
+            { topic: 'Día 2', repaso: '../Dia_02/teoria.html#tabla', text: 'Ruta con /128 marcada L:', options: { a: 'aprendida por OSPF', b: 'estática', c: 'por defecto', d: 'la dirección propia' }, answer: 'd', feedback: 'Local.' },
+            { topic: 'Día 2', repaso: '../Dia_02/teoria.html#comprobar', text: 'Distancia de una estática:', options: { a: '110', b: '1', c: '120', d: '90' }, answer: 'b', feedback: '1.' },
+            { topic: 'Día 3', repaso: '../Dia_03/teoria.html#config', text: 'OSPFv3 se activa:', options: { a: 'con network', b: 'con un túnel', c: 'en cada interfaz', d: 'en el PC' }, answer: 'c', feedback: 'Interfaz.' },
+            { topic: 'Día 3', repaso: '../Dia_03/teoria.html#distinto', text: 'Router ID:', options: { a: '32 bits', b: '128 bits', c: '48 bits', d: '16 bits' }, answer: 'a', feedback: '32.' },
+            { topic: 'Día 3', repaso: '../Dia_03/teoria.html#verificar', text: 'Ver vecinos:', options: { a: 'show ip ospf', b: 'show cdp', c: 'show arp', d: 'show ipv6 ospf neighbor' }, answer: 'd', feedback: 'neighbor.' },
+            { topic: 'Día 3', repaso: '../Dia_03/teoria.html#verificar', text: 'O [110/2]: el 2 es:', options: { a: 'la distancia', b: 'el coste', c: 'el proceso', d: 'el área' }, answer: 'b', feedback: 'Coste.' },
+            { topic: 'Día 3', repaso: '../Dia_03/teoria.html#igual', text: 'Con rutas estáticas y OSPF al mismo destino gana:', options: { a: 'OSPF', b: 'ambas', c: 'la estática', d: 'ninguna' }, answer: 'c', feedback: 'Menor distancia.' },
+            { topic: 'Día 4', repaso: '../Dia_04/teoria.html#dual', text: 'Ejecutar ambas versiones a la vez:', options: { a: 'NAT64', b: 'pila dual', c: '6to4', d: 'Teredo' }, answer: 'b', feedback: 'Dual.' },
+            { topic: 'Día 4', repaso: '../Dia_04/teoria.html#tuneles', text: 'En ipv6ip lo que va por fuera es:', options: { a: 'IPv6', b: 'Ethernet sin IP', c: 'UDP 53', d: 'IPv4' }, answer: 'd', feedback: 'IPv4.' },
+            { topic: 'Día 4', repaso: '../Dia_04/teoria.html#traduccion', text: 'Traduce IPv6 a IPv4:', options: { a: 'NAT64', b: 'túnel', c: 'SLAAC', d: 'OSPFv3' }, answer: 'a', feedback: 'NAT64.' },
+            { topic: 'Día 4', repaso: '../Dia_04/teoria.html#tuneles', text: 'Teredo usa el prefijo:', options: { a: '2002::/16', b: 'FE80::/10', c: '2001::/32', d: '::/0' }, answer: 'c', feedback: 'Teredo.' },
+            { topic: 'Día 4', repaso: '../Dia_04/teoria.html#tuneles', text: 'Un túnel ipv6ip:', options: { a: 'cifra', b: 'no cifra', c: 'traduce puertos', d: 'crea VLAN' }, answer: 'b', feedback: 'Sin cifrar.' },
+            { topic: 'Integración', repaso: '#sintesis', text: 'Para proteger lo que va por un túnel hace falta:', options: { a: 'IPsec', b: 'SLAAC', c: 'STP', d: 'DNS' }, answer: 'a', feedback: 'Semana 45.' },
+            { topic: 'Integración', repaso: '#sintesis', text: 'PC con FE80 pero sin global:', options: { a: 'el cable está roto seguro', b: 'falta NAT', c: 'falta VLAN siempre', d: 'no ha recibido el anuncio del router' }, answer: 'd', feedback: 'Sin prefijo.' },
+            { topic: 'Integración', repaso: '#sintesis', text: 'En IPv6 lo habitual para salir a Internet es:', options: { a: 'PAT obligatorio', b: 'ARP', c: 'direcciones globales sin NAT', d: 'una VPN siempre' }, answer: 'c', feedback: 'Hay direcciones de sobra.' },
+            { topic: 'Integración', repaso: '#sintesis', text: 'ping funciona a FE80 del router y no a otra red. Revisar:', options: { a: 'la MAC', b: 'las rutas', c: 'el cable del PC', d: 'la comunidad SNMP' }, answer: 'b', feedback: 'Encaminamiento.' }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

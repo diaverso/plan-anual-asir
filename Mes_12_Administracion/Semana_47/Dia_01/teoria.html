@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 1 — Direccionamiento IPv6 y SLAAC</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Direccionamiento IPv6 y autoconfiguración</h1><p>Semana 47 · Día 1 · IPv6</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 52 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 70 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 22 min</div>
+    </div>
+    <div class="content">
+        <div id="repaso-fallos"></div>
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#repasar">Repaso: escribir una dirección</a></li>
+                <li><a href="#tipos">Las direcciones de una interfaz</a></li>
+                <li><a href="#router">Configurar el router</a></li>
+                <li><a href="#slaac">SLAAC y DHCPv6</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
+                <li><a href="#repaso">Flashcards</a></li>
+            </ol>
+        </div>
+        <div class="teoria">
+            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>Libro, apartado 5.2.4; presentaciones de Cisco ITN capítulo 8 y R&amp;S capítulos 4 y 10.</p></div>
+
+            <h2 id="repasar">1. Repaso: escribir una dirección</h2>
+            <p>128 bits en ocho grupos hexadecimales. Se quitan los ceros a la izquierda de cada grupo y <strong>una sola vez</strong> se sustituye una serie de grupos a cero por <code>::</code>.</p>
+<pre><code>2001:0DB8:000A:0000:0000:0000:0000:0001
+2001:DB8:A:0:0:0:0:1        (ceros a la izquierda)
+2001:DB8:A::1               (::)</code></pre>
+            <div data-checkpoint="0"></div>
+
+            <h2 id="tipos">2. Las direcciones de una interfaz</h2>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Tipo</th><th>Empieza por</th><th>Alcance</th></tr></thead>
+                <tbody>
+                    <tr><td>Unicast global</td><td><code>2000::/3</code></td><td>Encaminable en Internet</td></tr>
+                    <tr><td>Enlace local</td><td><code>FE80::/10</code></td><td>Solo el enlace; no se encamina</td></tr>
+                    <tr><td>Loopback</td><td><code>::1/128</code></td><td>El propio equipo</td></tr>
+                    <tr><td>Multidifusión</td><td><code>FF00::/8</code></td><td>Un grupo</td></tr>
+                </tbody>
+            </table>
+            </div>
+            <p>Una interfaz IPv6 tiene siempre una de enlace local y, además, las globales que se le asignen. <code>2001:DB8::/32</code> es el prefijo reservado para documentación y el que usan estos laboratorios.</p>
+
+            <h2 id="router">3. Configurar el router</h2>
+<pre><code>ipv6 unicast-routing
+interface g0/0
+ ipv6 address 2001:DB8:A::1/64
+ ipv6 address FE80::1 link-local
+ no shutdown
+show ipv6 interface brief</code></pre>
+            <p>Sin <code>ipv6 unicast-routing</code> el router no encamina IPv6 ni se anuncia a los equipos.</p>
+            <div data-checkpoint="1"></div>
+
+            <h2 id="slaac">4. SLAAC y DHCPv6</h2>
+            <p><strong>SLAAC</strong> (configuración automática sin estado): el equipo escucha el anuncio del router, toma el <strong>prefijo /64</strong> y forma él mismo el identificador de interfaz. Como puerta de enlace usa la dirección <strong>de enlace local</strong> del router. Nadie lleva la cuenta de qué dirección tiene cada uno.</p>
+<pre><code>Anuncio del router:  prefijo 2001:DB8:A::/64
+MAC del PC:          0005.5E7D.8661
+Dirección formada:   2001:DB8:A:0:205:5EFF:FE7D:8661</code></pre>
+            <figure class="figura">
+                <img src="../../../imagenes/m12_s47_d01_slaac.png" alt="SLAAC en tres pasos: el router anuncia el prefijo 2001:DB8:A::/64, el PC añade un identificador obtenido de su MAC y forma la dirección 2001:DB8:A:0:205:5EFF:FE7D:8661." width="1344" height="756" loading="lazy">
+                <figcaption>Prefijo del router más identificador del PC.</figcaption>
+            </figure>
+            <p>En ese ejemplo (medido en Packet Tracer) el identificador sale de la MAC: se inserta <code>FF:FE</code> en medio y se cambia un bit del primer byte (método EUI-64).</p>
+            <p><strong>DHCPv6</strong> es la alternativa o complemento: puede entregar datos como el DNS, o asignar y registrar las direcciones.</p>
+            <div data-checkpoint="2"></div>
+
+            <h2 id="resumen">5. Resumen y errores frecuentes</h2>
+            <div class="destacado">
+                <strong>Lo que hay que llevarse</strong>
+                <ul>
+                    <li>Un solo <code>::</code> por dirección.</li>
+                    <li>Siempre hay enlace local; la puerta suele ser <code>FE80::</code>.</li>
+                    <li><code>ipv6 unicast-routing</code> antes de todo.</li>
+                </ul>
+            </div>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
+                <tbody>
+                    <tr><td>Usar <code>::</code> dos veces</td><td>No se sabría cuántos ceros hay en cada una.</td></tr>
+                    <tr><td>«La puerta FE80:: está mal»</td><td>Es lo normal.</td></tr>
+                    <tr><td>Olvidar <code>ipv6 unicast-routing</code></td><td>Los PC no reciben prefijo.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">6. Repaso con flashcards</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio"><h2>Quiz del día</h2><p>12 preguntas · 22 minutos</p></div>
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+        <div id="quiz"></div>
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="../../Semana_46/Dia_05/teoria.html">← Semana 46</a></span>
+        <span><a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+</div>
+<script>
+    const interactivoData = {
+        checkpoints: [
+            { pregunta: 'Acorta 2001:0DB8:0000:0000:0001:0000:0000:0005.', modelo: '2001:DB8::1:0:0:5' },
+            { pregunta: '¿Qué comando permite al router encaminar IPv6?', modelo: 'ipv6 unicast-routing' },
+            { pregunta: '¿De dónde sale el prefijo en SLAAC?', modelo: 'Del anuncio del router.' }
+        ],
+        flashcards: [
+            { frente: '::', dorso: 'Ceros seguidos, una vez.' },
+            { frente: 'FE80::/10', dorso: 'Enlace local.' },
+            { frente: '2000::/3', dorso: 'Global.' },
+            { frente: 'FF00::/8', dorso: 'Multidifusión.' },
+            { frente: 'SLAAC', dorso: 'Autoconfiguración sin estado.' },
+            { frente: 'EUI-64', dorso: 'Identificador a partir de la MAC.' }
+        ]
+    };
+    const quizData = {
+        titulo: 'Quiz del Día 1 — IPv6 y SLAAC',
+        tiempo: '22 minutos',
+        minutos: 22,
+        questions: [
+            { topic: 'Escritura', repaso: '#repasar', text: '2001:0DB8:0000:0000:0000:0000:0000:0010 es:', options: { a: '2001:DB8::1', b: '2001:DB8:0::1', c: '2001:DB8::10', d: '2001:DB8:10::' }, answer: 'c', feedback: 'El 10 se conserva.' },
+            { topic: 'Escritura', repaso: '#repasar', text: '«::» puede usarse:', options: { a: 'una vez', b: 'dos veces', c: 'las que se quiera', d: 'solo al final' }, answer: 'a', feedback: 'Una.' },
+            { topic: 'Escritura', repaso: '#repasar', text: 'Una dirección IPv6 mide:', options: { a: '32 bits', b: '128 bits', c: '48 bits', d: '64 bits' }, answer: 'b', feedback: '128.' },
+            { topic: 'Tipos', repaso: '#tipos', text: 'FE80::1 es:', options: { a: 'global', b: 'loopback', c: 'multidifusión', d: 'de enlace local' }, answer: 'd', feedback: 'Enlace local.' },
+            { topic: 'Tipos', repaso: '#tipos', text: 'Encaminable en Internet:', options: { a: 'FE80::5', b: '::1', c: '2001:DB8:A::5 (formato global)', d: 'FF02::1' }, answer: 'c', feedback: 'Global (en documentación).' },
+            { topic: 'Tipos', repaso: '#tipos', text: 'El loopback es:', options: { a: '127::', b: '::1', c: 'FE80::', d: '::' }, answer: 'b', feedback: '::1.' },
+            { topic: 'Router', repaso: '#router', text: 'Activa el encaminamiento IPv6:', options: { a: 'ipv6 unicast-routing', b: 'ip routing6', c: 'ipv6 enable routing', d: 'router ipv6' }, answer: 'a', feedback: 'unicast-routing.' },
+            { topic: 'Router', repaso: '#router', text: 'Fija la dirección de enlace local:', options: { a: 'ipv6 address FE80::1/10', b: 'ipv6 link FE80::1', c: 'ip address FE80::1', d: 'ipv6 address FE80::1 link-local' }, answer: 'd', feedback: 'link-local.' },
+            { topic: 'SLAAC', repaso: '#slaac', text: 'En SLAAC la dirección completa la forma:', options: { a: 'el router', b: 'un servidor DNS', c: 'el propio equipo', d: 'el switch' }, answer: 'c', feedback: 'El equipo.' },
+            { topic: 'SLAAC', repaso: '#slaac', text: 'La puerta de enlace que recibe suele ser:', options: { a: 'la global del router', b: 'la de enlace local del router', c: '::1', d: 'una IPv4' }, answer: 'b', feedback: 'FE80.' },
+            { topic: 'SLAAC', repaso: '#slaac', text: 'EUI-64 inserta en la MAC:', options: { a: 'FF:FE', b: '00:00', c: 'FE:80', d: 'DB:8' }, answer: 'a', feedback: 'FFFE.' },
+            { topic: 'SLAAC', repaso: '#slaac', text: 'Para entregar también el DNS por servidor se usa:', options: { a: 'ARP', b: 'NAT', c: 'STP', d: 'DHCPv6' }, answer: 'd', feedback: 'DHCPv6.' }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 4 — Resolver averías</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Resolver averías con método</h1><p>Semana 46 · Día 4</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 36 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 58 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 21 min</div>
+    </div>
+    <div class="content">
+        <div id="repaso-fallos"></div>
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#orden">De abajo arriba</a></li>
+                <li><a href="#cable">Red cableada</a></li>
+                <li><a href="#wifi">Red inalámbrica</a></li>
+                <li><a href="#rendimiento">Rendimiento, servicios y VLAN</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
+                <li><a href="#repaso">Flashcards</a></li>
+            </ol>
+        </div>
+        <div class="teoria">
+            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>Libro, apartados 12.2.2.3 y 12.3.</p></div>
+
+            <h2 id="orden">1. De abajo arriba</h2>
+            <p>Se empieza por los niveles más bajos y se sube:</p>
+<pre><code>1. Adaptador y su controlador
+2. Conexión física
+3. Configuración de red (IP, máscara, puerta, DNS)
+4. Encaminamiento
+5. Servicio y puerto</code></pre>
+            <p>En un equipo Cisco: que IOS y la configuración han cargado (<code>show version</code>), los puertos físicos, <code>show interfaces</code>, <code>ping</code>/<code>traceroute</code> y por último rutas y protocolos.</p>
+            <div data-checkpoint="0"></div>
+
+            <h2 id="cable">2. Red cableada</h2>
+            <p>En <strong>los dos extremos</strong> del enlace:</p>
+            <ol>
+                <li>Indicador luminoso del puerto.</li>
+                <li>Conectores bien montados y ajustados; pines sin daño.</li>
+                <li>Puerto no desactivado en la configuración.</li>
+                <li>Con luz pero sin funcionar: probar otro cable.</li>
+                <li>Longitud dentro del límite; negociación de velocidad y dúplex.</li>
+                <li>Cobre: directo o cruzado, según toque. Fibra: monomodo o multimodo.</li>
+            </ol>
+
+            <h2 id="wifi">3. Red inalámbrica</h2>
+            <p>Potencia recibida, estado de la asociación con el punto de acceso, interferencias (otras redes, Bluetooth), tiempo atmosférico en exteriores y <strong>SSID y clave</strong>.</p>
+            <div data-checkpoint="1"></div>
+
+            <h2 id="rendimiento">4. Rendimiento, servicios y VLAN</h2>
+            <ul>
+                <li><strong>Muchas tramas erróneas:</strong> cable dañado, junto a cables eléctricos o de categoría insuficiente.</li>
+                <li><strong>Colisiones:</strong> el libro fija la alarma en más del 0,1 % de los mensajes.</li>
+                <li><strong>Un servicio no responde:</strong> comprobar primero si su puerto está abierto; si el fallo es por nombre, DNS.</li>
+                <li><strong>Dos equipos no se ven:</strong> además del cable, que estén en la <strong>misma VLAN</strong> o que haya enrutamiento entre ellas.</li>
+            </ul>
+            <div data-checkpoint="2"></div>
+
+            <h2 id="resumen">5. Resumen y errores frecuentes</h2>
+            <div class="destacado">
+                <strong>Lo que hay que llevarse</strong>
+                <ul>
+                    <li>De lo físico a la aplicación.</li>
+                    <li>Los dos extremos.</li>
+                    <li>Un cambio cada vez, y anotarlo.</li>
+                </ul>
+            </div>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
+                <tbody>
+                    <tr><td>Reinstalar el programa antes de mirar el cable</td><td>Primero las capas bajas.</td></tr>
+                    <tr><td>«Hay luz, el enlace está bien»</td><td>La luz indica conexión, no calidad.</td></tr>
+                    <tr><td>Cambiar varias cosas a la vez</td><td>No sabrás cuál lo arregló.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">6. Repaso con flashcards</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio"><h2>Quiz del día</h2><p>12 preguntas · 21 minutos</p></div>
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+        <div id="quiz"></div>
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="../Dia_03/teoria.html">← Día 3</a></span>
+        <span><a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+</div>
+<script>
+    const interactivoData = {
+        checkpoints: [
+            { pregunta: '¿Por dónde empiezas un diagnóstico?', modelo: 'Por lo físico y el adaptador.' },
+            { pregunta: 'Dos comprobaciones propias de Wi-Fi.', modelo: 'Potencia de señal y SSID/clave (también interferencias).' },
+            { pregunta: 'Dos PC en el mismo switch no se ven. ¿Qué miras además del cable?', modelo: 'La VLAN de cada puerto y su configuración IP.' }
+        ],
+        flashcards: [
+            { frente: 'Primer nivel', dorso: 'Físico.' },
+            { frente: 'Fibra', dorso: 'Monomodo o multimodo.' },
+            { frente: 'Colisiones', dorso: 'Alarma por encima del 0,1 %.' },
+            { frente: 'SSID', dorso: 'Nombre de la red Wi-Fi.' },
+            { frente: 'Servicio caído', dorso: 'Mirar el puerto.' },
+            { frente: 'Un cambio cada vez', dorso: 'Y anotarlo.' }
+        ]
+    };
+    const quizData = {
+        titulo: 'Quiz del Día 4 — Averías',
+        tiempo: '21 minutos',
+        minutos: 21,
+        questions: [
+            { topic: 'Orden', repaso: '#orden', text: 'Un PC no navega. Primera comprobación:', options: { a: 'el navegador', b: 'el DNS', c: 'el enlace físico', d: 'la ACL del servidor' }, answer: 'c', feedback: 'Abajo arriba.' },
+            { topic: 'Orden', repaso: '#orden', text: 'Ping a la IP funciona, por nombre no. El fallo está en:', options: { a: 'el cable', b: 'la resolución de nombres', c: 'la tarjeta', d: 'la VLAN' }, answer: 'b', feedback: 'DNS.' },
+            { topic: 'Orden', repaso: '#orden', text: 'En un router, para confirmar qué sistema cargó:', options: { a: 'show version', b: 'ping', c: 'show arp', d: 'tracert' }, answer: 'a', feedback: 'version.' },
+            { topic: 'Cable', repaso: '#cable', text: 'Los pasos de un enlace se aplican:', options: { a: 'solo en el PC', b: 'solo en el switch', c: 'en el servidor DNS', d: 'en los dos extremos' }, answer: 'd', feedback: 'Ambos.' },
+            { topic: 'Cable', repaso: '#cable', text: 'Hay luz en el puerto pero muchos errores. Probar:', options: { a: 'otro DNS', b: 'otro cable', c: 'otra contraseña', d: 'otra página' }, answer: 'b', feedback: 'Cable.' },
+            { topic: 'Cable', repaso: '#cable', text: 'En fibra hay que comprobar:', options: { a: 'que sea cruzado', b: 'el SSID', c: 'monomodo o multimodo según el puerto', d: 'la comunidad' }, answer: 'c', feedback: 'Tipo.' },
+            { topic: 'Wi-Fi', repaso: '#wifi', text: 'Portátil que no se asocia al punto de acceso:', options: { a: 'revisar SSID y clave', b: 'cambiar RJ-45', c: 'revisar el trunk', d: 'clock rate' }, answer: 'a', feedback: 'SSID.' },
+            { topic: 'Wi-Fi', repaso: '#wifi', text: 'Causa de interferencia:', options: { a: 'fibra óptica', b: 'un switch apagado', c: 'una ACL', d: 'dispositivos Bluetooth' }, answer: 'd', feedback: 'Radio.' },
+            { topic: 'Rendimiento', repaso: '#rendimiento', text: 'Cables de datos junto a eléctricos producen:', options: { a: 'más velocidad', b: 'tramas erróneas', c: 'VLAN nuevas', d: 'rutas' }, answer: 'b', feedback: 'Ruido.' },
+            { topic: 'Rendimiento', repaso: '#rendimiento', text: 'Un servicio no responde en un servidor alcanzable:', options: { a: 'comprobar su puerto', b: 'cambiar la MAC', c: 'recablear', d: 'quitar la IP' }, answer: 'a', feedback: 'Puerto.' },
+            { topic: 'Rendimiento', repaso: '#rendimiento', text: 'Umbral de colisiones preocupante según el libro:', options: { a: '10 %', b: '1 %', c: '50 %', d: '0,1 %' }, answer: 'd', feedback: '0,1 %.' },
+            { topic: 'Rendimiento', repaso: '#rendimiento', text: 'PC en VLAN distintas sin router entre ellas:', options: { a: 'se comunican igual', b: 'usan SNMP', c: 'no se comunican', d: 'comparten difusión' }, answer: 'c', feedback: 'Separadas.' }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

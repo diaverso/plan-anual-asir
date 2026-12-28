@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 4 — Reenvío de puertos y averías</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Reenvío de puertos y averías de NAT</h1><p>Semana 43 · Día 4 · NAT y PAT</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 26 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 54 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 20 min</div>
+    </div>
+    <div class="content">
+        <div id="repaso-fallos"></div>
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#reenvio">Reenvío de puertos</a></li>
+                <li><a href="#verificar">Herramientas de verificación</a></li>
+                <li><a href="#averias">Averías típicas</a></li>
+                <li><a href="#inconvenientes">Ventajas e inconvenientes</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
+                <li><a href="#repaso">Flashcards</a></li>
+            </ol>
+        </div>
+        <div class="teoria">
+            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>Presentación de Cisco, capítulo 11; libro, apartado 11.2.3.4. Las salidas son medidas en Packet Tracer.</p></div>
+
+            <h2 id="reenvio">1. Reenvío de puertos</h2>
+            <p>Con PAT, desde fuera no se llega a nadie. El <strong>reenvío de puertos</strong> es un NAT estático <strong>de un puerto concreto</strong> TCP o UDP:</p>
+<pre><code>ip nat inside source static tcp 192.168.1.100 80 209.165.200.225 8080
+                                └ interno ──┘ └p┘ └ público ────┘ └p ┘</code></pre>
+            <p>Quien pida <code>http://209.165.200.225:8080</code> llega al puerto 80 del servidor interno.</p>
+<pre><code>Pro  Inside global          Inside local       Outside local           Outside global
+tcp  209.165.200.225:8080   192.168.1.100:80   ---                     ---
+tcp  209.165.200.225:8080   192.168.1.100:80   209.165.201.30:1025     209.165.201.30:1025</code></pre>
+            <p>La primera línea es la regla fija; la segunda, una visita en curso.</p>
+            <div data-checkpoint="0"></div>
+
+            <h2 id="verificar">2. Herramientas de verificación</h2>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Comando</th><th>Mira</th></tr></thead>
+                <tbody>
+                    <tr><td><code>show ip nat translations</code></td><td>Entradas</td></tr>
+                    <tr><td><code>show ip nat statistics</code></td><td>Interfaces inside y outside, aciertos, pool</td></tr>
+                    <tr><td><code>clear ip nat translation *</code></td><td>Vacía las dinámicas para probar de cero</td></tr>
+                    <tr><td><code>debug ip nat</code></td><td>Cada traducción en vivo (apágalo al acabar)</td></tr>
+                    <tr><td><code>show running-config</code></td><td>La configuración escrita</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="averias">3. Averías típicas</h2>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Síntoma</th><th>Posible causa</th></tr></thead>
+                <tbody>
+                    <tr><td>Ningún equipo sale y la tabla está vacía</td><td>Falta <code>ip nat inside</code> u <code>outside</code></td></tr>
+                    <tr><td>Sale uno y los demás no</td><td>Pool agotado, falta <code>overload</code></td></tr>
+                    <tr><td>Una subred no se traduce</td><td>La ACL no la incluye</td></tr>
+                    <tr><td>Se traduce pero no hay respuesta</td><td>El otro router no sabe llegar a la pública</td></tr>
+                </tbody>
+            </table>
+            </div>
+<pre><code>Orden: 1) rutas  2) inside/outside  3) ACL  4) pool y overload  5) tabla</code></pre>
+            <div data-checkpoint="1"></div>
+
+            <h2 id="inconvenientes">4. Ventajas e inconvenientes</h2>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Ventajas</th><th>Inconvenientes</th></tr></thead>
+                <tbody>
+                    <tr><td>Ahorra direcciones públicas</td><td>Añade retardo</td></tr>
+                    <tr><td>Se mantiene el direccionamiento interno aunque cambie el proveedor</td><td>Se pierde la traza de extremo a extremo</td></tr>
+                    <tr><td>Oculta la red interna</td><td>Complica túneles y algunas conexiones iniciadas desde fuera</td></tr>
+                </tbody>
+            </table>
+            </div>
+            <div data-checkpoint="2"></div>
+
+            <h2 id="resumen">5. Resumen y errores frecuentes</h2>
+            <div class="destacado">
+                <strong>Lo que hay que llevarse</strong>
+                <ul>
+                    <li>Reenviar = NAT estático con puerto.</li>
+                    <li>Primero rutas, luego NAT.</li>
+                    <li>La tabla y las estadísticas dicen qué pasa.</li>
+                </ul>
+            </div>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
+                <tbody>
+                    <tr><td>«El puerto público debe ser el mismo que el interno»</td><td>Pueden diferir: 8080 hacia 80.</td></tr>
+                    <tr><td>«Publicar un puerto publica todo el equipo»</td><td>Solo ese puerto.</td></tr>
+                    <tr><td>«debug se deja puesto»</td><td>Carga el router: se apaga.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">6. Repaso con flashcards</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio"><h2>Quiz del día</h2><p>12 preguntas · 20 minutos</p></div>
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+        <div id="quiz"></div>
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="../Dia_03/teoria.html">← Día 3</a></span>
+        <span><a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+</div>
+<script>
+    const interactivoData = {
+        checkpoints: [
+            { pregunta: 'Escribe el comando que publica el puerto 80 de 192.168.1.100 en el 8080 de 209.165.200.225.', modelo: 'ip nat inside source static tcp 192.168.1.100 80 209.165.200.225 8080' },
+            { pregunta: 'Di el orden en que revisarías una avería de NAT.', modelo: 'Rutas, inside/outside, ACL, pool y overload, tabla.' },
+            { pregunta: 'Cita dos inconvenientes de NAT.', modelo: 'Retardo, pérdida de traza, complica túneles y conexiones entrantes.' }
+        ],
+        flashcards: [
+            { frente: 'Reenvío de puertos', dorso: 'NAT estático de un puerto.' },
+            { frente: 'debug ip nat', dorso: 'Traducciones en vivo.' },
+            { frente: 'Tabla vacía', dorso: 'Revisar inside y outside.' },
+            { frente: 'Solo sale uno', dorso: 'Falta overload o pool pequeño.' },
+            { frente: 'Subred sin traducir', dorso: 'ACL.' },
+            { frente: 'Sin respuesta', dorso: 'Ruta de vuelta a la pública.' }
+        ]
+    };
+    const quizData = {
+        titulo: 'Quiz del Día 4 — Reenvío y averías',
+        tiempo: '20 minutos',
+        minutos: 20,
+        questions: [
+            { topic: 'Reenvío', repaso: '#reenvio', text: 'El reenvío de puertos es:', options: { a: 'un pool sin ACL', b: 'una VLAN', c: 'una ruta por defecto', d: 'un NAT estático de un puerto' }, answer: 'd', feedback: 'Estático con puerto.' },
+            { topic: 'Reenvío', repaso: '#reenvio', text: 'Con <code>static tcp 192.168.1.100 80 209.165.200.225 8080</code>, desde fuera se pide:', options: { a: '209.165.200.225:8080', b: '192.168.1.100:80', c: '209.165.200.225:80', d: '192.168.1.100:8080' }, answer: 'a', feedback: 'La pública y su puerto.' },
+            { topic: 'Reenvío', repaso: '#reenvio', text: 'En la tabla, la entrada con <code>---</code> en las columnas externas es:', options: { a: 'un error', b: 'la regla fija sin visita', c: 'una entrada caducada', d: 'una ruta' }, answer: 'b', feedback: 'Regla estática.' },
+            { topic: 'Verificar', repaso: '#verificar', text: 'Para ver qué interfaces son inside y outside:', options: { a: 'show ip route', b: 'show vlan', c: 'show ip nat statistics', d: 'ipconfig' }, answer: 'c', feedback: 'Statistics.' },
+            { topic: 'Verificar', repaso: '#verificar', text: 'Para ver traducciones según ocurren:', options: { a: 'clear ip nat', b: 'ping', c: 'show clock', d: 'debug ip nat' }, answer: 'd', feedback: 'debug.' },
+            { topic: 'Verificar', repaso: '#verificar', text: 'Antes de repetir una prueba conviene:', options: { a: 'vaciar las entradas dinámicas', b: 'borrar las rutas', c: 'quitar la ACL', d: 'apagar el switch' }, answer: 'a', feedback: 'clear.' },
+            { topic: 'Averías', repaso: '#averias', text: 'Tabla vacía y nadie sale. Primera sospecha tras las rutas:', options: { a: 'el DNS', b: 'inside/outside', c: 'STP', d: 'el cable de consola' }, answer: 'b', feedback: 'Marcado de interfaces.' },
+            { topic: 'Averías', repaso: '#averias', text: 'Sale PC1 y PC2 no, con pool de una IP:', options: { a: 'falta DHCP', b: 'falta VLAN', c: 'falta overload', d: 'sobra la ACL' }, answer: 'c', feedback: 'Sobrecarga.' },
+            { topic: 'Averías', repaso: '#averias', text: 'La LAN 192.168.2.0 no se traduce y la 192.168.1.0 sí:', options: { a: 'el serie está caído', b: 'falta STP', c: 'el pool es público', d: 'la ACL no la incluye' }, answer: 'd', feedback: 'ACL.' },
+            { topic: 'Balance', repaso: '#inconvenientes', text: 'Ventaja de NAT:', options: { a: 'ahorra direcciones públicas', b: 'reduce el retardo', c: 'facilita los túneles', d: 'mejora la traza' }, answer: 'a', feedback: 'Ahorro.' },
+            { topic: 'Balance', repaso: '#inconvenientes', text: 'Inconveniente de NAT:', options: { a: 'gasta más públicas', b: 'se pierde la traza de extremo a extremo', c: 'impide el direccionamiento privado', d: 'exige hubs' }, answer: 'b', feedback: 'Traza.' },
+            { topic: 'Balance', repaso: '#inconvenientes', text: 'Si cambias de proveedor, con NAT:', options: { a: 'renumeras todos los PC', b: 'pierdes las VLAN', c: 'mantienes el direccionamiento interno', d: 'dejas de usar IP' }, answer: 'c', feedback: 'Coherencia interna.' }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

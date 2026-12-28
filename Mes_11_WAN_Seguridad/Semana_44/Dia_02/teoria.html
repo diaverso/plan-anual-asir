@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 2 — ACL estándar</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>ACL estándar, con nombre y VTY</h1><p>Semana 44 · Día 2 · ACL</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 44 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 64 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 22 min</div>
+    </div>
+    <div class="content">
+        <div id="repaso-fallos"></div>
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#crear">Crear la lista</a></li>
+                <li><a href="#aplicar">Aplicarla: in y out</a></li>
+                <li><a href="#ubicar">Dónde ponerla</a></li>
+                <li><a href="#editar">Con nombre y secuencias</a></li>
+                <li><a href="#vty">Proteger el acceso remoto</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
+                <li><a href="#repaso">Flashcards</a></li>
+            </ol>
+        </div>
+        <div class="teoria">
+            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>Libro, apartado 9.4.2; presentación de Cisco, capítulo 9.</p></div>
+
+            <h2 id="crear">1. Crear la lista</h2>
+<pre><code>access-list 1 deny host 192.168.1.12
+access-list 1 permit any
+access-list 1 remark texto para documentarla</code></pre>
+            <p>Las líneas se añaden <strong>al final</strong> en el orden en que se escriben. Para borrar la lista entera: <code>no access-list 1</code>.</p>
+
+            <h2 id="aplicar">2. Aplicarla: in y out</h2>
+<pre><code>interface gigabitethernet0/0
+ ip access-group 1 out</code></pre>
+            <ul>
+                <li><code>in</code>: paquetes que <strong>entran</strong> al router por esa interfaz.</li>
+                <li><code>out</code>: paquetes que <strong>salen</strong> del router por esa interfaz.</li>
+                <li>El punto de vista es el del router. Una lista creada y sin aplicar no filtra.</li>
+                <li>Una sola ACL por interfaz, sentido y protocolo.</li>
+            </ul>
+            <div data-checkpoint="0"></div>
+
+            <h2 id="ubicar">3. Dónde ponerla</h2>
+            <p>Una estándar solo mira el origen: si se pone junto al origen, lo corta <strong>hacia todas partes</strong>. Regla: <strong>estándar, cerca del destino</strong>.</p>
+
+            <h2 id="editar">4. Con nombre y secuencias</h2>
+<pre><code>ip access-list standard SIN-PC2
+ deny host 192.168.1.12
+ permit any
+interface gigabitethernet0/0
+ ip access-group SIN-PC2 out</code></pre>
+            <p>Cada ACE tiene un <strong>número de secuencia</strong> (10, 20, 30…) visible en <code>show access-lists</code>. Dentro de <code>ip access-list</code> se puede quitar una línea o intercalar otra:</p>
+<pre><code>ip access-list standard 1
+ no 10
+ 10 deny host 192.168.1.10</code></pre>
+            <div data-checkpoint="1"></div>
+
+            <h2 id="vty">5. Proteger el acceso remoto</h2>
+            <p>Para limitar quién entra por Telnet o SSH se usa <code>access-class</code> en las líneas VTY, con una ACL estándar:</p>
+<pre><code>access-list 2 permit host 192.168.1.11
+line vty 0 4
+ password cisco
+ login
+ access-class 2 in</code></pre>
+            <p>Desde PC2: <code>% Connection refused by remote host</code>. Telnet envía la contraseña sin cifrar; fuera del laboratorio se usa SSH.</p>
+            <div data-checkpoint="2"></div>
+
+            <h2 id="resumen">6. Resumen y errores frecuentes</h2>
+            <div class="destacado">
+                <strong>Lo que hay que llevarse</strong>
+                <ul>
+                    <li>Crear y aplicar son dos pasos.</li>
+                    <li>Estándar cerca del destino.</li>
+                    <li><code>ip access-group</code> en interfaz; <code>access-class</code> en VTY.</li>
+                </ul>
+            </div>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
+                <tbody>
+                    <tr><td>«in es lo que entra a la LAN»</td><td>Es lo que entra al router.</td></tr>
+                    <tr><td>Añadir una excepción al final</td><td>Queda después de la regla general: se intercala por secuencia.</td></tr>
+                    <tr><td>Usar <code>ip access-group</code> en la línea VTY</td><td>Ahí es <code>access-class</code>.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">7. Repaso con flashcards</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio"><h2>Quiz del día</h2><p>12 preguntas · 22 minutos</p></div>
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+        <div id="quiz"></div>
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="../Dia_01/teoria.html">← Día 1</a></span>
+        <span><a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+</div>
+<script>
+    const interactivoData = {
+        checkpoints: [
+            { pregunta: '¿Desde qué punto de vista se entienden in y out?', modelo: 'Desde el del router: entra o sale de él por esa interfaz.' },
+            { pregunta: '¿Cómo quitas solo la línea 20 de la ACL 1?', modelo: 'ip access-list standard 1 y después no 20.' },
+            { pregunta: '¿Con qué comando se aplica una ACL a las líneas VTY?', modelo: 'access-class número in.' }
+        ],
+        flashcards: [
+            { frente: 'ip access-group', dorso: 'Aplica a una interfaz.' },
+            { frente: 'access-class', dorso: 'Aplica a líneas VTY.' },
+            { frente: 'Estándar', dorso: 'Cerca del destino.' },
+            { frente: 'remark', dorso: 'Comentario.' },
+            { frente: 'Secuencia', dorso: '10, 20, 30…' },
+            { frente: 'ip access-list standard', dorso: 'ACL con nombre o edición.' }
+        ]
+    };
+    const quizData = {
+        titulo: 'Quiz del Día 2 — ACL estándar',
+        tiempo: '22 minutos',
+        minutos: 22,
+        questions: [
+            { topic: 'Crear', repaso: '#crear', text: 'Una línea nueva escrita con access-list 1 se coloca:', options: { a: 'al principio', b: 'donde convenga sola', c: 'en otra lista', d: 'al final' }, answer: 'd', feedback: 'Al final.' },
+            { topic: 'Crear', repaso: '#crear', text: 'Borra la ACL 1 entera:', options: { a: 'no access-list 1', b: 'clear access-list 1', c: 'no 1', d: 'delete acl 1' }, answer: 'a', feedback: 'no access-list.' },
+            { topic: 'Aplicar', repaso: '#aplicar', text: 'Una ACL creada pero no aplicada:', options: { a: 'filtra todo', b: 'no filtra', c: 'bloquea Telnet', d: 'activa NAT' }, answer: 'b', feedback: 'Falta aplicarla.' },
+            { topic: 'Aplicar', repaso: '#aplicar', text: 'El tráfico que llega desde la LAN a la gi0/0 del router es, para esa interfaz:', options: { a: 'out', b: 'vty', c: 'in', d: 'remoto' }, answer: 'c', feedback: 'Entra al router.' },
+            { topic: 'Ubicar', repaso: '#ubicar', text: 'Una ACL estándar conviene ponerla:', options: { a: 'cerca del origen', b: 'en el switch', c: 'en el PC', d: 'cerca del destino' }, answer: 'd', feedback: 'Destino.' },
+            { topic: 'Ubicar', repaso: '#ubicar', text: 'La razón es que la estándar:', options: { a: 'solo mira el origen', b: 'solo mira puertos', c: 'es lenta', d: 'no admite permit' }, answer: 'a', feedback: 'Cortaría todo.' },
+            { topic: 'Editar', repaso: '#editar', text: 'Los números de secuencia van por defecto de:', options: { a: '1 en 1', b: '10 en 10', c: '100 en 100', d: '2 en 2' }, answer: 'b', feedback: '10, 20…' },
+            { topic: 'Editar', repaso: '#editar', text: 'Para intercalar una línea entre la 10 y la 20:', options: { a: 'escribir access-list al final', b: 'borrar el router', c: 'dentro de ip access-list, escribir «15 deny …»', d: 'no se puede' }, answer: 'c', feedback: 'Secuencia.' },
+            { topic: 'Editar', repaso: '#editar', text: 'Para ver las secuencias y coincidencias:', options: { a: 'show vlan', b: 'show ip route', c: 'ipconfig', d: 'show access-lists' }, answer: 'd', feedback: 'access-lists.' },
+            { topic: 'VTY', repaso: '#vty', text: 'En «line vty 0 4» la ACL se aplica con:', options: { a: 'access-class', b: 'ip access-group', c: 'ip nat inside', d: 'switchport' }, answer: 'a', feedback: 'access-class.' },
+            { topic: 'VTY', repaso: '#vty', text: 'Un equipo no permitido que hace telnet ve:', options: { a: 'la petición de contraseña', b: 'conexión rechazada', c: 'el prompt R1>', d: 'un ping' }, answer: 'b', feedback: 'Refused.' },
+            { topic: 'VTY', repaso: '#vty', text: 'Frente a Telnet, SSH:', options: { a: 'no usa contraseña', b: 'es para VLAN', c: 'cifra la sesión', d: 'no usa TCP' }, answer: 'c', feedback: 'Cifrado.' }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 4 — SSL/TLS y averías</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>SSL/TLS y diagnóstico de una VPN</h1><p>Semana 45 · Día 4 · VPN</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 15 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 56 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 20 min</div>
+    </div>
+    <div class="content">
+        <div id="repaso-fallos"></div>
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#tls">SSL y TLS</a></li>
+                <li><a href="#comparar">VPN TLS frente a IPsec</a></li>
+                <li><a href="#averias">Averías de una VPN IPsec</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
+                <li><a href="#repaso">Flashcards</a></li>
+            </ol>
+        </div>
+        <div class="teoria">
+            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>💡 Ampliación: guías NIST SP 800-113 (VPN SSL) y SP 800-77 r1 (VPN IPsec). HTTPS y el puerto 443, de la Semana 40.</p></div>
+
+            <h2 id="tls">1. SSL y TLS</h2>
+            <p><strong>TLS</strong> (<em>Transport Layer Security</em>) es el sucesor de <strong>SSL</strong>. Cifra una conexión entre dos aplicaciones, por encima de TCP. HTTPS es HTTP sobre TLS, en el puerto 443. Por costumbre se sigue diciendo «VPN SSL», aunque hoy se usa TLS.</p>
+            <p>En una web normal solo el servidor demuestra quién es; en una VPN TLS se autentican los dos.</p>
+            <div data-checkpoint="0"></div>
+
+            <h2 id="comparar">2. VPN TLS frente a IPsec</h2>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th></th><th>IPsec</th><th>VPN TLS</th></tr></thead>
+                <tbody>
+                    <tr><td><strong>Capa</strong></td><td>Red</td><td>Sobre transporte</td></tr>
+                    <tr><td><strong>Protege</strong></td><td>Paquetes IP, cualquier aplicación</td><td>Conexiones; a menudo desde el navegador o un cliente</td></tr>
+                    <tr><td><strong>Uso típico</strong></td><td>Sede a sede</td><td>Acceso remoto</td></tr>
+                    <tr><td><strong>Bloqueos</strong></td><td>Puede filtrarse en redes restrictivas</td><td>Pasa por el 443, difícil de bloquear</td></tr>
+                    <tr><td><strong>Direcciones</strong></td><td>En modo túnel oculta quién habla con quién dentro</td><td>Las direcciones IP quedan visibles</td></tr>
+                </tbody>
+            </table>
+            </div>
+            <p>NIST las presenta como complementarias: ninguna sustituye a la otra.</p>
+            <div data-checkpoint="1"></div>
+
+            <h2 id="averias">3. Averías de una VPN IPsec</h2>
+            <p>Orden de comprobación, de abajo arriba:</p>
+<pre><code>1. Interfaces up y ping entre las IP públicas
+2. crypto map aplicado en los dos routers
+3. peer y clave correctos
+4. ACL en espejo
+5. show crypto isakmp sa / show crypto ipsec sa</code></pre>
+            <p>Medido en Packet Tracer: si R2 no tiene el <code>crypto map</code> o su ACL apunta a otra red, el ping se pierde entero. Tras corregir la ACL siguió fallando hasta <strong>quitar y volver a poner el crypto map en los dos routers</strong>, que fuerza una negociación nueva.</p>
+            <div data-checkpoint="2"></div>
+
+            <h2 id="resumen">4. Resumen y errores frecuentes</h2>
+            <div class="destacado">
+                <strong>Lo que hay que llevarse</strong>
+                <ul>
+                    <li>TLS sustituye a SSL; HTTPS usa el 443.</li>
+                    <li>IPsec para sede a sede; TLS para acceso remoto.</li>
+                    <li>Diagnosticar en orden: conectividad, map, peer, ACL, SA.</li>
+                </ul>
+            </div>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
+                <tbody>
+                    <tr><td>«SSL es lo que se usa hoy»</td><td>Se usa TLS.</td></tr>
+                    <tr><td>«HTTPS es una VPN»</td><td>Protege una conexión, no une redes.</td></tr>
+                    <tr><td>Empezar por las claves sin comprobar el cable</td><td>Primero lo de abajo.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">5. Repaso con flashcards</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio"><h2>Quiz del día</h2><p>12 preguntas · 20 minutos</p></div>
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+        <div id="quiz"></div>
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="../Dia_03/teoria.html">← Día 3</a></span>
+        <span><a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+</div>
+<script>
+    const interactivoData = {
+        checkpoints: [
+            { pregunta: '¿Qué relación hay entre SSL y TLS?', modelo: 'TLS es el sucesor de SSL.' },
+            { pregunta: '¿Cuál elegirías para un teletrabajador en la red de un hotel que filtra mucho?', modelo: 'VPN TLS: va por el 443.' },
+            { pregunta: '¿Qué compruebas antes que las claves?', modelo: 'Interfaces y conectividad entre las IP públicas, y que el crypto map esté aplicado.' }
+        ],
+        flashcards: [
+            { frente: 'TLS', dorso: 'Sucesor de SSL.' },
+            { frente: '443', dorso: 'HTTPS.' },
+            { frente: 'VPN TLS', dorso: 'Acceso remoto.' },
+            { frente: 'IPsec', dorso: 'Capa de red.' },
+            { frente: 'ACL en espejo', dorso: 'Origen y destino invertidos.' },
+            { frente: 'Renegociar', dorso: 'Quitar y poner el crypto map.' }
+        ]
+    };
+    const quizData = {
+        titulo: 'Quiz del Día 4 — TLS y averías',
+        tiempo: '20 minutos',
+        minutos: 20,
+        questions: [
+            { topic: 'TLS', repaso: '#tls', text: 'TLS es:', options: { a: 'el sucesor de SSL', b: 'un protocolo de rutas', c: 'una VLAN', d: 'un tipo de cable' }, answer: 'a', feedback: 'Sucesor.' },
+            { topic: 'TLS', repaso: '#tls', text: 'HTTPS es:', options: { a: 'HTTP sobre IPsec', b: 'HTTP sobre TLS', c: 'HTTP sobre UDP 80', d: 'FTP cifrado' }, answer: 'b', feedback: 'TLS.' },
+            { topic: 'TLS', repaso: '#tls', text: 'Puerto de HTTPS:', options: { a: '80', b: '22', c: '500', d: '443' }, answer: 'd', feedback: '443.' },
+            { topic: 'TLS', repaso: '#tls', text: 'En una web HTTPS normal se autentica:', options: { a: 'solo el cliente', b: 'nadie', c: 'el servidor', d: 'el proveedor' }, answer: 'c', feedback: 'Servidor.' },
+            { topic: 'Comparar', repaso: '#comparar', text: 'Para unir dos sedes de forma permanente:', options: { a: 'HTTPS', b: 'Telnet', c: 'IPsec', d: 'DHCP' }, answer: 'c', feedback: 'IPsec.' },
+            { topic: 'Comparar', repaso: '#comparar', text: 'IPsec actúa en la capa:', options: { a: 'de red', b: 'de aplicación', c: 'física', d: 'de sesión' }, answer: 'a', feedback: 'Red.' },
+            { topic: 'Comparar', repaso: '#comparar', text: 'Una ventaja de la VPN TLS:', options: { a: 'no usa IP', b: 'es difícil de bloquear al ir por el 443', c: 'no usa claves', d: 'sustituye al router' }, answer: 'b', feedback: '443.' },
+            { topic: 'Comparar', repaso: '#comparar', text: 'Según NIST, IPsec y VPN TLS son:', options: { a: 'incompatibles', b: 'idénticas', c: 'obsoletas', d: 'complementarias' }, answer: 'd', feedback: 'Complementarias.' },
+            { topic: 'Averías', repaso: '#averias', text: 'Primera comprobación:', options: { a: 'el transform-set', b: 'interfaces y ping entre IP públicas', c: 'la clave', d: 'el navegador' }, answer: 'b', feedback: 'De abajo arriba.' },
+            { topic: 'Averías', repaso: '#averias', text: 'Sin crypto map en R2, el ping entre LAN:', options: { a: 'va más lento', b: 'va sin cifrar y llega', c: 'se pierde', d: 'usa GRE' }, answer: 'c', feedback: 'Medido: 100 % perdido.' },
+            { topic: 'Averías', repaso: '#averias', text: 'ACL de R2 hacia 192.168.2.0 en vez de 192.168.1.0:', options: { a: 'el tráfico de la sede no queda protegido y falla', b: 'no importa', c: 'cifra doble', d: 'activa NAT' }, answer: 'a', feedback: 'Espejo.' },
+            { topic: 'Averías', repaso: '#averias', text: 'Corregida la ACL sigue fallando. En el laboratorio se resolvió:', options: { a: 'cambiando el cable', b: 'añadiendo una VLAN', c: 'quitando la licencia', d: 'quitando y poniendo el crypto map en ambos' }, answer: 'd', feedback: 'Nueva negociación.' }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

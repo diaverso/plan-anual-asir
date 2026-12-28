@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 5 — Síntesis y test: proyecto integrador</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Síntesis y test semanal</h1><p>Semana 48 · Proyecto integrador</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 00 min (con el examen mensual)</div>
+        <div class="info-item"><strong>Preguntas:</strong> 24</div>
+        <div class="info-item"><strong>Test:</strong> 45 min</div>
+    </div>
+    <div class="content">
+        <div id="repaso-fallos"></div>
+        <div class="teoria">
+            <h2 id="sintesis">Síntesis</h2>
+<pre><code>Requisito → técnica → prueba
+Cableado → VLAN → direcciones y DHCP → rutas → PAT → ACL
+Diagnóstico: físico → IP → puerta → otra red → tablas y filtros
+Documentar y guardar</code></pre>
+            <h2 id="repaso">Flashcards de la semana</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio"><h2>Test semanal</h2><p>24 preguntas · 45 minutos · 70 % de la nota semanal; la recuperación es el 30 %</p></div>
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+        <div id="quiz"></div>
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir test</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por día</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a></span>
+        <span><a href="ejercicios.html">Recuperación →</a></span>
+    </div>
+</div>
+<script>
+    const interactivoData = {
+        flashcards: [
+            { frente: 'Primer paso', dorso: 'Requisitos.' },
+            { frente: 'VLAN', dorso: 'Separa redes en un switch.' },
+            { frente: 'dot1q', dorso: 'Etiqueta de VLAN.' },
+            { frente: 'default-information originate', dorso: 'Reparte la salida.' },
+            { frente: 'overload', dorso: 'PAT.' },
+            { frente: 'permit ip any any', dorso: 'Evita el deny total.' },
+            { frente: 'Prueba negativa', dorso: 'Lo que debe fallar.' },
+            { frente: 'startup-config', dorso: 'Sobrevive al reinicio.' }
+        ]
+    };
+    const quizData = {
+        titulo: 'Test semanal 48 — Proyecto integrador',
+        tiempo: '45 minutos',
+        minutos: 45,
+        questions: [
+            { topic: 'Día 1', repaso: '../Dia_01/teoria.html#encargo', text: 'Cuatro departamentos aislados en el mismo armario:', options: { a: 'VLAN', b: 'PAT', c: 'un hub', d: 'DNS' }, answer: 'a', feedback: 'VLAN.' },
+            { topic: 'Día 1', repaso: '../Dia_01/teoria.html#plan', text: 'Máscara ajustada para 2 hosts:', options: { a: '/24', b: '/30', c: '/27', d: '/16' }, answer: 'b', feedback: '/30.' },
+            { topic: 'Día 1', repaso: '../Dia_01/teoria.html#plan', text: 'Para 50 hosts basta:', options: { a: '/27', b: '/28', c: '/26', d: '/30' }, answer: 'c', feedback: '62 útiles.' },
+            { topic: 'Día 1', repaso: '../Dia_01/teoria.html#orden', text: 'Se configura al final:', options: { a: 'el cableado', b: 'las VLAN', c: 'las rutas', d: 'los filtros' }, answer: 'd', feedback: 'ACL.' },
+            { topic: 'Día 1', repaso: '../Dia_01/teoria.html#topologia', text: 'Sin NAT, el ISP ante un origen 192.168.10.11:', options: { a: 'no puede responder', b: 'responde igual', c: 'crea la ruta', d: 'lo cifra' }, answer: 'a', feedback: 'No tiene ruta.' },
+            { topic: 'Día 2', repaso: '../Dia_02/teoria.html#vlan', text: 'Puerto hacia R1 en router-on-a-stick:', options: { a: 'access', b: 'trunk', c: 'apagado', d: 'serie' }, answer: 'b', feedback: 'Troncal.' },
+            { topic: 'Día 2', repaso: '../Dia_02/teoria.html#stick', text: 'Comando de la subinterfaz:', options: { a: 'switchport access', b: 'encapsulation ppp', c: 'encapsulation dot1q', d: 'vlan access' }, answer: 'c', feedback: 'dot1q.' },
+            { topic: 'Día 2', repaso: '../Dia_02/teoria.html#dhcp', text: 'PC con 169.254.x.x en la VLAN 20:', options: { a: 'DNS caído', b: 'PAT', c: 'ruta por defecto', d: 'no llega al DHCP' }, answer: 'd', feedback: 'Sin concesión.' },
+            { topic: 'Día 2', repaso: '../Dia_02/teoria.html#comprobar', text: 'Ver qué puertos son de la VLAN 10:', options: { a: 'show vlan brief', b: 'show ip route', c: 'show arp', d: 'show nat' }, answer: 'a', feedback: 'vlan brief.' },
+            { topic: 'Día 2', repaso: '../Dia_02/teoria.html#stick', text: 'Ping entre VLAN de la misma sede pasa por:', options: { a: 'solo el switch', b: 'el router', c: 'el ISP', d: 'R2' }, answer: 'b', feedback: 'Encaminamiento.' },
+            { topic: 'Día 3', repaso: '../Dia_03/teoria.html#ospf', text: 'Wildcard de 192.168.10.0/24:', options: { a: '255.255.255.0', b: '0.0.0.3', c: '0.0.0.255', d: '0.0.255.255' }, answer: 'c', feedback: 'Inversa.' },
+            { topic: 'Día 3', repaso: '../Dia_03/teoria.html#defecto', text: 'R2 no tiene salida a Internet. Falta en R1:', options: { a: 'default-information originate', b: 'dot1q', c: 'excluded-address', d: 'trunk' }, answer: 'a', feedback: 'Se reparte.' },
+            { topic: 'Día 3', repaso: '../Dia_03/teoria.html#pat', text: 'g0/2 de R1 es:', options: { a: 'inside', b: 'troncal', c: 'acceso', d: 'outside' }, answer: 'd', feedback: 'Hacia el ISP.' },
+            { topic: 'Día 3', repaso: '../Dia_03/teoria.html#pat', text: 'Muchos equipos con una IP pública:', options: { a: 'NAT estático', b: 'PAT', c: 'DHCP', d: 'ARP' }, answer: 'b', feedback: 'overload.' },
+            { topic: 'Día 3', repaso: '../Dia_03/teoria.html#leer', text: 'O 192.168.30.0/24 se aprendió por:', options: { a: 'una estática', b: 'DHCP', c: 'OSPF', d: 'NAT' }, answer: 'c', feedback: 'O.' },
+            { topic: 'Día 4', repaso: '../Dia_04/teoria.html#acl', text: 'Orden correcto de las dos líneas:', options: { a: 'deny específico y luego permit any', b: 'permit any y luego deny', c: 'da igual', d: 'solo deny' }, answer: 'a', feedback: 'La primera coincidencia manda.' },
+            { topic: 'Día 4', repaso: '../Dia_04/teoria.html#pruebas', text: 'La respuesta a ventas al pedir el servidor interno:', options: { a: 'TTL=126', b: 'unreachable desde su puerta', c: 'una página web', d: 'nada de DHCP' }, answer: 'b', feedback: 'Filtrado.' },
+            { topic: 'Día 4', repaso: '../Dia_04/teoria.html#averias', text: 'Primera comprobación ante «no hay red»:', options: { a: 'OSPF', b: 'NAT', c: 'la conexión física', d: 'la ACL' }, answer: 'c', feedback: 'De abajo.' },
+            { topic: 'Día 4', repaso: '../Dia_04/teoria.html#documentar', text: 'Tras un corte de luz se perdió la configuración. Faltó:', options: { a: 'un troncal', b: 'un pool', c: 'una ruta', d: 'guardar en startup-config' }, answer: 'd', feedback: 'copy run start.' },
+            { topic: 'Día 4', repaso: '../Dia_04/teoria.html#pruebas', text: 'Probar solo lo permitido:', options: { a: 'basta', b: 'no demuestra que el filtro actúe', c: 'demuestra la ACL', d: 'borra la ACL' }, answer: 'b', feedback: 'Falta la negativa.' },
+            { topic: 'Integración', repaso: '#sintesis', text: 'ADMIN llega a la IP de la web pero no por nombre:', options: { a: 'DNS', b: 'cable', c: 'VLAN', d: 'OSPF' }, answer: 'a', feedback: 'Resolución.' },
+            { topic: 'Integración', repaso: '#sintesis', text: 'Para unir esta sede con otra por Internet de forma cifrada:', options: { a: 'un troncal', b: 'PAT', c: 'VPN IPsec', d: 'STP' }, answer: 'c', feedback: 'Semana 45.' },
+            { topic: 'Integración', repaso: '#sintesis', text: 'Para que los equipos avisen de sus sucesos a un servidor:', options: { a: 'DHCP', b: 'NAT', c: 'ARP', d: 'syslog' }, answer: 'd', feedback: 'Semana 46.' },
+            { topic: 'Integración', repaso: '#sintesis', text: 'Dos enlaces entre switches sin protección provocan:', options: { a: 'un bucle que STP evita', b: 'PAT', c: 'un túnel', d: 'SLAAC' }, answer: 'a', feedback: 'Semana 33.' }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

@@ -28,14 +28,14 @@
 // Normaliza texto para comparar: sin mayúsculas, acentos, espacios sobrantes
 // ni puntuación final. Así "Compartición de recursos." == "comparticion de recursos"
 function normalizar(texto) {
-    return String(texto)
+    const limpio = String(texto)
         .toLowerCase()
         .normalize('NFD')
         .replace(/[̀-ͯ]/g, '')
         .replace(/\s+/g, ' ')
-        .trim()
-        .replace(/[.,;:!?]+$/, '')
         .trim();
+    // Si al quitar la puntuación final no queda nada ("::"), se compara tal cual
+    return limpio.replace(/[.,;:!?]+$/, '').trim() || limpio;
 }
 
 function esTextoCorrecto(valor, respuestas) {

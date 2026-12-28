@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 3 — OSPF y salida a Internet</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Encaminar y salir a Internet</h1><p>Semana 48 · Día 3 · Proyecto integrador</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 31 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 58 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 22 min</div>
+    </div>
+    <div class="content">
+        <div id="repaso-fallos"></div>
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#ospf">OSPF entre R1 y R2</a></li>
+                <li><a href="#defecto">La ruta por defecto</a></li>
+                <li><a href="#pat">PAT</a></li>
+                <li><a href="#leer">Leer las tablas</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
+                <li><a href="#repaso">Flashcards</a></li>
+            </ol>
+        </div>
+        <div class="teoria">
+            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>Repaso de las semanas 31-32 (OSPF) y 43 (NAT/PAT); ejercicio completo de routers de Óscar Maestre.</p></div>
+
+            <h2 id="ospf">1. OSPF entre R1 y R2</h2>
+<pre><code>! R1
+router ospf 1
+ network 192.168.10.0 0.0.0.255 area 0
+ network 192.168.20.0 0.0.0.255 area 0
+ network 10.0.0.0 0.0.0.3 area 0
+! R2
+router ospf 1
+ network 192.168.30.0 0.0.0.255 area 0
+ network 10.0.0.0 0.0.0.3 area 0</code></pre>
+            <p>La red hacia el ISP <strong>no</strong> se anuncia: el proveedor no participa en nuestro OSPF.</p>
+            <div data-checkpoint="0"></div>
+
+            <h2 id="defecto">2. La ruta por defecto</h2>
+<pre><code>ip route 0.0.0.0 0.0.0.0 209.165.200.226
+router ospf 1
+ default-information originate</code></pre>
+            <p>La primera línea saca el tráfico desconocido de R1 al ISP. La segunda hace que R1 <strong>reparta</strong> esa salida a R2 por OSPF.</p>
+
+            <h2 id="pat">3. PAT</h2>
+<pre><code>access-list 1 permit 192.168.0.0 0.0.255.255
+interface g0/0.10
+ ip nat inside
+interface g0/0.20
+ ip nat inside
+interface g0/1
+ ip nat inside
+interface g0/2
+ ip nat outside
+ip nat inside source list 1 interface g0/2 overload</code></pre>
+            <p>La lista 1 dice <em>quién</em> se traduce; <code>overload</code> permite que todos compartan la IP de g0/2 distinguiéndose por el puerto. g0/1 también es interior: por ahí entra la red del servidor interno.</p>
+            <div data-checkpoint="1"></div>
+
+            <h2 id="leer">4. Leer las tablas</h2>
+<pre><code>O    192.168.30.0/24 [110/2] via 10.0.0.2
+S*   0.0.0.0/0 [1/0] via 209.165.200.226
+
+tcp 209.165.200.225:1025  192.168.10.12:1025  209.165.201.30:80  209.165.201.30:80</code></pre>
+            <p><code>S*</code>: estática candidata a ruta por defecto. En la tabla NAT, la primera columna tras el protocolo es la dirección pública y la segunda la privada original.</p>
+            <div data-checkpoint="2"></div>
+
+            <h2 id="resumen">5. Resumen y errores frecuentes</h2>
+            <div class="destacado">
+                <strong>Lo que hay que llevarse</strong>
+                <ul>
+                    <li>OSPF solo dentro de la empresa.</li>
+                    <li><code>default-information originate</code> reparte la salida.</li>
+                    <li>inside, outside y <code>overload</code>.</li>
+                </ul>
+            </div>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Síntoma</th></tr></thead>
+                <tbody>
+                    <tr><td>inside y outside al revés</td><td>No hay traducciones.</td></tr>
+                    <tr><td>Olvidar inside en una subinterfaz</td><td>Una VLAN no sale.</td></tr>
+                    <tr><td>Sin ruta por defecto en R2</td><td>El servidor interno no sale.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">6. Repaso con flashcards</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio"><h2>Quiz del día</h2><p>12 preguntas · 22 minutos</p></div>
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+        <div id="quiz"></div>
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="../Dia_02/teoria.html">← Día 2</a></span>
+        <span><a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+</div>
+<script>
+    const interactivoData = {
+        checkpoints: [
+            { pregunta: '¿Por qué no se anuncia la red del ISP en OSPF?', modelo: 'El proveedor no forma parte de nuestro dominio OSPF.' },
+            { pregunta: '¿Qué aporta overload?', modelo: 'Compartir una IP usando los puertos.' },
+            { pregunta: '¿Qué significa S*?', modelo: 'Estática, candidata por defecto.' }
+        ],
+        flashcards: [
+            { frente: 'default-information originate', dorso: 'Reparte la ruta por defecto.' },
+            { frente: 'ip nat inside', dorso: 'Lado privado.' },
+            { frente: 'ip nat outside', dorso: 'Lado público.' },
+            { frente: 'overload', dorso: 'PAT.' },
+            { frente: '0.0.0.3', dorso: 'Wildcard de /30.' },
+            { frente: 'show ip nat translations', dorso: 'Tabla NAT.' }
+        ]
+    };
+    const quizData = {
+        titulo: 'Quiz del Día 3 — OSPF y PAT',
+        tiempo: '22 minutos',
+        minutos: 22,
+        questions: [
+            { topic: 'OSPF', repaso: '#ospf', text: 'Wildcard de 10.0.0.0/30:', options: { a: '255.255.255.252', b: '0.0.0.255', c: '0.0.0.3', d: '0.0.0.4' }, answer: 'c', feedback: '255−252.' },
+            { topic: 'OSPF', repaso: '#ospf', text: 'R2 aprende 192.168.10.0 como:', options: { a: 'S', b: 'O', c: 'C', d: 'L' }, answer: 'b', feedback: 'OSPF.' },
+            { topic: 'OSPF', repaso: '#ospf', text: 'No se declara en OSPF:', options: { a: '209.165.200.224/30', b: '10.0.0.0/30', c: '192.168.20.0/24', d: '192.168.30.0/24' }, answer: 'a', feedback: 'Red del ISP.' },
+            { topic: 'Defecto', repaso: '#defecto', text: 'Ruta por defecto en IPv4:', options: { a: '255.255.255.255', b: '127.0.0.0 255.0.0.0', c: '192.168.0.0', d: '0.0.0.0 0.0.0.0' }, answer: 'd', feedback: '0/0.' },
+            { topic: 'Defecto', repaso: '#defecto', text: 'Para que R2 reciba la salida a Internet:', options: { a: 'PAT en R2', b: 'default-information originate en R1', c: 'DHCP', d: 'troncal' }, answer: 'b', feedback: 'Se propaga.' },
+            { topic: 'Defecto', repaso: '#defecto', text: 'El siguiente salto de R1 hacia Internet es:', options: { a: '10.0.0.2', b: '192.168.10.1', c: '209.165.200.226', d: '209.165.200.225' }, answer: 'c', feedback: 'El ISP.' },
+            { topic: 'PAT', repaso: '#pat', text: 'La lista 1 indica:', options: { a: 'qué direcciones se traducen', b: 'quién entra por consola', c: 'las VLAN', d: 'las rutas' }, answer: 'a', feedback: 'El origen.' },
+            { topic: 'PAT', repaso: '#pat', text: 'La interfaz hacia el ISP es:', options: { a: 'inside', b: 'trunk', c: 'access', d: 'outside' }, answer: 'd', feedback: 'outside.' },
+            { topic: 'PAT', repaso: '#pat', text: 'PAT distingue conexiones por:', options: { a: 'VLAN', b: 'MAC', c: 'puerto', d: 'TTL' }, answer: 'c', feedback: 'Puerto.' },
+            { topic: 'Tablas', repaso: '#leer', text: 'En O [110/2], 110 es:', options: { a: 'el coste', b: 'la distancia administrativa', c: 'el puerto', d: 'el proceso' }, answer: 'b', feedback: 'Distancia.' },
+            { topic: 'Tablas', repaso: '#leer', text: 'Ver las traducciones:', options: { a: 'show ip route', b: 'show ip nat translations', c: 'show access-lists', d: 'show vlan' }, answer: 'b', feedback: 'translations.' },
+            { topic: 'Tablas', repaso: '#resumen', text: 'La VLAN 20 no sale a Internet y la 10 sí. Sospecha:', options: { a: 'falta ip nat inside en g0/0.20', b: 'ISP apagado', c: 'sin ruta por defecto', d: 'cable del ISP' }, answer: 'a', feedback: 'Solo afecta a una.' }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

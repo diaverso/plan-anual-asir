@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 1 — Laboratorio: la red sin NAT</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Laboratorio — La red antes de NAT</h1><p>Semana 43 · Día 1</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Tiempo:</strong> 68 min</div>
+        <div class="info-item"><strong>Partes:</strong> 3</div>
+        <div class="info-item"><strong>Herramienta:</strong> Packet Tracer</div>
+    </div>
+    <div class="content">
+        <div class="aviso"><strong>Antes de empezar</strong><p>R1 es la empresa; R2 hace de proveedor. R2 <strong>no</strong> tiene ruta a 192.168.1.0: es a propósito, como en Internet. Guarda el archivo, se usa toda la semana. Para comparar: <a href="../../../packet_tracer/s43_nat_pat.pkt">s43_nat_pat.pkt</a> (estado final).</p></div>
+        <div class="teoria">
+            <h2>Paso 1: dispositivos y cables</h2>
+            <p>Dos routers 2911 con el módulo HWIC-2T en la ranura 0/0 (apagados para insertarlo), un switch 2960-24TT, dos PC y un Server-PT.</p>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Extremo</th><th>Extremo</th><th>Cable</th></tr></thead>
+                <tbody>
+                    <tr><td>PC1 Fa0</td><td>SW1 Fa0/1</td><td>directo</td></tr>
+                    <tr><td>PC2 Fa0</td><td>SW1 Fa0/2</td><td>directo</td></tr>
+                    <tr><td>SW1 Gi0/1</td><td>R1 Gi0/0</td><td>directo</td></tr>
+                    <tr><td>R1 Se0/0/0</td><td>R2 Se0/0/0</td><td>serie</td></tr>
+                    <tr><td>R2 Gi0/0</td><td>SRV1 Fa0</td><td>cruzado</td></tr>
+                </tbody>
+            </table>
+            </div>
+            <h2>Paso 2: equipos finales</h2>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Equipo</th><th>Dirección</th><th>Máscara</th><th>Puerta</th></tr></thead>
+                <tbody>
+                    <tr><td>PC1</td><td>192.168.1.11</td><td>255.255.255.0</td><td>192.168.1.1</td></tr>
+                    <tr><td>PC2</td><td>192.168.1.12</td><td>255.255.255.0</td><td>192.168.1.1</td></tr>
+                    <tr><td>SRV1</td><td>209.165.201.30</td><td>255.255.255.224</td><td>209.165.201.1</td></tr>
+                </tbody>
+            </table>
+            </div>
+            <h2>Paso 3: routers</h2>
+            <p><strong>R1</strong></p>
+            <div class="comando"><pre><code>enable
+configure terminal
+hostname R1
+interface gigabitethernet0/0
+ ip address 192.168.1.1 255.255.255.0
+ no shutdown
+interface serial0/0/0
+ ip address 209.165.200.225 255.255.255.252
+ encapsulation ppp
+ no shutdown
+ exit
+ip route 0.0.0.0 0.0.0.0 209.165.200.226
+end</code></pre></div>
+            <p><strong>R2</strong></p>
+            <div class="comando"><pre><code>enable
+configure terminal
+hostname R2
+interface serial0/0/0
+ ip address 209.165.200.226 255.255.255.252
+ encapsulation ppp
+ no shutdown
+interface gigabitethernet0/0
+ ip address 209.165.201.1 255.255.255.224
+ no shutdown
+ exit
+ip route 209.165.200.232 255.255.255.248 209.165.200.225
+end</code></pre></div>
+            <p>La última ruta de R2 cubre el bloque público que usarás mañana.</p>
+            <h2>Paso 4: comprobar</h2>
+            <p>Desde PC1:</p>
+            <div class="comando"><pre><code>ping 209.165.201.30</code></pre></div>
+            <p>Espera a que los enlaces estén en verde antes de probar.</p>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" id="progressBar" style="width: 0%"></div><span class="progress-texto" id="progressTexto"></span></div>
+        <div id="ejercicios"></div>
+        <div class="buttons"><button onclick="corregirTodo()">Corregir todo</button><button onclick="reiniciar()">Reiniciar</button></div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Apartados correctos:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Apartados incorrectos:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+        </div>
+        <div class="dato"><strong>Criterios de finalización</strong><ul><li>Enlaces en verde.</li><li>Explicas por qué el ping falla.</li><li>Archivo guardado.</li></ul></div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a> · <a href="teoria.html">Teoría</a> · <a href="ejercicios.html">Ejercicios</a></span>
+        <span><a href="../Dia_02/teoria.html">Día 2 →</a></span>
+    </div>
+</div>
+<script>
+const ejerciciosData = {
+    ejercicios: [
+        { titulo: 'PARTE 1: Estado de R1', tiempo: '24 min', enunciado: '<p>En R1 ejecuta <code>show ip interface brief</code>.</p>', items: [
+            { tipo: 'validado', pregunta: 'Pega la salida.', validador: 'salida', multilinea: true, debe: [['Serial0/0/0'], ['209.165.200.225'], ['192.168.1.1']], minimo: 3 }
+        ] },
+        { titulo: 'PARTE 2: El ping que falla', tiempo: '22 min', enunciado: '<p>Paso 4.</p>', items: [
+            { tipo: 'validado', pregunta: 'Pega la salida del ping.', validador: 'salida', multilinea: true, debe: [['209.165.201.30'], ['timed out', 'agotado']], minimo: 3 },
+            { tipo: 'numero', pregunta: '¿Qué porcentaje de pérdida obtienes?', respuesta: 100, unidad: '%' }
+        ] },
+        { titulo: 'PARTE 3: El porqué', tiempo: '22 min', enunciado: '<p>Mira las rutas de R2.</p>', items: [
+            { tipo: 'desarrollo', pregunta: '¿La petición llega a SRV1? ¿Dónde se pierde?', modelo: '<p>Llega: R1 tiene ruta por defecto. La respuesta va dirigida a 192.168.1.11 y R2 no tiene ruta a esa red, así que se descarta en R2. Las privadas no se enrutan en Internet: hace falta NAT.</p>', rubrica: ['La ida llega', 'La vuelta se pierde en R2', 'Sin ruta a la privada', 'NAT lo resuelve'] }
+        ] }
+    ]
+};
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/ejercicios.js"></script>
+</body>
+</html>

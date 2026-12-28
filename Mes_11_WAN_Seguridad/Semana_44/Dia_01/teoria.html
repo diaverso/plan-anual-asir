@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Día 1 — ACL y wildcard</title>
+    <script>document.documentElement.dataset.tema = localStorage.getItem('parTema') || 'auto';</script>
+    <link rel="stylesheet" href="../../../assets/estudio.css">
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>Qué es una ACL y la máscara wildcard</h1><p>Semana 44 · Día 1 · ACL</p></div>
+    <div class="info-bar">
+        <div class="info-item"><strong>Duración:</strong> 4 h 22 min</div>
+        <div class="info-item"><strong>Teoría:</strong> 62 min</div>
+        <div class="info-item"><strong>Quiz:</strong> 20 min</div>
+    </div>
+    <div class="content">
+        <div id="repaso-fallos"></div>
+        <div class="toc">
+            <h2>Contenido del día</h2>
+            <ol>
+                <li><a href="#acl">Qué es una ACL</a></li>
+                <li><a href="#orden">Cómo se evalúa</a></li>
+                <li><a href="#wildcard">Máscara wildcard</a></li>
+                <li><a href="#atajos">host y any</a></li>
+                <li><a href="#resumen">Resumen y errores frecuentes</a></li>
+                <li><a href="#repaso">Flashcards</a></li>
+            </ol>
+        </div>
+        <div class="teoria">
+            <div class="aviso"><strong>📚 Sobre las fuentes de hoy</strong><p>Libro, apartado 9.4; presentación de Cisco, capítulo 9.</p></div>
+
+            <h2 id="acl">1. Qué es una ACL</h2>
+            <p>Una <strong>ACL</strong> (<em>Access Control List</em>) es una lista ordenada de reglas <code>permit</code> y <code>deny</code> que el router aplica a los paquetes. Cada regla se llama <strong>ACE</strong>. Hace un filtrado básico; un cortafuegos examina el tráfico con más detalle.</p>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Tipo</th><th>Comprueba</th><th>Números</th></tr></thead>
+                <tbody>
+                    <tr><td>Estándar</td><td>Solo la dirección de origen</td><td>1–99 y 1300–1999</td></tr>
+                    <tr><td>Extendida</td><td>Origen, destino, protocolo y puertos</td><td>100–199 y 2000–2699</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="orden">2. Cómo se evalúa</h2>
+<pre><code>Paquete → ACE 10 ¿coincide? sí → aplicar y terminar
+             no → ACE 20 ¿coincide? sí → aplicar y terminar
+                     no → ... → deny implícito</code></pre>
+            <figure class="figura">
+                <img src="../../../imagenes/m11_s44_d01_acl.png" alt="Diagrama de flujo de una ACL: el paquete se compara con las ACE 10, 20 y 30 en orden; la primera que coincide se aplica y, si ninguna coincide, actúa el deny implícito y se descarta." width="896" height="1120" loading="lazy">
+                <figcaption>La primera coincidencia decide.</figcaption>
+            </figure>
+            <ul>
+                <li>Se lee <strong>de arriba abajo</strong> y manda la <strong>primera coincidencia</strong>.</li>
+                <li>Al final hay una <strong>denegación implícita</strong> que no se ve. Una ACL sin ningún <code>permit</code> lo bloquea todo.</li>
+                <li>Las reglas más concretas van antes que las generales.</li>
+            </ul>
+            <div data-checkpoint="0"></div>
+
+            <h2 id="wildcard">3. Máscara wildcard</h2>
+            <p>32 bits que dicen qué mirar: bit <strong>0 = comprobar</strong>, bit <strong>1 = ignorar</strong>. Es la «inversa» de la máscara de subred.</p>
+<pre><code>Atajo:  255.255.255.255
+      − 255.255.255.240   (máscara /28)
+      =   0.  0.  0. 15   (wildcard)</code></pre>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Dirección y wildcard</th><th>Coincide con</th></tr></thead>
+                <tbody>
+                    <tr><td>192.168.1.34 0.0.0.0</td><td>Solo 192.168.1.34</td></tr>
+                    <tr><td>192.168.1.0 0.0.0.255</td><td>192.168.1.0 a 192.168.1.255</td></tr>
+                    <tr><td>172.16.16.0 0.0.15.255</td><td>172.16.16.0 a 172.16.31.255</td></tr>
+                    <tr><td>10.32.0.0 0.31.255.255</td><td>10.32.0.0 a 10.63.255.255</td></tr>
+                </tbody>
+            </table>
+            </div>
+            <p><strong>Último del rango</strong> = dirección + wildcard, octeto a octeto: 16 + 15 = 31.</p>
+            <div data-checkpoint="1"></div>
+
+            <h2 id="atajos">4. host y any</h2>
+<pre><code>192.168.10.10 0.0.0.0              =  host 192.168.10.10
+0.0.0.0 255.255.255.255            =  any</code></pre>
+            <div data-checkpoint="2"></div>
+
+            <h2 id="resumen">5. Resumen y errores frecuentes</h2>
+            <div class="destacado">
+                <strong>Lo que hay que llevarse</strong>
+                <ul>
+                    <li>Primera coincidencia y fin.</li>
+                    <li>Deny implícito al final.</li>
+                    <li>Wildcard = 255.255.255.255 − máscara.</li>
+                </ul>
+            </div>
+            <div class="tabla-wrap">
+            <table>
+                <thead><tr><th>Error frecuente</th><th>Realidad</th></tr></thead>
+                <tbody>
+                    <tr><td>Escribir la máscara donde va la wildcard</td><td>255.255.255.0 como wildcard ignora casi todo al revés de lo previsto.</td></tr>
+                    <tr><td>«Con un deny basta para bloquear solo a uno»</td><td>El deny implícito bloquea a los demás: falta un permit.</td></tr>
+                    <tr><td>«La regla general primero, la excepción después»</td><td>La excepción nunca se alcanza.</td></tr>
+                </tbody>
+            </table>
+            </div>
+
+            <h2 id="repaso">6. Repaso con flashcards</h2>
+            <div id="flashcards"></div>
+        </div>
+
+        <div class="separador-quiz" id="quiz-inicio"><h2>Quiz del día</h2><p>12 preguntas · 20 minutos</p></div>
+        <div class="quiz-barra-sup">
+            <span class="temporizador" id="temporizador" role="timer" aria-live="off"></span>
+            <span class="contador-revision" id="contadorRevision"></span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            <span class="progress-texto" id="progressTexto"></span>
+        </div>
+        <div id="quiz"></div>
+        <div class="buttons">
+            <button onclick="checkAnswers()">Corregir quiz</button>
+            <button onclick="resetQuiz()">Reiniciar</button>
+        </div>
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div class="score" id="score">0%</div>
+            <div class="score-details">
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span> / <span id="total">0</span></p>
+                <p><strong>Respuestas incorrectas:</strong> <span id="incorrect">0</span></p>
+                <p id="verdict"></p>
+            </div>
+            <div class="breakdown" id="breakdown" style="display: none;">
+                <h3>Resultado por apartado</h3>
+                <div id="breakdownRows"></div>
+            </div>
+        </div>
+    </div>
+    <div class="nav-footer">
+        <span><a href="../../../web_interactiva/index.html">🏠 Centro de Aprendizaje</a> · <a href="README.md">Plan del día</a></span>
+        <span><a href="ejercicios.html">Ejercicios →</a></span>
+    </div>
+</div>
+<script>
+    const interactivoData = {
+        checkpoints: [
+            { pregunta: '¿Qué pasa con un paquete que no coincide con ninguna regla?', modelo: 'Se descarta por la denegación implícita.' },
+            { pregunta: 'Calcula la wildcard de una /26.', modelo: '255.255.255.255 − 255.255.255.192 = 0.0.0.63.' },
+            { pregunta: 'Escribe con host y con any: 10.0.0.5 0.0.0.0 y 0.0.0.0 255.255.255.255.', modelo: 'host 10.0.0.5 y any.' }
+        ],
+        flashcards: [
+            { frente: 'ACE', dorso: 'Una regla de la ACL.' },
+            { frente: 'Estándar', dorso: 'Solo origen.' },
+            { frente: 'Extendida', dorso: 'Origen, destino, protocolo, puerto.' },
+            { frente: 'Bit 0 de wildcard', dorso: 'Comprobar.' },
+            { frente: 'Bit 1 de wildcard', dorso: 'Ignorar.' },
+            { frente: 'Última regla invisible', dorso: 'Deny de todo.' }
+        ]
+    };
+    const quizData = {
+        titulo: 'Quiz del Día 1 — ACL y wildcard',
+        tiempo: '20 minutos',
+        minutos: 20,
+        questions: [
+            { topic: 'ACL', repaso: '#acl', text: 'Una ACL estándar filtra según:', options: { a: 'el origen', b: 'el destino', c: 'el puerto', d: 'la MAC' }, answer: 'a', feedback: 'Solo origen.' },
+            { topic: 'ACL', repaso: '#acl', text: 'El número 105 corresponde a una ACL:', options: { a: 'estándar', b: 'extendida', c: 'de VLAN', d: 'de NAT estático' }, answer: 'b', feedback: '100–199.' },
+            { topic: 'ACL', repaso: '#acl', text: 'Cada regla de una ACL se llama:', options: { a: 'VTY', b: 'PVC', c: 'ACE', d: 'DLCI' }, answer: 'c', feedback: 'ACE.' },
+            { topic: 'Orden', repaso: '#orden', text: 'Si un paquete coincide con la primera regla:', options: { a: 'sigue evaluando', b: 'gana la última', c: 'se duplica', d: 'se aplica y termina' }, answer: 'd', feedback: 'Primera coincidencia.' },
+            { topic: 'Orden', repaso: '#orden', text: 'Una ACL solo con «deny host 10.0.0.5»:', options: { a: 'bloquea todo', b: 'bloquea solo a ese', c: 'no bloquea nada', d: 'permite solo a ese' }, answer: 'a', feedback: 'Deny implícito.' },
+            { topic: 'Orden', repaso: '#orden', text: 'La excepción concreta debe escribirse:', options: { a: 'al final', b: 'antes de la regla general', c: 'en otra interfaz', d: 'da igual' }, answer: 'b', feedback: 'Antes.' },
+            { topic: 'Wildcard', repaso: '#wildcard', text: 'La wildcard de una /24 es:', options: { a: '255.255.255.0', b: '0.0.255.255', c: '0.0.0.255', d: '0.0.0.0' }, answer: 'c', feedback: 'Inversa.' },
+            { topic: 'Wildcard', repaso: '#wildcard', text: 'La wildcard de 255.255.255.224 es:', options: { a: '0.0.0.15', b: '0.0.0.63', c: '0.0.0.224', d: '0.0.0.31' }, answer: 'd', feedback: '255 − 224.' },
+            { topic: 'Wildcard', repaso: '#wildcard', text: '172.16.16.0 0.0.15.255 llega hasta:', options: { a: '172.16.31.255', b: '172.16.16.255', c: '172.16.15.255', d: '172.31.255.255' }, answer: 'a', feedback: '16 + 15.' },
+            { topic: 'Atajos', repaso: '#atajos', text: '«any» equivale a:', options: { a: '0.0.0.0 0.0.0.0', b: '0.0.0.0 255.255.255.255', c: '255.255.255.255 0.0.0.0', d: 'host 0.0.0.0' }, answer: 'b', feedback: 'Todo se ignora.' },
+            { topic: 'Atajos', repaso: '#atajos', text: '«host 1.2.3.4» equivale a la wildcard:', options: { a: '255.255.255.255', b: '0.0.0.255', c: '0.0.0.0', d: '0.255.255.255' }, answer: 'c', feedback: 'Todo se comprueba.' },
+            { topic: 'Wildcard', repaso: '#wildcard', text: 'Un bit a 1 en la wildcard significa:', options: { a: 'comprobar', b: 'denegar', c: 'permitir', d: 'ignorar' }, answer: 'd', feedback: 'Ignorar.' }
+        ]
+    };
+</script>
+<script src="../../../assets/interactivo.js"></script>
+<script src="../../../assets/progreso.js"></script>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>
