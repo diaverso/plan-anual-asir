@@ -35,10 +35,10 @@ Además: **modo oscuro**, seguimiento de progreso guardado en el navegador y des
 | **Mes 6 · Capa de red** (Semanas 21-24) | ✅ Terminado — **IP, ARP e ICMP, multicast e IPv6**, con laboratorios en Cisco Packet Tracer y **examen mensual** |
 | **Mes 7 · Enrutamiento estático** (Semanas 25-28) | ✅ Terminado — **tabla de rutas, el router, configuración básica y rutas estáticas**, con laboratorios en Cisco Packet Tracer y **examen mensual** |
 | **Mes 8 · Enrutamiento dinámico** (Semanas 29-32) | ✅ Terminado — **protocolos dinámicos, RIP y OSPF (IPv4 e IPv6)**, con laboratorios en Cisco Packet Tracer y **examen mensual** |
-| Mes 9 · Switches avanzados y VLAN (Semanas 33-36) | ✅ Terminado |
-| Mes 10 · Transporte y servicios (Semanas 37-40) | ✅ Terminado — TCP, UDP, DNS, DHCP, web, ficheros y correo, con examen mensual |
-| Mes 11 · WAN y seguridad (Semanas 41-44) | ✅ Terminado — WAN, acceso a Internet, NAT, PAT y ACL, con laboratorios en Cisco Packet Tracer y examen mensual |
-| Mes 12 · Administración y proyectos (Semanas 45-48) | ✅ Terminado — VPN, SNMP, IPv6 y proyecto integrador, con examen mensual y examen final |
+| **Mes 9 · Switches avanzados y VLAN** (Semanas 33-36) | ✅ Terminado — **STP, VLAN, enlaces troncales y enrutamiento inter-VLAN**, con laboratorios en Cisco Packet Tracer y **examen mensual** |
+| **Mes 10 · Transporte y servicios** (Semanas 37-40) | ✅ Terminado — TCP, UDP, DNS, DHCP, web, ficheros y correo, con examen mensual |
+| **Mes 11 · WAN y seguridad** (Semanas 41-44) | ✅ Terminado — WAN, acceso a Internet, NAT, PAT y ACL, con laboratorios en Cisco Packet Tracer y examen mensual |
+| **Mes 12 · Administración y proyectos** (Semanas 45-48) | ✅ Terminado — VPN, SNMP, IPv6 y proyecto integrador, con examen mensual y examen final |
 
 Están publicadas las **48 semanas**: los **12 meses están completos**. Desde la Semana 3 cada semana tiene cinco días (cuatro de contenido y el viernes de evaluación); las Semanas 1 y 2 conservan siete.
 
@@ -242,7 +242,6 @@ Están publicadas las **48 semanas**: los **12 meses están completos**. Desde l
 - **Navegador web** (para ejercicios interactivos)
 
 ### Documentación de Referencia
-- Archivos markdown en `pdf_markdown/`
 - [GitHub - jamj2000/PlanificacionAdministracionRedes](https://github.com/jamj2000/PlanificacionAdministracionRedes)
 - [Apuntes de PAR de Óscar Maestre](https://oscarmaestre.github.io/apuntes_redes/) (GPLv3)
 - [Wikibooks - PAR](https://es.wikibooks.org/wiki/Planificaci%C3%B3n_y_Administraci%C3%B3n_de_Redes/Texto_completo)
@@ -288,41 +287,45 @@ Nota Final = (Media Exámenes Semanales × 0.45) +
 - **CIDR (Classless Inter-Domain Routing)**: Mes 5, Semana 18
 - **Classful vs Classless**: Mes 5, Semana 20
 
-### Herramientas Interactivas
-- Página web con ejercicios de subnetting auto-corregibles
-- Calculadora de subredes paso a paso
-- Generador aleatorio de problemas de VLSM
+### Herramientas interactivas
+
+En [web_interactiva/](web_interactiva/), dentro del propio Centro de Aprendizaje:
+
+| Herramienta | Para qué |
+|---|---|
+| [Generador de ejercicios](web_interactiva/generador.html) | Ejercicios nuevos de cada tema, con dificultad a elegir |
+| [Generador de laboratorios](web_interactiva/laboratorios.html) | Escenarios de Cisco: equipos, configuración y pruebas |
+| [VLSM](web_interactiva/vlsm.html) y [CIDR](web_interactiva/cidr.html) | Ejercicios aleatorios por niveles |
+| [Calculadora de subredes](web_interactiva/calculadora.html) | Cálculo paso a paso |
+| [Conversor de bases](web_interactiva/conversor.html) | Binario, decimal y hexadecimal |
+| [Juego de subnetting](web_interactiva/juego.html) | Práctica rápida |
 
 ---
 
 ## Estructura de Carpetas
 
 ```
-Plan Anual ASIR/
-├── README.md (este archivo)
+plan-anual-asir/
+├── README.md
+├── index.html            entrada al curso
+├── assets/               estilos y motores comunes (quiz, ejercicios, progreso)
+├── imagenes/             diagramas de la teoría
+├── packet_tracer/        topologías .pkt de los laboratorios
+├── web_interactiva/      Centro de Aprendizaje y generadores
 ├── Mes_01_Fundamentos/
-│   ├── teoria.md
-│   ├── semana_01_ejercicios.md
-│   ├── semana_01_test.html
-│   ├── semana_02_ejercicios.md
-│   ├── semana_02_test.html
-│   ├── semana_03_ejercicios.md
-│   ├── semana_03_test.html
-│   ├── semana_04_ejercicios.md
-│   ├── semana_04_test.html
+│   ├── Semana_01/
+│   │   ├── README.md
+│   │   └── Dia_01/       README.md, teoria.html, ejercicios.html, laboratorio.html
+│   ├── ...
 │   └── examen_mensual.html
-├── Mes_02_Capa_Fisica/
-│   └── ...
 ├── ...
-├── Mes_12_Administracion/
-│   └── ...
-├── web_interactiva/
-│   ├── index.html
-│   ├── subnetting.html
-│   ├── vlsm.html
-│   └── ejercicios.html
-└── pdf_markdown/ (recursos originales)
+└── Mes_12_Administracion/
+    ├── ...
+    ├── examen_mensual.html
+    └── examen_final.html
 ```
+
+El Mes 1 conserva además los archivos de su primera versión (`teoria.md` y los `semana_NN_*`).
 
 ---
 
